@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { type User, type Session } from '@supabase/supabase-js';
 import { supabase, type Profile, type TeamMember } from '../lib/supabase';
+import { submitPendingReferralAttribution } from '../lib/referralService';
 
 type AuthContextType = {
   user: User | null;
@@ -84,6 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setProfile(profileRes.data);
     setStaffData(staffRes.data);
     setLoading(false);
+
+    // Attach any pending referral code captured before email confirmation / OAuth
+    if (!staffRes.data) {
+      void submitPendingReferralAttribution();
+    }
   }
 
   async function refreshAuth() {

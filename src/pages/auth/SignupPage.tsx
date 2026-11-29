@@ -1,21 +1,38 @@
-import { useState, type FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, Phone, User } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Mail, Lock, Phone, User, Gift } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import {
+  captureReferralCodeFromUrl,
+  getPendingReferralCapture,
+  submitPendingReferralAttribution,
+} from '../../lib/referralService';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 
 export default function SignupPage() {
   const { signUp, signInWithGoogle, signIn } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+
+  useEffect(() => {
+    const fromUrl = captureReferralCodeFromUrl(location.search);
+    if (fromUrl) {
+      setReferralCode(fromUrl);
+    } else {
+      const existing = getPendingReferralCapture();
+      if (existing?.code) setReferralCode(existing.code);
+    }
+  }, [location.search]);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
@@ -37,15 +54,24 @@ export default function SignupPage() {
     }
 
     if (needsEmailConfirmation) {
+      if (referralCode.trim()) {
+        captureReferralCodeFromUrl(`?ref=${encodeURIComponent(referralCode.trim())}`);
+      }
       setLoading(false);
       setSuccessMsg('Account created successfully! Please check your email to confirm your account.');
     } else {
       // Automatically log user in and redirect to ROVA app/dashboard
       const { error: loginErr } = await signIn(email, password);
-      setLoading(false);
       if (!loginErr) {
+        if (referralCode.trim()) {
+          await submitPendingReferralAttribution(referralCode.trim());
+        } else {
+          await submitPendingReferralAttribution();
+        }
+        setLoading(false);
         navigate('/app/dashboard');
       } else {
+        setLoading(false);
         navigate('/login');
       }
     }
@@ -143,6 +169,14 @@ export default function SignupPage() {
               onChange={e => setPassword(e.target.value)}
               prefix={<Lock size={14} />}
               required
+            />
+            <Input
+              label="Referral Code (Optional)"
+              type="text"
+              placeholder="e.g. ROVA-A82K91"
+              value={referralCode}
+              onChange={e => setReferralCode(e.target.value.toUpperCase())}
+              prefix={<Gift size={14} />}
             />
 
             {error && (

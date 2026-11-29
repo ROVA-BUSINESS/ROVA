@@ -5,7 +5,7 @@ import {
   Home, ChartBar as BarChart2, FileText, Receipt,
   Settings, LogOut, BookOpen,
   ChevronDown, ChevronRight, ChevronsUpDown,
-  Users, Package, Shield, X, NotebookPen,
+  Users, Package, Shield, X, NotebookPen, Gift,
   TrendingDown, TrendingUp, PieChart, Scale, LifeBuoy, Building2, Repeat, Target
 } from 'lucide-react';
 import { useMobile } from '../../hooks/useMobile';
@@ -81,6 +81,7 @@ const mainNavItems: NavGroupItem[] = [
   { type: 'link', to: '/app/reports', icon: BarChart2, label: 'Reports Hub' },
   { type: 'link', to: '/app/assistant', icon: RobotIcon, label: 'AI Assistant' },
   { type: 'link', to: '/app/notes', icon: NotebookPen, label: 'Notes Pad' },
+  { type: 'link', to: '/app/referrals', icon: Gift, label: 'Refer & Earn' },
   {
     type: 'group',
     label: 'Accounting',

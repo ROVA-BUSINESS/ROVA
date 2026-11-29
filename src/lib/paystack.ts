@@ -4,6 +4,7 @@
 // 2. Daily Plan: Automatic RECURRING daily payments via Paystack Subscription API / Plan
 
 import { supabase } from './supabase';
+import { verifyReferralPaymentLayer1 } from './referralService';
 
 declare global {
   interface Window {
@@ -220,6 +221,9 @@ export async function verifyPaymentOnServer(params: {
     });
 
     if (!edgeError && edgeData?.success) {
+      if (!params.serviceType && params.reference) {
+        void verifyReferralPaymentLayer1(params.reference, params.planKey);
+      }
       return edgeData;
     }
 

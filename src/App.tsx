@@ -54,6 +54,8 @@ import RecurringSchedulesPage from './pages/accounting/RecurringSchedulesPage';
 import FixedAssetsPage from './pages/accounting/FixedAssetsPage';
 import BudgetsPage from './pages/accounting/BudgetsPage';
 import OpeningBalancesPage from './pages/accounting/OpeningBalancesPage';
+import ReferralsPage from './pages/ReferralsPage';
+import AdminReferralsPage from './pages/admin/AdminReferralsPage';
 import PwaInstallPrompt from './components/pwa/PwaInstallPrompt';
 
 // ── Auth guards ──────────────────────────────────────────────
@@ -149,6 +151,7 @@ export default function App() {
           <Route path="/terms" element={<TermsOfServicePage />} />
           <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
           <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
+          <Route path="/register" element={<GuestRoute><SignupPage /></GuestRoute>} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
           <Route path="/auth/callback/gmail" element={<ProtectedRoute><GmailCallbackPage /></ProtectedRoute>} />
           <Route path="/pay/invoice/:id" element={<PublicInvoicePaymentPage />} />
@@ -188,8 +191,10 @@ export default function App() {
             <Route path="settings" element={<SubscriptionRoute><SettingsPage /></SubscriptionRoute>} />
             <Route path="notifications" element={<SubscriptionRoute><AdminRoute><NotificationsPage /></AdminRoute></SubscriptionRoute>} />
 
-            {/* Billing & Support — always accessible (no subscription gate) */}
+            {/* Billing, Referrals & Support — always accessible (no subscription gate) */}
             <Route path="billing" element={<AdminRoute><BillingPage /></AdminRoute>} />
+            <Route path="referrals" element={<AdminRoute><ReferralsPage /></AdminRoute>} />
+            <Route path="admin/referrals" element={<AdminRoute><AdminReferralsPage /></AdminRoute>} />
             <Route path="support" element={<SupportPage />} />
 
             {/* Admin + Subscription required */}
