@@ -261,23 +261,23 @@ export default function BusinessOnboardingModal() {
     <div style={{
       position: 'fixed',
       top: 0, left: 0, right: 0, bottom: 0,
-      background: 'rgba(10, 10, 15, 0.88)',
-      backdropFilter: 'blur(12px)',
+      background: 'rgba(10, 10, 18, 0.72)',
+      backdropFilter: 'blur(8px)',
       display: 'flex',
-      alignItems: 'center',
+      alignItems: 'flex-start',
       justifyContent: 'center',
       zIndex: 9999,
-      padding: 16,
+      padding: '24px 16px',
       overflowY: 'auto'
     }}>
       <div style={{
         background: 'var(--bg-card)',
-        border: '1px solid var(--bg-border)',
+        border: '1.5px solid var(--accent-border)',
         borderRadius: 'var(--radius-xl)',
         width: '100%',
-        maxWidth: 620,
-        boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5), 0 0 40px rgba(147, 51, 234, 0.1)',
-        padding: 32,
+        maxWidth: 640,
+        boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(147, 51, 234, 0.18)',
+        padding: '28px 28px 32px',
         animation: 'fadeIn 0.3s ease-out',
         margin: 'auto',
       }}>

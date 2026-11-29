@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { 
   ArrowUpRight, ArrowDownRight, 
   Plus, Wallet, RefreshCw, TrendingUp,
-  ChevronDown, FileText, Receipt, Package
+  FileText, Receipt, Package
 } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -14,6 +14,7 @@ import { formatCurrency, formatDate, cleanDescription } from '../lib/format';
 import { useNavigate } from 'react-router-dom';
 import BankConnectChoiceModal from '../components/BankConnectChoiceModal';
 import QuickAddModal from '../components/QuickAddModal';
+import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -36,7 +37,8 @@ export default function DashboardPage() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isBankChoiceOpen, setIsBankChoiceOpen] = useState(false);
   const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
-  const [selectedMonthFilter, setSelectedMonthFilter] = useState<'year' | 'recent'>('year');
+  const [activityGranularity, setActivityGranularity] = useState<'daily' | 'weekly' | 'monthly' | 'yearly'>('monthly');
+  const [drilldownPeriod, setDrilldownPeriod] = useState<{ label: string; fullLabel: string; transactions: Transaction[] } | null>(null);
 
   const isMobile = useMobile(1024);
   const isSmall = useMobile(640);
@@ -70,11 +72,11 @@ export default function DashboardPage() {
       .from('invoices')
       .select('total, amount_paid, status')
       .eq('user_id', effectiveUserId)
-      .in('status', ['sent', 'overdue', 'partially_paid']);
+      .in('status', ['sent', 'unpaid', 'overdue', 'partially_paid']);
 
     const billsQuery = supabase
       .from('bills')
-      .select('amount, status')
+      .select('amount, status, bill_payments(amount)')
       .eq('user_id', effectiveUserId)
       .in('status', ['unpaid', 'overdue', 'partially_paid']);
 
@@ -105,8 +107,11 @@ export default function DashboardPage() {
     const arTotal = invList.reduce((s, inv) => s + Math.max(0, (Number(inv.total) || 0) - (Number(inv.amount_paid) || 0)), 0);
     setUnpaidInvoices({ total: arTotal, count: invList.length });
 
-    const billsList = billsRes.data || [];
-    const apTotal = billsList.reduce((s, b) => s + (Number(b.amount) || 0), 0);
+    const billsList = (billsRes.data as any[]) || [];
+    const apTotal = billsList.reduce((s, b) => {
+      const paid = (b.bill_payments || []).reduce((ps: number, p: any) => ps + (Number(p.amount) || 0), 0);
+      return s + Math.max(0, (Number(b.amount) || 0) - paid);
+    }, 0);
     setUnpaidBills({ total: apTotal, count: billsList.length });
 
     const lowStock = (stockRes.data || []).filter(
@@ -118,10 +123,20 @@ export default function DashboardPage() {
   }
 
   // --- Dynamic Stats Calculations (100% Real Data) ---
-  // ONLY sums real connected bank accounts — never mixes unpaid invoices into bank balance
-  const totalBalance = useMemo(() => {
-    return accounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  // ONLY sums real connected bank & cash accounts — separated cleanly without double counting
+  const bankBalance = useMemo(() => {
+    return accounts
+      .filter(a => a.type !== 'cash')
+      .reduce((s, a) => s + (Number(a.balance) || 0), 0);
   }, [accounts]);
+
+  const cashBalance = useMemo(() => {
+    return accounts
+      .filter(a => a.type === 'cash')
+      .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  }, [accounts]);
+
+  const totalBalance = bankBalance + cashBalance;
 
   const totalMoneyIn = useMemo(() => {
     return transactions
@@ -210,14 +225,79 @@ export default function DashboardPage() {
       }));
   }, [transactions, totalMoneyOut]);
 
-  // Real Chart Data: Aggregates ALL actual user-inputted transactions by month
+  // Real Chart Data: Aggregates actual user transactions by Daily / Weekly / Monthly / Yearly
   const chartData = useMemo(() => {
-    const monthsToShow = selectedMonthFilter === 'recent'
-      ? ALL_MONTHS.slice(Math.max(0, currentMonthIdx - 5), currentMonthIdx + 1)
-      : ALL_MONTHS;
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
 
-    return monthsToShow.map((m) => {
-      const mIdx = ALL_MONTHS.indexOf(m);
+    if (activityGranularity === 'daily') {
+      const days = isMobile ? 7 : 14;
+      return Array.from({ length: days }, (_, idx) => {
+        const d = new Date(today);
+        d.setDate(today.getDate() - (days - 1 - idx));
+        const iso = d.toISOString().slice(0, 10);
+        const dayTx = transactions.filter(t => (t.date || '').slice(0, 10) === iso);
+        const inc = dayTx.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const exp = dayTx.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        return {
+          month: `${ALL_MONTHS[d.getMonth()]} ${d.getDate()}`,
+          fullLabel: d.toLocaleDateString('en-NG', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' }),
+          moneyIn: inc,
+          moneyOut: exp,
+          net: inc - exp,
+          transactions: dayTx,
+        };
+      });
+    }
+
+    if (activityGranularity === 'weekly') {
+      const weeks = 8;
+      return Array.from({ length: weeks }, (_, idx) => {
+        const end = new Date(today);
+        end.setDate(today.getDate() - (weeks - 1 - idx) * 7);
+        const start = new Date(end);
+        start.setDate(end.getDate() - 6);
+        const startIso = start.toISOString().slice(0, 10);
+        const endIso = end.toISOString().slice(0, 10);
+        const wkTx = transactions.filter(t => {
+          const td = (t.date || '').slice(0, 10);
+          return td >= startIso && td <= endIso;
+        });
+        const inc = wkTx.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const exp = wkTx.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        return {
+          month: `${ALL_MONTHS[start.getMonth()]} ${start.getDate()}`,
+          fullLabel: `${ALL_MONTHS[start.getMonth()]} ${start.getDate()} – ${ALL_MONTHS[end.getMonth()]} ${end.getDate()}`,
+          moneyIn: inc,
+          moneyOut: exp,
+          net: inc - exp,
+          transactions: wkTx,
+        };
+      });
+    }
+
+    if (activityGranularity === 'yearly') {
+      const years = [currentYear - 3, currentYear - 2, currentYear - 1, currentYear];
+      return years.map((yr) => {
+        const yrTx = transactions.filter(t => {
+          if (!t.date) return false;
+          return new Date(t.date).getFullYear() === yr;
+        });
+        const inc = yrTx.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const exp = yrTx.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        return {
+          month: String(yr),
+          fullLabel: `Year ${yr}`,
+          moneyIn: inc,
+          moneyOut: exp,
+          net: inc - exp,
+          transactions: yrTx,
+        };
+      });
+    }
+
+    // Monthly: all 12 months of current year, equally spaced
+    return ALL_MONTHS.map((m, mIdx) => {
       const mTx = transactions.filter(t => {
         if (!t.date) return false;
         const d = new Date(t.date);
@@ -228,12 +308,20 @@ export default function DashboardPage() {
 
       return {
         month: m,
+        fullLabel: `${m} ${currentYear}`,
         moneyIn: inc,
         moneyOut: exp,
+        net: inc - exp,
         isCurrent: mIdx === currentMonthIdx,
+        transactions: mTx,
       };
     });
-  }, [transactions, currentMonthIdx, currentYear, selectedMonthFilter]);
+  }, [transactions, currentMonthIdx, currentYear, activityGranularity, isMobile]);
+
+  const periodIncomeTotal = useMemo(() => chartData.reduce((s, d) => s + d.moneyIn, 0), [chartData]);
+  const periodExpenseTotal = useMemo(() => chartData.reduce((s, d) => s + d.moneyOut, 0), [chartData]);
+  const periodNetTotal = periodIncomeTotal - periodExpenseTotal;
+  const periodAllTransactions = useMemo(() => chartData.flatMap(d => d.transactions), [chartData]);
 
   const recentTx = transactions.slice(0, 5);
 
@@ -513,9 +601,11 @@ export default function DashboardPage() {
                   {formatCurrency(totalBalance)}
                 </div>
                 <div style={{ fontSize: 12.5, color: colors.textMuted, marginTop: 7, fontWeight: 500 }}>
-                  {accounts.length > 0
-                    ? `Connected bank${accounts.length === 1 ? '' : 's'} (${accounts.length})`
-                    : 'Connected bank balance'}
+                  {accounts.some(a => a.type === 'cash')
+                    ? `Bank ${formatCurrency(bankBalance)} · Cash ${formatCurrency(cashBalance)}`
+                    : accounts.length > 0
+                      ? `Connected bank${accounts.length === 1 ? '' : 's'} (${accounts.length})`
+                      : 'Connected bank balance'}
                 </div>
               </div>
             </div>
@@ -597,32 +687,75 @@ export default function DashboardPage() {
                 }}>
                   <div>
                     <h3 style={{ fontSize: 17, fontWeight: 800, color: colors.textPrimary, margin: 0, letterSpacing: '-0.01em' }}>
-                      Cash Flow Overview
+                      Cash Flow — Income vs Expenses
                     </h3>
                     <p style={{ fontSize: 12.5, color: colors.textMuted, margin: '4px 0 0', fontWeight: 500 }}>
-                      Money In vs Money Out from your recorded transactions
+                      Compare money in against money out · Click any bar to inspect underlying transactions
                     </p>
                   </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <div
+                      style={{
+                        display: 'inline-flex',
+                        padding: 3,
+                        borderRadius: 20,
+                        background: colors.pillBg,
+                        border: colors.pillBorder,
+                        gap: 2,
+                      }}
+                    >
+                      {([
+                        { id: 'daily', label: 'Daily' },
+                        { id: 'weekly', label: 'Weekly' },
+                        { id: 'monthly', label: 'Monthly' },
+                        { id: 'yearly', label: 'Yearly' },
+                      ] as const).map((g) => (
+                        <button
+                          key={g.id}
+                          type="button"
+                          onClick={() => setActivityGranularity(g.id)}
+                          style={{
+                            padding: '5px 11px',
+                            borderRadius: 16,
+                            border: 'none',
+                            background: activityGranularity === g.id ? colors.purple : 'transparent',
+                            color: activityGranularity === g.id ? '#ffffff' : colors.textSecondary,
+                            fontSize: 11.5,
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          {g.label}
+                        </button>
+                      ))}
+                    </div>
+
                     <button
-                      onClick={() => setSelectedMonthFilter(selectedMonthFilter === 'year' ? 'recent' : 'year')}
+                      type="button"
+                      onClick={() =>
+                        setDrilldownPeriod({
+                          label: activityGranularity,
+                          fullLabel: `${activityGranularity.charAt(0).toUpperCase() + activityGranularity.slice(1)} Activity (${periodAllTransactions.length} transactions)`,
+                          transactions: periodAllTransactions,
+                        })
+                      }
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
-                        gap: 6,
+                        gap: 5,
                         padding: '6px 12px',
                         borderRadius: 20,
                         background: colors.pillBg,
                         border: colors.pillBorder,
                         color: colors.textPrimary,
-                        fontSize: 12,
+                        fontSize: 11.5,
                         fontWeight: 600,
                         cursor: 'pointer',
                       }}
                     >
-                      <span>{selectedMonthFilter === 'year' ? `Full Year (${currentYear})` : 'Last 6 Months'}</span>
-                      <ChevronDown size={13} color={colors.textMuted} />
+                      <span>Transactions ({periodAllTransactions.length})</span>
                     </button>
 
                     <button
@@ -649,22 +782,22 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                {/* Metrics Breakdown: Money In (Green) & Money Out (Red) */}
+                {/* Metrics Breakdown: Money In (Green), Money Out (Red) & Net Difference */}
                 <div style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: isMobile ? 18 : 32,
-                  marginBottom: 20,
+                  gap: isMobile ? 16 : 28,
+                  marginBottom: 18,
                   flexWrap: 'wrap',
                 }}>
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: colors.textMuted, fontWeight: 600, marginBottom: 4 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: colors.green }} />
-                      <span>Money In</span>
+                      <span>Income ({activityGranularity})</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 20, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
-                        {formatCurrency(totalMoneyIn)}
+                      <span style={{ fontSize: 19, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
+                        {formatCurrency(periodIncomeTotal)}
                       </span>
                       <span style={{
                         fontSize: 11,
@@ -683,11 +816,11 @@ export default function DashboardPage() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: colors.textMuted, fontWeight: 600, marginBottom: 4 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: colors.expenseBar }} />
-                      <span>Money Out</span>
+                      <span>Expenses ({activityGranularity})</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 20, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
-                        {formatCurrency(totalMoneyOut)}
+                      <span style={{ fontSize: 19, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
+                        {formatCurrency(periodExpenseTotal)}
                       </span>
                       <span style={{
                         fontSize: 11,
@@ -702,18 +835,53 @@ export default function DashboardPage() {
                       </span>
                     </div>
                   </div>
+
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: colors.textMuted, fontWeight: 600, marginBottom: 4 }}>
+                      <span style={{ width: 8, height: 8, borderRadius: '50%', background: colors.purple }} />
+                      <span>Net Cash Flow</span>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{
+                        fontSize: 19,
+                        fontWeight: 800,
+                        color: periodNetTotal >= 0 ? colors.green : colors.expenseBar,
+                        fontFamily: 'Space Grotesk, sans-serif',
+                      }}>
+                        {periodNetTotal >= 0 ? '+' : ''}{formatCurrency(periodNetTotal)}
+                      </span>
+                    </div>
+                  </div>
                 </div>
 
-                {/* Real Dual-Bar Chart: Money In (Green) & Money Out (Rose) */}
-                <div style={{ height: 245, width: '100%', marginTop: 8 }}>
+                {/* Real Dual-Bar Chart: Equally Spaced Months / Periods + Click-through */}
+                <div style={{ height: 260, width: '100%', marginTop: 8 }}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={chartData} margin={{ top: 16, right: 10, left: -16, bottom: 0 }} barGap={4}>
+                    <BarChart
+                      data={chartData}
+                      margin={{ top: 14, right: 16, left: -8, bottom: 6 }}
+                      barGap={3}
+                      barCategoryGap="22%"
+                      onClick={(state: any) => {
+                        const payload = state?.activePayload?.[0]?.payload;
+                        if (payload) {
+                          setDrilldownPeriod({
+                            label: payload.month,
+                            fullLabel: payload.fullLabel || payload.month,
+                            transactions: payload.transactions || [],
+                          });
+                        }
+                      }}
+                    >
                       <CartesianGrid vertical={false} stroke={isDark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.04)'} strokeDasharray="3 3" />
                       <XAxis 
                         dataKey="month" 
                         axisLine={false} 
-                        tickLine={false} 
-                        tick={{ fontSize: 11.5, fill: colors.textMuted, fontWeight: 500 }} 
+                        tickLine={false}
+                        interval={activityGranularity === 'daily' && !isMobile ? 1 : 0}
+                        padding={{ left: 10, right: 10 }}
+                        tickMargin={10}
+                        tick={{ fontSize: isMobile ? 10 : 11.5, fill: colors.textMuted, fontWeight: 600 }} 
                       />
                       <YAxis 
                         axisLine={false} 
@@ -721,20 +889,22 @@ export default function DashboardPage() {
                         tick={{ fontSize: 10.5, fill: colors.textMuted }} 
                         tickFormatter={v => v >= 1000000 ? `₦${(v / 1000000).toFixed(1)}M` : v >= 1000 ? `₦${Math.round(v / 1000)}k` : `₦${v}`} 
                       />
-                      <Tooltip content={<CustomChartTooltip isDark={isDark} colors={colors} />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.02)' }} />
+                      <Tooltip content={<CustomChartTooltip isDark={isDark} colors={colors} />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }} />
                       <Bar 
                         dataKey="moneyIn" 
                         name="Money In"
                         fill={colors.green}
                         radius={[6, 6, 0, 0]}
-                        maxBarSize={24}
+                        maxBarSize={20}
+                        style={{ cursor: 'pointer' }}
                       />
                       <Bar 
                         dataKey="moneyOut" 
                         name="Money Out"
                         fill={colors.expenseBar}
                         radius={[6, 6, 0, 0]}
-                        maxBarSize={24}
+                        maxBarSize={20}
+                        style={{ cursor: 'pointer' }}
                       />
                     </BarChart>
                   </ResponsiveContainer>
@@ -1083,6 +1253,82 @@ export default function DashboardPage() {
         open={isQuickAddOpen}
         onClose={() => { setIsQuickAddOpen(false); loadData(); }}
       />
+
+      {/* Underlying Transactions Drill-Down Modal */}
+      <Modal
+        open={!!drilldownPeriod}
+        onClose={() => setDrilldownPeriod(null)}
+        title={`Underlying Transactions — ${drilldownPeriod?.fullLabel || ''}`}
+        size="md"
+      >
+        {drilldownPeriod && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+              <div style={{ padding: '10px 12px', borderRadius: 10, background: colors.greenDim, border: `1px solid ${colors.greenBorder}` }}>
+                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>Income</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: colors.green, fontFamily: 'Space Grotesk, sans-serif' }}>
+                  {formatCurrency(drilldownPeriod.transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0))}
+                </div>
+              </div>
+              <div style={{ padding: '10px 12px', borderRadius: 10, background: colors.expenseDim, border: `1px solid ${colors.expenseBorder}` }}>
+                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>Expenses</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: colors.expenseBar, fontFamily: 'Space Grotesk, sans-serif' }}>
+                  {formatCurrency(drilldownPeriod.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0))}
+                </div>
+              </div>
+              <div style={{ padding: '10px 12px', borderRadius: 10, background: colors.pillBg, border: colors.pillBorder }}>
+                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>Count</div>
+                <div style={{ fontSize: 15, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
+                  {drilldownPeriod.transactions.length}
+                </div>
+              </div>
+            </div>
+
+            {drilldownPeriod.transactions.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '28px 12px', color: colors.textMuted, fontSize: 13 }}>
+                No transactions recorded in this period.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 340, overflowY: 'auto' }}>
+                {drilldownPeriod.transactions.map((tx) => (
+                  <TransactionRowItem
+                    key={tx.id}
+                    tx={tx}
+                    colors={colors}
+                    isDark={isDark}
+                    onClick={() => {
+                      setDrilldownPeriod(null);
+                      navigate('/app/transactions');
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 6, borderTop: '1px solid var(--bg-border)' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setDrilldownPeriod(null);
+                  navigate('/app/transactions');
+                }}
+                style={{
+                  padding: '8px 14px',
+                  borderRadius: 10,
+                  background: colors.purple,
+                  color: '#ffffff',
+                  border: 'none',
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                Open Full Transactions Ledger
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
@@ -1091,6 +1337,7 @@ export default function DashboardPage() {
 function CustomChartTooltip({ active, payload, label, isDark, colors }: any) {
   if (active && payload && payload.length) {
     const data = payload[0].payload;
+    const net = (data.moneyIn || 0) - (data.moneyOut || 0);
     return (
       <div style={{
         background: isDark ? '#1f1f23' : '#111827',
@@ -1104,14 +1351,21 @@ function CustomChartTooltip({ active, payload, label, isDark, colors }: any) {
         gap: 4,
         border: '1px solid rgba(255,255,255,0.1)',
       }}>
-        <div style={{ fontWeight: 700, color: '#ffffff', marginBottom: 2 }}>{label}</div>
+        <div style={{ fontWeight: 700, color: '#ffffff', marginBottom: 2 }}>{data.fullLabel || label}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: colors.green }} />
-          <span>Money In: <strong>{formatCurrency(data.moneyIn)}</strong></span>
+          <span>Income: <strong>{formatCurrency(data.moneyIn)}</strong></span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: 0.9 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: colors.expenseBar }} />
-          <span>Money Out: <strong>{formatCurrency(data.moneyOut)}</strong></span>
+          <span>Expenses: <strong>{formatCurrency(data.moneyOut)}</strong></span>
+        </div>
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)', marginTop: 3, paddingTop: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+          <span style={{ opacity: 0.8 }}>Net:</span>
+          <strong style={{ color: net >= 0 ? '#4ade80' : '#fb7185' }}>{net >= 0 ? '+' : ''}{formatCurrency(net)}</strong>
+        </div>
+        <div style={{ fontSize: 10.5, opacity: 0.65, marginTop: 2 }}>
+          Click bar to view {(data.transactions || []).length} transaction{(data.transactions || []).length === 1 ? '' : 's'}
         </div>
       </div>
     );

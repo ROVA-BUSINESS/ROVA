@@ -155,15 +155,24 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
   const currentStep = activeTour ? activeTour.steps[stepIndex] || activeTour.steps[0] : null;
   const totalSteps = activeTour ? activeTour.steps.length : 0;
 
-  // Measure target element for spotlight
-  const measureTarget = useCallback(() => {
-    if (!activeFeature || !currentStep?.selectors || currentStep.selectors.length === 0) {
+  // Measure target element for spotlight & anchor popover right next to it
+  const measureTarget = useCallback((allowScroll = false) => {
+    if (!activeFeature || !currentStep) {
       setTargetRect(null);
       return;
     }
 
+    const selectorsToTry = [
+      ...(currentStep.selectors || []),
+      // If a step has no explicit selector (and isn't the final celebration card),
+      // anchor to the first visible data-tour section or page header so text sits by the section, not dead-center
+      ...(!currentStep.isFinal && (!currentStep.selectors || currentStep.selectors.length === 0)
+        ? ['main [data-tour]', 'main h1', 'main h2']
+        : []),
+    ];
+
     let foundEl: HTMLElement | null = null;
-    for (const sel of currentStep.selectors) {
+    for (const sel of selectorsToTry) {
       const el = document.querySelector(sel) as HTMLElement | null;
       if (el) {
         const r = el.getBoundingClientRect();
@@ -180,31 +189,35 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     }
 
     const rect = foundEl.getBoundingClientRect();
-    if (rect.top < 64 || rect.bottom > window.innerHeight - 64) {
+    if (allowScroll && (rect.top < 72 || rect.bottom > window.innerHeight - 90)) {
       foundEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
     }
 
-    const pad = 6;
+    const updatedRect = foundEl.getBoundingClientRect();
+    const pad = 8;
     setTargetRect({
-      top: Math.max(4, rect.top - pad),
-      left: Math.max(4, rect.left - pad),
-      width: rect.width + pad * 2,
-      height: rect.height + pad * 2,
+      top: Math.max(6, updatedRect.top - pad),
+      left: Math.max(6, updatedRect.left - pad),
+      width: Math.min(window.innerWidth - 12, updatedRect.width + pad * 2),
+      height: Math.min(window.innerHeight - 12, updatedRect.height + pad * 2),
     });
   }, [activeFeature, currentStep]);
 
   useEffect(() => {
     if (!activeFeature) return;
-    measureTarget();
-    const t1 = window.setTimeout(measureTarget, 220);
-    const t2 = window.setTimeout(measureTarget, 500);
-    window.addEventListener('scroll', measureTarget, true);
-    window.addEventListener('resize', measureTarget);
+    measureTarget(true);
+    const t1 = window.setTimeout(() => measureTarget(false), 160);
+    const t2 = window.setTimeout(() => measureTarget(false), 380);
+    const t3 = window.setTimeout(() => measureTarget(false), 680);
+    const onScrollOrResize = () => measureTarget(false);
+    window.addEventListener('scroll', onScrollOrResize, true);
+    window.addEventListener('resize', onScrollOrResize);
     return () => {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
-      window.removeEventListener('scroll', measureTarget, true);
-      window.removeEventListener('resize', measureTarget);
+      window.clearTimeout(t3);
+      window.removeEventListener('scroll', onScrollOrResize, true);
+      window.removeEventListener('resize', onScrollOrResize);
     };
   }, [activeFeature, stepIndex, measureTarget]);
 
@@ -261,59 +274,101 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [activeFeature, stepIndex, handleNext, handleBack, finishOrSkip]);
 
-  // Responsive popover positioning
-  const popoverStyle = useMemo<React.CSSProperties>(() => {
-    const cardW = isMobile ? Math.min(viewport.w - 24, 380) : 390;
+  // Responsive popover positioning anchored directly to the highlighted section (with arrow direction)
+  const { popoverStyle, arrowSide, arrowOffset } = useMemo<{
+    popoverStyle: React.CSSProperties;
+    arrowSide: 'top' | 'bottom' | 'left' | 'right' | null;
+    arrowOffset: number;
+  }>(() => {
+    const cardW = isMobile ? Math.min(viewport.w - 24, 370) : 390;
+    const estH = 248;
+    const gap = 16;
 
-    if (!targetRect || isMobile) {
-      if (isMobile && targetRect) {
-        return {
+    if (!targetRect) {
+      return {
+        popoverStyle: {
           position: 'fixed',
+          top: '50%',
           left: '50%',
-          bottom: 18,
-          transform: 'translateX(-50%)',
+          transform: 'translate(-50%, -50%)',
           width: cardW,
           zIndex: 10002,
-        };
-      }
-      return {
-        position: 'fixed',
-        top: '50%',
-        left: '50%',
-        transform: 'translate(-50%, -50%)',
-        width: cardW,
-        zIndex: 10002,
+        },
+        arrowSide: null,
+        arrowOffset: 0,
       };
     }
 
-    const gap = 16;
-    const estH = 260;
+    const targetCenterX = targetRect.left + targetRect.width / 2;
+    const targetCenterY = targetRect.top + targetRect.height / 2;
+
+    // On mobile, place directly below or above the highlighted section so it never covers it
+    if (isMobile) {
+      const spaceBelow = viewport.h - (targetRect.top + targetRect.height);
+      const spaceAbove = targetRect.top;
+      const left = Math.max(12, Math.min(targetCenterX - cardW / 2, viewport.w - cardW - 12));
+      const arrowX = Math.max(24, Math.min(targetCenterX - left, cardW - 24));
+
+      if (spaceBelow >= estH + gap || spaceBelow >= spaceAbove) {
+        const top = Math.min(targetRect.top + targetRect.height + gap, viewport.h - estH - 12);
+        return {
+          popoverStyle: { position: 'fixed', top: Math.max(12, top), left, width: cardW, zIndex: 10002 },
+          arrowSide: 'top',
+          arrowOffset: arrowX,
+        };
+      }
+      const top = Math.max(12, targetRect.top - gap - estH);
+      return {
+        popoverStyle: { position: 'fixed', top, left, width: cardW, zIndex: 10002 },
+        arrowSide: 'bottom',
+        arrowOffset: arrowX,
+      };
+    }
+
     const pref = currentStep?.preferredPlacement || 'bottom';
+    const fitsRight = targetRect.left + targetRect.width + gap + cardW < viewport.w - 16;
+    const fitsLeft = targetRect.left - gap - cardW > 16;
+    const fitsBottom = targetRect.top + targetRect.height + gap + estH < viewport.h - 16;
+    const fitsTop = targetRect.top - gap - estH > 16;
+
+    let placement: 'top' | 'bottom' | 'left' | 'right' = pref;
+    if (pref === 'right' && !fitsRight) placement = fitsBottom ? 'bottom' : fitsTop ? 'top' : fitsLeft ? 'left' : 'bottom';
+    if (pref === 'left' && !fitsLeft) placement = fitsRight ? 'right' : fitsBottom ? 'bottom' : fitsTop ? 'top' : 'bottom';
+    if (pref === 'bottom' && !fitsBottom) placement = fitsTop ? 'top' : fitsRight ? 'right' : fitsLeft ? 'left' : 'bottom';
+    if (pref === 'top' && !fitsTop) placement = fitsBottom ? 'bottom' : fitsRight ? 'right' : fitsLeft ? 'left' : 'top';
 
     let top = targetRect.top + targetRect.height + gap;
-    let left = targetRect.left + targetRect.width / 2 - cardW / 2;
+    let left = targetCenterX - cardW / 2;
+    let side: 'top' | 'bottom' | 'left' | 'right' = 'top';
 
-    if (pref === 'right' && targetRect.left + targetRect.width + gap + cardW < viewport.w - 16) {
+    if (placement === 'right') {
       left = targetRect.left + targetRect.width + gap;
-      top = targetRect.top + targetRect.height / 2 - estH / 2;
-    } else if (pref === 'left' && targetRect.left - gap - cardW > 16) {
+      top = targetCenterY - estH / 2;
+      side = 'left';
+    } else if (placement === 'left') {
       left = targetRect.left - gap - cardW;
-      top = targetRect.top + targetRect.height / 2 - estH / 2;
-    } else if (pref === 'top' && targetRect.top - gap - estH > 16) {
+      top = targetCenterY - estH / 2;
+      side = 'right';
+    } else if (placement === 'top') {
       top = targetRect.top - gap - estH;
-    } else if (targetRect.top + targetRect.height + gap + estH > viewport.h - 16) {
-      top = Math.max(16, targetRect.top - gap - estH);
+      side = 'bottom';
+    } else {
+      top = targetRect.top + targetRect.height + gap;
+      side = 'top';
     }
 
     left = Math.max(16, Math.min(left, viewport.w - cardW - 16));
     top = Math.max(16, Math.min(top, viewport.h - estH - 16));
 
+    const offset =
+      side === 'top' || side === 'bottom'
+        ? Math.max(24, Math.min(targetCenterX - left, cardW - 24))
+        : Math.max(24, Math.min(targetCenterY - top, estH - 24));
+
     return {
-      position: 'fixed',
-      top,
-      left,
-      width: cardW,
-      zIndex: 10002,
+      popoverStyle: { position: 'fixed', top, left, width: cardW, zIndex: 10002 },
+      arrowSide: side,
+      arrowOffset: offset,
     };
   }, [targetRect, isMobile, viewport, currentStep]);
 
@@ -354,7 +409,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
         <rect
           width="100%"
           height="100%"
-          fill={isDark ? 'rgba(6, 8, 18, 0.72)' : 'rgba(15, 23, 42, 0.56)'}
+          fill={isDark ? 'rgba(6, 8, 18, 0.52)' : 'rgba(15, 23, 42, 0.36)'}
           mask="url(#rovaflow-contextual-spotlight-mask)"
         />
       </svg>
@@ -369,8 +424,8 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
             width: targetRect.width,
             height: targetRect.height,
             borderRadius: 12,
-            border: '2px solid #8b5cf6',
-            boxShadow: '0 0 0 4px rgba(139, 92, 246, 0.25), 0 0 28px rgba(139, 92, 246, 0.45)',
+            border: '3px solid #8b5cf6',
+            boxShadow: '0 0 0 5px rgba(139, 92, 246, 0.28), 0 0 32px rgba(139, 92, 246, 0.5)',
             pointerEvents: 'none',
             zIndex: 10001,
             transition: 'all 0.22s ease',
@@ -384,16 +439,36 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
         aria-label={currentStep.title}
         style={{
           ...popoverStyle,
-          background: isDark ? '#141521' : '#ffffff',
-          border: `1px solid ${isDark ? 'rgba(139, 92, 246, 0.4)' : 'rgba(124, 58, 237, 0.28)'}`,
+          background: isDark ? '#181826' : '#ffffff',
+          border: `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}`,
           borderRadius: 16,
           padding: 20,
           boxShadow: isDark
-            ? '0 24px 60px rgba(0, 0, 0, 0.65)'
-            : '0 20px 50px rgba(15, 23, 42, 0.22)',
-          color: isDark ? '#f8fafc' : '#0f172a',
+            ? '0 24px 60px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(167,139,250,0.2)'
+            : '0 22px 54px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(124,58,237,0.12)',
+          color: isDark ? '#ffffff' : '#0f172a',
         }}
       >
+        {/* Directional Pointer Arrow pointing to the highlighted section */}
+        {arrowSide && (
+          <div
+            style={{
+              position: 'absolute',
+              width: 14,
+              height: 14,
+              background: isDark ? '#181826' : '#ffffff',
+              borderTop: arrowSide === 'top' || arrowSide === 'left' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
+              borderLeft: arrowSide === 'top' || arrowSide === 'left' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
+              borderBottom: arrowSide === 'bottom' || arrowSide === 'right' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
+              borderRight: arrowSide === 'bottom' || arrowSide === 'right' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
+              transform: 'rotate(45deg)',
+              ...(arrowSide === 'top' ? { top: -8, left: arrowOffset - 7 } : {}),
+              ...(arrowSide === 'bottom' ? { bottom: -8, left: arrowOffset - 7 } : {}),
+              ...(arrowSide === 'left' ? { left: -8, top: arrowOffset - 7 } : {}),
+              ...(arrowSide === 'right' ? { right: -8, top: arrowOffset - 7 } : {}),
+            }}
+          />
+        )}
         {/* Top Row: Feature Label + Step Counter + Skip X */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>

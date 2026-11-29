@@ -16,12 +16,13 @@ import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
+import RecurringTransactionsPanel from '../../components/RecurringTransactionsPanel';
 
 export default function RecurringSchedulesPage() {
   const { user, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
 
-  const [tab, setTab] = useState<'recurring' | 'reminders'>('recurring');
+  const [tab, setTab] = useState<'transactions' | 'recurring' | 'reminders'>('transactions');
   const [schedules, setSchedules] = useState<RecurringScheduleRecord[]>([]);
   const [reminderLogs, setReminderLogs] = useState<ReminderLogRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -208,7 +209,19 @@ export default function RecurringSchedulesPage() {
       </div>
 
       {/* Tabs */}
-      <div style={{ display: 'inline-flex', padding: 3, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-lg)', marginBottom: 22, gap: 2 }}>
+      <div style={{ display: 'inline-flex', padding: 3, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-lg)', marginBottom: 22, gap: 2, flexWrap: 'wrap' }}>
+        <button
+          type="button"
+          onClick={() => setTab('transactions')}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6, padding: '7px 16px',
+            borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer', fontSize: 13, fontWeight: 600,
+            background: tab === 'transactions' ? 'var(--accent-primary)' : 'transparent',
+            color: tab === 'transactions' ? '#fff' : 'var(--text-secondary)',
+          }}
+        >
+          <Repeat size={14} /> Recurring Transactions
+        </button>
         <button
           type="button"
           onClick={() => setTab('recurring')}
@@ -235,7 +248,9 @@ export default function RecurringSchedulesPage() {
         </button>
       </div>
 
-      {tab === 'recurring' ? (
+      {tab === 'transactions' ? (
+        <RecurringTransactionsPanel />
+      ) : tab === 'recurring' ? (
         <Card style={{ padding: 0, overflow: 'hidden' }}>
           {loading ? (
             <div style={{ padding: 20 }}>{[1, 2, 3].map((i) => <div key={i} className="skeleton" style={{ height: 54, borderRadius: 8, marginBottom: 8 }} />)}</div>

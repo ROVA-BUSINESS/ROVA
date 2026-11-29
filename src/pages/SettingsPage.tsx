@@ -41,6 +41,10 @@ export default function SettingsPage() {
   const canEditLockDate = !isStaff || (staffData as any)?.role?.toLowerCase() === 'accountant' || (staffData as any)?.role?.toLowerCase() === 'admin';
   const [lockDate, setLockDate] = useState('');
   const [savingLock, setSavingLock] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [changingPassword, setChangingPassword] = useState(false);
+  const [passwordMessage, setPasswordMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [lockSaved, setLockSaved] = useState(false);
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
@@ -1519,6 +1523,110 @@ export default function SettingsPage() {
             <p style={{ fontSize: 13, color: isDark ? '#9ca3af' : '#64748b', margin: 0 }}>
               Lock closed accounting periods to protect reconciled financials, and manage data erasure.
             </p>
+          </div>
+
+          {/* Change Password Card */}
+          <div
+            style={{
+              padding: '20px 24px',
+              borderRadius: 12,
+              background: isDark ? '#1a1a1f' : '#f8fafc',
+              border: `1px solid ${cardBorder}`,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: isDark ? '#c084fc' : '#7c3aed', marginBottom: 6 }}>
+              <Lock size={18} />
+              <div style={{ fontSize: 15, fontWeight: 700 }}>Change Account Password</div>
+            </div>
+            <p style={{ fontSize: 13, color: isDark ? '#cbd5e1' : '#475569', lineHeight: 1.55, margin: '0 0 14px 0' }}>
+              Update your login password. Choose a strong password with at least 8 characters.
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 10, marginBottom: 12 }}>
+              <input
+                type="password"
+                placeholder="New password (min 8 chars)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                style={{
+                  height: 42,
+                  padding: '0 14px',
+                  borderRadius: 8,
+                  background: inputBg,
+                  border: `1px solid ${inputBorder}`,
+                  color: isDark ? '#f8fafc' : '#0f172a',
+                  fontSize: 14,
+                  outline: 'none',
+                }}
+              />
+              <input
+                type="password"
+                placeholder="Confirm new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                style={{
+                  height: 42,
+                  padding: '0 14px',
+                  borderRadius: 8,
+                  background: inputBg,
+                  border: `1px solid ${inputBorder}`,
+                  color: isDark ? '#f8fafc' : '#0f172a',
+                  fontSize: 14,
+                  outline: 'none',
+                }}
+              />
+            </div>
+            {passwordMessage && (
+              <div
+                style={{
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  marginBottom: 10,
+                  color: passwordMessage.type === 'success' ? '#22c55e' : '#ef4444',
+                }}
+              >
+                {passwordMessage.text}
+              </div>
+            )}
+            <button
+              type="button"
+              disabled={changingPassword}
+              onClick={async () => {
+                setPasswordMessage(null);
+                if (newPassword.length < 8) {
+                  setPasswordMessage({ type: 'error', text: 'Password must be at least 8 characters long.' });
+                  return;
+                }
+                if (newPassword !== confirmPassword) {
+                  setPasswordMessage({ type: 'error', text: 'Passwords do not match.' });
+                  return;
+                }
+                setChangingPassword(true);
+                try {
+                  const { error } = await supabase.auth.updateUser({ password: newPassword });
+                  if (error) {
+                    setPasswordMessage({ type: 'error', text: error.message || 'Failed to update password.' });
+                  } else {
+                    setNewPassword('');
+                    setConfirmPassword('');
+                    setPasswordMessage({ type: 'success', text: 'Password updated successfully.' });
+                  }
+                } finally {
+                  setChangingPassword(false);
+                }
+              }}
+              style={{
+                padding: '9px 18px',
+                borderRadius: 8,
+                background: saveBtnBg,
+                color: saveBtnText,
+                border: 'none',
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: changingPassword ? 'not-allowed' : 'pointer',
+              }}
+            >
+              {changingPassword ? 'Updating...' : 'Update Password'}
+            </button>
           </div>
 
           {/* Accounting Period Lock Card */}

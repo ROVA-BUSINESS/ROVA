@@ -88,12 +88,14 @@ export default function PaymentPage() {
       setActiveTab('links');
     }
 
-    if (shouldOpenModal && (invoice || invId)) {
+    if (shouldOpenModal) {
+      setLinkFormError('');
       setShowCreateLinkModal(true);
       if (invoice) {
+        const remaining = Math.max(0, Number(invoice.total || 0) - Number(invoice.amount_paid || 0));
         setLinkTitle(`Invoice #${invoice.invoice_number} - ${invoice.client_name}`);
         setLinkDesc(`Payment for Invoice #${invoice.invoice_number}`);
-        setLinkAmount(String(Math.max(0, Number(invoice.total || 0) - Number(invoice.amount_paid || 0))));
+        setLinkAmount(remaining > 0 ? String(remaining) : String(Number(invoice.total || 0)));
         setLinkCustomerName(invoice.client_name || '');
         setLinkCustomerEmail(invoice.client_email || '');
         setLinkInvoiceId(invoice.id);
@@ -153,6 +155,7 @@ export default function PaymentPage() {
   const [linkAmount, setLinkAmount] = useState('');
   const [linkCurrency, setLinkCurrency] = useState('NGN');
   const [linkCustomAmount, setLinkCustomAmount] = useState(false);
+  const [linkFormError, setLinkFormError] = useState('');
   const [linkProvider, setLinkProvider] = useState<PaymentProvider>('paystack');
   const [linkSettlementAccountId, setLinkSettlementAccountId] = useState('');
   const [linkCustomerName, setLinkCustomerName] = useState('');
@@ -348,17 +351,34 @@ export default function PaymentPage() {
   // ── Handlers: Create Payment Link ─────────────────────────────────────────
   async function handleCreateLink(e: FormEvent) {
     e.preventDefault();
-    if (!effectiveUserId) return;
+    setLinkFormError('');
+
+    const targetUserId = effectiveUserId || user?.id;
+    if (!targetUserId) {
+      setLinkFormError('Your session was not found. Please refresh and sign in again.');
+      return;
+    }
+
+    if (!linkTitle.trim()) {
+      setLinkFormError('Please enter a Payment Title.');
+      return;
+    }
+
+    const parsedAmt = linkCustomAmount ? null : parseFloat(linkAmount);
+    if (!linkCustomAmount && (parsedAmt === null || Number.isNaN(parsedAmt) || parsedAmt <= 0)) {
+      setLinkFormError('Please enter a valid amount greater than 0, or enable "Let customer enter the amount".');
+      return;
+    }
+
     setCreatingLink(true);
 
     try {
-      const amt = linkCustomAmount ? null : parseFloat(linkAmount);
       const newLink = await createPaymentLink({
-        userId: effectiveUserId,
+        userId: targetUserId,
         provider: linkProvider,
-        title: linkTitle,
-        description: linkDesc,
-        amount: amt,
+        title: linkTitle.trim(),
+        description: linkDesc.trim(),
+        amount: parsedAmt,
         currency: linkCurrency,
         allowCustomAmount: linkCustomAmount,
         settlementAccountId: linkSettlementAccountId || undefined,
@@ -383,6 +403,7 @@ export default function PaymentPage() {
 
       setPaymentLinks(prev => [newLink, ...prev]);
       setShowCreateLinkModal(false);
+      setShowShareModal(newLink);
       const isForInvoice = Boolean(linkInvoiceId);
       setLinkTitle('');
       setLinkDesc('');
@@ -394,12 +415,15 @@ export default function PaymentPage() {
       setLinkCustomerPhone('');
       setLinkExpiryDate('');
       setLinkInvoiceId('');
+      setLinkFormError('');
       showNotice('success', isForInvoice
         ? `Payment link "${newLink.title}" created and linked to your invoice! You can now copy and share it.`
         : `Payment link "${newLink.title}" created successfully!`
       );
     } catch (err: any) {
-      showNotice('error', err.message || 'Failed to create payment link.');
+      const msg = err?.message || 'Failed to create payment link. Please try again.';
+      setLinkFormError(msg);
+      showNotice('error', msg);
     } finally {
       setCreatingLink(false);
     }
@@ -2278,11 +2302,38 @@ export default function PaymentPage() {
       {/* ─────────────────────────────────────────────────────────────────── */}
       <Modal
         open={showCreateLinkModal}
-        onClose={() => setShowCreateLinkModal(false)}
+        onClose={() => { setShowCreateLinkModal(false); setLinkFormError(''); }}
         title="Create Payment Link"
         size="md"
+        footer={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {linkFormError && (
+              <div
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--error-dim, rgba(239,68,68,0.12))',
+                  border: '1px solid rgba(239,68,68,0.35)',
+                  color: 'var(--error, #ef4444)',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                }}
+              >
+                {linkFormError}
+              </div>
+            )}
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+              <Button variant="secondary" type="button" onClick={() => { setShowCreateLinkModal(false); setLinkFormError(''); }}>
+                Cancel
+              </Button>
+              <Button variant="primary" type="submit" form="create-payment-link-form" loading={creatingLink}>
+                Generate Payment Link
+              </Button>
+            </div>
+          </div>
+        }
       >
-        <form onSubmit={handleCreateLink} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <form id="create-payment-link-form" noValidate onSubmit={handleCreateLink} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <Input
             label="Payment Title *"
             placeholder="e.g. Graphic Design Retainer or Web Consultation"
@@ -2325,7 +2376,7 @@ export default function PaymentPage() {
                 <Input
                   label="Amount *"
                   type="number"
-                  min="100"
+                  min="1"
                   step="0.01"
                   placeholder="e.g. 15000"
                   value={linkAmount}
@@ -2544,14 +2595,6 @@ export default function PaymentPage() {
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 12 }}>
-            <Button variant="secondary" type="button" onClick={() => setShowCreateLinkModal(false)}>
-              Cancel
-            </Button>
-            <Button variant="primary" type="submit" loading={creatingLink}>
-              Generate Link
-            </Button>
-          </div>
         </form>
       </Modal>
 

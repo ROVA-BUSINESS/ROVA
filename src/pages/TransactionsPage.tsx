@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState, useMemo, type FormEvent } from 'react';
-import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowDownLeft, Trash2, Check, Brain, Download, Edit2, Receipt, Clock, Tag } from 'lucide-react';
+import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowDownLeft, Trash2, Check, Brain, Download, Edit2, Receipt, Clock, Tag, Repeat } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, type Transaction, type Account, type Category, type InventoryItem } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -14,6 +14,8 @@ import {
   recordInventorySalesForTransaction,
 } from '../lib/salesInventoryHelper';
 import SalesItemsPicker, { type SaleItemSelection } from '../components/SalesItemsPicker';
+import TransactionCategoryPicker from '../components/TransactionCategoryPicker';
+import RecurringTransactionsPanel from '../components/RecurringTransactionsPanel';
 import {
   type TransactionReminderConfig,
   DEFAULT_REMINDER_CONFIG,
@@ -73,6 +75,7 @@ export default function TransactionsPage() {
     effectiveUserId ? getReminderConfig(effectiveUserId) : DEFAULT_REMINDER_CONFIG
   );
   const [dismissUncatBanner, setDismissUncatBanner] = useState(false);
+  const [txPageTab, setTxPageTab] = useState<'ledger' | 'recurring'>('ledger');
 
   useEffect(() => {
     if (effectiveUserId) {
@@ -484,11 +487,42 @@ export default function TransactionsPage() {
   const expenseTotal = filtered.filter(t => t.type === 'expense').reduce((s, t) => s + t.amount, 0);
   const uncategorizedCount = useMemo(() => transactions.filter(t => !t.category_id).length, [transactions]);
 
-  const filteredCats = categories.filter(c => c.type === form.type || c.type === 'both');
-
   return (
     <div className="mobile-p-4" style={{ padding: 24, maxWidth: 1240, margin: '0 auto', animation: 'fadeIn 0.3s ease' }}>
-      <div className="mobile-col mobile-gap-4" style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+      {/* Tab Switcher: Transactions Ledger | Recurring Transactions */}
+      <div style={{ display: 'inline-flex', padding: 3, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-lg)', marginBottom: 18, gap: 3 }}>
+        <button
+          type="button"
+          onClick={() => setTxPageTab('ledger')}
+          style={{
+            padding: '7px 16px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
+            fontSize: 13, fontWeight: 600,
+            background: txPageTab === 'ledger' ? 'var(--accent-primary)' : 'transparent',
+            color: txPageTab === 'ledger' ? '#ffffff' : 'var(--text-secondary)',
+          }}
+        >
+          Transactions
+        </button>
+        <button
+          type="button"
+          onClick={() => setTxPageTab('recurring')}
+          style={{
+            display: 'inline-flex', alignItems: 'center', gap: 6,
+            padding: '7px 16px', borderRadius: 'var(--radius-md)', border: 'none', cursor: 'pointer',
+            fontSize: 13, fontWeight: 600,
+            background: txPageTab === 'recurring' ? 'var(--accent-primary)' : 'transparent',
+            color: txPageTab === 'recurring' ? '#ffffff' : 'var(--text-secondary)',
+          }}
+        >
+          <Repeat size={14} /> Recurring
+        </button>
+      </div>
+
+      {txPageTab === 'recurring' ? (
+        <RecurringTransactionsPanel onTransactionPosted={() => void loadData()} />
+      ) : (
+      <>
+      <div data-tour="transactions-header" className="mobile-col mobile-gap-4" style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h1 style={{ fontSize: 22, marginBottom: 4 }}>Transactions</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Track all your money in and money out</p>
@@ -504,9 +538,11 @@ export default function TransactionsPage() {
             Reminder: {formatTimeDisplay(reminderConfig.time)} ({reminderConfig.enabled ? 'Active' : 'Off'})
           </Button>
           <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportCSV}>Export CSV</Button>
-          <Button variant="primary" icon={<Plus size={14} />} onClick={() => { resetForm(); setShowModal(true); }}>
-            Add Transaction
-          </Button>
+          <span data-tour="add-transaction-btn">
+            <Button variant="primary" icon={<Plus size={14} />} onClick={() => { resetForm(); setShowModal(true); }}>
+              Add Transaction
+            </Button>
+          </span>
         </div>
       </div>
 
@@ -560,7 +596,7 @@ export default function TransactionsPage() {
       </div>
 
       <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--bg-border)', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+        <div data-tour="transactions-filters" style={{ padding: '16px 20px', borderBottom: '1px solid var(--bg-border)', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 200, position: 'relative' }}>
             <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
             <input
@@ -1207,31 +1243,18 @@ export default function TransactionsPage() {
             onChange={e => setForm(p => ({ ...p, date: e.target.value }))}
             required
           />
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Category</label>
-            <select
-              value={form.category_id}
-              onChange={e => {
-                const nextCatId = e.target.value;
-                setForm(p => ({ ...p, category_id: nextCatId }));
-                if (!isSalesCategory(nextCatId, categories, form.type)) {
-                  setSaleItems([]);
-                }
-              }}
-              style={{
-                width: '100%',
-                boxSizing: 'border-box',
-                height: 40,
-                padding: '9px 12px', background: 'var(--bg-elevated)',
-                border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)',
-                color: form.category_id ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none',
-                fontSize: 13.5,
-              }}
-            >
-              <option value="">Select category...</option>
-              {filteredCats.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
-          </div>
+          <TransactionCategoryPicker
+            label="Category"
+            txType={form.type}
+            categories={categories}
+            selectedCategoryId={form.category_id}
+            onSelectCategory={(nextCatId) => {
+              setForm(p => ({ ...p, category_id: nextCatId }));
+              if (!isSalesCategory(nextCatId, categories, form.type)) {
+                setSaleItems([]);
+              }
+            }}
+          />
           {isSalesCategory(form.category_id, categories, form.type) && (
             <SalesItemsPicker
               items={inventoryItems}
@@ -1591,12 +1614,14 @@ export default function TransactionsPage() {
         )}
       </Modal>
 
-<TransactionReminderModal
-        isOpen={showReminderModal}
-        onClose={() => setShowReminderModal(false)}
-        userId={effectiveUserId || user?.id || ''}
-        onSaved={cfg => setReminderConfig(cfg)}
-      />
+        <TransactionReminderModal
+          isOpen={showReminderModal}
+          onClose={() => setShowReminderModal(false)}
+          userId={effectiveUserId || user?.id || ''}
+          onSaved={cfg => setReminderConfig(cfg)}
+        />
+      </>
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ export interface CreateInvoiceInput {
   tax_rate?: number;
   discount_rate?: number;
   notes?: string;
+  save_as_draft?: boolean;
   payment_status: 'unpaid' | 'paid_in_full' | 'part_payment';
   amount_paid?: number;
   allow_partial_payments?: boolean;
@@ -30,8 +31,8 @@ export async function createInvoice(input: CreateInvoiceInput) {
   const discountAmount = subtotal * (discountRate / 100);
   const taxAmount = (subtotal - discountAmount) * (taxRate / 100);
   const total = subtotal - discountAmount + taxAmount;
-  // Sequential chronological invoice number per user (INV-001, INV-002, ...)
-  let invoiceNumber = 'INV-001';
+  // Sequential chronological invoice number per user (INV-0001, INV-0002, ...)
+  let invoiceNumber = 'INV-0001';
   try {
     const { data: existingInvs } = await supabase
       .from('invoices')
@@ -50,20 +51,23 @@ export async function createInvoice(input: CreateInvoiceInput) {
       }
       if (maxInvNum === 0) maxInvNum = existingInvs.length;
     }
-    invoiceNumber = `INV-${String(maxInvNum + 1).padStart(3, '0')}`;
+    invoiceNumber = `INV-${String(maxInvNum + 1).padStart(4, '0')}`;
   } catch (err) {
     const { count: invCount } = await supabase
       .from('invoices')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', input.userId);
-    const nextInvNum = ((invCount ?? 0) + 1).toString().padStart(3, '0');
+    const nextInvNum = ((invCount ?? 0) + 1).toString().padStart(4, '0');
     invoiceNumber = `INV-${nextInvNum}`;
   }
 
   let initialAmountPaid = 0;
-  let status: 'draft' | 'sent' | 'unpaid' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled' = 'sent';
+  let status: 'draft' | 'sent' | 'unpaid' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled' = input.save_as_draft ? 'draft' : 'sent';
 
-  if (input.payment_status === 'paid_in_full') {
+  if (input.save_as_draft) {
+    initialAmountPaid = 0;
+    status = 'draft';
+  } else if (input.payment_status === 'paid_in_full') {
     initialAmountPaid = total;
     status = 'paid';
   } else if (input.payment_status === 'part_payment') {
@@ -286,4 +290,109 @@ export async function getPublicInvoice(idOrSlug: string) {
     merchant_name: profileRes.data?.business_name || profileRes.data?.full_name || 'ROVA Business Merchant',
     merchant_phone: profileRes.data?.phone || '',
   };
+}
+
+export interface UpdateInvoiceInput {
+  invoiceId: string;
+  userId: string;
+  client_name: string;
+  client_email?: string;
+  client_address?: string;
+  issue_date?: string;
+  due_date: string;
+  tax_rate?: number;
+  discount_rate?: number;
+  notes?: string;
+  allow_partial_payments?: boolean;
+  partial_payment_type?: 'any' | 'minimum' | 'fixed_deposit';
+  minimum_partial_amount?: number | null;
+  fixed_deposit_amount?: number | null;
+  items: {
+    description: string;
+    quantity: number;
+    unit_price: number;
+    inventory_item_id?: string | null;
+  }[];
+}
+
+/**
+ * Edits an existing invoice's header fields, totals, and line items.
+ */
+export async function updateInvoice(input: UpdateInvoiceInput) {
+  const discountRate = input.discount_rate ?? 0;
+  const taxRate = input.tax_rate ?? 0;
+  const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
+  const discountAmount = subtotal * (discountRate / 100);
+  const taxAmount = (subtotal - discountAmount) * (taxRate / 100);
+  const total = subtotal - discountAmount + taxAmount;
+
+  const { data: existing } = await supabase
+    .from('invoices')
+    .select('amount_paid, status')
+    .eq('id', input.invoiceId)
+    .eq('user_id', input.userId)
+    .maybeSingle();
+
+  const amountPaid = Number(existing?.amount_paid || 0);
+  let nextStatus = existing?.status || 'sent';
+  if (nextStatus !== 'cancelled' && nextStatus !== 'draft') {
+    if (amountPaid >= total && total > 0) {
+      nextStatus = 'paid';
+    } else if (amountPaid > 0 && amountPaid < total) {
+      nextStatus = 'partially_paid';
+    }
+  }
+
+  const updatePayload: Record<string, any> = {
+    client_name: input.client_name,
+    client_email: input.client_email || null,
+    client_address: input.client_address || null,
+    due_date: input.due_date,
+    discount_rate: discountRate,
+    discount_amount: discountAmount,
+    tax_rate: taxRate,
+    tax_amount: taxAmount,
+    subtotal,
+    total,
+    status: nextStatus,
+    allow_partial_payments: Boolean(input.allow_partial_payments),
+    partial_payment_type: input.partial_payment_type || 'any',
+    minimum_partial_amount: input.minimum_partial_amount || null,
+    fixed_deposit_amount: input.fixed_deposit_amount || null,
+    notes: input.notes || null,
+  };
+  if (input.issue_date) {
+    updatePayload.issue_date = input.issue_date;
+  }
+
+  const { data: updatedInv, error: invError } = await supabase
+    .from('invoices')
+    .update(updatePayload)
+    .eq('id', input.invoiceId)
+    .eq('user_id', input.userId)
+    .select()
+    .maybeSingle();
+
+  if (invError) throw invError;
+  if (!updatedInv) throw new Error('Failed to update invoice.');
+
+  // Replace line items
+  await supabase.from('invoice_items').delete().eq('invoice_id', input.invoiceId);
+
+  const validItems = input.items.filter(item => item.description && item.unit_price > 0);
+  if (validItems.length > 0) {
+    const { error: itemsError } = await supabase.from('invoice_items').insert(
+      validItems.map(item => ({
+        invoice_id: input.invoiceId,
+        description: item.description,
+        inventory_item_id: item.inventory_item_id || null,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        amount: item.quantity * item.unit_price,
+      }))
+    );
+    if (itemsError) throw itemsError;
+  }
+
+  return updatedInv;
 }

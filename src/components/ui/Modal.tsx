@@ -6,12 +6,13 @@ interface ModalProps {
   onClose: () => void;
   title: string;
   children: ReactNode;
+  footer?: ReactNode;
   size?: 'sm' | 'md' | 'lg';
 }
 
 const sizeMap = { sm: 400, md: 560, lg: 720 };
 
-export default function Modal({ open, onClose, title, children, size = 'md' }: ModalProps) {
+export default function Modal({ open, onClose, title, children, footer, size = 'md' }: ModalProps) {
   useEffect(() => {
     if (open) document.body.style.overflow = 'hidden';
     else document.body.style.overflow = '';
@@ -75,6 +76,18 @@ export default function Modal({ open, onClose, title, children, size = 'md' }: M
         <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
           {children}
         </div>
+        {footer && (
+          <div style={{
+            padding: '14px 20px',
+            borderTop: '1px solid var(--bg-border)',
+            background: 'var(--bg-elevated)',
+            borderBottomLeftRadius: 'var(--radius-xl)',
+            borderBottomRightRadius: 'var(--radius-xl)',
+            flexShrink: 0,
+          }}>
+            {footer}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -128,6 +128,8 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Your Transaction Centre',
         description:
           'Every business transaction matters. Use this section to record and manage money entering and leaving your business.',
+        selectors: ['[data-tour="transactions-header"]', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'tx_add',
@@ -142,23 +144,31 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Transaction Categories',
         description:
           "Choose the appropriate classification. You can record ordinary income and expenses, asset purchases, owner's drawings, capital contributions, loans and transfers.",
+        selectors: ['[data-tour="transactions-filters"]', '[data-tour="transactions-list"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'tx_smart_cat',
         title: 'Smart Categorisation',
         description:
           "RovaFlow can automatically suggest categories for your transactions. When something is unclear, you'll be asked to clarify it before classification.",
+        selectors: ['[data-tour="transactions-list"]', '[data-tour="transactions-filters"]'],
+        preferredPlacement: 'top',
       },
       {
         id: 'tx_assets',
         title: 'Asset Purchases',
         description:
           'When you record a qualifying equipment or asset purchase, RovaFlow can suggest adding it to your Fixed Asset Register instead of treating it as an ordinary expense.',
+        selectors: ['[data-tour="add-transaction-btn"]', '[data-tour="transactions-header"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'tx_manage',
         title: 'Transaction Management',
         description: 'Search, filter, edit and review your transaction history whenever you need to.',
+        selectors: ['[data-tour="transactions-filters"]', '[data-tour="transactions-list"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'tx_finish',
@@ -222,19 +232,23 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Manage Your Sales',
         description:
           'Create professional invoices, track customer payments and manage outstanding balances from one place.',
+        selectors: ['[data-tour="invoices-header"]', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'inv_create',
         title: 'Create an Invoice',
         description:
           'Create an invoice, add your customer, enter products or services, apply discounts or VAT where applicable, and generate a professional document.',
-        selectors: ['[data-tour="nav-sales"]', '[data-tour="mobile-nav-invoice"]'],
-        preferredPlacement: 'right',
+        selectors: ['[data-tour="new-invoice-btn"]', '[data-tour="nav-sales"]', '[data-tour="mobile-nav-invoice"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'inv_payments',
         title: 'Payments & Receipts',
         description: 'Record full or partial payments and generate receipts to confirm payments received.',
+        selectors: ['[data-tour="invoices-summary"]', '[data-tour="invoices-list"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'inv_customers',

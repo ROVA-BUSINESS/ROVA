@@ -26,11 +26,15 @@ serve(async (req) => {
     const paystackSecretKey = Deno.env.get('PAYSTACK_SECRET_KEY');
     const signature = req.headers.get('x-paystack-signature');
 
-    if (signature && paystackSecretKey) {
-      const isValid = await verifyHmacSha512(rawBody, signature, paystackSecretKey);
-      if (!isValid) {
-        return new Response('Invalid signature', { status: 400 });
-      }
+    if (!paystackSecretKey) {
+      return new Response('Webhook secret not configured', { status: 500 });
+    }
+    if (!signature) {
+      return new Response('Missing signature', { status: 401 });
+    }
+    const isValid = await verifyHmacSha512(rawBody, signature, paystackSecretKey);
+    if (!isValid) {
+      return new Response('Invalid signature', { status: 401 });
     }
 
     const supabaseClient = createClient(

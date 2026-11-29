@@ -18,16 +18,22 @@ export default async function handler(req, res) {
     const signature = req.headers['x-paystack-signature'];
     const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body);
 
-    if (paystackSecretKey && signature) {
-      const hash = crypto
-        .createHmac('sha512', paystackSecretKey)
-        .update(rawBody)
-        .digest('hex');
+    if (!paystackSecretKey) {
+      console.error('PAYSTACK_SECRET_KEY is not configured');
+      return res.status(500).json({ error: 'Webhook secret not configured' });
+    }
+    if (!signature) {
+      console.warn('Missing Paystack webhook signature rejected');
+      return res.status(401).json({ error: 'Missing signature' });
+    }
+    const hash = crypto
+      .createHmac('sha512', paystackSecretKey)
+      .update(rawBody)
+      .digest('hex');
 
-      if (hash !== signature) {
-        console.warn('Invalid Paystack webhook signature rejected');
-        return res.status(400).json({ error: 'Invalid signature' });
-      }
+    if (hash !== signature) {
+      console.warn('Invalid Paystack webhook signature rejected');
+      return res.status(401).json({ error: 'Invalid signature' });
     }
 
     const event = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;

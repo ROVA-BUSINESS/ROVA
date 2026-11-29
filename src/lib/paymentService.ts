@@ -340,11 +340,26 @@ export async function createPaymentLink(params: {
     },
   };
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('payment_links')
     .insert(newRecord)
     .select()
     .single();
+
+  // If staff user hit RLS because user_id was owner_id, retry with authenticated session user id
+  if (error) {
+    const { data: sessionData } = await supabase.auth.getSession();
+    const authUid = sessionData?.session?.user?.id;
+    if (authUid && authUid !== userId) {
+      const retry = await supabase
+        .from('payment_links')
+        .insert({ ...newRecord, user_id: authUid })
+        .select()
+        .single();
+      data = retry.data;
+      error = retry.error;
+    }
+  }
 
   if (error) throw error;
   return {

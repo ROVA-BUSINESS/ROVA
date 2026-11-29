@@ -1,6 +1,6 @@
 ﻿import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, Receipt, Send, Check, Eye, Trash2, X, Download, Package, Share2, Link2 } from 'lucide-react';
+import { Plus, Receipt, Send, Check, Eye, Trash2, X, Download, Package, Share2, Link2, Edit2, Copy, ArrowUpDown } from 'lucide-react';
 import ShareDocumentModal, { type ShareDocumentData } from '../components/ShareDocumentModal';
 import { supabase, type Invoice, type InventoryItem, type InvoicePayment } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -12,7 +12,7 @@ import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
-import { createInvoice, getInvoicePayments, recordInvoicePayment } from '../lib/invoiceService';
+import { createInvoice, updateInvoice, getInvoicePayments, recordInvoicePayment } from '../lib/invoiceService';
 
 type InvoiceStatus = Invoice['status'];
 
@@ -182,6 +182,8 @@ export default function InvoicesPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const getDefaultDueDate = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -190,6 +192,7 @@ export default function InvoicesPage() {
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const [form, setForm] = useState({
     client_name: '', client_email: '', client_address: '',
+    issue_date: new Date().toISOString().split('T')[0],
     due_date: getDefaultDueDate(), tax_rate: '0', discount_rate: '0', notes: '', payment_status: 'unpaid' as 'unpaid' | 'paid_in_full' | 'part_payment', amount_paid: '', repayment_reminder_date: '',
     allow_partial_payments: false,
     partial_payment_type: 'any' as 'any' | 'minimum' | 'fixed_deposit',
@@ -259,7 +262,21 @@ export default function InvoicesPage() {
       invQuery,
       supabase.from('inventory_items').select('*').eq('user_id', effectiveUserId).eq('status', 'active')
     ]);
-    setInvoices(invRes.data || []);
+    const todayStr = new Date().toISOString().split('T')[0];
+    const rawInvs = (invRes.data || []) as Invoice[];
+    const overdueIds: string[] = [];
+    const normalizedInvs = rawInvs.map((inv) => {
+      const isPastDue = Boolean(inv.due_date && inv.due_date.slice(0, 10) < todayStr);
+      if (isPastDue && (inv.status === 'sent' || inv.status === 'unpaid' || inv.status === 'partially_paid')) {
+        overdueIds.push(inv.id);
+        return { ...inv, status: 'overdue' as InvoiceStatus };
+      }
+      return inv;
+    });
+    if (overdueIds.length > 0) {
+      void supabase.from('invoices').update({ status: 'overdue' }).in('id', overdueIds);
+    }
+    setInvoices(normalizedInvs);
     setInventoryItems(invItemsRes.data || []);
     setLoading(false);
   }
@@ -319,7 +336,7 @@ export default function InvoicesPage() {
     return { subtotal, discountAmount, taxAmount, total: subtotal - discountAmount + taxAmount };
   }
 
-  async function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent, saveAsDraft = false) {
     e.preventDefault();
     setSaving(true);
     try {
@@ -346,6 +363,34 @@ export default function InvoicesPage() {
 
       const effectiveDueDate = form.due_date || getDefaultDueDate();
 
+      if (editingInvoiceId) {
+        await updateInvoice({
+          invoiceId: editingInvoiceId,
+          userId: effectiveUserId!,
+          client_name: form.client_name.trim(),
+          client_email: form.client_email?.trim() || '',
+          client_address: form.client_address?.trim() || '',
+          issue_date: form.issue_date || undefined,
+          due_date: effectiveDueDate,
+          tax_rate: Number(form.tax_rate) || 0,
+          discount_rate: Number(form.discount_rate) || 0,
+          notes: form.notes,
+          items: validItems,
+          allow_partial_payments: form.allow_partial_payments,
+          partial_payment_type: form.allow_partial_payments ? form.partial_payment_type : 'any',
+          minimum_partial_amount: form.allow_partial_payments && form.minimum_partial_amount ? Number(form.minimum_partial_amount) : null,
+          fixed_deposit_amount: form.allow_partial_payments && form.fixed_deposit_amount ? Number(form.fixed_deposit_amount) : null,
+        });
+        setShowModal(false);
+        setEditingInvoiceId(null);
+        resetForm();
+        await loadInvoices();
+        if (viewInvoice && viewInvoice.id === editingInvoiceId) {
+          await loadInvoiceWithItems(editingInvoiceId);
+        }
+        return;
+      }
+
       const createdInv = await createInvoice({
         userId: effectiveUserId!,
         client_name: form.client_name.trim(),
@@ -355,8 +400,9 @@ export default function InvoicesPage() {
         tax_rate: Number(form.tax_rate) || 0,
         discount_rate: Number(form.discount_rate) || 0,
         notes: form.repayment_reminder_date ? (form.notes ? `${form.notes} | Repayment Reminder: ${form.repayment_reminder_date}` : `Repayment Reminder: ${form.repayment_reminder_date}`) : form.notes,
-        payment_status: form.payment_status,
-        amount_paid: Number(form.amount_paid) || 0,
+        save_as_draft: saveAsDraft,
+        payment_status: saveAsDraft ? 'unpaid' : form.payment_status,
+        amount_paid: saveAsDraft ? 0 : (Number(form.amount_paid) || 0),
         items: validItems,
         allow_partial_payments: form.allow_partial_payments,
         partial_payment_type: form.allow_partial_payments ? form.partial_payment_type : 'any',
@@ -400,6 +446,8 @@ export default function InvoicesPage() {
       setShowModal(false);
       resetForm();
       loadInvoices();
+
+      if (saveAsDraft) return;
 
       // Lead to the Payment Link tab in Banking & Payment page
       navigate('/app/payment?tab=links', {
@@ -505,11 +553,82 @@ export default function InvoicesPage() {
   }
 
   function resetForm() {
+    setEditingInvoiceId(null);
     setForm({
-      client_name: '', client_email: '', client_address: '', due_date: getDefaultDueDate(), tax_rate: '0', discount_rate: '0', notes: '', payment_status: 'unpaid', amount_paid: '', repayment_reminder_date: '',
+      client_name: '', client_email: '', client_address: '',
+      issue_date: new Date().toISOString().split('T')[0],
+      due_date: getDefaultDueDate(), tax_rate: '0', discount_rate: '0', notes: '', payment_status: 'unpaid', amount_paid: '', repayment_reminder_date: '',
       allow_partial_payments: false, partial_payment_type: 'any', minimum_partial_amount: '', fixed_deposit_amount: '',
     });
     setItems([{ description: '', quantity: '1', unit_price: '', inventory_item_id: '' }]);
+  }
+
+  async function openEditInvoice(inv: Invoice) {
+    const { data: itemsData } = await supabase.from('invoice_items').select('*').eq('invoice_id', inv.id);
+    setEditingInvoiceId(inv.id);
+    setForm({
+      client_name: inv.client_name || '',
+      client_email: inv.client_email || '',
+      client_address: inv.client_address || '',
+      issue_date: inv.issue_date ? inv.issue_date.slice(0, 10) : new Date().toISOString().split('T')[0],
+      due_date: inv.due_date ? inv.due_date.slice(0, 10) : getDefaultDueDate(),
+      tax_rate: String(inv.tax_rate ?? 0),
+      discount_rate: String(inv.discount_rate ?? 0),
+      notes: inv.notes || '',
+      payment_status: inv.status === 'paid' ? 'paid_in_full' : inv.status === 'partially_paid' ? 'part_payment' : 'unpaid',
+      amount_paid: String(inv.amount_paid ?? ''),
+      repayment_reminder_date: '',
+      allow_partial_payments: Boolean((inv as any).allow_partial_payments),
+      partial_payment_type: ((inv as any).partial_payment_type as 'any' | 'minimum' | 'fixed_deposit') || 'any',
+      minimum_partial_amount: (inv as any).minimum_partial_amount ? String((inv as any).minimum_partial_amount) : '',
+      fixed_deposit_amount: (inv as any).fixed_deposit_amount ? String((inv as any).fixed_deposit_amount) : '',
+    });
+    if (itemsData && itemsData.length > 0) {
+      setItems(itemsData.map((it: any) => ({
+        description: it.description || '',
+        quantity: String(it.quantity ?? 1),
+        unit_price: String(it.unit_price ?? ''),
+        inventory_item_id: it.inventory_item_id || '',
+      })));
+    } else {
+      setItems([{ description: '', quantity: '1', unit_price: '', inventory_item_id: '' }]);
+    }
+    setViewInvoice(null);
+    setShowModal(true);
+  }
+
+  async function openDuplicateInvoice(inv: Invoice) {
+    const { data: itemsData } = await supabase.from('invoice_items').select('*').eq('invoice_id', inv.id);
+    setEditingInvoiceId(null);
+    setForm({
+      client_name: inv.client_name || '',
+      client_email: inv.client_email || '',
+      client_address: inv.client_address || '',
+      issue_date: new Date().toISOString().split('T')[0],
+      due_date: getDefaultDueDate(),
+      tax_rate: String(inv.tax_rate ?? 0),
+      discount_rate: String(inv.discount_rate ?? 0),
+      notes: inv.notes || '',
+      payment_status: 'unpaid',
+      amount_paid: '',
+      repayment_reminder_date: '',
+      allow_partial_payments: Boolean((inv as any).allow_partial_payments),
+      partial_payment_type: ((inv as any).partial_payment_type as 'any' | 'minimum' | 'fixed_deposit') || 'any',
+      minimum_partial_amount: (inv as any).minimum_partial_amount ? String((inv as any).minimum_partial_amount) : '',
+      fixed_deposit_amount: (inv as any).fixed_deposit_amount ? String((inv as any).fixed_deposit_amount) : '',
+    });
+    if (itemsData && itemsData.length > 0) {
+      setItems(itemsData.map((it: any) => ({
+        description: it.description || '',
+        quantity: String(it.quantity ?? 1),
+        unit_price: String(it.unit_price ?? ''),
+        inventory_item_id: it.inventory_item_id || '',
+      })));
+    } else {
+      setItems([{ description: '', quantity: '1', unit_price: '', inventory_item_id: '' }]);
+    }
+    setViewInvoice(null);
+    setShowModal(true);
   }
 
   function addItem() {
@@ -540,7 +659,22 @@ export default function InvoicesPage() {
 
   const { subtotal, discountAmount, taxAmount, total } = calcTotals();
 
-  const filtered = statusFilter === 'all' ? invoices : invoices.filter(i => i.status === statusFilter);
+  const extractInvSeq = (num?: string) => {
+    const m = (num || '').match(/(\d+)/);
+    return m ? parseInt(m[1], 10) : 0;
+  };
+
+  const filtered = (statusFilter === 'all' ? invoices : invoices.filter(i => i.status === statusFilter))
+    .slice()
+    .sort((a, b) => {
+      const dateA = new Date(a.issue_date || a.created_at || 0).getTime();
+      const dateB = new Date(b.issue_date || b.created_at || 0).getTime();
+      const diff = dateA !== dateB
+        ? dateA - dateB
+        : extractInvSeq(a.invoice_number) - extractInvSeq(b.invoice_number) ||
+          new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      return sortOrder === 'newest' ? -diff : diff;
+    });
   const paidTotal = invoices.filter(i => i.status === 'paid').reduce((s, i) => s + i.total, 0);
   const pendingTotal = invoices.filter(i => i.status === 'sent' || i.status === 'draft').reduce((s, i) => s + i.total, 0);
   const overdueTotal = invoices.filter(i => i.status === 'overdue').reduce((s, i) => s + i.total, 0);
@@ -579,7 +713,7 @@ export default function InvoicesPage() {
           Credit Notes
         </button>
       </div>
-      <div className="mobile-col mobile-gap-4" style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <div data-tour="invoices-header" className="mobile-col mobile-gap-4" style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div>
           <h1 style={{ fontSize: 22, marginBottom: 4 }}>Invoices</h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Create and manage customer invoices</p>
@@ -597,13 +731,15 @@ export default function InvoicesPage() {
           >
             Payment Links
           </Button>
-          <Button variant="primary" icon={<Plus size={14} />} onClick={() => { resetForm(); setShowModal(true); }}>
-            Create Invoice
-          </Button>
+          <span data-tour="new-invoice-btn">
+            <Button variant="primary" icon={<Plus size={14} />} onClick={() => { resetForm(); setShowModal(true); }}>
+              Create Invoice
+            </Button>
+          </span>
         </div>
       </div>
 
-      <div className="mobile-grid-1 mobile-gap-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
+      <div data-tour="invoices-summary" className="mobile-grid-1 mobile-gap-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
         {[
           { label: 'Paid', value: paidTotal, color: 'var(--success)', bg: 'var(--success-dim)', border: 'rgba(34,197,94,0.2)' },
           { label: 'Pending', value: pendingTotal, color: 'var(--warning)', bg: 'var(--warning-dim)', border: 'rgba(245,158,11,0.2)' },
@@ -619,22 +755,38 @@ export default function InvoicesPage() {
       </div>
 
       <Card style={{ padding: 0, overflow: 'hidden' }}>
-        <div style={{ padding: '14px 20px', borderBottom: '1px solid var(--bg-border)', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {(['all', 'draft', 'sent', 'partially_paid', 'paid', 'overdue'] as const).map(s => (
-            <button
-              key={s}
-              onClick={() => setStatusFilter(s)}
-              style={{
-                padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500,
-                background: statusFilter === s ? 'var(--accent-primary)' : 'var(--bg-elevated)',
-                color: statusFilter === s ? 'white' : 'var(--text-secondary)',
-                border: `1px solid ${statusFilter === s ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
-                transition: 'all 0.15s', textTransform: 'capitalize',
-              }}
-            >
-              {s === 'partially_paid' ? 'Partially Paid' : s}
-            </button>
-          ))}
+        <div data-tour="invoices-list" style={{ padding: '14px 20px', borderBottom: '1px solid var(--bg-border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {(['all', 'draft', 'sent', 'unpaid', 'partially_paid', 'paid', 'overdue', 'cancelled'] as const).map(s => (
+              <button
+                key={s}
+                onClick={() => setStatusFilter(s)}
+                style={{
+                  padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500,
+                  background: statusFilter === s ? 'var(--accent-primary)' : 'var(--bg-elevated)',
+                  color: statusFilter === s ? 'white' : 'var(--text-secondary)',
+                  border: `1px solid ${statusFilter === s ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                  transition: 'all 0.15s', textTransform: 'capitalize', cursor: 'pointer',
+                }}
+              >
+                {s === 'partially_paid' ? 'Partially Paid' : s}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest')}
+            title="Toggle chronological order"
+            style={{
+              display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '5px 12px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600,
+              background: 'var(--bg-elevated)', color: 'var(--text-primary)',
+              border: '1px solid var(--bg-border)', cursor: 'pointer',
+            }}
+          >
+            <ArrowUpDown size={13} />
+            <span>{sortOrder === 'newest' ? 'Newest First' : 'Oldest First'}</span>
+          </button>
         </div>
 
         {loading ? (
@@ -665,7 +817,19 @@ export default function InvoicesPage() {
                     <div style={{ marginTop: 6, display: 'inline-block' }}><Badge variant={statusVariant[inv.status]}>{inv.status}</Badge></div>
                   </div>
                 </div>
-                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', borderTop: '1px dashed var(--bg-border)', paddingTop: 12 }} onClick={e => e.stopPropagation()}>
+                <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', borderTop: '1px dashed var(--bg-border)', paddingTop: 12 }} onClick={e => e.stopPropagation()}>
+                  <button
+                    onClick={() => openEditInvoice(inv)}
+                    style={{ padding: '6px 10px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500, color: 'var(--accent-light)', background: 'var(--accent-dim)' }}
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => openDuplicateInvoice(inv)}
+                    style={{ padding: '6px 10px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}
+                  >
+                    Duplicate
+                  </button>
                   {inv.status !== 'paid' && inv.status !== 'cancelled' && (
                     <button
                       onClick={() => updateStatus(inv.id, inv.status === 'draft' ? 'sent' : 'paid')}
@@ -744,6 +908,20 @@ export default function InvoicesPage() {
                         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
                       ><Eye size={13} /></button>
+                      <button
+                        onClick={() => openEditInvoice(inv)}
+                        title="Edit invoice"
+                        style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--accent-light)', transition: 'all 0.15s' }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--accent-dim)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                      ><Edit2 size={13} /></button>
+                      <button
+                        onClick={() => openDuplicateInvoice(inv)}
+                        title="Duplicate invoice"
+                        style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s' }}
+                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
+                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
+                      ><Copy size={13} /></button>
                       {inv.status !== 'paid' && inv.status !== 'cancelled' && (
                         <button
                           onClick={() => updateStatus(inv.id, inv.status === 'draft' ? 'sent' : 'paid')}
@@ -772,8 +950,50 @@ export default function InvoicesPage() {
         )}
       </Card>
 
-      <Modal open={showModal} onClose={() => setShowModal(false)} title="Create Invoice" size="lg">
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <Modal
+        open={showModal}
+        onClose={() => { setShowModal(false); setEditingInvoiceId(null); }}
+        title={editingInvoiceId ? 'Edit Invoice' : 'Create Invoice'}
+        size="lg"
+        footer={
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'Space Grotesk, sans-serif' }}>
+              Total: <span style={{ color: 'var(--accent-light)' }}>{formatCurrency(total)}</span>
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
+              <Button variant="secondary" type="button" onClick={() => { setShowModal(false); setEditingInvoiceId(null); }}>Cancel</Button>
+              {!editingInvoiceId && (
+                <>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    icon={<Link2 size={14} />}
+                    onClick={() => {
+                      setShowModal(false);
+                      navigate('/app/payment?tab=links');
+                    }}
+                    title="Go to Payment Links in Banking & Payments"
+                  >
+                    Payment Links
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    type="button"
+                    loading={saving}
+                    onClick={(e) => handleSubmit(e as any, true)}
+                  >
+                    Save as Draft
+                  </Button>
+                </>
+              )}
+              <Button variant="primary" loading={saving} type="submit" form="invoice-editor-form">
+                {editingInvoiceId ? 'Save Changes' : 'Create Invoice'}
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <form id="invoice-editor-form" onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
             <div style={{ position: 'relative' }}>
               <Input
@@ -1103,23 +1323,6 @@ export default function InvoicesPage() {
           </div>
 
           <Input label="Notes" placeholder="Payment terms, bank details, etc." value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} />
-
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', alignItems: 'center', flexWrap: 'wrap' }}>
-            <Button variant="secondary" type="button" onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button
-              variant="secondary"
-              type="button"
-              icon={<Link2 size={14} />}
-              onClick={() => {
-                setShowModal(false);
-                navigate('/app/payment?tab=links');
-              }}
-              title="Go to Payment Links in Banking & Payments"
-            >
-              Payment Links
-            </Button>
-            <Button variant="primary" loading={saving} type="submit">Create Invoice</Button>
-          </div>
         </form>
       </Modal>
 
@@ -1132,8 +1335,32 @@ export default function InvoicesPage() {
                 {viewInvoice.client_email && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{viewInvoice.client_email}</div>}
                 {viewInvoice.client_address && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>{viewInvoice.client_address}</div>}
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
                 <Badge variant={statusVariant[viewInvoice.status]}>{viewInvoice.status}</Badge>
+                <button
+                  onClick={() => openEditInvoice(viewInvoice)}
+                  title="Edit invoice"
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 5, padding: '6px 10px',
+                    background: 'var(--accent-dim)', color: 'var(--accent-light)',
+                    border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-md)',
+                    fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  <Edit2 size={12} /> Edit
+                </button>
+                <button
+                  onClick={() => openDuplicateInvoice(viewInvoice)}
+                  title="Duplicate invoice"
+                  style={{
+                    display: 'flex', alignItems: 'center', gap: 5, padding: '6px 10px',
+                    background: 'var(--bg-elevated)', color: 'var(--text-primary)',
+                    border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)',
+                    fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                  }}
+                >
+                  <Copy size={12} /> Duplicate
+                </button>
                 <button
                   onClick={() => openShareInvoice(viewInvoice)}
                   title="Share invoice via WhatsApp, Email, etc."
