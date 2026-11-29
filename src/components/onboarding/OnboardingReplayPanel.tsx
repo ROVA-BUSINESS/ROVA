@@ -127,9 +127,9 @@ export default function OnboardingReplayPanel({ compact = false }: Props) {
                   borderRadius: 6,
                   fontSize: 11,
                   fontWeight: 700,
-                  background: 'rgba(124, 58, 237, 0.14)',
-                  color: '#a78bfa',
-                  border: '1px solid rgba(139, 92, 246, 0.3)',
+                  background: isDark ? '#27272a' : '#f4f4f5',
+                  color: isDark ? '#fafafa' : '#18181b',
+                  border: `1px solid ${isDark ? '#3f3f46' : '#d4d4d8'}`,
                   cursor: 'pointer',
                   flexShrink: 0,
                 }}

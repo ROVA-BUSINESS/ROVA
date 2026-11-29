@@ -62,14 +62,14 @@ export default function ContextualSubfeatureTip({ tipKey, visible = true }: Prop
         gap: 10,
         padding: '10px 12px',
         borderRadius: 'var(--radius-md)',
-        background: 'rgba(124, 58, 237, 0.10)',
-        border: '1px solid rgba(139, 92, 246, 0.35)',
+        background: 'var(--bg-elevated)',
+        border: '1px solid var(--bg-border)',
         fontSize: 12,
         lineHeight: 1.5,
         color: 'var(--text-secondary)',
       }}
     >
-      <Lightbulb size={15} color="#a78bfa" style={{ marginTop: 2, flexShrink: 0 }} />
+      <Lightbulb size={15} color="var(--text-primary)" style={{ marginTop: 2, flexShrink: 0 }} />
       <div style={{ flex: 1 }}>
         <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 2 }}>{tip.title}</div>
         <div>{tip.message}</div>
@@ -81,11 +81,11 @@ export default function ContextualSubfeatureTip({ tipKey, visible = true }: Prop
           display: 'inline-flex',
           alignItems: 'center',
           gap: 4,
-          background: 'rgba(139, 92, 246, 0.18)',
-          border: 'none',
+          background: 'var(--bg-hover)',
+          border: '1px solid var(--bg-border)',
           borderRadius: 6,
           padding: '4px 8px',
-          color: '#c4b5fd',
+          color: 'var(--text-primary)',
           fontSize: 11,
           fontWeight: 700,
           cursor: 'pointer',
