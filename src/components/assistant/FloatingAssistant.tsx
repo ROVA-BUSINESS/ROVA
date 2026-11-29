@@ -11,6 +11,7 @@ import { useAssistant, type PendingMediaAttachment } from '../../contexts/Assist
 import { useMobile } from '../../hooks/useMobile';
 import type { ChatAction } from '../../lib/deepseekClient';
 import VoiceMessagePlayer from './VoiceMessagePlayer';
+import FormattedAiMessage from './FormattedAiMessage';
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
   create_invoice: FileText,
@@ -703,7 +704,7 @@ export default function FloatingAssistant() {
                             wordBreak: 'break-word',
                           }}
                         >
-                          {msg.content}
+                          {msg.role === 'assistant' ? <FormattedAiMessage content={msg.content} /> : msg.content}
                         </div>
                       ) : null}
 

@@ -1,5 +1,6 @@
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import RobotIcon from "../components/ui/RobotIcon";
+import FormattedAiMessage from '../components/assistant/FormattedAiMessage';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import {
   Send,
@@ -256,35 +257,7 @@ function ClarificationCard({
 
 function renderFormattedContent(text: string) {
   if (!text) return null;
-  const lines = text.split('\n');
-  return lines.map((line, lineIdx) => {
-    const trimmed = line.trim();
-    const isBullet = trimmed.startsWith('•') || trimmed.startsWith('* ') || trimmed.startsWith('- ');
-    const rawContent = isBullet ? trimmed.replace(/^([•*-]\s*)/, '') : line;
-
-    const parts = rawContent.split(/(\*\*.*?\*\*)/g);
-    const elements = parts.map((part, pIdx) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={pIdx} style={{ fontWeight: 700 }}>{part.slice(2, -2)}</strong>;
-      }
-      return part;
-    });
-
-    if (isBullet) {
-      return (
-        <div key={lineIdx} style={{ display: 'flex', gap: 6, alignItems: 'flex-start', margin: '3px 0' }}>
-          <span style={{ color: 'var(--accent-light)', fontSize: 13, lineHeight: '20px' }}>•</span>
-          <span style={{ flex: 1 }}>{elements}</span>
-        </div>
-      );
-    }
-
-    return (
-      <div key={lineIdx} style={{ minHeight: trimmed ? undefined : 6 }}>
-        {elements}
-      </div>
-    );
-  });
+  return <FormattedAiMessage content={text} />;
 }
 
 export default function AssistantPage() {
