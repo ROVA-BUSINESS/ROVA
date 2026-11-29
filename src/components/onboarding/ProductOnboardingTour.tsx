@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Sparkles, PartyPopper, ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
 import { useMobile } from '../../hooks/useMobile';
@@ -375,7 +375,6 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
   if (!activeTour || !currentStep) return null;
 
   const progressPct = totalSteps > 0 ? ((stepIndex + 1) / totalSteps) * 100 : 100;
-  const Icon = currentStep.isFinal ? PartyPopper : Sparkles;
 
   return (
     <>
@@ -409,12 +408,12 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
         <rect
           width="100%"
           height="100%"
-          fill={isDark ? 'rgba(6, 8, 18, 0.52)' : 'rgba(15, 23, 42, 0.36)'}
+          fill={isDark ? 'rgba(9, 9, 11, 0.54)' : 'rgba(9, 9, 11, 0.36)'}
           mask="url(#rovaflow-contextual-spotlight-mask)"
         />
       </svg>
 
-      {/* Glowing Spotlight Border */}
+      {/* Spotlight Border */}
       {targetRect && (
         <div
           style={{
@@ -424,8 +423,10 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
             width: targetRect.width,
             height: targetRect.height,
             borderRadius: 12,
-            border: '3px solid #8b5cf6',
-            boxShadow: '0 0 0 5px rgba(139, 92, 246, 0.28), 0 0 32px rgba(139, 92, 246, 0.5)',
+            border: `2.5px solid ${isDark ? 'rgba(250, 250, 250, 0.9)' : '#18181b'}`,
+            boxShadow: isDark
+              ? '0 0 0 4px rgba(255, 255, 255, 0.16), 0 0 24px rgba(0, 0, 0, 0.5)'
+              : '0 0 0 4px rgba(24, 24, 27, 0.16)',
             pointerEvents: 'none',
             zIndex: 10001,
             transition: 'all 0.22s ease',
@@ -439,14 +440,14 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
         aria-label={currentStep.title}
         style={{
           ...popoverStyle,
-          background: isDark ? '#181826' : '#ffffff',
-          border: `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}`,
+          background: isDark ? '#111113' : '#ffffff',
+          border: `1.5px solid ${isDark ? '#3f3f46' : '#d4d4d8'}`,
           borderRadius: 16,
           padding: 20,
           boxShadow: isDark
-            ? '0 24px 60px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(167,139,250,0.2)'
-            : '0 22px 54px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(124,58,237,0.12)',
-          color: isDark ? '#ffffff' : '#0f172a',
+            ? '0 24px 60px rgba(0, 0, 0, 0.72)'
+            : '0 20px 50px rgba(9, 9, 11, 0.18)',
+          color: isDark ? '#fafafa' : '#09090b',
         }}
       >
         {/* Directional Pointer Arrow pointing to the highlighted section */}
@@ -456,11 +457,11 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
               position: 'absolute',
               width: 14,
               height: 14,
-              background: isDark ? '#181826' : '#ffffff',
-              borderTop: arrowSide === 'top' || arrowSide === 'left' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
-              borderLeft: arrowSide === 'top' || arrowSide === 'left' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
-              borderBottom: arrowSide === 'bottom' || arrowSide === 'right' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
-              borderRight: arrowSide === 'bottom' || arrowSide === 'right' ? `2px solid ${isDark ? 'rgba(167, 139, 250, 0.65)' : 'rgba(124, 58, 237, 0.45)'}` : 'none',
+              background: isDark ? '#111113' : '#ffffff',
+              borderTop: arrowSide === 'top' || arrowSide === 'left' ? `1.5px solid ${isDark ? '#3f3f46' : '#d4d4d8'}` : 'none',
+              borderLeft: arrowSide === 'top' || arrowSide === 'left' ? `1.5px solid ${isDark ? '#3f3f46' : '#d4d4d8'}` : 'none',
+              borderBottom: arrowSide === 'bottom' || arrowSide === 'right' ? `1.5px solid ${isDark ? '#3f3f46' : '#d4d4d8'}` : 'none',
+              borderRight: arrowSide === 'bottom' || arrowSide === 'right' ? `1.5px solid ${isDark ? '#3f3f46' : '#d4d4d8'}` : 'none',
               transform: 'rotate(45deg)',
               ...(arrowSide === 'top' ? { top: -8, left: arrowOffset - 7 } : {}),
               ...(arrowSide === 'bottom' ? { bottom: -8, left: arrowOffset - 7 } : {}),
@@ -470,21 +471,21 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
           />
         )}
         {/* Top Row: Feature Label + Step Counter + Skip X */}
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <span
               style={{
                 fontSize: 11,
                 fontWeight: 700,
-                padding: '2px 8px',
+                padding: '3px 9px',
                 borderRadius: 999,
-                background: 'rgba(139, 92, 246, 0.16)',
-                color: '#a78bfa',
+                background: isDark ? '#27272a' : '#f4f4f5',
+                color: isDark ? '#e4e4e7' : '#18181b',
               }}
             >
               {activeTour.label}
             </span>
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)' }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: isDark ? '#a1a1aa' : '#71717a' }}>
               Step {stepIndex + 1} of {totalSteps}
             </span>
           </div>
@@ -495,7 +496,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
             style={{
               background: 'none',
               border: 'none',
-              color: 'var(--text-muted)',
+              color: isDark ? '#a1a1aa' : '#71717a',
               cursor: 'pointer',
               padding: 4,
               borderRadius: 6,
@@ -510,47 +511,30 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
           style={{
             height: 4,
             width: '100%',
-            background: isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)',
+            background: isDark ? '#27272a' : '#e4e4e7',
             borderRadius: 999,
             overflow: 'hidden',
-            marginBottom: 14,
+            marginBottom: 16,
           }}
         >
           <div
             style={{
               height: '100%',
               width: `${progressPct}%`,
-              background: 'linear-gradient(90deg, #7c3aed, #a78bfa)',
+              background: isDark ? '#fafafa' : '#18181b',
               transition: 'width 0.25s ease',
             }}
           />
         </div>
 
-        {/* Title & Body */}
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 18 }}>
-          <div
-            style={{
-              width: 36,
-              height: 36,
-              borderRadius: 10,
-              background: 'linear-gradient(135deg, rgba(124,58,237,0.2), rgba(167,139,250,0.12))',
-              border: '1px solid rgba(139, 92, 246, 0.35)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Icon size={18} color="#a78bfa" />
-          </div>
-          <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6, lineHeight: 1.3 }}>
-              {currentStep.title}
-            </h3>
-            <p style={{ fontSize: 13, lineHeight: 1.6, color: isDark ? '#cbd5e1' : '#475569', margin: 0 }}>
-              {currentStep.description}
-            </p>
-          </div>
+        {/* Title & Body (Clean typography — no AI icon) */}
+        <div style={{ marginBottom: 20 }}>
+          <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6, lineHeight: 1.3 }}>
+            {currentStep.title}
+          </h3>
+          <p style={{ fontSize: 13, lineHeight: 1.6, color: isDark ? '#a1a1aa' : '#52525b', margin: 0 }}>
+            {currentStep.description}
+          </p>
         </div>
 
         {/* Controls: Skip Tour | Back | Next / Finish */}
@@ -561,7 +545,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
             style={{
               background: 'none',
               border: 'none',
-              color: 'var(--text-muted)',
+              color: isDark ? '#a1a1aa' : '#71717a',
               fontSize: 12.5,
               fontWeight: 600,
               cursor: 'pointer',
@@ -584,9 +568,9 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
                   borderRadius: 8,
                   fontSize: 12.5,
                   fontWeight: 600,
-                  background: isDark ? 'rgba(255,255,255,0.06)' : '#f1f5f9',
-                  color: isDark ? '#e2e8f0' : '#334155',
-                  border: `1px solid ${isDark ? 'rgba(255,255,255,0.1)' : '#e2e8f0'}`,
+                  background: isDark ? '#18181b' : '#f4f4f5',
+                  color: isDark ? '#e4e4e7' : '#27272a',
+                  border: `1px solid ${isDark ? '#27272a' : '#e4e4e7'}`,
                   cursor: 'pointer',
                 }}
               >
@@ -605,11 +589,10 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
                 borderRadius: 8,
                 fontSize: 12.5,
                 fontWeight: 700,
-                background: 'linear-gradient(135deg, #7c3aed, #6d28d9)',
-                color: '#ffffff',
+                background: isDark ? '#fafafa' : '#09090b',
+                color: isDark ? '#09090b' : '#ffffff',
                 border: 'none',
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(124, 58, 237, 0.35)',
               }}
             >
               {currentStep.isFinal ? 'Got It' : 'Next'}
