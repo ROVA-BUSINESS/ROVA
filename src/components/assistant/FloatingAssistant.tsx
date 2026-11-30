@@ -769,20 +769,7 @@ export default function FloatingAssistant() {
 
                 {/* Typing indicator */}
                 {typing && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div
-                      style={{
-                        width: 22,
-                        height: 22,
-                        borderRadius: '50%',
-                        background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-light))',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      <RobotIcon size={13} color="white" />
-                    </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 30 }}>
                     <div
                       style={{
                         background: 'var(--bg-elevated)',

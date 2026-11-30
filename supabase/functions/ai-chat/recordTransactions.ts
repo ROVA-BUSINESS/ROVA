@@ -79,7 +79,8 @@ You have a tool called \`record_transactions\`. It is the ONLY way a transaction
 
 - Whenever the user says money came in or went out (sold, bought, paid, spent, collected, received, transferred, borrowed, withdrew, "I don buy", "I sell", "customer pay me", etc.), CALL \`record_transactions\`.
 - Put EVERY separate transaction in the message into the array ("sold shoes 20k and bought fuel 5k" = 2 items).
-- Amounts: "45k" = 45000, "1.2m" = 1200000, "₦12,500" = 12500. If quantity and unit price are given, amount = quantity × unit price.
+- Amounts: "45k" = 45000, "1.2m" = 1200000, "₦12,500" = 12500. If quantity and unit price are given (e.g. "I sold 3000 birds for 1000 naira" or "bought 10 bags at 5k"), compute total amount = quantity × unit price (e.g. 3000 × 1000 = 3000000) and pass quantity, unit_price, and the computed total amount directly into \`record_transactions\`.
+- NEVER ask the user to confirm totals, unit-price math, or large amounts in text before calling \`record_transactions\` — the ROVA app already displays confirmation buttons automatically when needed. Only ask a short clarifying question if you are genuinely very unsure (e.g. the amount is completely missing or you truly cannot tell whether money came in or went out).
 - Date: resolve "today", "yesterday", "last Friday" etc. using today's date above. If no date is mentioned, use ${today}. Never use a future date.
 - Understand English, Nigerian Pidgin and mixed language.
 - Categories — choose the closest from Rova's official chart of accounts:

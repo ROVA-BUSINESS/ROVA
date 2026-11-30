@@ -195,6 +195,19 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
         .eq('id', item.id)
         .eq('user_id', effectiveUserId);
 
+      // 3. For missing stock write-offs (expiration, theft, damage), post an Inventory Loss expense at cost to Transactions & P&L
+      const costLoss = absQty * (Number(item.cost_price) || 0);
+      if (isMissing && costLoss > 0) {
+        await supabase.from('transactions').insert({
+          user_id: effectiveUserId,
+          amount: costLoss,
+          type: 'expense',
+          description: `Inventory Write-Off (${discrepancyReason}) — ${item.name} (${absQty} ${item.unit || 'units'})`,
+          date: auditDate,
+          notes: `[Stock Audit ${bounds.label}] Inventory loss write-off at cost${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}`,
+        });
+      }
+
       // Clear input for this item and refresh
       setActualCounts((prev) => {
         const next = { ...prev };

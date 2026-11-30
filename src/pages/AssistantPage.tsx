@@ -1332,21 +1332,7 @@ export default function AssistantPage() {
 
           {/* Typing Indicator */}
           {typing && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, animation: 'fadeIn 0.2s ease' }}>
-              <div
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: '50%',
-                  background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
-                }}
-              >
-                <RobotIcon size={17} color="white" />
-              </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, paddingLeft: 40, animation: 'fadeIn 0.2s ease' }}>
               <div
                 style={{
                   background: 'var(--bg-card)',

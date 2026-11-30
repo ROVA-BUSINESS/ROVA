@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, Pencil, Trash2, Package, TriangleAlert as AlertTriangle, TrendingDown, CircleArrowUp as ArrowUpCircle, CircleArrowDown as ArrowDownCircle } from 'lucide-react';
+import { Plus, Pencil, Trash2, Package, TriangleAlert as AlertTriangle, TrendingDown, CircleArrowUp as ArrowUpCircle, CircleArrowDown as ArrowDownCircle, ArrowUpDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, type InventoryItem, type Supplier } from '../../lib/supabase';
 import { getNextSku } from '../../lib/inventoryService';
@@ -46,6 +46,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
   const [form, setForm] = useState(EMPTY_ITEM);
   const [movement, setMovement] = useState<StockMovement>({ itemId: '', type: 'purchase', quantity: '', unit_cost: '', notes: '', date: new Date().toISOString().split('T')[0] });
   const [adjustmentType, setAdjustmentType] = useState<'add' | 'remove'>('add');
+  const [removalReason, setRemovalReason] = useState<'expired' | 'theft' | 'damaged' | 'count_correction'>('expired');
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
 
@@ -185,11 +186,30 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           : (adjustmentType === 'remove' ? -qty : qty);
     const newStock = Math.max(0, item.current_stock + qtyChange);
 
+    const isLossRemoval =
+      movement.type === 'adjustment' &&
+      adjustmentType === 'remove' &&
+      removalReason !== 'count_correction';
+
+    const reasonLabelMap = {
+      expired: 'Expired / Spoiled',
+      theft: 'Theft / Shrinkage',
+      damaged: 'Damaged Goods',
+      count_correction: 'Count Correction',
+    } as const;
+
+    const effectiveUnitCost = movement.type === 'purchase' ? unitCost : (Number(item.cost_price) || 0);
+    const totalLossCost = qty * effectiveUnitCost;
+
     await supabase.from('inventory_transactions').insert({
       user_id: user!.id, item_id: movement.itemId,
-      type: movement.type, quantity: qty,
-      unit_cost: unitCost, total_cost: qty * unitCost,
-      notes: movement.notes || (movement.type === 'adjustment' ? `Stock adjustment (${adjustmentType === 'add' ? 'Add' : 'Remove'})` : ''),
+      type: isLossRemoval ? 'write_off' : movement.type, quantity: qty,
+      unit_cost: effectiveUnitCost, total_cost: totalLossCost,
+      notes: movement.notes || (
+        movement.type === 'adjustment'
+          ? `Stock adjustment (${adjustmentType === 'add' ? 'Add' : `Remove — ${reasonLabelMap[removalReason]}`})`
+          : ''
+      ),
       date: movement.date,
     });
     await supabase.from('inventory_items').update({ current_stock: newStock }).eq('id', movement.itemId);
@@ -205,6 +225,18 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         user_id: user!.id, amount: qty * unitCost,
         type: 'expense', description: `Stock purchase — ${item.name} (${qty} ${item.unit})`,
         date: movement.date, notes: `Inventory purchase`,
+      });
+    } else if (isLossRemoval && totalLossCost > 0) {
+      // Post inventory loss / write-off expense at cost so expiration, damage, and theft reflect in Transactions & P&L
+      await supabase.from('transactions').insert({
+        user_id: user!.id,
+        amount: totalLossCost,
+        type: 'expense',
+        description: `Inventory Write-Off (${reasonLabelMap[removalReason]}) — ${item.name} (${qty} ${item.unit})`,
+        date: movement.date,
+        notes: movement.notes
+          ? `Inventory loss write-off at cost | ${movement.notes}`
+          : `Inventory loss write-off at cost (${reasonLabelMap[removalReason]})`,
       });
     }
 
@@ -348,11 +380,11 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                       <td className="mobile-hide" style={{ padding: '12px 14px', fontSize: 13, fontFamily: 'Space Grotesk', fontWeight: 600, color: 'var(--accent-light)' }}>{formatCurrency(item.current_stock * item.cost_price)}</td>
                       <td className="mobile-tight-td" style={{ padding: '12px 14px', paddingRight: 8 }}>
                         <div style={{ display: 'flex', gap: 2 }}>
-                          <button onClick={() => openMove(item.id)} title="Stock movement"
+                          <button onClick={() => openMove(item.id)} title="Add or Remove Stock (Stock Movement)"
                             style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s' }}
-                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--success-dim)'; (e.currentTarget as HTMLElement).style.color = 'var(--success)'; }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--accent-dim)'; (e.currentTarget as HTMLElement).style.color = 'var(--accent-light)'; }}
                             onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-                          ><ArrowUpCircle size={13} /></button>
+                          ><ArrowUpDown size={13} /></button>
                           <button onClick={() => openEdit(item)}
                             style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s' }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-border)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
@@ -449,6 +481,26 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                   {mode === 'add' ? '➕ Add Stock' : '➖ Remove Stock'}
                 </button>
               ))}
+            </div>
+          )}
+          {movement.type === 'adjustment' && adjustmentType === 'remove' && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>Reason for Removal</label>
+              <select
+                value={removalReason}
+                onChange={e => setRemovalReason(e.target.value as any)}
+                style={{ padding: '8px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: 13, outline: 'none' }}
+              >
+                <option value="expired">Expired / Spoiled Goods (Records Loss Expense)</option>
+                <option value="theft">Theft / Shrinkage (Records Loss Expense)</option>
+                <option value="damaged">Damaged / Broken Goods (Records Loss Expense)</option>
+                <option value="count_correction">Count Correction Only (No Financial Expense)</option>
+              </select>
+            </div>
+          )}
+          {movement.type === 'adjustment' && adjustmentType === 'remove' && removalReason !== 'count_correction' && selectedItem && selectedItem.cost_price > 0 && (
+            <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--error-dim)', border: '1px solid rgba(239,68,68,0.25)', fontSize: 12, color: 'var(--text-primary)' }}>
+              An <strong>Inventory Write-Off / Loss</strong> expense of <strong>{formatCurrency(Number(movement.quantity || 0) * selectedItem.cost_price)}</strong> (at cost) will be automatically posted to Transactions &amp; Profit &amp; Loss.
             </div>
           )}
           {(movement.type === 'sale' || (movement.type === 'adjustment' && adjustmentType === 'remove')) && (
