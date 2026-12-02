@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Brain, CheckCircle, Check, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { useEffect, useState, type FormEvent } from 'react';
+import { CheckCircle, Check, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { supabase, type Account, type Category, type InventoryItem } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { autoClassify } from '../lib/categorise';
 import { ensureStandardAccountingCategories } from '../lib/accountingRules';
-import { classifyTransaction, applyInventoryIntent, applyPayrollIntent, type ClassifyResult } from '../lib/deepseekClient';
+import { applyInventoryIntent, applyPayrollIntent, type ClassifyResult } from '../lib/deepseekClient';
 import { extractAmountFromText } from '../lib/format';
 import {
   isSalesCategory,
@@ -54,12 +53,9 @@ export default function QuickAddModal({ open, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [autoSuggestion, setAutoSuggestion] = useState('');
   const [aiResult, setAiResult] = useState<ClassifyResult | null>(null);
-  const [aiLoading, setAiLoading] = useState(false);
   const [intentPrompt, setIntentPrompt] = useState<string | null>(null);
   const [intentConfirmed, setIntentConfirmed] = useState(false);
-  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cash'>('transfer');
   const [isLoan, setIsLoan] = useState(false);
   const [loanDirection, setLoanDirection] = useState<'received' | 'given'>('received');
@@ -107,7 +103,6 @@ export default function QuickAddModal({ open, onClose }: Props) {
       setLoanReminderDate('');
       setLoanCounterparty('');
       setError('');
-      setAutoSuggestion('');
       setSuccess(false);
       setAiResult(null);
       setIntentPrompt(null);
@@ -118,71 +113,13 @@ export default function QuickAddModal({ open, onClose }: Props) {
   function handleDescriptionChange(desc: string) {
     const extractedAmount = extractAmountFromText(desc);
 
-    // Instant keyword fallback & price extraction
     setForm(prev => {
       const updated = { ...prev, description: desc };
       if (extractedAmount && (!prev.amount || prev.amount === '0' || prev.amount === '')) {
         updated.amount = String(extractedAmount);
       }
-      if (desc.length >= 3) {
-        const result = autoClassify(desc);
-        if (result.categoryName) {
-          const matched = categories.find(c =>
-            c.name.toLowerCase() === result.categoryName.toLowerCase() &&
-            (c.type === result.type || c.type === 'both')
-          );
-          setAutoSuggestion(result.categoryName);
-          return { ...updated, type: result.type, category_id: matched ? matched.id : prev.category_id };
-        }
-      }
-      setAutoSuggestion('');
       return updated;
     });
-
-    // Debounced AI classification (500 ms)
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-    if (desc.trim().length < 6) { setAiResult(null); setIntentPrompt(null); return; }
-
-    debounceRef.current = setTimeout(async () => {
-      if (!effectiveUserId) return;
-      setAiLoading(true);
-      try {
-        const result = await classifyTransaction(
-          { description: desc, type: form.type },
-          effectiveUserId,
-          'preview' // preview mode = no notifications created
-        );
-        setAiResult(result);
-
-        // Update category if AI is confident
-        if (result.confidence > 0.75 && result.category) {
-          const matched = categories.find(c =>
-            c.name.toLowerCase() === result.category.toLowerCase() &&
-            (c.type === result.type || c.type === 'both')
-          );
-          setAutoSuggestion(result.category);
-          if (matched) {
-            setForm(prev => ({ ...prev, type: result.type as 'income' | 'expense', category_id: matched.id }));
-          }
-        }
-
-        // Show intent prompt for special intents
-        if (result.intent === 'inventory_purchase') {
-          const qty = result.quantity ? ` (${result.quantity} units)` : '';
-          const item = result.inventory_item ? ` of ${result.inventory_item}` : '';
-          setIntentPrompt(`📦 Looks like an inventory purchase${item}${qty}. Confirm to update stock automatically after saving.`);
-        } else if (result.intent === 'salary_payment') {
-          const name = result.employee_name ? ` for ${result.employee_name}` : '';
-          setIntentPrompt(`👤 Looks like a salary payment${name}. Confirm to link this to payroll after saving.`);
-        } else {
-          setIntentPrompt(null);
-        }
-      } catch {
-        // AI classification failed silently — keyword fallback already applied
-      } finally {
-        setAiLoading(false);
-      }
-    }, 500);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -395,30 +332,6 @@ export default function QuickAddModal({ open, onClose }: Props) {
             value={form.description}
             onChange={e => handleDescriptionChange(e.target.value)}
           />
-          {(autoSuggestion || aiLoading) && (
-            <div style={{
-              marginTop: 6, padding: '7px 10px', borderRadius: 'var(--radius-md)',
-              background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
-              display: 'flex', alignItems: 'center', gap: 6, fontSize: 12,
-            }}>
-              <Brain size={12} color="var(--accent-light)" style={{ animation: aiLoading ? 'spin 1s linear infinite' : 'none' }} />
-              {aiLoading ? (
-                <span style={{ color: 'var(--text-muted)' }}>AI is classifying…</span>
-              ) : (
-                <>
-                  <span style={{ color: 'var(--text-muted)' }}>AI detected:</span>
-                  <strong style={{ color: 'var(--accent-light)' }}>{form.type === 'income' ? 'Money In' : 'Money Out'}</strong>
-                  <span style={{ color: 'var(--text-muted)' }}>·</span>
-                  <span style={{ color: 'var(--text-secondary)' }}>{autoSuggestion}</span>
-                  {aiResult && (
-                    <span style={{ color: 'var(--text-muted)', marginLeft: 4 }}>
-                      {Math.round(aiResult.confidence * 100)}% confident
-                    </span>
-                  )}
-                </>
-              )}
-            </div>
-          )}
           {intentPrompt && (
             <div style={{
               marginTop: 6, padding: '9px 12px', borderRadius: 'var(--radius-md)',
@@ -448,7 +361,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
                         <button
               key={t}
               type="button"
-              onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setAutoSuggestion(''); }}
+              onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); }}
               style={{
                 flex: 1, padding: '9px', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600,
                 border: '1px solid', cursor: 'pointer',

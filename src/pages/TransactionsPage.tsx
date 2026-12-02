@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { supabase, type Transaction, type Account, type Category, type InventoryItem } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, formatTime, cleanDescription } from '../lib/format';
-import { autoClassify } from '../lib/categorise';
 import { downloadCSV } from '../lib/export';
 import { ensureStandardAccountingCategories } from '../lib/accountingRules';
 import {
@@ -230,7 +229,6 @@ export default function TransactionsPage() {
       return isSynced;
     });
   }, [paymentMethod, form.amount, form.date, transactions]);
-  const [autoSuggestion, setAutoSuggestion] = useState('');
 
   useEffect(() => {
     if (effectiveUserId) loadData();
@@ -494,26 +492,10 @@ export default function TransactionsPage() {
   function resetForm() {
     setForm({ description: '', amount: '', type: 'expense', date: new Date().toISOString().split('T')[0], category_id: '', account_id: '', notes: '' });
     setFormError('');
-    setAutoSuggestion('');
   }
 
   function handleDescriptionChange(desc: string) {
-    setForm(prev => {
-      const updated = { ...prev, description: desc };
-      if (desc.length >= 3) {
-        const result = autoClassify(desc);
-        if (result.categoryName) {
-          const matched = categories.find(c =>
-            c.name.toLowerCase() === result.categoryName.toLowerCase() &&
-            (c.type === result.type || c.type === 'both')
-          );
-          setAutoSuggestion(result.categoryName);
-          return { ...updated, type: result.type, category_id: matched ? matched.id : prev.category_id };
-        }
-      }
-      setAutoSuggestion('');
-      return updated;
-    });
+    setForm(prev => ({ ...prev, description: desc }));
   }
 
   const filtered = useMemo(() => {
@@ -1145,26 +1127,13 @@ export default function TransactionsPage() {
               value={form.description}
               onChange={e => handleDescriptionChange(e.target.value)}
             />
-            {autoSuggestion && (
-              <div style={{
-                marginTop: 6, padding: '7px 10px', borderRadius: 'var(--radius-md)',
-                background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
-                display: 'flex', alignItems: 'center', gap: 6, fontSize: 12,
-              }}>
-                <Brain size={12} color="var(--accent-light)" />
-                <span style={{ color: 'var(--text-muted)' }}>Auto-detected:</span>
-                <strong style={{ color: 'var(--accent-light)' }}>{form.type === 'income' ? 'Money In' : 'Money Out'}</strong>
-                <span style={{ color: 'var(--text-muted)' }}>·</span>
-                <span style={{ color: 'var(--text-secondary)' }}>{autoSuggestion}</span>
-              </div>
-            )}
           </div>
           <div style={{ display: 'flex', gap: 8 }}>
                         {(['income', 'expense'] as const).map(t => (
               <button
                 key={t}
                 type="button"
-                onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setAutoSuggestion(''); }}
+                onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); }}
                 style={{
                   flex: 1, padding: '9px', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600,
                   border: '1px solid', cursor: 'pointer',
