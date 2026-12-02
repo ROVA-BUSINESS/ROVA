@@ -1,9 +1,9 @@
-import adminHandler from '../_lib/referrals/admin.js';
-import attributeHandler from '../_lib/referrals/attribute.js';
-import codeHandler from '../_lib/referrals/code.js';
-import dashboardHandler from '../_lib/referrals/dashboard.js';
-import verifyPaymentHandler from '../_lib/referrals/verify-payment.js';
-import webhookHandler from '../_lib/referrals/webhook.js';
+import adminHandler from '../../server/referrals/admin.js';
+import attributeHandler from '../../server/referrals/attribute.js';
+import codeHandler from '../../server/referrals/code.js';
+import dashboardHandler from '../../server/referrals/dashboard.js';
+import verifyPaymentHandler from '../../server/referrals/verify-payment.js';
+import webhookHandler from '../../server/referrals/webhook.js';
 
 const HANDLERS = {
   admin: adminHandler,

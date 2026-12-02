@@ -1,6 +1,6 @@
-import listHandler from '../../_lib/settlement/list.js';
-import saveHandler from '../../_lib/settlement/save.js';
-import verifyAccountHandler from '../../_lib/settlement/verify-account.js';
+import listHandler from '../../../server/settlement/list.js';
+import saveHandler from '../../../server/settlement/save.js';
+import verifyAccountHandler from '../../../server/settlement/verify-account.js';
 
 const HANDLERS = {
   list: listHandler,
