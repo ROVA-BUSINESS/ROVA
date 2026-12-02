@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   Plus, Target, TrendingUp, TrendingDown, AlertTriangle, CheckCircle2,
-  Bell, BellOff, Download, Edit2, Trash2, Copy, Sparkles, Calendar,
+  Bell, BellOff, Download, Edit2, Trash2, Copy, Calendar,
   BarChart3, Layers, X, ArrowRight
 } from 'lucide-react';
 import {
@@ -70,7 +70,6 @@ export default function BudgetsPage() {
   const [showModal, setShowModal] = useState(false);
   const [editingBudget, setEditingBudget] = useState<BudgetRecord | null>(null);
   const [saving, setSaving] = useState(false);
-  const [creatingStarter, setCreatingStarter] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
   const [formName, setFormName] = useState('');
@@ -272,7 +271,7 @@ export default function BudgetsPage() {
     setFormCoaCode(firstOpt.coaCode);
     setFormCategoryId('');
     setFormName(`${firstOpt.label} (${formatMonthLabel(start)})`);
-    setFormAmount(firstOpt.defaultMonthlyAmount ? String(firstOpt.defaultMonthlyAmount) : '');
+    setFormAmount('');
     setFormBasis('cash');
     setFormAlertsEnabled(true);
     setFormNotes('');
@@ -304,9 +303,6 @@ export default function BudgetsPage() {
       setFormCategoryId('');
       if (!editingBudget) {
         setFormName(`${preset.label} (${formPeriod === 'annual' ? formStartDate.slice(0, 4) : formatMonthLabel(formStartDate)})`);
-        if (!formAmount && preset.defaultMonthlyAmount) {
-          setFormAmount(String(formPeriod === 'annual' ? preset.defaultMonthlyAmount * 12 : preset.defaultMonthlyAmount));
-        }
       }
       return;
     }
@@ -429,53 +425,6 @@ export default function BudgetsPage() {
     if (!error) {
       showToastMsg(`Created next-period budget: ${nextName}`);
       loadAll(false);
-    }
-  }
-
-  async function handleCreateStarterBudgets() {
-    if (!user?.id) return;
-    setCreatingStarter(true);
-    try {
-      const start = `${selectedMonth}-01`;
-      const end = computePeriodEndDate(start, 'monthly');
-      const monthLabel = formatMonthLabel(start);
-
-      const starterKeys = [
-        'Sales / Service Revenue',
-        'Rent',
-        'Transportation & Logistics',
-        'Electricity & Utilities',
-        'Salaries & Wages',
-        'Marketing & Advertising',
-        'Internet & Subscriptions',
-      ];
-
-      const rows = starterKeys
-        .map((key) => SME_BUDGET_CATEGORY_OPTIONS.find((o) => o.label === key))
-        .filter(Boolean)
-        .map((opt) => ({
-          user_id: user.id,
-          name: `${opt!.label} (${monthLabel})`,
-          budget_type: opt!.budgetType,
-          period: 'monthly',
-          start_date: start,
-          end_date: end,
-          category_name: opt!.label,
-          coa_account_code: opt!.coaCode,
-          amount: opt!.defaultMonthlyAmount || 50000,
-          accounting_basis: 'cash',
-          alerts_enabled: true,
-          is_active: true,
-        }));
-
-      const { error } = await supabase.from('budgets').insert(rows);
-      if (error) throw error;
-      showToastMsg(`Starter budget created for ${monthLabel}! Click Edit on any row to adjust amounts.`);
-      await loadAll(true);
-    } catch (err: any) {
-      showToastMsg(err?.message || 'Could not create starter budgets.');
-    } finally {
-      setCreatingStarter(false);
     }
   }
 
@@ -685,11 +634,8 @@ export default function BudgetsPage() {
             RovaFlow automatically pulls actuals from your recorded transactions — no manual re-entry and zero impact on your financial statements.
           </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Button variant="primary" onClick={handleCreateStarterBudgets} disabled={creatingStarter}>
-              <Sparkles size={15} /> {creatingStarter ? 'Creating Starter Budget...' : `Create Starter Budget (${formatMonthLabel(`${selectedMonth}-01`)})`}
-            </Button>
-            <Button variant="secondary" onClick={() => openCreateModal('expense')}>
-              <Plus size={15} /> Create Custom Budget
+            <Button variant="primary" onClick={() => openCreateModal('expense')}>
+              <Plus size={15} /> Create Budget
             </Button>
           </div>
         </Card>
@@ -869,13 +815,7 @@ export default function BudgetsPage() {
 
                 {expenseItems.length === 0 ? (
                   <div style={{ textAlign: 'center', padding: '28px 12px', color: 'var(--text-muted)', fontSize: 13 }}>
-                    No expense budgets for this period yet.{' '}
-                    <button
-                      onClick={handleCreateStarterBudgets}
-                      style={{ color: 'var(--accent-light)', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600, textDecoration: 'underline' }}
-                    >
-                      Generate starter budgets for {formatMonthLabel(`${selectedMonth}-01`)}
-                    </button>
+                    No expense budgets for this period yet. Click &ldquo;Add Expense Budget&rdquo; above to create one you want to track.
                   </div>
                 ) : (
                   <div style={{ overflowX: 'auto' }}>

@@ -6,6 +6,8 @@ export interface TransactionReminderConfig {
   time: string; // "HH:mm", e.g. "20:00"
   onlyIfMissingToday: boolean;
   checkUncategorized: boolean;
+  checkBillsDue: boolean;
+  checkInvoicesDue: boolean;
   notifyBrowser: boolean;
   notifyInApp: boolean;
   sound: boolean;
@@ -17,6 +19,8 @@ export const DEFAULT_REMINDER_CONFIG: TransactionReminderConfig = {
   time: '20:00', // 8:00 PM default
   onlyIfMissingToday: true,
   checkUncategorized: true,
+  checkBillsDue: true,
+  checkInvoicesDue: true,
   notifyBrowser: true,
   notifyInApp: true,
   sound: true,
@@ -114,56 +118,123 @@ export async function playReminderSound() {
 export interface ReminderCheckResult {
   todayTxCount: number;
   uncategorizedCount: number;
+  dueBillsCount: number;
+  overdueBillsCount: number;
+  dueInvoicesCount: number;
+  overdueInvoicesCount: number;
   shouldAlert: boolean;
   reason: string;
+  actionUrl: string;
+  actionLabel: string;
 }
 
 export async function checkDailyReminderCriteria(userId: string, config: TransactionReminderConfig): Promise<ReminderCheckResult> {
-  const todayStr = getLocalDateStr();
+  const today = new Date();
+  const todayStr = getLocalDateStr(today);
+  const in3Days = new Date(today);
+  in3Days.setDate(in3Days.getDate() + 3);
+  const in3DaysStr = getLocalDateStr(in3Days);
 
-  // Fetch today's transactions count
-  const { count: todayCount } = await supabase
-    .from('transactions')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .eq('date', todayStr);
+  const checkBills = config.checkBillsDue !== false;
+  const checkInvoices = config.checkInvoicesDue !== false;
 
-  // Fetch uncategorized transactions count
-  const { count: uncatCount } = await supabase
-    .from('transactions')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', userId)
-    .is('category_id', null);
+  const [todayRes, uncatRes, billsRes, invoicesRes] = await Promise.all([
+    supabase
+      .from('transactions')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('date', todayStr),
+    supabase
+      .from('transactions')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .is('category_id', null),
+    checkBills
+      ? supabase
+          .from('bills')
+          .select('id, due_date, status')
+          .eq('user_id', userId)
+          .in('status', ['unpaid', 'partially_paid', 'overdue'])
+          .lte('due_date', in3DaysStr)
+      : Promise.resolve({ data: [] as any[] }),
+    checkInvoices
+      ? supabase
+          .from('invoices')
+          .select('id, due_date, status')
+          .eq('user_id', userId)
+          .in('status', ['sent', 'unpaid', 'partially_paid', 'overdue'])
+          .lte('due_date', in3DaysStr)
+      : Promise.resolve({ data: [] as any[] }),
+  ]);
 
-  const todayTx = todayCount || 0;
-  const uncatTx = uncatCount || 0;
+  const todayTx = todayRes.count || 0;
+  const uncatTx = uncatRes.count || 0;
+  const openBills = (billsRes.data || []) as Array<{ id: string; due_date: string; status: string }>;
+  const openInvoices = (invoicesRes.data || []) as Array<{ id: string; due_date: string; status: string }>;
+
+  const overdueBillsCount = openBills.filter((b) => b.status === 'overdue' || b.due_date < todayStr).length;
+  const dueBillsCount = openBills.length;
+  const overdueInvoicesCount = openInvoices.filter((i) => i.status === 'overdue' || i.due_date < todayStr).length;
+  const dueInvoicesCount = openInvoices.length;
 
   let shouldAlert = false;
-  let reason = '';
+  const parts: string[] = [];
+  let actionUrl = '/app/transactions';
+  let actionLabel = 'View Transactions';
 
   if (config.onlyIfMissingToday && todayTx === 0) {
     shouldAlert = true;
-    reason = 'No transactions recorded yet today.';
+    parts.push('No transactions recorded yet today');
   }
 
   if (config.checkUncategorized && uncatTx > 0) {
     shouldAlert = true;
-    reason = reason
-      ? `${reason} Also ${uncatTx} uncategorised transaction${uncatTx > 1 ? 's' : ''} need attention.`
-      : `You have ${uncatTx} uncategorised transaction${uncatTx > 1 ? 's' : ''} to review.`;
+    parts.push(`${uncatTx} uncategorised transaction${uncatTx > 1 ? 's' : ''} need review`);
   }
 
-  // If user disabled conditions, alert unconditionally at the set time
-  if (!config.onlyIfMissingToday && !config.checkUncategorized) {
+  if (checkBills && dueBillsCount > 0) {
     shouldAlert = true;
-    reason = 'Daily check-in: record your daily sales, expenses, and receipts.';
+    parts.push(
+      overdueBillsCount > 0
+        ? `${dueBillsCount} bill${dueBillsCount > 1 ? 's' : ''} due/overdue (${overdueBillsCount} overdue)`
+        : `${dueBillsCount} bill${dueBillsCount > 1 ? 's' : ''} due soon`
+    );
+    if (parts.length === 1) {
+      actionUrl = '/app/bills';
+      actionLabel = 'View Bills';
+    }
+  }
+
+  if (checkInvoices && dueInvoicesCount > 0) {
+    shouldAlert = true;
+    parts.push(
+      overdueInvoicesCount > 0
+        ? `${dueInvoicesCount} invoice${dueInvoicesCount > 1 ? 's' : ''} due/overdue (${overdueInvoicesCount} overdue)`
+        : `${dueInvoicesCount} invoice${dueInvoicesCount > 1 ? 's' : ''} awaiting payment`
+    );
+    if (parts.length === 1) {
+      actionUrl = '/app/invoices';
+      actionLabel = 'View Invoices';
+    }
+  }
+
+  // If user disabled all conditions, alert unconditionally at the set time
+  if (!config.onlyIfMissingToday && !config.checkUncategorized && !checkBills && !checkInvoices) {
+    shouldAlert = true;
+    parts.push('Daily check-in: record your daily sales, expenses, bills, and invoices');
   }
 
   return {
     todayTxCount: todayTx,
     uncategorizedCount: uncatTx,
+    dueBillsCount,
+    overdueBillsCount,
+    dueInvoicesCount,
+    overdueInvoicesCount,
     shouldAlert,
-    reason: reason || 'Keep your books up to date.',
+    reason: parts.length > 0 ? `${parts.join('. ')}.` : 'Keep your books up to date.',
+    actionUrl,
+    actionLabel,
   };
 }
 
@@ -172,24 +243,28 @@ export async function fireReminderAlert(params: {
   config: TransactionReminderConfig;
   customTitle?: string;
   customBody?: string;
+  actionUrl?: string;
+  actionLabel?: string;
 }): Promise<void> {
-  const { userId, config, customTitle, customBody } = params;
+  const { userId, config, customTitle, customBody, actionUrl, actionLabel } = params;
 
-  const title = customTitle || 'Daily Transaction Reminder';
-  const body = customBody || `It's ${formatTimeDisplay(config.time)} — time to add today's sales, expenses, and categorise pending transactions.`;
+  const title = customTitle || 'ROVA Daily Reminder';
+  const body = customBody || `It's ${formatTimeDisplay(config.time)} — time to review today's transactions, due bills, and invoices.`;
+  const targetUrl = actionUrl || '/app/transactions';
+  const targetLabel = actionLabel || 'Open ROVA';
 
   // 1. Play sound if enabled
   if (config.sound) {
     await playReminderSound();
   }
 
-  // 2. Web Push & Lock-Screen notification via Service Worker
+  // 2. OS/Lock-screen notification via Service Worker (works outside the app window too)
   if (config.notifyBrowser && typeof window !== 'undefined') {
     try {
       await showServiceWorkerNotification({
         title,
         body,
-        url: '/app/transactions',
+        url: targetUrl,
         tag: 'rova-transaction-reminder',
       });
     } catch (err) {
@@ -206,8 +281,8 @@ export async function fireReminderAlert(params: {
         severity: 'info',
         title,
         body,
-        action_url: '/app/transactions',
-        action_label: 'View Transactions',
+        action_url: targetUrl,
+        action_label: targetLabel,
         is_read: false,
         is_dismissed: false,
       });
@@ -259,6 +334,8 @@ export async function runReminderCheckIfDue(userId: string): Promise<boolean> {
     userId,
     config,
     customBody: `It's ${formatTimeDisplay(config.time)} — ${criteria.reason}`,
+    actionUrl: criteria.actionUrl,
+    actionLabel: criteria.actionLabel,
   });
 
   // Mark triggered today

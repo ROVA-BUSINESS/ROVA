@@ -1,0 +1,598 @@
+export interface PdfLineItem {
+  description: string;
+  quantity: number;
+  unit_price: number;
+  amount: number;
+}
+
+export interface PdfInvoiceInput {
+  invoice_number: string;
+  businessName: string;
+  client_name: string;
+  client_email?: string | null;
+  client_address?: string | null;
+  issue_date: string;
+  due_date: string;
+  status: string;
+  subtotal: number;
+  discount_rate?: number;
+  discount_amount?: number;
+  tax_rate?: number;
+  tax_amount?: number;
+  total: number;
+  amount_paid?: number;
+  notes?: string | null;
+  payment_link_url?: string | null;
+  items?: PdfLineItem[];
+}
+
+export interface PdfReceiptInput {
+  receipt_number: string;
+  businessName: string;
+  businessPhone?: string | null;
+  businessAddress?: string | null;
+  customer_name: string;
+  customer_phone?: string | null;
+  customer_email?: string | null;
+  receipt_date: string;
+  payment_method: string;
+  payment_reference?: string | null;
+  status: string;
+  description?: string | null;
+  subtotal?: number;
+  tax_amount?: number;
+  total: number;
+  amount?: number;
+  items?: PdfLineItem[];
+}
+
+const FONT_STACK = '"Inter", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+
+function fmtNaira(n: number): string {
+  const num = Number(n) || 0;
+  return `₦${num.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
+function fmtDateLabel(dateStr?: string | null): string {
+  if (!dateStr) return '—';
+  const d = new Date(dateStr.includes('T') ? dateStr : `${dateStr}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString('en-NG', { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number): string[] {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const lines: string[] = [];
+  let current = words[0];
+  for (let i = 1; i < words.length; i++) {
+    const candidate = `${current} ${words[i]}`;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+    } else {
+      lines.push(current);
+      current = words[i];
+    }
+  }
+  lines.push(current);
+  return lines;
+}
+
+function drawRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+  fill: string,
+  stroke?: string
+) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fillStyle = fill;
+  ctx.fill();
+  if (stroke) {
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+}
+
+function buildPdfFromJpeg(jpegBytes: Uint8Array, widthPx: number, heightPx: number): Uint8Array {
+  const enc = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const offsets: number[] = [];
+  let offset = 0;
+
+  const pushStr = (s: string) => {
+    const b = enc.encode(s);
+    chunks.push(b);
+    offset += b.length;
+  };
+  const pushBytes = (b: Uint8Array) => {
+    chunks.push(b);
+    offset += b.length;
+  };
+
+  pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+  offsets[1] = offset;
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  offsets[2] = offset;
+  pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+  offsets[3] = offset;
+  pushStr(
+    '3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n'
+  );
+
+  offsets[4] = offset;
+  pushStr(
+    `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${widthPx} /Height ${heightPx} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+  );
+  pushBytes(jpegBytes);
+  pushStr('\nendstream\nendobj\n');
+
+  const contentStream = 'q 595.28 0 0 841.89 0 0 cm /Im0 Do Q\n';
+  offsets[5] = offset;
+  pushStr(`5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+  const xrefOffset = offset;
+  pushStr('xref\n0 6\n0000000000 65535 f \n');
+  for (let i = 1; i <= 5; i++) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`);
+
+  const totalLen = chunks.reduce((sum, c) => sum + c.length, 0);
+  const out = new Uint8Array(totalLen);
+  let pos = 0;
+  for (const c of chunks) {
+    out.set(c, pos);
+    pos += c.length;
+  }
+  return out;
+}
+
+async function canvasToPdfFile(canvas: HTMLCanvasElement, filename: string): Promise<File> {
+  const jpegBlob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (b) => (b ? resolve(b) : reject(new Error('Failed to encode PDF page image'))),
+      'image/jpeg',
+      0.92
+    );
+  });
+  const jpegBytes = new Uint8Array(await jpegBlob.arrayBuffer());
+  const pdfBytes = buildPdfFromJpeg(jpegBytes, canvas.width, canvas.height);
+  const pdfCopy = new Uint8Array(pdfBytes.length);
+  pdfCopy.set(pdfBytes);
+  return new File([pdfCopy], filename, { type: 'application/pdf' });
+}
+
+export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File> {
+  const W = 1240;
+  const H = 1754;
+  const M = 84;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  // White A4 background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top accent bar
+  ctx.fillStyle = '#6d28d9';
+  ctx.fillRect(0, 0, W, 14);
+
+  // Bold User Business Name (Top Left)
+  const bizName = (inv.businessName || 'ROVA Business').trim();
+  ctx.fillStyle = '#111827';
+  ctx.font = `900 38px ${FONT_STACK}`;
+  const bizLines = wrapLines(ctx, bizName.toUpperCase(), 640);
+  let y = 84;
+  for (const line of bizLines.slice(0, 2)) {
+    ctx.fillText(line, M, y);
+    y += 44;
+  }
+  ctx.fillStyle = '#6d28d9';
+  ctx.font = `700 16px ${FONT_STACK}`;
+  ctx.fillText('OFFICIAL TAX / COMMERCIAL INVOICE', M, y + 6);
+
+  // Invoice Meta (Top Right)
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `700 16px ${FONT_STACK}`;
+  ctx.fillText('INVOICE', W - M, 76);
+  ctx.fillStyle = '#111827';
+  ctx.font = `800 34px ${FONT_STACK}`;
+  ctx.fillText(inv.invoice_number, W - M, 118);
+
+  const statusText = (inv.status || 'unpaid').replace('_', ' ').toUpperCase();
+  const statusBg =
+    inv.status === 'paid' ? '#dcfce7' : inv.status === 'overdue' ? '#fee2e2' : '#fef3c7';
+  const statusFg =
+    inv.status === 'paid' ? '#15803d' : inv.status === 'overdue' ? '#b91c1c' : '#b45309';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  const badgeW = Math.max(106, ctx.measureText(statusText).width + 32);
+  drawRoundedRect(ctx, W - M - badgeW, 134, badgeW, 34, 17, statusBg);
+  ctx.fillStyle = statusFg;
+  ctx.textAlign = 'center';
+  ctx.fillText(statusText, W - M - badgeW / 2, 156);
+  ctx.textAlign = 'left';
+
+  // Divider
+  y = Math.max(y + 42, 198);
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(M, y);
+  ctx.lineTo(W - M, y);
+  ctx.stroke();
+
+  // Parties & Dates
+  y += 44;
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('BILL TO', M, y);
+  ctx.fillText('ISSUE DATE', 680, y);
+  ctx.fillText('DUE DATE', 920, y);
+
+  ctx.fillStyle = '#111827';
+  ctx.font = `800 24px ${FONT_STACK}`;
+  ctx.fillText(inv.client_name || 'Customer', M, y + 36);
+  ctx.font = `600 20px ${FONT_STACK}`;
+  ctx.fillText(fmtDateLabel(inv.issue_date), 680, y + 34);
+  ctx.fillText(fmtDateLabel(inv.due_date), 920, y + 34);
+
+  let clientInfoY = y + 66;
+  ctx.fillStyle = '#4b5563';
+  ctx.font = `400 17px ${FONT_STACK}`;
+  if (inv.client_email) {
+    ctx.fillText(inv.client_email, M, clientInfoY);
+    clientInfoY += 26;
+  }
+  if (inv.client_address) {
+    for (const addrLine of wrapLines(ctx, inv.client_address, 540).slice(0, 2)) {
+      ctx.fillText(addrLine, M, clientInfoY);
+      clientInfoY += 26;
+    }
+  }
+
+  // Table Header
+  y = Math.max(clientInfoY + 26, y + 112);
+  drawRoundedRect(ctx, M, y, W - M * 2, 48, 8, '#f5f3ff');
+  ctx.fillStyle = '#4c1d95';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('DESCRIPTION', M + 18, y + 30);
+  ctx.textAlign = 'right';
+  ctx.fillText('QTY', 760, y + 30);
+  ctx.fillText('UNIT PRICE', 940, y + 30);
+  ctx.fillText('AMOUNT', W - M - 18, y + 30);
+  ctx.textAlign = 'left';
+
+  y += 68;
+  const lineItems = (inv.items && inv.items.length > 0)
+    ? inv.items
+    : [{ description: `Invoice ${inv.invoice_number}`, quantity: 1, unit_price: inv.total, amount: inv.total }];
+
+  const maxRows = 12;
+  const visibleItems = lineItems.slice(0, maxRows);
+  for (const item of visibleItems) {
+    ctx.fillStyle = '#111827';
+    ctx.font = `600 18px ${FONT_STACK}`;
+    const desc = wrapLines(ctx, item.description || 'Item', 540)[0] || 'Item';
+    ctx.fillText(desc, M + 18, y);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#374151';
+    ctx.font = `500 18px ${FONT_STACK}`;
+    ctx.fillText(String(item.quantity), 760, y);
+    ctx.fillText(fmtNaira(item.unit_price), 940, y);
+    ctx.fillStyle = '#111827';
+    ctx.font = `700 18px ${FONT_STACK}`;
+    ctx.fillText(fmtNaira(item.amount), W - M - 18, y);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = '#f3f4f6';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(M, y + 20);
+    ctx.lineTo(W - M, y + 20);
+    ctx.stroke();
+    y += 54;
+  }
+
+  if (lineItems.length > maxRows) {
+    ctx.fillStyle = '#6b7280';
+    ctx.font = `italic 16px ${FONT_STACK}`;
+    ctx.fillText(`+ ${lineItems.length - maxRows} more line item(s)`, M + 18, y);
+    y += 40;
+  }
+
+  // Totals Block (Right Aligned)
+  y = Math.max(y + 26, 980);
+  const totX = 690;
+  const totW = W - M - totX;
+
+  const drawTotalRow = (label: string, value: string, color = '#374151', bold = false) => {
+    ctx.fillStyle = '#6b7280';
+    ctx.font = `${bold ? '700' : '500'} 18px ${FONT_STACK}`;
+    ctx.textAlign = 'left';
+    ctx.fillText(label, totX, y);
+    ctx.fillStyle = color;
+    ctx.font = `${bold ? '800' : '600'} 19px ${FONT_STACK}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(value, W - M, y);
+    ctx.textAlign = 'left';
+    y += 36;
+  };
+
+  drawTotalRow('Subtotal', fmtNaira(inv.subtotal || inv.total));
+  if ((inv.discount_amount || 0) > 0) {
+    drawTotalRow(`Discount (${inv.discount_rate || 0}%)`, `-${fmtNaira(inv.discount_amount || 0)}`, '#15803d');
+  }
+  if ((inv.tax_amount || 0) > 0) {
+    drawTotalRow(`VAT / Tax (${inv.tax_rate || 0}%)`, fmtNaira(inv.tax_amount || 0));
+  }
+
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(totX, y - 10);
+  ctx.lineTo(totX + totW, y - 10);
+  ctx.stroke();
+  y += 22;
+
+  ctx.fillStyle = '#111827';
+  ctx.font = `800 22px ${FONT_STACK}`;
+  ctx.fillText('TOTAL', totX, y);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6d28d9';
+  ctx.font = `900 28px ${FONT_STACK}`;
+  ctx.fillText(fmtNaira(inv.total), W - M, y);
+  ctx.textAlign = 'left';
+  y += 42;
+
+  const paid = inv.amount_paid || 0;
+  const balance = Math.max(0, (inv.total || 0) - paid);
+  if (paid > 0) {
+    drawTotalRow('Amount Paid', fmtNaira(paid), '#15803d');
+    drawTotalRow('Balance Due', fmtNaira(balance), balance > 0 ? '#dc2626' : '#15803d', true);
+  }
+
+  if (inv.notes) {
+    y += 24;
+    drawRoundedRect(ctx, M, y, W - M * 2, 110, 10, '#f9fafb', '#e5e7eb');
+    ctx.fillStyle = '#6b7280';
+    ctx.font = `700 14px ${FONT_STACK}`;
+    ctx.fillText('NOTES', M + 20, y + 30);
+    ctx.fillStyle = '#374151';
+    ctx.font = `400 16px ${FONT_STACK}`;
+    let ny = y + 58;
+    for (const nl of wrapLines(ctx, inv.notes, W - M * 2 - 40).slice(0, 2)) {
+      ctx.fillText(nl, M + 20, ny);
+      ny += 24;
+    }
+  }
+
+  // Footer
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(M, H - 96);
+  ctx.lineTo(W - M, H - 96);
+  ctx.stroke();
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `500 15px ${FONT_STACK}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${bizName} · Generated via ROVA`, W / 2, H - 56);
+  ctx.textAlign = 'left';
+
+  return canvasToPdfFile(canvas, `invoice-${inv.invoice_number}.pdf`);
+}
+
+export async function generateReceiptPdfFile(receipt: PdfReceiptInput): Promise<File> {
+  const W = 1240;
+  const H = 1754;
+  const M = 84;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, W, H);
+
+  // Top emerald/violet bar
+  ctx.fillStyle = '#6d28d9';
+  ctx.fillRect(0, 0, W, 14);
+
+  // Bold Business Name (Top Left)
+  const bizName = (receipt.businessName || 'ROVA Business').trim();
+  ctx.fillStyle = '#111827';
+  ctx.font = `900 38px ${FONT_STACK}`;
+  const bizLines = wrapLines(ctx, bizName.toUpperCase(), 640);
+  let y = 84;
+  for (const line of bizLines.slice(0, 2)) {
+    ctx.fillText(line, M, y);
+    y += 44;
+  }
+
+  ctx.fillStyle = '#4b5563';
+  ctx.font = `500 16px ${FONT_STACK}`;
+  if (receipt.businessPhone) {
+    ctx.fillText(`Tel: ${receipt.businessPhone}`, M, y + 4);
+    y += 24;
+  }
+  if (receipt.businessAddress) {
+    ctx.fillText(receipt.businessAddress, M, y + 4);
+    y += 24;
+  }
+
+  // Receipt Meta (Top Right)
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6d28d9';
+  ctx.font = `700 16px ${FONT_STACK}`;
+  ctx.fillText('OFFICIAL PAYMENT RECEIPT', W - M, 76);
+  ctx.fillStyle = '#111827';
+  ctx.font = `800 34px ${FONT_STACK}`;
+  ctx.fillText(receipt.receipt_number, W - M, 118);
+
+  const badgeText = receipt.status === 'voided' ? 'VOIDED' : 'PAID IN FULL';
+  const badgeBg = receipt.status === 'voided' ? '#fee2e2' : '#dcfce7';
+  const badgeFg = receipt.status === 'voided' ? '#b91c1c' : '#15803d';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  const badgeW = 148;
+  drawRoundedRect(ctx, W - M - badgeW, 134, badgeW, 34, 17, badgeBg);
+  ctx.fillStyle = badgeFg;
+  ctx.textAlign = 'center';
+  ctx.fillText(badgeText, W - M - badgeW / 2, 156);
+  ctx.textAlign = 'left';
+
+  // Divider
+  y = Math.max(y + 34, 206);
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(M, y);
+  ctx.lineTo(W - M, y);
+  ctx.stroke();
+
+  // Amount Highlight Card
+  y += 38;
+  const amt = receipt.total || receipt.amount || 0;
+  drawRoundedRect(ctx, M, y, W - M * 2, 132, 16, '#f5f3ff', '#ddd6fe');
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('AMOUNT RECEIVED', M + 28, y + 44);
+  ctx.fillStyle = '#5b21b6';
+  ctx.font = `900 44px ${FONT_STACK}`;
+  ctx.fillText(fmtNaira(amt), M + 28, y + 100);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('DATE & METHOD', W - M - 28, y + 44);
+  ctx.fillStyle = '#111827';
+  ctx.font = `700 20px ${FONT_STACK}`;
+  ctx.fillText(fmtDateLabel(receipt.receipt_date), W - M - 28, y + 78);
+  ctx.fillStyle = '#4b5563';
+  ctx.font = `600 17px ${FONT_STACK}`;
+  ctx.fillText(receipt.payment_method || 'Cash / Transfer', W - M - 28, y + 108);
+  ctx.textAlign = 'left';
+
+  // Received From
+  y += 176;
+  ctx.fillStyle = '#9ca3af';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('RECEIVED FROM', M, y);
+  ctx.fillStyle = '#111827';
+  ctx.font = `800 24px ${FONT_STACK}`;
+  ctx.fillText(receipt.customer_name || 'Customer', M, y + 36);
+
+  let infoY = y + 66;
+  ctx.fillStyle = '#4b5563';
+  ctx.font = `400 17px ${FONT_STACK}`;
+  if (receipt.customer_phone) {
+    ctx.fillText(`Phone: ${receipt.customer_phone}`, M, infoY);
+    infoY += 26;
+  }
+  if (receipt.customer_email) {
+    ctx.fillText(`Email: ${receipt.customer_email}`, M, infoY);
+    infoY += 26;
+  }
+  if (receipt.payment_reference) {
+    ctx.fillText(`Ref: ${receipt.payment_reference}`, M, infoY);
+    infoY += 26;
+  }
+
+  // Line items or Description
+  y = Math.max(infoY + 28, y + 114);
+  drawRoundedRect(ctx, M, y, W - M * 2, 48, 8, '#f9fafb');
+  ctx.fillStyle = '#4b5563';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('ITEM / PAYMENT DETAILS', M + 18, y + 30);
+  ctx.textAlign = 'right';
+  ctx.fillText('QTY', 760, y + 30);
+  ctx.fillText('UNIT PRICE', 940, y + 30);
+  ctx.fillText('TOTAL', W - M - 18, y + 30);
+  ctx.textAlign = 'left';
+
+  y += 68;
+  const rows: PdfLineItem[] =
+    receipt.items && receipt.items.length > 0
+      ? receipt.items
+      : [{ description: receipt.description || 'Payment received', quantity: 1, unit_price: amt, amount: amt }];
+
+  for (const item of rows.slice(0, 12)) {
+    ctx.fillStyle = '#111827';
+    ctx.font = `600 18px ${FONT_STACK}`;
+    const desc = wrapLines(ctx, item.description || 'Payment', 540)[0] || 'Payment';
+    ctx.fillText(desc, M + 18, y);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#374151';
+    ctx.font = `500 18px ${FONT_STACK}`;
+    ctx.fillText(String(item.quantity), 760, y);
+    ctx.fillText(fmtNaira(item.unit_price), 940, y);
+    ctx.fillStyle = '#111827';
+    ctx.font = `700 18px ${FONT_STACK}`;
+    ctx.fillText(fmtNaira(item.amount), W - M - 18, y);
+    ctx.textAlign = 'left';
+
+    ctx.strokeStyle = '#f3f4f6';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(M, y + 20);
+    ctx.lineTo(W - M, y + 20);
+    ctx.stroke();
+    y += 54;
+  }
+
+  // Total Paid Summary
+  y += 30;
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(690, y);
+  ctx.lineTo(W - M, y);
+  ctx.stroke();
+  y += 36;
+  ctx.fillStyle = '#111827';
+  ctx.font = `800 22px ${FONT_STACK}`;
+  ctx.fillText('TOTAL PAID', 690, y);
+  ctx.textAlign = 'right';
+  ctx.fillStyle = '#15803d';
+  ctx.font = `900 28px ${FONT_STACK}`;
+  ctx.fillText(fmtNaira(amt), W - M, y);
+  ctx.textAlign = 'left';
+
+  // Footer
+  ctx.strokeStyle = '#e5e7eb';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(M, H - 96);
+  ctx.lineTo(W - M, H - 96);
+  ctx.stroke();
+  ctx.fillStyle = '#6b7280';
+  ctx.font = `500 15px ${FONT_STACK}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(`${bizName} · Thank you for your business! · Generated via ROVA`, W / 2, H - 56);
+  ctx.textAlign = 'left';
+
+  return canvasToPdfFile(canvas, `receipt-${receipt.receipt_number}.pdf`);
+}
+

@@ -282,7 +282,7 @@ export function downloadReceiptPDF(receipt: Receipt, profile?: Profile | null) {
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: #111827; background: #fff; font-size: 13px; line-height: 1.5; }
     .page { max-width: 700px; margin: 0 auto; padding: 40px; }
     .top-bar { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
-    .brand-title { font-size: 24px; font-weight: 800; color: #7c3aed; letter-spacing: -0.5px; }
+    .brand-title { font-size: 28px; font-weight: 900; color: #111827; letter-spacing: -0.6px; text-transform: uppercase; line-height: 1.1; }
     .brand-sub { font-size: 12px; color: #6b7280; margin-top: 2px; }
     .badge { display: inline-block; padding: 4px 12px; background: #22c55e18; color: #16a34a; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
     .receipt-title-box { text-align: center; margin: 20px 0 28px; padding: 12px; background: #f9fafb; border-radius: 8px; border: 1px solid #f3f4f6; }
@@ -396,10 +396,10 @@ export async function generateReceiptImageDataUrl(receipt: Receipt, profile?: Pr
   ctx.fillStyle = '#7c3aed';
   ctx.fillRect(0, 0, canvas.width, 90);
 
-  // Header text
+  // Header text — User business name boldly at top
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 22px sans-serif';
-  ctx.fillText(businessName, 24, 42);
+  ctx.font = '900 26px sans-serif';
+  ctx.fillText(businessName.toUpperCase(), 24, 42);
 
   ctx.font = '13px sans-serif';
   ctx.fillStyle = '#e9d5ff';

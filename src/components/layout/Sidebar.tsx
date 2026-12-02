@@ -230,7 +230,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         zIndex: 50,
         transform: isMobile ? (isOpen ? 'translateY(0)' : 'translateY(100%)') : 'none',
         transition: isMobile ? 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)' : 'width 0.3s cubic-bezier(0.4, 0, 0.2, 1), min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-        padding: isMobile ? '14px 0 calc(65px + env(safe-area-inset-bottom, 0px))' : '16px 0',
+        padding: isMobile ? '14px 0 calc(12px + env(safe-area-inset-bottom, 0px))' : '16px 0',
         boxShadow: isMobile ? '0 -10px 40px rgba(0,0,0,0.4)' : 'none',
       }}>
         {isMobile && (
@@ -240,8 +240,8 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           display: 'flex',
           flexDirection: 'column',
           flex: 1,
-          overflowY: 'auto',
-          overflowX: 'hidden',
+          minHeight: 0,
+          overflow: 'hidden',
           width: '100%',
           height: '100%'
         }}>
@@ -398,7 +398,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         {/* Add Transaction removed per user request */}
 
         {/* Navigation Items List */}
-        <nav style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '4px 10px', flexShrink: 0 }}>
+        <nav style={{ display: 'flex', flexDirection: 'column', gap: 2, padding: '4px 10px', flex: 1, minHeight: 0, overflowY: 'auto', overflowX: 'hidden' }}>
           {visibleNavItems.map(item => {
             if (item.type === 'link') {
               const Icon = item.icon;
@@ -408,7 +408,8 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 item.to === '/app/expenses' ? 'nav-expenses' :
                 item.to === '/app/reports' ? 'nav-reports' :
                 item.to === '/app/assistant' ? 'nav-assistant' :
-                item.to === '/app/payment' ? 'nav-payment' : undefined;
+                item.to === '/app/payment' ? 'nav-payment' :
+                `nav-${item.to.replace(/^\/app\//, '').replace(/[^a-z0-9]+/gi, '-')}`;
 
               return (
                 <NavLink
@@ -548,8 +549,6 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
 
         {/* Quick Add Modal component */}
         <QuickAddModal open={showQuickAdd} onClose={() => setShowQuickAdd(false)} />
-
-        <div style={{ flex: 1 }} />
 
         {/* Bottom Section - Settings & Sign Out */}
         <div style={{

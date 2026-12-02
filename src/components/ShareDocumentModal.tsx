@@ -25,7 +25,7 @@ export interface ShareDocumentData {
   businessName: string;
   notes?: string;
   onDownloadPDF?: () => void;
-  onDownloadImage?: () => void;
+  onGeneratePdfFile?: () => Promise<File>;
 }
 
 interface Props {
@@ -40,6 +40,32 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
   const [phone, setPhone] = useState(data.recipientPhone || '');
   const [email, setEmail] = useState(data.recipientEmail || '');
   const [copied, setCopied] = useState(false);
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [pdfNotice, setPdfNotice] = useState<string | null>(null);
+
+  const downloadFileObject = (file: File) => {
+    const url = URL.createObjectURL(file);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  const getPdfFileOrDownloadFallback = async (): Promise<File | null> => {
+    if (!data.onGeneratePdfFile) {
+      data.onDownloadPDF?.();
+      return null;
+    }
+    setPdfBusy(true);
+    setPdfNotice(null);
+    try {
+      const file = await data.onGeneratePdfFile();
+      return file;
+    } finally {
+      setPdfBusy(false);
+    }
+  };
 
   const cleanPhone = phone.replace(/\D/g, '');
   const internationalPhone = cleanPhone
@@ -77,31 +103,72 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
   const emailSubject = `${docTitle} ${data.documentNumber} from ${data.businessName || 'ROVA Business'}`;
 
   // Medium handlers
-  const handleWhatsApp = () => {
-    const encoded = encodeURIComponent(shareText);
+  const handleWhatsApp = async () => {
+    const file = await getPdfFileOrDownloadFallback();
+    if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: emailSubject });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    if (file) {
+      downloadFileObject(file);
+      setPdfNotice(`Downloaded ${file.name} — attach the PDF file in WhatsApp to send.`);
+    }
+    const shortCover = `Hello ${data.recipientName || 'there'}, please find attached your ${docTitle.toLowerCase()} (${data.documentNumber}) PDF from ${data.businessName || 'us'}.`;
+    const encoded = encodeURIComponent(shortCover);
     const url = internationalPhone
       ? `https://wa.me/${internationalPhone}?text=${encoded}`
       : `https://wa.me/?text=${encoded}`;
     window.open(url, '_blank');
   };
 
-  const handleTelegram = () => {
-    const encodedText = encodeURIComponent(shareText);
+  const handleTelegram = async () => {
+    const file = await getPdfFileOrDownloadFallback();
+    if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file], title: emailSubject });
+        return;
+      } catch (err: any) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    if (file) {
+      downloadFileObject(file);
+      setPdfNotice(`Downloaded ${file.name} — attach the PDF file in Telegram to send.`);
+    }
+    const encodedText = encodeURIComponent(`${docTitle} ${data.documentNumber} (PDF attached) from ${data.businessName || 'ROVA'}`);
     const url = `https://t.me/share/url?url=${encodeURIComponent(window.location.origin)}&text=${encodedText}`;
     window.open(url, '_blank');
   };
 
-  const handleGmailWeb = () => {
+  const handleGmailWeb = async () => {
+    const file = await getPdfFileOrDownloadFallback();
+    if (file) {
+      downloadFileObject(file);
+      setPdfNotice(`Downloaded ${file.name} — attach this PDF file in Gmail before sending.`);
+    }
     const encodedSubject = encodeURIComponent(emailSubject);
-    const encodedBody = encodeURIComponent(shareText);
+    const encodedBody = encodeURIComponent(
+      `Hello ${data.recipientName || 'there'},\n\nPlease find attached ${docTitle} ${data.documentNumber} (PDF) from ${data.businessName || 'us'}.\n\nAmount: ${formatCurrency(data.amount)}`
+    );
     const toParam = email ? encodeURIComponent(email) : '';
     const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${toParam}&su=${encodedSubject}&body=${encodedBody}`;
     window.open(url, '_blank');
   };
 
-  const handleDefaultEmail = () => {
+  const handleDefaultEmail = async () => {
+    const file = await getPdfFileOrDownloadFallback();
+    if (file) {
+      downloadFileObject(file);
+      setPdfNotice(`Downloaded ${file.name} — attach this PDF file in your email client.`);
+    }
     const encodedSubject = encodeURIComponent(emailSubject);
-    const encodedBody = encodeURIComponent(shareText);
+    const encodedBody = encodeURIComponent(
+      `Hello ${data.recipientName || 'there'},\n\nPlease find attached ${docTitle} ${data.documentNumber} (PDF) from ${data.businessName || 'us'}.\n\nAmount: ${formatCurrency(data.amount)}`
+    );
     const url = `mailto:${email || ''}?subject=${encodedSubject}&body=${encodedBody}`;
     window.location.href = url;
   };
@@ -136,17 +203,25 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
   };
 
   const handleDeviceShare = async () => {
-    if (navigator.share) {
+    const file = await getPdfFileOrDownloadFallback();
+    if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
       try {
         await navigator.share({
+          files: [file],
           title: emailSubject,
-          text: shareText,
         });
+        return;
       } catch (err: any) {
-        if (err.name !== 'AbortError') {
-          handleCopy();
-        }
+        if (err.name === 'AbortError') return;
       }
+    }
+    if (file) {
+      downloadFileObject(file);
+      setPdfNotice(`Saved ${file.name} as a PDF document — ready to attach and share!`);
+      return;
+    }
+    if (data.onDownloadPDF) {
+      data.onDownloadPDF();
     } else {
       handleCopy();
     }
@@ -517,14 +592,20 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
             paddingTop: 12,
           }}
         >
-          {data.onDownloadImage && (
-            <Button variant="secondary" icon={<Download size={14} />} onClick={data.onDownloadImage}>
-              Save Image
+          {pdfNotice && (
+            <div style={{ padding: '8px 12px', borderRadius: 'var(--radius-md)', background: 'var(--accent-dim)', color: 'var(--accent-light)', fontSize: 12, fontWeight: 600 }}>
+              {pdfNotice}
+            </div>
+          )}
+
+          {data.onGeneratePdfFile && (
+            <Button variant="primary" loading={pdfBusy} icon={<Share2 size={14} />} onClick={handleDeviceShare}>
+              Share PDF Document
             </Button>
           )}
           {data.onDownloadPDF && (
-            <Button variant="primary" icon={<Download size={14} />} onClick={data.onDownloadPDF}>
-              Download PDF
+            <Button variant="secondary" icon={<Download size={14} />} onClick={data.onDownloadPDF}>
+              Print / Save PDF
             </Button>
           )}
           <Button variant="secondary" onClick={onClose}>

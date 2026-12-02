@@ -1,5 +1,5 @@
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
-import { subscribeToPush, getExistingPushSubscription, isPushSupported } from '../lib/webPush.ts';
+import { subscribeToPush, getExistingPushSubscription, isPushSupported, triggerServerBackgroundTestPush, scheduleServiceWorkerBackgroundNotification } from '../lib/webPush.ts';
 import { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -1070,10 +1070,10 @@ export default function SettingsPage() {
               </div>
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a', margin: 0 }}>
-                  Daily Transaction Reminders
+                  Daily Reminders (Transactions, Bills & Invoices)
                 </h2>
                 <p style={{ fontSize: 13, color: isDark ? '#9ca3af' : '#64748b', margin: '2px 0 0' }}>
-                  Get automated daily reminders to record expenses and categorize sales.
+                  Get automated daily & outside-app reminders for transactions, upcoming bills, and overdue invoices.
                 </p>
               </div>
             </div>
@@ -1181,6 +1181,45 @@ export default function SettingsPage() {
               </div>
             </div>
 
+            {/* What to Remind About */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: labelColor }}>
+                Reminder Triggers
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
+                <input
+                  type="checkbox"
+                  checked={reminderConfig.onlyIfMissingToday}
+                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, onlyIfMissingToday: e.target.checked }))}
+                />
+                <span>Alert if no transactions are recorded today</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
+                <input
+                  type="checkbox"
+                  checked={reminderConfig.checkUncategorized}
+                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, checkUncategorized: e.target.checked }))}
+                />
+                <span>Alert if uncategorised transactions are waiting</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
+                <input
+                  type="checkbox"
+                  checked={reminderConfig.checkBillsDue !== false}
+                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, checkBillsDue: e.target.checked }))}
+                />
+                <span>Alert for upcoming or overdue Bills</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
+                <input
+                  type="checkbox"
+                  checked={reminderConfig.checkInvoicesDue !== false}
+                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, checkInvoicesDue: e.target.checked }))}
+                />
+                <span>Alert for due or overdue Customer Invoices</span>
+              </label>
+            </div>
+
             {/* Channels & Sound */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
               <div
@@ -1209,7 +1248,31 @@ export default function SettingsPage() {
                 {reminderPermission === 'denied' ? (
                   <span style={{ fontSize: 12, color: '#ef4444', fontWeight: 600 }}>Blocked in browser</span>
                 ) : isPushSubscribed ? (
-                  <span style={{ fontSize: 12, color: '#10b981', fontWeight: 600 }}>Active</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontSize: 12, color: '#10b981', fontWeight: 600 }}>Active</span>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        if (!user?.id) return;
+                        const r = await triggerServerBackgroundTestPush(user.id, 5);
+                        if (!r.success) {
+                          await scheduleServiceWorkerBackgroundNotification(5, 'ROVA Daily Reminder', 'Background notification for transactions, bills & invoices.');
+                        }
+                      }}
+                      style={{
+                        padding: '5px 10px',
+                        borderRadius: 6,
+                        background: secondaryBtnBg,
+                        color: secondaryBtnText,
+                        border: `1px solid ${cardBorder}`,
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Test Alert (5s)
+                    </button>
+                  </div>
                 ) : (
                   <button
                     type="button"

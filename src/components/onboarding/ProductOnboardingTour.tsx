@@ -167,20 +167,30 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
       // If a step has no explicit selector (and isn't the final celebration card),
       // anchor to the first visible data-tour section or page header so text sits by the section, not dead-center
       ...(!currentStep.isFinal && (!currentStep.selectors || currentStep.selectors.length === 0)
-        ? ['main [data-tour]', 'main h1', 'main h2']
+        ? ['main [data-tour]', 'main h1', 'main h2', 'main form', 'main table', 'main button']
         : []),
     ];
 
     let foundEl: HTMLElement | null = null;
     for (const sel of selectorsToTry) {
-      const el = document.querySelector(sel) as HTMLElement | null;
-      if (el) {
+      const matches = Array.from(document.querySelectorAll(sel)) as HTMLElement[];
+      for (const el of matches) {
         const r = el.getBoundingClientRect();
-        if (r.width > 0 && r.height > 0) {
+        const cs = window.getComputedStyle(el);
+        const visibleOnScreen =
+          r.width > 0 &&
+          r.height > 0 &&
+          r.right > 0 &&
+          r.left < window.innerWidth &&
+          cs.display !== 'none' &&
+          cs.visibility !== 'hidden' &&
+          cs.opacity !== '0';
+        if (visibleOnScreen) {
           foundEl = el;
           break;
         }
       }
+      if (foundEl) break;
     }
 
     if (!foundEl) {
@@ -280,20 +290,28 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     arrowSide: 'top' | 'bottom' | 'left' | 'right' | null;
     arrowOffset: number;
   }>(() => {
-    const cardW = isMobile ? Math.min(viewport.w - 24, 370) : 390;
-    const estH = 248;
-    const gap = 16;
+    const cardW = isMobile ? Math.min(viewport.w - 32, 276) : 292;
+    const estH = 186;
+    const gap = 12;
 
     if (!targetRect) {
       return {
-        popoverStyle: {
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: cardW,
-          zIndex: 10002,
-        },
+        popoverStyle: isMobile
+          ? {
+              position: 'fixed',
+              bottom: 78,
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: cardW,
+              zIndex: 10002,
+            }
+          : {
+              position: 'fixed',
+              bottom: 24,
+              right: 24,
+              width: cardW,
+              zIndex: 10002,
+            },
         arrowSide: null,
         arrowOffset: 0,
       };
@@ -378,40 +396,88 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
 
   return (
     <>
-      {/* Dimmed Backdrop with optional SVG Spotlight Cutout */}
-      <svg
-        style={{
-          position: 'fixed',
-          inset: 0,
-          width: '100vw',
-          height: '100vh',
-          zIndex: 10000,
-          pointerEvents: 'auto',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <defs>
-          <mask id="rovaflow-contextual-spotlight-mask">
-            <rect width="100%" height="100%" fill="white" />
-            {targetRect && (
-              <rect
-                x={targetRect.left}
-                y={targetRect.top}
-                width={targetRect.width}
-                height={targetRect.height}
-                rx="12"
-                fill="black"
-              />
-            )}
-          </mask>
-        </defs>
-        <rect
-          width="100%"
-          height="100%"
-          fill={isDark ? 'rgba(9, 9, 11, 0.54)' : 'rgba(9, 9, 11, 0.36)'}
-          mask="url(#rovaflow-contextual-spotlight-mask)"
+      {/* Blurred & Dimmed Backdrop around Spotlight Cutout (keeps highlighted element sharp) */}
+      {targetRect ? (
+        <>
+          {/* Top blurred region */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: 0,
+              left: 0,
+              right: 0,
+              height: Math.max(0, targetRect.top),
+              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
+              backdropFilter: 'blur(6px)',
+              WebkitBackdropFilter: 'blur(6px)',
+              zIndex: 10000,
+              pointerEvents: 'auto',
+            }}
+          />
+          {/* Left blurred region */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: targetRect.top,
+              left: 0,
+              width: Math.max(0, targetRect.left),
+              height: targetRect.height,
+              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
+              backdropFilter: 'blur(6px)',
+              WebkitBackdropFilter: 'blur(6px)',
+              zIndex: 10000,
+              pointerEvents: 'auto',
+            }}
+          />
+          {/* Right blurred region */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: targetRect.top,
+              left: targetRect.left + targetRect.width,
+              right: 0,
+              height: targetRect.height,
+              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
+              backdropFilter: 'blur(6px)',
+              WebkitBackdropFilter: 'blur(6px)',
+              zIndex: 10000,
+              pointerEvents: 'auto',
+            }}
+          />
+          {/* Bottom blurred region */}
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              position: 'fixed',
+              top: targetRect.top + targetRect.height,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
+              backdropFilter: 'blur(6px)',
+              WebkitBackdropFilter: 'blur(6px)',
+              zIndex: 10000,
+              pointerEvents: 'auto',
+            }}
+          />
+        </>
+      ) : (
+        <div
+          onClick={(e) => e.stopPropagation()}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
+            backdropFilter: 'blur(6px)',
+            WebkitBackdropFilter: 'blur(6px)',
+            zIndex: 10000,
+            pointerEvents: 'auto',
+          }}
         />
-      </svg>
+      )}
 
       {/* Spotlight Border */}
       {targetRect && (
@@ -442,11 +508,11 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
           ...popoverStyle,
           background: isDark ? '#111113' : '#ffffff',
           border: `1.5px solid ${isDark ? '#3f3f46' : '#d4d4d8'}`,
-          borderRadius: 16,
-          padding: 20,
+          borderRadius: 12,
+          padding: 14,
           boxShadow: isDark
-            ? '0 24px 60px rgba(0, 0, 0, 0.72)'
-            : '0 20px 50px rgba(9, 9, 11, 0.18)',
+            ? '0 20px 50px rgba(0, 0, 0, 0.72)'
+            : '0 16px 40px rgba(9, 9, 11, 0.18)',
           color: isDark ? '#fafafa' : '#09090b',
         }}
       >
@@ -528,11 +594,11 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
         </div>
 
         {/* Title & Body (Clean typography — no AI icon) */}
-        <div style={{ marginBottom: 20 }}>
-          <h3 style={{ fontSize: 16, fontWeight: 800, marginBottom: 6, lineHeight: 1.3 }}>
+        <div style={{ marginBottom: 14 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 800, marginBottom: 4, lineHeight: 1.3 }}>
             {currentStep.title}
           </h3>
-          <p style={{ fontSize: 13, lineHeight: 1.6, color: isDark ? '#a1a1aa' : '#52525b', margin: 0 }}>
+          <p style={{ fontSize: 12, lineHeight: 1.5, color: isDark ? '#a1a1aa' : '#52525b', margin: 0 }}>
             {currentStep.description}
           </p>
         </div>

@@ -1,4 +1,4 @@
-import { subscribeToPush, getExistingPushSubscription, isPushSupported } from '../lib/webPush.ts';
+import { subscribeToPush, getExistingPushSubscription, isPushSupported, triggerServerBackgroundTestPush, scheduleServiceWorkerBackgroundNotification } from '../lib/webPush.ts';
 import { useEffect, useState } from 'react';
 import { Clock, Bell, Volume2, Check, X } from 'lucide-react';
 import Button from './ui/Button';
@@ -37,6 +37,8 @@ export default function TransactionReminderModal({
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
+  const [testingPush, setTestingPush] = useState(false);
+  const [testPushMsg, setTestPushMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen && userId) {
@@ -63,6 +65,24 @@ export default function TransactionReminderModal({
       setConfig((prev) => ({ ...prev, notifyBrowser: true }));
     } else {
       setBrowserPermission(getBrowserNotificationPermission());
+    }
+  }
+
+  async function handleTestOutsideAlert() {
+    setTestingPush(true);
+    setTestPushMsg(null);
+    try {
+      const res = await triggerServerBackgroundTestPush(userId, 5);
+      if (res.success) {
+        setIsSubscribed(true);
+        setBrowserPermission('granted');
+        setTestPushMsg('Test sent! Minimize or switch away from ROVA for 5s to confirm outside-app lock-screen alert.');
+      } else {
+        const localRes = await scheduleServiceWorkerBackgroundNotification(5, 'ROVA Daily Reminder', 'Outside-app alert active for transactions, bills & invoices.');
+        setTestPushMsg(localRes.message || res.message || 'Check browser notification permissions.');
+      }
+    } finally {
+      setTestingPush(false);
     }
   }
 
@@ -368,6 +388,42 @@ export default function TransactionReminderModal({
                 />
                 <span>Alert if there are uncategorised transactions waiting</span>
               </label>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={config.checkBillsDue !== false}
+                  onChange={(e) => setConfig((prev) => ({ ...prev, checkBillsDue: e.target.checked }))}
+                />
+                <span>Alert for upcoming or overdue Bills</span>
+              </label>
+
+              <label
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 13,
+                  cursor: 'pointer',
+                  color: 'var(--text-primary)',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={config.checkInvoicesDue !== false}
+                  onChange={(e) => setConfig((prev) => ({ ...prev, checkInvoicesDue: e.target.checked }))}
+                />
+                <span>Alert for due or overdue Customer Invoices</span>
+              </label>
             </div>
           </div>
 
@@ -419,7 +475,12 @@ export default function TransactionReminderModal({
                 {browserPermission === 'denied' ? (
                   <Badge variant="error">Blocked</Badge>
                 ) : isSubscribed ? (
-                  <Badge variant="success">Active on Device</Badge>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+                    <Badge variant="success">Active</Badge>
+                    <Button variant="secondary" size="sm" onClick={handleTestOutsideAlert} disabled={testingPush}>
+                      {testingPush ? 'Sending...' : 'Test (5s)'}
+                    </Button>
+                  </div>
                 ) : (
                   <Button
                     variant="primary"
@@ -431,6 +492,11 @@ export default function TransactionReminderModal({
                   </Button>
                 )}
               </div>
+              {testPushMsg && (
+                <div style={{ fontSize: 11.5, color: 'var(--accent-light)', background: 'var(--accent-dim)', padding: '8px 10px', borderRadius: 8 }}>
+                  {testPushMsg}
+                </div>
+              )}
 
               {/* Sound alert toggle */}
               <label

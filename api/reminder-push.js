@@ -131,7 +131,12 @@ export default async function handler(req, res) {
 
         const userId = sub.user_id;
         let shouldAlert = false;
-        let reason = "Time to record today's transactions and review pending categories.";
+        const reasonParts = [];
+        let targetUrl = '/app/transactions';
+        let targetLabel = 'View Transactions';
+
+        const in3DaysDate = new Date(watTime.getTime() + 3 * 24 * 60 * 60 * 1000);
+        const in3DaysStr = in3DaysDate.toISOString().split('T')[0];
 
         if (sub.only_if_missing_today) {
           const { count: txCount } = await supabase
@@ -142,7 +147,7 @@ export default async function handler(req, res) {
 
           if ((txCount || 0) === 0) {
             shouldAlert = true;
-            reason = 'No transactions recorded yet today.';
+            reasonParts.push('No transactions recorded yet today');
           }
         }
 
@@ -155,20 +160,70 @@ export default async function handler(req, res) {
 
           if ((uncatCount || 0) > 0) {
             shouldAlert = true;
-            reason = `${reason} You have ${uncatCount} uncategorised transaction(s) waiting.`;
+            reasonParts.push(`${uncatCount} uncategorised transaction(s) waiting`);
           }
         }
 
-        if (!sub.only_if_missing_today && !sub.check_uncategorized) {
+        if (sub.check_bills_due !== false) {
+          const { data: dueBills } = await supabase
+            .from('bills')
+            .select('id, due_date, status')
+            .eq('user_id', userId)
+            .in('status', ['unpaid', 'partially_paid', 'overdue'])
+            .lte('due_date', in3DaysStr);
+
+          if (dueBills && dueBills.length > 0) {
+            shouldAlert = true;
+            const overdueB = dueBills.filter((b) => b.status === 'overdue' || b.due_date < watDateStr).length;
+            reasonParts.push(
+              overdueB > 0
+                ? `${dueBills.length} bill(s) due/overdue (${overdueB} overdue)`
+                : `${dueBills.length} bill(s) due soon`
+            );
+            if (reasonParts.length === 1) {
+              targetUrl = '/app/bills';
+              targetLabel = 'View Bills';
+            }
+          }
+        }
+
+        if (sub.check_invoices_due !== false) {
+          const { data: dueInvoices } = await supabase
+            .from('invoices')
+            .select('id, due_date, status')
+            .eq('user_id', userId)
+            .in('status', ['sent', 'unpaid', 'partially_paid', 'overdue'])
+            .lte('due_date', in3DaysStr);
+
+          if (dueInvoices && dueInvoices.length > 0) {
+            shouldAlert = true;
+            const overdueI = dueInvoices.filter((i) => i.status === 'overdue' || i.due_date < watDateStr).length;
+            reasonParts.push(
+              overdueI > 0
+                ? `${dueInvoices.length} invoice(s) due/overdue (${overdueI} overdue)`
+                : `${dueInvoices.length} invoice(s) awaiting payment`
+            );
+            if (reasonParts.length === 1) {
+              targetUrl = '/app/invoices';
+              targetLabel = 'View Invoices';
+            }
+          }
+        }
+
+        if (!sub.only_if_missing_today && !sub.check_uncategorized && sub.check_bills_due === false && sub.check_invoices_due === false) {
           shouldAlert = true;
         }
+
+        const reason = reasonParts.length > 0
+          ? `${reasonParts.join('. ')}.`
+          : "Time to record today's transactions, bills, and invoices.";
 
         if (shouldAlert) {
           try {
             const payload = JSON.stringify({
               title: 'ROVA Daily Reminder',
               body: `It's ${sub.reminder_time} — ${reason}`,
-              url: '/app/transactions',
+              url: targetUrl,
               tag: 'rova-transaction-reminder',
             });
 
@@ -186,10 +241,10 @@ export default async function handler(req, res) {
               user_id: userId,
               type: 'info',
               severity: 'info',
-              title: 'Daily Transaction Reminder',
+              title: 'ROVA Daily Reminder',
               body: `It's ${sub.reminder_time} — ${reason}`,
-              action_url: '/app/transactions',
-              action_label: 'View Transactions',
+              action_url: targetUrl,
+              action_label: targetLabel,
               is_read: false,
               is_dismissed: false,
             });

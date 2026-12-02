@@ -76,14 +76,16 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Welcome to your Dashboard',
         description:
           "Welcome to your business command centre! This is where you get a quick overview of your business's financial health.",
+        selectors: ['main h1', '[data-tour="nav-dashboard"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'dash_kpis',
         title: 'Financial KPIs',
         description:
           'Monitor your Money In, Money Out, Connected Bank Balance and Profit Margin. These indicators help you understand how your business is performing.',
-        selectors: ['[data-tour="dashboard-overview"]', '[data-tour="dashboard-money-in"]'],
-        preferredPlacement: 'bottom',
+        selectors: ['[data-tour="dashboard-money-in"]', '[data-tour="dashboard-overview"]'],
+        preferredPlacement: 'right',
       },
       {
         id: 'dash_cashflow',
@@ -189,29 +191,39 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Connect Your Bank',
         description:
           'Connect your Nigerian business bank account through our supported banking integration to access balances and synchronise transactions.',
+        selectors: ['[data-tour="nav-payment"]', 'main h1'],
+        preferredPlacement: 'right',
       },
       {
         id: 'bank_email',
         title: 'Bank Alert Synchronisation',
         description:
           'Connect your supported Gmail account to capture bank debit and credit alert emails and help record transactions.',
+        selectors: ['main [role="tablist"]', 'main button', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'bank_import',
         title: 'Import Bank Statements',
         description:
           'Have previous bank transactions? Upload a supported CSV bank statement to bring historical records into RovaFlow.',
+        selectors: ['main button', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'bank_links',
         title: 'Payment Links',
         description:
           'Create Paystack payment links that customers can use to pay your business through a public checkout page.',
+        selectors: ['main button', '[data-tour="nav-payment"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'bank_settlement',
         title: 'Settlement Accounts',
         description: 'Manage the bank accounts designated to receive your Paystack settlements.',
+        selectors: ['main h2', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'bank_finish',
@@ -293,32 +305,40 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Track Business Expenses',
         description:
           'Record the money your business spends. Add vendors, expense categories, payment methods and supporting receipts.',
-        selectors: ['[data-tour="nav-expenses"]'],
-        preferredPlacement: 'right',
+        selectors: ['main h1', '[data-tour="nav-expenses"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'exp_bills',
         title: 'Vendor Bills',
         description:
           "Record bills you have received but haven't fully paid. Keep track of due dates, payments and outstanding balances.",
+        selectors: ['[data-tour="nav-bills"]', 'main button', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'exp_partial',
         title: 'Partial Payments',
         description:
           "Paid only part of a supplier's bill? Record the amount paid and RovaFlow will keep track of the remaining balance.",
+        selectors: ['main table', 'main h2', 'main h1'],
+        preferredPlacement: 'top',
       },
       {
         id: 'exp_recurring',
         title: 'Recurring Bills',
         description:
           "For expenses that repeat regularly, configure recurring bills so they're generated on their scheduled dates.",
+        selectors: ['[data-tour="nav-recurring"]', 'main h1'],
+        preferredPlacement: 'right',
       },
       {
         id: 'exp_suppliers',
         title: 'Suppliers & Contractors',
         description:
           'Manage your suppliers, external workers, service agreements and contractor payment balances.',
+        selectors: ['[data-tour="nav-suppliers"]', 'main h1'],
+        preferredPlacement: 'right',
       },
       {
         id: 'exp_finish',
@@ -598,27 +618,37 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         id: 'set_profile',
         title: 'Manage Your Business Profile',
         description: 'Keep your business information up to date and manage your account preferences.',
+        selectors: ['main h1', '[data-tour="nav-settings"]'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'set_theme',
         title: 'Personalise RovaFlow',
         description: 'Choose your preferred light or dark theme and configure your notification preferences.',
+        selectors: ['main button', '[data-tour="nav-settings"]'],
+        preferredPlacement: 'right',
       },
       {
         id: 'set_accounting',
         title: 'Accounting Preferences',
         description: 'Manage your accounting period lock date and other available business settings.',
+        selectors: ['main button', 'main h1'],
+        preferredPlacement: 'bottom',
       },
       {
         id: 'set_billing',
         title: 'Subscription & Billing',
         description:
           'View your subscription plan, manage your billing and access your Paystack payment history.',
+        selectors: ['[data-tour="nav-billing"]', 'main h1'],
+        preferredPlacement: 'right',
       },
       {
         id: 'set_support',
         title: 'Support',
         description: 'Need assistance? Contact the RovaFlow support team directly through the support page.',
+        selectors: ['[data-tour="nav-support"]', 'main h1'],
+        preferredPlacement: 'right',
       },
       {
         id: 'set_replay',

@@ -22,7 +22,7 @@ type StockMovement = {
 };
 
 const EMPTY_ITEM = {
-  sku: '', name: '', description: '', category: '', unit: 'unit',
+  sku: '', name: '', description: '', category: '', unit: '',
   cost_price: '', selling_price: '', current_stock: '', reorder_level: '',
   supplier_id: '', notes: '', status: 'active' as InventoryItem['status'],
 };
@@ -362,6 +362,17 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     const totalSaleVal = qty * (Number(item.selling_price) || 0);
     const staffStamp = isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '';
 
+    const itemUpdate: Record<string, any> = { current_stock: newStock };
+    if (movement.type === 'purchase' && qty > 0 && unitCost > 0) {
+      const prevStock = Math.max(0, Number(item.current_stock) || 0);
+      const prevCost = Math.max(0, Number(item.cost_price) || 0);
+      const weightedAvgCost =
+        prevStock > 0 && prevCost > 0
+          ? Math.round(((prevStock * prevCost + qty * unitCost) / (prevStock + qty)) * 100) / 100
+          : unitCost;
+      itemUpdate.cost_price = weightedAvgCost;
+    }
+
     await supabase.from('inventory_transactions').insert({
       user_id: effectiveUserId, item_id: movement.itemId,
       type: isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type,
@@ -374,7 +385,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       )) + staffStamp,
       date: movement.date,
     });
-    await supabase.from('inventory_items').update({ current_stock: newStock }).eq('id', movement.itemId);
+    await supabase.from('inventory_items').update(itemUpdate).eq('id', movement.itemId);
 
     if (movement.type === 'sale' && item.cost_price > 0) {
       await supabase.from('transactions').insert({
@@ -635,7 +646,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 10 }}>
             <Input label="Category" placeholder="Electronics, Food..." value={form.category} onChange={f('category')} />
-            <Input label="Unit" placeholder="unit, kg, litre..." value={form.unit} onChange={f('unit')} />
+            <Input label="Unit" placeholder="e.g. bags, cartons, kg, litres, pcs" value={form.unit} onChange={f('unit')} />
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Supplier</label>
               <select value={form.supplier_id} onChange={f('supplier_id')}
@@ -838,6 +849,15 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
 
               {Number(movement.quantity) > 0 && Number(movement.unit_cost) > 0 && (() => {
                 const totalMoveCost = Number(movement.quantity) * Number(movement.unit_cost);
+                const prevStock = Math.max(0, Number(selectedItem?.current_stock) || 0);
+                const prevCost = Math.max(0, Number(selectedItem?.cost_price) || 0);
+                const newQty = Number(movement.quantity) || 0;
+                const newUnitCost = Number(movement.unit_cost) || 0;
+                const weightedAvgPreview =
+                  prevStock > 0 && prevCost > 0
+                    ? Math.round(((prevStock * prevCost + newQty * newUnitCost) / (prevStock + newQty)) * 100) / 100
+                    : newUnitCost;
+                const costChanged = selectedItem && prevStock > 0 && prevCost > 0 && Math.abs(newUnitCost - prevCost) > 0.001;
                 const paidPreview =
                   purchasePayStatus === 'paid_in_full'
                     ? totalMoveCost
@@ -852,6 +872,12 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                       <span style={{ color: 'var(--text-muted)' }}>Total Purchase Value</span>
                       <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMoveCost)}</strong>
                     </div>
+
+                    {costChanged && selectedItem && (
+                      <div style={{ padding: '7px 10px', borderRadius: 'var(--radius-sm)', background: 'rgba(139,92,246,0.08)', border: '1px solid rgba(139,92,246,0.22)', fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                        Existing stock ({prevStock} {selectedItem.unit || 'units'} @ {formatCurrency(prevCost)}) + {newQty} {selectedItem.unit || 'units'} @ {formatCurrency(newUnitCost)} → New weighted avg cost: <strong style={{ color: 'var(--accent-light)' }}>{formatCurrency(weightedAvgPreview)}</strong>/{selectedItem.unit || 'unit'}
+                      </div>
+                    )}
 
                     <div style={{ display: 'flex', gap: 6 }}>
                       {([

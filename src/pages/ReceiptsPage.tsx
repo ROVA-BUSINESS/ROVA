@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Plus, Receipt as ReceiptIcon, Search, Download, Send, Eye,
@@ -23,6 +23,7 @@ import {
   generateReceiptImageDataUrl,
   checkExistingReceiptForTransaction,
 } from '../lib/receiptService';
+import { generateReceiptPdfFile } from '../lib/pdfDocumentGenerator';
 
 type ReceiptStatus = Receipt['status'];
 
@@ -286,28 +287,63 @@ export default function ReceiptsPage() {
     }
   }
 
-  function handleSendWhatsApp(receipt: Receipt) {
+  async function buildReceiptPdfFile(receipt: Receipt): Promise<File> {
+    let rItems = (receipt as any).items || [];
+    if (!rItems || rItems.length === 0) {
+      const { data: rows } = await supabase
+        .from('receipt_items')
+        .select('description, quantity, unit_price, total')
+        .eq('receipt_id', receipt.id);
+      rItems = (rows || []).map((it: any) => ({
+        description: it.description,
+        quantity: Number(it.quantity) || 1,
+        unit_price: Number(it.unit_price) || 0,
+        amount: Number(it.total) || 0,
+      }));
+    }
+    return generateReceiptPdfFile({
+      ...receipt,
+      businessName: profile?.business_name || profile?.full_name || 'ROVA Business',
+      businessPhone: profile?.phone || undefined,
+      businessAddress: profile?.address || undefined,
+      items: rItems,
+    });
+  }
+
+  async function handleSendWhatsApp(receipt: Receipt) {
+    try {
+      const pdfFile = await buildReceiptPdfFile(receipt);
+      if (typeof navigator !== 'undefined' && navigator.canShare?.({ files: [pdfFile] })) {
+        await navigator.share({
+          files: [pdfFile],
+          title: `Receipt ${receipt.receipt_number}`,
+        });
+        return;
+      }
+      const urlObj = URL.createObjectURL(pdfFile);
+      const a = document.createElement('a');
+      a.href = urlObj;
+      a.download = pdfFile.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(urlObj), 4000);
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+    }
+
     const phone = receipt.customer_phone?.replace(/\D/g, '');
     const cleanPhone = phone ? (phone.startsWith('0') ? `234${phone.slice(1)}` : phone) : '';
-
     const text = encodeURIComponent(
-      `Hello ${receipt.customer_name},\n\nHere is your official payment receipt from ${
+      `Hello ${receipt.customer_name}, please find attached your official payment receipt (${receipt.receipt_number}) PDF document from ${
         profile?.business_name || profile?.full_name || 'ROVA Business'
-      }.\n\nReceipt No: ${receipt.receipt_number}\nAmount Paid: ${formatCurrency(
-        receipt.total
-      )}\nDate: ${formatDate(receipt.receipt_date)}\nPayment Method: ${
-        receipt.payment_method
-      }\n\nThank you for your business!`
+      }.`
     );
-
     const url = cleanPhone
       ? `https://wa.me/${cleanPhone}?text=${text}`
       : `https://wa.me/?text=${text}`;
-
     window.open(url, '_blank');
   }
 
-    function handleShare(receipt: Receipt) {
+  function handleShare(receipt: Receipt) {
     setShareData({
       type: 'receipt',
       documentNumber: receipt.receipt_number,
@@ -321,12 +357,7 @@ export default function ReceiptsPage() {
       businessName: profile?.business_name || profile?.full_name || 'ROVA Business',
       notes: receipt.description,
       onDownloadPDF: () => downloadReceiptPDF(receipt, profile),
-      onDownloadImage: previewImageDataUrl ? () => {
-        const link = document.createElement('a');
-        link.download = `receipt-${receipt.receipt_number}.png`;
-        link.href = previewImageDataUrl;
-        link.click();
-      } : undefined,
+      onGeneratePdfFile: () => buildReceiptPdfFile(receipt),
     });
   }
 
@@ -1335,8 +1366,11 @@ export default function ReceiptsPage() {
             {/* Header info */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div>
-                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-                  {previewReceipt.customer_name}
+                <div style={{ fontSize: 16, fontWeight: 900, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '-0.2px', marginBottom: 4 }}>
+                  {profile?.business_name || profile?.full_name || 'ROVA Business'}
+                </div>
+                <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                  Received from: {previewReceipt.customer_name}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                   Date: {formatDate(previewReceipt.receipt_date)} · {previewReceipt.payment_method}
@@ -1380,34 +1414,36 @@ export default function ReceiptsPage() {
                 icon={<Download size={14} />}
                 onClick={() => downloadReceiptPDF(previewReceipt, profile)}
               >
-                PDF
-              </Button>
-              <Button
-                variant="secondary"
-                icon={<Download size={14} />}
-                onClick={() => {
-                  if (!previewImageDataUrl) return;
-                  const link = document.createElement('a');
-                  link.download = `receipt-${previewReceipt.receipt_number}.png`;
-                  link.href = previewImageDataUrl;
-                  link.click();
-                }}
-              >
-                Image
-              </Button>
-              <Button
-                variant="secondary"
-                icon={<Send size={14} />}
-                onClick={() => handleSendWhatsApp(previewReceipt)}
-              >
-                WhatsApp
+                Print / PDF
               </Button>
               <Button
                 variant="secondary"
                 icon={<Share2 size={14} />}
                 onClick={() => handleShare(previewReceipt)}
               >
-                Share
+                Share PDF
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<Send size={14} />}
+                onClick={() => handleSendWhatsApp(previewReceipt)}
+              >
+                WhatsApp PDF
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<Download size={14} />}
+                onClick={async () => {
+                  const file = await buildReceiptPdfFile(previewReceipt);
+                  const urlObj = URL.createObjectURL(file);
+                  const link = document.createElement('a');
+                  link.download = file.name;
+                  link.href = urlObj;
+                  link.click();
+                  setTimeout(() => URL.revokeObjectURL(urlObj), 4000);
+                }}
+              >
+                Save PDF
               </Button>
             </div>
           </div>

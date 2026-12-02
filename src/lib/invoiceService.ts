@@ -5,6 +5,7 @@ export interface CreateInvoiceInput {
   client_name: string;
   client_email?: string;
   client_address?: string;
+  issue_date?: string;
   due_date: string;
   tax_rate?: number;
   discount_rate?: number;
@@ -86,7 +87,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
     client_name: input.client_name,
     client_email: input.client_email || null,
     client_address: input.client_address || null,
-    issue_date: new Date().toISOString().split('T')[0],
+    issue_date: input.issue_date || new Date().toISOString().split('T')[0],
     due_date: input.payment_status === 'paid_in_full' ? new Date().toISOString().split('T')[0] : input.due_date,
     discount_rate: discountRate,
     discount_amount: discountAmount,

@@ -1,5 +1,5 @@
 import WhatsAppIcon from '../ui/WhatsAppIcon';
-import { registerServiceWorker } from '../../lib/webPush.ts';
+import { registerServiceWorker, subscribeToPush, isPushSupported, syncReminderScheduleToDatabase } from '../../lib/webPush.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { Bell, Search, ArrowLeft, Sun, Moon, Home, ArrowLeftRight, Receipt, Package, LayoutGrid, Clock, X } from 'lucide-react';
@@ -9,7 +9,7 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import Button from '../ui/Button';
-import { runReminderCheckIfDue } from '../../lib/transactionReminder';
+import { getReminderConfig, runReminderCheckIfDue } from '../../lib/transactionReminder';
 import SearchModal from '../SearchModal';
 import BusinessOnboardingModal from '../onboarding/BusinessOnboardingModal';
 import ProductOnboardingTour from '../onboarding/ProductOnboardingTour';
@@ -99,10 +99,19 @@ export default function AppLayout() {
     };
   }, [user?.id]);
 
-  // Register Web Push Service Worker
+  // Register Web Push Service Worker and ensure background push subscription stays synced
   useEffect(() => {
     registerServiceWorker();
   }, []);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    if (isPushSupported() && typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+      subscribeToPush(user.id)
+        .then(() => syncReminderScheduleToDatabase(user.id, getReminderConfig(user.id)))
+        .catch(() => {});
+    }
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) return;
