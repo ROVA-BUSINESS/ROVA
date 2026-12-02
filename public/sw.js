@@ -1,5 +1,5 @@
 // ROVA Service Worker - PWA Offline Shell + Web Push Notifications & Background Reminders
-const CACHE_VERSION = 'rova-pwa-v3';
+const CACHE_VERSION = 'rova-pwa-v4';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
