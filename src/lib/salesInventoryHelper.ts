@@ -24,7 +24,8 @@ export function calcSalesSelectionsTotal(selections: SaleItemSelection[], items:
   return selections.reduce((sum, s) => {
     const item = items.find((i) => i.id === s.itemId);
     if (!item) return sum;
-    return sum + (Number(item.selling_price) || 0) * (Number(s.quantity) || 0);
+    const price = s.unitPrice !== undefined ? Number(s.unitPrice) : (Number(item.selling_price) || 0);
+    return sum + price * (Number(s.quantity) || 0);
   }, 0);
 }
 
@@ -53,8 +54,9 @@ export async function recordInventorySalesForTransaction(params: {
     const item = items.find((i) => i.id === itemId);
     if (!item) continue;
 
-    const unitPrice = Number(item.selling_price) || Number(item.cost_price) || 0;
-    const totalCost = qty * unitPrice;
+    // Use cost_price (unit cost) for inventory movement valuation & COGS; never selling_price
+    const unitCostPrice = Number(item.cost_price) || 0;
+    const totalCost = qty * unitCostPrice;
 
     // 1. Log inventory_transactions sale movement
     await supabase.from('inventory_transactions').insert({
@@ -63,7 +65,7 @@ export async function recordInventorySalesForTransaction(params: {
       transaction_id: transactionId,
       type: 'sale',
       quantity: qty,
-      unit_cost: unitPrice,
+      unit_cost: unitCostPrice,
       total_cost: totalCost,
       date: date || new Date().toISOString().split('T')[0],
       notes: `Sold via Sales transaction (${qty} ${item.unit || 'unit'})`,

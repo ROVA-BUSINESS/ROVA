@@ -2369,8 +2369,6 @@ export default function PaymentPage() {
                     style={{ width: '100%', padding: '9px 12px', fontSize: 13, borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}
                   >
                     <option value="NGN">NGN (₦)</option>
-                    <option value="USD">USD ($)</option>
-                    <option value="GHS">GHS (GH₵)</option>
                   </select>
                 </div>
                 <Input

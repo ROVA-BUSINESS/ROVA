@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, Sparkles, Tag, X } from 'lucide-react';
 import type { Category } from '../lib/supabase';
 import type { TransactionClassificationType } from '../lib/smeAccountingService';
+import { partitionAndSortCategories } from '../lib/categoryOrdering';
 
 export interface SpecialClassificationOption {
   value: TransactionClassificationType;
@@ -100,27 +101,22 @@ export default function TransactionCategoryPicker({
 
   const specialOptions = txType === 'expense' ? EXPENSE_SPECIAL_OPTIONS : INCOME_SPECIAL_OPTIONS;
 
-  const sortedCategories = useMemo(() => {
-    const filtered = categories
-      .filter((c) => c.type === txType || c.type === 'both')
-      .sort((a, b) => a.name.localeCompare(b.name));
-
-    // Deduplicate by lowercase name so categories look clean and neat
-    const seen = new Set<string>();
-    return filtered.filter((c) => {
-      const key = c.name.trim().toLowerCase();
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  }, [categories, txType]);
+  const { operating: sortedOperating, special: sortedSpecialCats } = useMemo(
+    () => partitionAndSortCategories(categories, txType),
+    [categories, txType]
+  );
 
   const normalizedQuery = query.trim().toLowerCase();
 
   const matchingCategories = useMemo(() => {
-    if (!normalizedQuery) return sortedCategories;
-    return sortedCategories.filter((c) => c.name.toLowerCase().includes(normalizedQuery));
-  }, [sortedCategories, normalizedQuery]);
+    if (!normalizedQuery) return sortedOperating;
+    return sortedOperating.filter((c) => c.name.toLowerCase().includes(normalizedQuery));
+  }, [sortedOperating, normalizedQuery]);
+
+  const matchingSpecialCats = useMemo(() => {
+    if (!normalizedQuery) return sortedSpecialCats;
+    return sortedSpecialCats.filter((c) => c.name.toLowerCase().includes(normalizedQuery));
+  }, [sortedSpecialCats, normalizedQuery]);
 
   const matchingSpecials = useMemo(() => {
     if (!showSpecialClassifications) return [];
@@ -387,8 +383,8 @@ export default function TransactionCategoryPicker({
               )}
             </div>
 
-            {/* Special Accounting Classifications */}
-            {showSpecialClassifications && matchingSpecials.length > 0 && (
+            {/* Special Accounting Classifications (always at bottom) */}
+            {((showSpecialClassifications && matchingSpecials.length > 0) || matchingSpecialCats.length > 0) && (
               <div style={{ borderTop: '1px solid var(--bg-border)', paddingTop: 12 }}>
                 <div
                   style={{
@@ -408,71 +404,131 @@ export default function TransactionCategoryPicker({
                   <span>Special Accounting Classifications</span>
                 </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {matchingSpecials.map((opt) => {
-                    const isSelected = activeSpecial?.value === opt.value;
-                    return (
-                      <button
-                        key={opt.value}
-                        type="button"
-                        onClick={() => {
-                          onSelectClassification?.(opt.value);
-                          setOpen(false);
-                          setQuery('');
-                        }}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'space-between',
-                          gap: 10,
-                          padding: '10px 12px',
-                          borderRadius: 'var(--radius-md)',
-                          border: `1px solid ${isSelected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
-                          background: isSelected ? 'var(--accent-dim)' : 'var(--bg-elevated)',
-                          cursor: 'pointer',
-                          textAlign: 'left',
-                          transition: 'all 0.14s ease',
-                        }}
-                      >
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
-                          <span
-                            style={{
-                              width: 9,
-                              height: 9,
-                              borderRadius: '50%',
-                              background: opt.badgeColor,
-                              marginTop: 4,
-                              flexShrink: 0,
-                            }}
-                          />
-                          <div style={{ minWidth: 0 }}>
-                            <div
+                {showSpecialClassifications && matchingSpecials.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: matchingSpecialCats.length > 0 ? 10 : 0 }}>
+                    {matchingSpecials.map((opt) => {
+                      const isSelected = activeSpecial?.value === opt.value;
+                      return (
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => {
+                            onSelectClassification?.(opt.value);
+                            setOpen(false);
+                            setQuery('');
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 10,
+                            padding: '10px 12px',
+                            borderRadius: 'var(--radius-md)',
+                            border: `1px solid ${isSelected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                            background: isSelected ? 'var(--accent-dim)' : 'var(--bg-elevated)',
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'all 0.14s ease',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, minWidth: 0 }}>
+                            <span
                               style={{
-                                fontSize: 13,
-                                fontWeight: 600,
-                                color: isSelected ? 'var(--accent-light)' : 'var(--text-primary)',
-                                lineHeight: 1.3,
+                                width: 9,
+                                height: 9,
+                                borderRadius: '50%',
+                                background: opt.badgeColor,
+                                marginTop: 4,
+                                flexShrink: 0,
                               }}
-                            >
-                              {opt.label}
-                            </div>
-                            <div
-                              style={{
-                                fontSize: 11.5,
-                                color: 'var(--text-muted)',
-                                marginTop: 2,
-                                lineHeight: 1.35,
-                              }}
-                            >
-                              {opt.subtitle}
+                            />
+                            <div style={{ minWidth: 0 }}>
+                              <div
+                                style={{
+                                  fontSize: 13,
+                                  fontWeight: 600,
+                                  color: isSelected ? 'var(--accent-light)' : 'var(--text-primary)',
+                                  lineHeight: 1.3,
+                                }}
+                              >
+                                {opt.label}
+                              </div>
+                              <div
+                                style={{
+                                  fontSize: 11.5,
+                                  color: 'var(--text-muted)',
+                                  marginTop: 2,
+                                  lineHeight: 1.35,
+                                }}
+                              >
+                                {opt.subtitle}
+                              </div>
                             </div>
                           </div>
-                        </div>
-                        {isSelected && <Check size={14} color="var(--accent-light)" style={{ flexShrink: 0 }} />}
-                      </button>
-                    );
-                  })}
-                </div>
+                          {isSelected && <Check size={14} color="var(--accent-light)" style={{ flexShrink: 0 }} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {matchingSpecialCats.length > 0 && (
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(155px, 1fr))',
+                      gap: 8,
+                    }}
+                  >
+                    {matchingSpecialCats.map((cat) => {
+                      const isSelected = !activeSpecial && selectedCategoryId === cat.id;
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            onSelectCategory(cat.id);
+                            setOpen(false);
+                            setQuery('');
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            gap: 8,
+                            padding: '10px 12px',
+                            borderRadius: 'var(--radius-md)',
+                            border: `1px solid ${isSelected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                            background: isSelected ? 'var(--accent-dim)' : 'var(--bg-elevated)',
+                            color: isSelected ? 'var(--accent-light)' : 'var(--text-primary)',
+                            fontSize: 12.5,
+                            fontWeight: isSelected ? 700 : 500,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                            transition: 'all 0.14s ease',
+                            lineHeight: 1.3,
+                          }}
+                        >
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                            <span
+                              style={{
+                                width: 8,
+                                height: 8,
+                                borderRadius: '50%',
+                                background: cat.color || 'var(--accent-primary)',
+                                flexShrink: 0,
+                              }}
+                            />
+                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              {cat.name}
+                            </span>
+                          </span>
+                          {isSelected && <Check size={13} style={{ flexShrink: 0 }} />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             )}
           </div>

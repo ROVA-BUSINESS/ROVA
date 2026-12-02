@@ -29,6 +29,7 @@ const EMPTY_ITEM = {
 
 import { useEffect } from 'react';
 import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
+import { getNextBillNumber } from '../../lib/paymentSettlementLinkHelper';
 
 interface Props {
   items: InventoryItem[];
@@ -53,6 +54,14 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
   >('counting_error');
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
+
+  // #8 — Partial / credit purchase payment tracking
+  const defaultDueDate = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const [itemRecordPurchase, setItemRecordPurchase] = useState(false);
+  const [purchasePayStatus, setPurchasePayStatus] = useState<'paid_in_full' | 'part_payment' | 'unpaid'>('paid_in_full');
+  const [purchaseAmountPaid, setPurchaseAmountPaid] = useState('');
+  const [purchaseDueDate, setPurchaseDueDate] = useState(defaultDueDate);
+  const [purchaseVendor, setPurchaseVendor] = useState('');
 
   useEffect(() => {
     if (locationState?.openCreateModal) {
@@ -135,6 +144,11 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     setEditing(null);
     const nextSku = await getNextSku(effectiveUserId || '', items);
     setForm({ ...EMPTY_ITEM, sku: nextSku });
+    setItemRecordPurchase(false);
+    setPurchasePayStatus('paid_in_full');
+    setPurchaseAmountPaid('');
+    setPurchaseDueDate(defaultDueDate());
+    setPurchaseVendor('');
     setShowItemModal(true);
   }
   function openEdit(item: InventoryItem) {
@@ -146,11 +160,100 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       current_stock: String(item.current_stock), reorder_level: String(item.reorder_level),
       supplier_id: item.supplier_id || '', notes: item.notes, status: item.status,
     });
+    setItemRecordPurchase(false);
     setShowItemModal(true);
   }
   function openMove(itemId: string) {
-    setMovement({ itemId, type: 'purchase', quantity: '', unit_cost: '', notes: '', date: new Date().toISOString().split('T')[0] });
+    const matched = items.find(i => i.id === itemId);
+    const supName = matched?.supplier_id
+      ? (suppliers.find(s => s.id === matched.supplier_id)?.name || '')
+      : '';
+    setMovement({ itemId, type: 'purchase', quantity: '', unit_cost: matched?.cost_price ? String(matched.cost_price) : '', notes: '', date: new Date().toISOString().split('T')[0] });
+    setPurchasePayStatus('paid_in_full');
+    setPurchaseAmountPaid('');
+    setPurchaseDueDate(defaultDueDate());
+    setPurchaseVendor(supName);
     setShowMoveModal(true);
+  }
+
+  async function recordPurchasePaymentAndBill(params: {
+    itemName: string;
+    qty: number;
+    unit: string;
+    totalCost: number;
+    date: string;
+    vendorName: string;
+    staffStamp: string;
+  }) {
+    const { itemName, qty, unit, totalCost, date, vendorName, staffStamp } = params;
+    if (!effectiveUserId || totalCost <= 0) return;
+
+    const paidNow =
+      purchasePayStatus === 'paid_in_full'
+        ? totalCost
+        : purchasePayStatus === 'unpaid'
+          ? 0
+          : Math.min(Math.max(0, Number(purchaseAmountPaid) || 0), totalCost);
+    const unpaidBalance = Math.max(0, totalCost - paidNow);
+
+    let txId: string | null = null;
+    if (paidNow > 0) {
+      const { data: txData } = await supabase
+        .from('transactions')
+        .insert({
+          user_id: effectiveUserId,
+          amount: paidNow,
+          type: 'expense',
+          description:
+            unpaidBalance > 0
+              ? `Stock purchase (Deposit) — ${itemName} (${qty} ${unit})`
+              : `Stock purchase — ${itemName} (${qty} ${unit})`,
+          date,
+          notes:
+            (unpaidBalance > 0
+              ? `Inventory purchase partial payment (${formatCurrency(paidNow)} of ${formatCurrency(totalCost)}; balance ₦${unpaidBalance.toLocaleString()} added to Vendor Bills)`
+              : 'Inventory purchase paid in full') + staffStamp,
+        })
+        .select('id')
+        .single();
+      txId = txData?.id || null;
+    }
+
+    if (unpaidBalance > 0) {
+      const billNumber = await getNextBillNumber(effectiveUserId);
+      const today = new Date().toISOString().split('T')[0];
+      const due = purchaseDueDate || defaultDueDate();
+      const billStatus = paidNow > 0 ? (due < today ? 'overdue' : 'partially_paid') : (due < today ? 'overdue' : 'unpaid');
+
+      const { data: billData } = await supabase
+        .from('bills')
+        .insert({
+          user_id: effectiveUserId,
+          bill_number: billNumber,
+          vendor: vendorName.trim() || 'Inventory Supplier',
+          description: `Inventory purchase — ${itemName} (${qty} ${unit})`,
+          bill_date: date,
+          due_date: due,
+          amount: totalCost,
+          status: billStatus,
+          notes: `Created automatically from inventory purchase (${formatCurrency(unpaidBalance)} remaining)`,
+        })
+        .select('id')
+        .single();
+
+      if (billData?.id && paidNow > 0) {
+        await supabase.from('bill_payments').insert({
+          user_id: effectiveUserId,
+          bill_id: billData.id,
+          payment_date: date,
+          amount: paidNow,
+          payment_method: 'Bank Transfer',
+          reference_number: billNumber,
+          notes: `Initial deposit on inventory purchase`,
+          transaction_id: txId,
+        });
+      }
+    }
   }
 
   async function handleItemSubmit(e: FormEvent) {
@@ -168,8 +271,41 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       current_stock: Number(form.current_stock), reorder_level: Number(form.reorder_level),
       supplier_id: form.supplier_id || null, user_id: effectiveUserId,
     };
-    if (editing) await supabase.from('inventory_items').update(payload).eq('id', editing.id);
-    else await supabase.from('inventory_items').insert(payload);
+    if (editing) {
+      await supabase.from('inventory_items').update(payload).eq('id', editing.id);
+    } else {
+      const { data: createdItem } = await supabase.from('inventory_items').insert(payload).select('id').single();
+      const qty = Number(form.current_stock) || 0;
+      const costPrice = Number(form.cost_price) || 0;
+      const totalCost = qty * costPrice;
+      if (itemRecordPurchase && totalCost > 0) {
+        const supName = form.supplier_id
+          ? (suppliers.find(s => s.id === form.supplier_id)?.name || purchaseVendor)
+          : purchaseVendor;
+        const todayStr = new Date().toISOString().split('T')[0];
+        if (createdItem?.id) {
+          await supabase.from('inventory_transactions').insert({
+            user_id: effectiveUserId,
+            item_id: createdItem.id,
+            type: 'purchase',
+            quantity: qty,
+            unit_cost: costPrice,
+            total_cost: totalCost,
+            notes: `Initial stock purchase (${purchasePayStatus === 'paid_in_full' ? 'Paid in full' : purchasePayStatus === 'part_payment' ? 'Part payment' : 'On credit'})`,
+            date: todayStr,
+          });
+        }
+        await recordPurchasePaymentAndBill({
+          itemName: form.name || finalSku,
+          qty,
+          unit: form.unit || 'unit',
+          totalCost,
+          date: todayStr,
+          vendorName: supName || 'Inventory Supplier',
+          staffStamp: isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '',
+        });
+      }
+    }
 
     if (isStaff && user && effectiveUserId) {
       await notifyAdminOfStaffInventoryActivity({
@@ -247,10 +383,17 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         date: movement.date, notes: `Cost of goods sold${staffStamp}`,
       });
     } else if (movement.type === 'purchase') {
-      await supabase.from('transactions').insert({
-        user_id: effectiveUserId, amount: qty * unitCost,
-        type: 'expense', description: `Stock purchase — ${item.name} (${qty} ${item.unit})`,
-        date: movement.date, notes: `Inventory purchase${staffStamp}`,
+      const supName = item.supplier_id
+        ? (suppliers.find(s => s.id === item.supplier_id)?.name || purchaseVendor)
+        : purchaseVendor;
+      await recordPurchasePaymentAndBill({
+        itemName: item.name,
+        qty,
+        unit: item.unit || 'unit',
+        totalCost: qty * unitCost,
+        date: movement.date,
+        vendorName: supName || 'Inventory Supplier',
+        staffStamp,
       });
     } else if (isUnrecordedSale) {
       // Sold but Not Recorded: post Sales Revenue (at selling price) + COGS (at cost price)
@@ -510,6 +653,96 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
             <Input label="Current Stock" type="number" min="0" step="0.001" placeholder="0" value={form.current_stock} onChange={f('current_stock')} required />
             <Input label="Reorder Level (Low Stock Alert)" type="number" min="0" step="0.001" placeholder="0" value={form.reorder_level} onChange={f('reorder_level')} />
           </div>
+
+          {/* #8 — Optional Purchase Payment & Supplier Balance for Initial Stock */}
+          {!editing && Number(form.current_stock) > 0 && Number(form.cost_price) > 0 && (
+            <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                <input
+                  type="checkbox"
+                  checked={itemRecordPurchase}
+                  onChange={e => setItemRecordPurchase(e.target.checked)}
+                  style={{ width: 15, height: 15, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
+                />
+                <span>Record stock payment / unpaid supplier balance ({formatCurrency(Number(form.current_stock) * Number(form.cost_price))})</span>
+              </label>
+
+              {itemRecordPurchase && (() => {
+                const totalInitCost = Number(form.current_stock) * Number(form.cost_price);
+                const paidPreview =
+                  purchasePayStatus === 'paid_in_full'
+                    ? totalInitCost
+                    : purchasePayStatus === 'unpaid'
+                      ? 0
+                      : Math.min(Math.max(0, Number(purchaseAmountPaid) || 0), totalInitCost);
+                const unpaidPreview = Math.max(0, totalInitCost - paidPreview);
+                return (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {([
+                        { id: 'paid_in_full', label: 'Paid in Full' },
+                        { id: 'part_payment', label: 'Part Payment' },
+                        { id: 'unpaid', label: 'On Credit (Unpaid)' },
+                      ] as const).map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPurchasePayStatus(opt.id)}
+                          style={{
+                            flex: 1, padding: '7px 8px', borderRadius: 'var(--radius-sm)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                            border: '1px solid',
+                            background: purchasePayStatus === opt.id ? 'var(--accent-dim)' : 'var(--bg-card)',
+                            color: purchasePayStatus === opt.id ? 'var(--accent-light)' : 'var(--text-muted)',
+                            borderColor: purchasePayStatus === opt.id ? 'var(--accent-primary)' : 'var(--bg-border)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {purchasePayStatus === 'part_payment' && (
+                      <Input
+                        label="Amount Paid Now (₦)"
+                        type="number"
+                        min="0"
+                        max={totalInitCost}
+                        step="0.01"
+                        placeholder={String(Math.round(totalInitCost / 2))}
+                        value={purchaseAmountPaid}
+                        onChange={e => setPurchaseAmountPaid(e.target.value)}
+                        required
+                      />
+                    )}
+
+                    {unpaidPreview > 0 && (
+                      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
+                        {!form.supplier_id && (
+                          <Input
+                            label="Supplier Name"
+                            placeholder="e.g. Supplier / Vendor"
+                            value={purchaseVendor}
+                            onChange={e => setPurchaseVendor(e.target.value)}
+                          />
+                        )}
+                        <Input
+                          label="Balance Due Date"
+                          type="date"
+                          value={purchaseDueDate}
+                          onChange={e => setPurchaseDueDate(e.target.value)}
+                          required
+                        />
+                        <div style={{ gridColumn: '1 / -1', padding: '8px 10px', borderRadius: 'var(--radius-sm)', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                          Remaining balance of <strong style={{ color: '#f59e0b' }}>{formatCurrency(unpaidPreview)}</strong> will be logged automatically under <strong>Bills &amp; Expenses → Vendor Bills</strong>.
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 4 }}>
             <Button variant="secondary" type="button" onClick={() => setShowItemModal(false)}>Cancel</Button>
             <Button variant="primary" loading={saving} type="submit">{editing ? 'Save Changes' : 'Add Item'}</Button>
@@ -600,7 +833,87 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           )}
           <Input label="Quantity" type="number" min="0.001" step="0.001" placeholder="0" value={movement.quantity} onChange={e => setMovement(p => ({ ...p, quantity: e.target.value }))} required />
           {movement.type === 'purchase' && (
-            <Input label="Unit Cost (₦)" type="number" min="0" step="0.01" placeholder="0.00" value={movement.unit_cost} onChange={e => setMovement(p => ({ ...p, unit_cost: e.target.value }))} />
+            <>
+              <Input label="Unit Cost (₦)" type="number" min="0" step="0.01" placeholder="0.00" value={movement.unit_cost} onChange={e => setMovement(p => ({ ...p, unit_cost: e.target.value }))} />
+
+              {Number(movement.quantity) > 0 && Number(movement.unit_cost) > 0 && (() => {
+                const totalMoveCost = Number(movement.quantity) * Number(movement.unit_cost);
+                const paidPreview =
+                  purchasePayStatus === 'paid_in_full'
+                    ? totalMoveCost
+                    : purchasePayStatus === 'unpaid'
+                      ? 0
+                      : Math.min(Math.max(0, Number(purchaseAmountPaid) || 0), totalMoveCost);
+                const unpaidPreview = Math.max(0, totalMoveCost - paidPreview);
+
+                return (
+                  <div style={{ padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span style={{ color: 'var(--text-muted)' }}>Total Purchase Value</span>
+                      <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(totalMoveCost)}</strong>
+                    </div>
+
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {([
+                        { id: 'paid_in_full', label: 'Paid Full' },
+                        { id: 'part_payment', label: 'Part Paid' },
+                        { id: 'unpaid', label: 'On Credit' },
+                      ] as const).map(opt => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => setPurchasePayStatus(opt.id)}
+                          style={{
+                            flex: 1, padding: '7px 6px', borderRadius: 'var(--radius-sm)', fontSize: 11.5, fontWeight: 600, cursor: 'pointer',
+                            border: '1px solid',
+                            background: purchasePayStatus === opt.id ? 'var(--accent-dim)' : 'var(--bg-card)',
+                            color: purchasePayStatus === opt.id ? 'var(--accent-light)' : 'var(--text-muted)',
+                            borderColor: purchasePayStatus === opt.id ? 'var(--accent-primary)' : 'var(--bg-border)',
+                          }}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {purchasePayStatus === 'part_payment' && (
+                      <Input
+                        label="Amount Paid Now (₦)"
+                        type="number"
+                        min="0"
+                        max={totalMoveCost}
+                        step="0.01"
+                        placeholder={String(Math.round(totalMoveCost / 2))}
+                        value={purchaseAmountPaid}
+                        onChange={e => setPurchaseAmountPaid(e.target.value)}
+                        required
+                      />
+                    )}
+
+                    {unpaidPreview > 0 && (
+                      <>
+                        <Input
+                          label="Supplier / Vendor Name"
+                          placeholder="Supplier name"
+                          value={purchaseVendor}
+                          onChange={e => setPurchaseVendor(e.target.value)}
+                        />
+                        <Input
+                          label="Balance Due Date"
+                          type="date"
+                          value={purchaseDueDate}
+                          onChange={e => setPurchaseDueDate(e.target.value)}
+                          required
+                        />
+                        <div style={{ padding: '7px 10px', borderRadius: 'var(--radius-sm)', background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                          Unpaid balance of <strong style={{ color: '#f59e0b' }}>{formatCurrency(unpaidPreview)}</strong> will be added as a Vendor Bill automatically.
+                        </div>
+                      </>
+                    )}
+                  </div>
+                );
+              })()}
+            </>
           )}
           <Input label="Date" type="date" value={movement.date} onChange={e => setMovement(p => ({ ...p, date: e.target.value }))} required />
           <Input label="Notes (optional)" placeholder="Reference, reason..." value={movement.notes} onChange={e => setMovement(p => ({ ...p, notes: e.target.value }))} />

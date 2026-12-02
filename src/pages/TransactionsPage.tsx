@@ -1,7 +1,7 @@
-﻿import { useEffect, useState, useMemo, type FormEvent } from 'react';
+import { useEffect, useState, useMemo, type FormEvent } from 'react';
 import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowDownLeft, Trash2, Check, Brain, Download, Edit2, Receipt, Clock, Tag, Repeat } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { supabase, type Transaction, type Account, type Category, type InventoryItem } from '../lib/supabase';
+import { supabase, type Transaction, type Account, type Category, type InventoryItem, type Invoice } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, formatTime, cleanDescription } from '../lib/format';
 import { downloadCSV } from '../lib/export';
@@ -23,8 +23,24 @@ import {
   calcSalesSelectionsTotal,
   recordInventorySalesForTransaction,
 } from '../lib/salesInventoryHelper';
+import { sortCategoriesByImportance } from '../lib/categoryOrdering';
+import {
+  isCustomerPaymentCategory,
+  isBillPaymentCategory,
+  fetchOpenInvoicesForLinking,
+  fetchOpenBillsForLinking,
+  deductTransactionFromInvoice,
+  deductTransactionFromBill,
+  type OpenBillSummary,
+} from '../lib/paymentSettlementLinkHelper';
+import {
+  registerFixedAssetFromTransaction,
+  type AssetPurchaseDraft,
+  type TransactionClassificationType,
+} from '../lib/smeAccountingService';
 import SalesItemsPicker, { type SaleItemSelection } from '../components/SalesItemsPicker';
 import TransactionCategoryPicker from '../components/TransactionCategoryPicker';
+import TransactionClassificationPanel from '../components/TransactionClassificationPanel';
 import RecurringTransactionsPanel from '../components/RecurringTransactionsPanel';
 import {
   type TransactionReminderConfig,
@@ -108,8 +124,18 @@ export default function TransactionsPage() {
   const [editTxAmount, setEditTxAmount] = useState<string>('');
   const [editTxDate, setEditTxDate] = useState<string>('');
   const [editTxAccountId, setEditTxAccountId] = useState<string>('');
+  const [editTxInvoiceId, setEditTxInvoiceId] = useState<string>('');
+  const [editTxBillId, setEditTxBillId] = useState<string>('');
   const [editTxSaving, setEditTxSaving] = useState(false);
   const [catSearch, setCatSearch] = useState('');
+  const [openInvoices, setOpenInvoices] = useState<Invoice[]>([]);
+  const [openBills, setOpenBills] = useState<OpenBillSummary[]>([]);
+  const [settlementPrompt, setSettlementPrompt] = useState<{
+    tx: Transaction;
+    kind: 'invoice' | 'bill';
+    selectedId: string;
+    applying: boolean;
+  } | null>(null);
 
   function openEditModal(tx: Transaction) {
     setEditTxModal(tx);
@@ -118,6 +144,8 @@ export default function TransactionsPage() {
     setEditTxAmount(String(tx.amount || ''));
     setEditTxDate(tx.date || new Date().toISOString().split('T')[0]);
     setEditTxAccountId(tx.account_id || '');
+    setEditTxInvoiceId('');
+    setEditTxBillId('');
     setCatSearch('');
   }
 
@@ -179,6 +207,37 @@ export default function TransactionsPage() {
           }
         }
 
+        // #6 — Deduct from selected Invoice or Bill if classified in Edit Modal
+        const effectiveAmt = updates.amount || oldAmount;
+        if (effectiveUserId && editTxModal.type === 'income' && editTxInvoiceId && isCustomerPaymentCategory(editTxCategoryId, categories, 'income')) {
+          try {
+            await deductTransactionFromInvoice({
+              userId: effectiveUserId,
+              invoiceId: editTxInvoiceId,
+              transactionId: editTxModal.id,
+              amount: effectiveAmt,
+              date: updates.date,
+            });
+            setOpenInvoices(await fetchOpenInvoicesForLinking(effectiveUserId));
+          } catch (invLinkErr) {
+            console.error('Failed to deduct transaction from invoice:', invLinkErr);
+          }
+        }
+        if (effectiveUserId && editTxModal.type === 'expense' && editTxBillId && isBillPaymentCategory(editTxCategoryId, categories, 'expense')) {
+          try {
+            await deductTransactionFromBill({
+              userId: effectiveUserId,
+              billId: editTxBillId,
+              transactionId: editTxModal.id,
+              amount: effectiveAmt,
+              date: updates.date,
+            });
+            setOpenBills(await fetchOpenBillsForLinking(effectiveUserId));
+          } catch (billLinkErr) {
+            console.error('Failed to deduct transaction from bill:', billLinkErr);
+          }
+        }
+
         // Also sync inventory if transaction is linked to inventory_transactions (preserve unit_cost = total / qty)
         if (amountChanged && updates.amount) {
           try {
@@ -222,6 +281,18 @@ export default function TransactionsPage() {
   const [loanReminderDate, setLoanReminderDate] = useState('');
   const [loanCounterparty, setLoanCounterparty] = useState('');
   const [duplicateReason, setDuplicateReason] = useState<'separate' | 'different_account' | null>(null);
+  const [classification, setClassification] = useState<TransactionClassificationType>('ordinary');
+  const [assetDraft, setAssetDraft] = useState<AssetPurchaseDraft>({
+    asset_name: '',
+    asset_class: 'Computer & IT Infrastructure',
+    useful_life_months: 36,
+    salvage_value: 0,
+    depreciation_method: 'straight_line',
+    annual_rate_pct: 33.33,
+  });
+  const [linkedInvoiceId, setLinkedInvoiceId] = useState('');
+  const [linkedBillId, setLinkedBillId] = useState('');
+  const capThreshold = Number(profile?.capitalisation_threshold) || 100000;
 
   const similarSyncedTx = useMemo(() => {
     if (paymentMethod !== 'transfer' || !form.amount || isNaN(Number(form.amount)) || Number(form.amount) <= 0) return null;
@@ -263,11 +334,13 @@ export default function TransactionsPage() {
       txQuery = txQuery.lt('amount', staffLimit);
     }
 
-    const [txRes, accs, cats, invs] = await Promise.all([
+    const [txRes, accs, cats, invs, openInvs, openBillList] = await Promise.all([
       txQuery,
       fetchCachedAccounts(effectiveUserId!),
       fetchCachedCategories(effectiveUserId!),
       fetchCachedActiveInventory(effectiveUserId!),
+      fetchOpenInvoicesForLinking(effectiveUserId!),
+      fetchOpenBillsForLinking(effectiveUserId!),
     ]);
 
     const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
@@ -285,6 +358,8 @@ export default function TransactionsPage() {
     setAccounts(accs);
     setCategories(cats);
     setInventoryItems(invs);
+    setOpenInvoices(openInvs);
+    setOpenBills(openBillList);
     setLoading(false);
   }
 
@@ -324,12 +399,59 @@ export default function TransactionsPage() {
       date: form.date,
       category_id: resolvedCategoryId,
       account_id: form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null,
+      classification_type: classification,
       notes: notesWithActor,
     }).select().single();
     setSaving(false);
     if (error) { setFormError('Failed to save transaction.'); return; }
 
     if (effectiveUserId && insertedTx) {
+      if (form.type === 'expense' && classification === 'asset_purchase') {
+        try {
+          await registerFixedAssetFromTransaction({
+            userId: effectiveUserId,
+            actorId: user?.id || effectiveUserId,
+            transactionId: insertedTx.id,
+            date: form.date || new Date().toISOString().split('T')[0],
+            cost: Number(form.amount),
+            paymentMethod,
+            draft: {
+              ...assetDraft,
+              asset_name: assetDraft.asset_name.trim() || form.description.trim() || 'Fixed Asset',
+            },
+          });
+        } catch (faErr) {
+          console.error('Failed to register fixed asset from transaction:', faErr);
+        }
+      }
+      if (linkedInvoiceId && form.type === 'income' && isCustomerPaymentCategory(form.category_id, categories, form.type)) {
+        try {
+          await deductTransactionFromInvoice({
+            userId: effectiveUserId,
+            invoiceId: linkedInvoiceId,
+            transactionId: insertedTx.id,
+            amount: Number(form.amount),
+            date: form.date || new Date().toISOString().split('T')[0],
+            paymentMethod: paymentMethod === 'cash' ? 'Cash' : 'Bank Transfer',
+          });
+        } catch (invLinkErr) {
+          console.error('Failed to deduct transaction from invoice:', invLinkErr);
+        }
+      }
+      if (linkedBillId && form.type === 'expense' && isBillPaymentCategory(form.category_id, categories, form.type)) {
+        try {
+          await deductTransactionFromBill({
+            userId: effectiveUserId,
+            billId: linkedBillId,
+            transactionId: insertedTx.id,
+            amount: Number(form.amount),
+            date: form.date || new Date().toISOString().split('T')[0],
+            paymentMethod: paymentMethod === 'cash' ? 'Cash' : 'Bank Transfer',
+          });
+        } catch (billLinkErr) {
+          console.error('Failed to deduct transaction from bill:', billLinkErr);
+        }
+      }
       if (saleItems.length > 0 && isSalesCategory(form.category_id, categories, form.type)) {
         try {
           await recordInventorySalesForTransaction({
@@ -395,6 +517,15 @@ export default function TransactionsPage() {
           learnUserCategoryPreference(targetTx.description, category.name, effectiveUserId);
         }
         setTransactions(prev => prev.map(t => t.id === txId ? { ...t, category_id: value || null, category } : t));
+
+        // #6 — Prompt user to select Invoice or Bill when classifying inline
+        if (targetTx && value && effectiveUserId) {
+          if (targetTx.type === 'income' && isCustomerPaymentCategory(value, categories, 'income') && openInvoices.length > 0) {
+            setSettlementPrompt({ tx: targetTx, kind: 'invoice', selectedId: '', applying: false });
+          } else if (targetTx.type === 'expense' && isBillPaymentCategory(value, categories, 'expense') && openBills.length > 0) {
+            setSettlementPrompt({ tx: targetTx, kind: 'bill', selectedId: '', applying: false });
+          }
+        }
       } else if (field === 'amount') {
         const oldAmount = targetTx?.amount || 0;
         setTransactions(prev => prev.map(t => t.id === txId ? { ...t, amount: updateValue } : t));
@@ -519,6 +650,17 @@ export default function TransactionsPage() {
 
   function resetForm() {
     setForm({ description: '', amount: '', type: 'expense', date: new Date().toISOString().split('T')[0], category_id: '', account_id: '', notes: '' });
+    setClassification('ordinary');
+    setLinkedInvoiceId('');
+    setLinkedBillId('');
+    setAssetDraft({
+      asset_name: '',
+      asset_class: 'Computer & IT Infrastructure',
+      useful_life_months: 36,
+      salvage_value: 0,
+      depreciation_method: 'straight_line',
+      annual_rate_pct: 33.33,
+    });
     setFormError('');
   }
 
@@ -980,7 +1122,7 @@ export default function TransactionsPage() {
                         style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid var(--accent-primary)', background: 'var(--bg-elevated)', color: 'var(--text-primary)', outline: 'none', fontSize: 12, maxWidth: 120 }}
                       >
                         <option value="">No Category</option>
-                        {categories.filter(c => c.type === tx.type || c.type === 'both').map(c => (
+                        {sortCategoriesByImportance(categories, tx.type === 'income' ? 'income' : 'expense').map(c => (
                           <option key={c.id} value={c.id}>{c.name}</option>
                         ))}
                       </select>
@@ -1168,7 +1310,7 @@ export default function TransactionsPage() {
               <button
                 key={t}
                 type="button"
-                onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); }}
+                onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setLinkedInvoiceId(''); setLinkedBillId(''); }}
                 style={{
                   flex: 1, padding: '9px', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600,
                   border: '1px solid', cursor: 'pointer',
@@ -1297,12 +1439,119 @@ export default function TransactionsPage() {
             txType={form.type}
             categories={categories}
             selectedCategoryId={form.category_id}
+            classification={classification}
+            showSpecialClassifications
             onSelectCategory={(nextCatId) => {
+              setClassification('ordinary');
               setForm(p => ({ ...p, category_id: nextCatId }));
               if (!isSalesCategory(nextCatId, categories, form.type)) {
                 setSaleItems([]);
               }
+              if (!isCustomerPaymentCategory(nextCatId, categories, form.type)) {
+                setLinkedInvoiceId('');
+              }
+              if (!isBillPaymentCategory(nextCatId, categories, form.type)) {
+                setLinkedBillId('');
+              }
             }}
+            onSelectClassification={(next) => {
+              const findCat = (keywords: string[]) =>
+                categories.find((c) => keywords.some((k) => c.name.toLowerCase().includes(k)));
+              setClassification(next);
+              setSaleItems([]);
+              setLinkedInvoiceId('');
+              setLinkedBillId('');
+              if (next === 'asset_purchase') {
+                const cat = findCat(['equipment', 'asset purchase', 'property', 'ppe', 'fixed asset']);
+                if (cat) setForm((p) => ({ ...p, category_id: cat.id }));
+                if (!assetDraft.asset_name && form.description.trim()) {
+                  setAssetDraft((d) => ({ ...d, asset_name: form.description.trim() }));
+                }
+              } else if (next === 'owner_drawings') {
+                const cat = findCat(['owner drawing', 'drawings', 'dividend']);
+                if (cat) setForm((p) => ({ ...p, category_id: cat.id }));
+              } else if (next === 'capital_contribution') {
+                const cat = findCat(['owner capital', 'capital injection', 'share capital']);
+                if (cat) setForm((p) => ({ ...p, category_id: cat.id }));
+              } else if (next === 'loan') {
+                const cat = findCat(['loan received', 'loan repayment', 'loan']);
+                if (cat) setForm((p) => ({ ...p, category_id: cat.id }));
+              } else if (next === 'transfer') {
+                const cat = findCat(['transfer']);
+                if (cat) setForm((p) => ({ ...p, category_id: cat.id }));
+              }
+            }}
+          />
+          {isCustomerPaymentCategory(form.category_id, categories, form.type) && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                Deduct Payment from Invoice
+              </label>
+              {openInvoices.length === 0 ? (
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>No unpaid or partially paid invoices found.</span>
+              ) : (
+                <select
+                  value={linkedInvoiceId}
+                  onChange={e => setLinkedInvoiceId(e.target.value)}
+                  style={{ width: '100%', boxSizing: 'border-box', height: 40, padding: '9px 12px', background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: linkedInvoiceId ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none', fontSize: 13 }}
+                >
+                  <option value="">Select invoice to deduct from (optional)...</option>
+                  {openInvoices.map(inv => {
+                    const balance = Math.max(0, Number(inv.total) - Number(inv.amount_paid || 0));
+                    return (
+                      <option key={inv.id} value={inv.id}>
+                        {inv.invoice_number} — {inv.client_name} (Balance: ₦{balance.toLocaleString()})
+                      </option>
+                    );
+                  })}
+                </select>
+              )}
+            </div>
+          )}
+          {isBillPaymentCategory(form.category_id, categories, form.type) && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                Deduct Payment from Vendor Bill
+              </label>
+              {openBills.length === 0 ? (
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>No unpaid or partially paid vendor bills found.</span>
+              ) : (
+                <select
+                  value={linkedBillId}
+                  onChange={e => setLinkedBillId(e.target.value)}
+                  style={{ width: '100%', boxSizing: 'border-box', height: 40, padding: '9px 12px', background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: linkedBillId ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none', fontSize: 13 }}
+                >
+                  <option value="">Select bill to deduct from (optional)...</option>
+                  {openBills.map(b => (
+                    <option key={b.id} value={b.id}>
+                      {b.bill_number} — {b.vendor} (Balance: ₦{b.outstanding.toLocaleString()})
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+          <TransactionClassificationPanel
+            hideSelector
+            txType={form.type}
+            classification={classification}
+            onClassificationChange={(next) => {
+              setClassification(next);
+              const findCat = (keywords: string[]) =>
+                categories.find((c) => keywords.some((k) => c.name.toLowerCase().includes(k)));
+              if (next === 'asset_purchase') {
+                const cat = findCat(['equipment', 'asset purchase', 'property', 'ppe', 'fixed asset']);
+                if (cat) setForm((p) => ({ ...p, category_id: cat.id }));
+                if (!assetDraft.asset_name && form.description.trim()) {
+                  setAssetDraft((d) => ({ ...d, asset_name: form.description.trim() }));
+                }
+              }
+            }}
+            description={form.description}
+            amount={Number(form.amount) || 0}
+            threshold={capThreshold}
+            assetDraft={assetDraft}
+            onAssetDraftChange={setAssetDraft}
           />
           {isSalesCategory(form.category_id, categories, form.type) && (
             <SalesItemsPicker
@@ -1529,8 +1778,7 @@ export default function TransactionsPage() {
                 >
                   Uncategorized
                 </button>
-                {categories
-                  .filter(c => c.type === editTxModal.type || c.type === 'both')
+                {sortCategoriesByImportance(categories, editTxModal.type === 'income' ? 'income' : 'expense')
                   .filter(c => !catSearch || c.name.toLowerCase().includes(catSearch.toLowerCase()))
                   .map(c => {
                     const isSelected = editTxCategoryId === c.id;
@@ -1578,13 +1826,64 @@ export default function TransactionsPage() {
                 }}
               >
                 <option value="">No Category (Uncategorized)</option>
-                {categories
-                  .filter(c => c.type === editTxModal.type || c.type === 'both')
+                {sortCategoriesByImportance(categories, editTxModal.type === 'income' ? 'income' : 'expense')
                   .map(c => (
                     <option key={c.id} value={c.id}>{c.name}</option>
                   ))}
               </select>
             </div>
+
+            {/* #6 — Deduct from Invoice / Bill inside Edit Modal */}
+            {editTxModal.type === 'income' && isCustomerPaymentCategory(editTxCategoryId, categories, 'income') && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+                <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  Deduct Payment from Invoice
+                </label>
+                {openInvoices.length === 0 ? (
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>No unpaid or partially paid invoices found.</span>
+                ) : (
+                  <select
+                    value={editTxInvoiceId}
+                    onChange={e => setEditTxInvoiceId(e.target.value)}
+                    style={{ width: '100%', padding: '9px 12px', background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: editTxInvoiceId ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none', fontSize: 13 }}
+                  >
+                    <option value="">Select invoice to deduct from (optional)...</option>
+                    {openInvoices.map(inv => {
+                      const balance = Math.max(0, Number(inv.total) - Number(inv.amount_paid || 0));
+                      return (
+                        <option key={inv.id} value={inv.id}>
+                          {inv.invoice_number} — {inv.client_name} (Balance: ₦{balance.toLocaleString()})
+                        </option>
+                      );
+                    })}
+                  </select>
+                )}
+              </div>
+            )}
+
+            {editTxModal.type === 'expense' && isBillPaymentCategory(editTxCategoryId, categories, 'expense') && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+                <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                  Deduct Payment from Vendor Bill
+                </label>
+                {openBills.length === 0 ? (
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>No unpaid or partially paid vendor bills found.</span>
+                ) : (
+                  <select
+                    value={editTxBillId}
+                    onChange={e => setEditTxBillId(e.target.value)}
+                    style={{ width: '100%', padding: '9px 12px', background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: editTxBillId ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none', fontSize: 13 }}
+                  >
+                    <option value="">Select bill to deduct from (optional)...</option>
+                    {openBills.map(b => (
+                      <option key={b.id} value={b.id}>
+                        {b.bill_number} — {b.vendor} (Balance: ₦{b.outstanding.toLocaleString()})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+            )}
 
             {/* Description Input */}
             <div>
@@ -1673,6 +1972,85 @@ export default function TransactionsPage() {
           userId={effectiveUserId || user?.id || ''}
           onSaved={cfg => setReminderConfig(cfg)}
         />
+
+        {/* #6 — Inline Category Settlement Prompt Modal */}
+        <Modal
+          open={!!settlementPrompt}
+          onClose={() => setSettlementPrompt(null)}
+          title={settlementPrompt?.kind === 'invoice' ? 'Deduct Payment from Invoice' : 'Deduct Payment from Vendor Bill'}
+          size="sm"
+        >
+          {settlementPrompt && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+                Select which {settlementPrompt.kind === 'invoice' ? 'customer invoice' : 'vendor bill'} should have{' '}
+                <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(settlementPrompt.tx.amount)}</strong>{' '}
+                deducted from its outstanding balance:
+              </p>
+              <select
+                value={settlementPrompt.selectedId}
+                onChange={e => setSettlementPrompt(p => p ? { ...p, selectedId: e.target.value } : null)}
+                style={{ width: '100%', padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: 13, outline: 'none' }}
+              >
+                <option value="">Select {settlementPrompt.kind === 'invoice' ? 'an invoice' : 'a bill'}...</option>
+                {settlementPrompt.kind === 'invoice'
+                  ? openInvoices.map(inv => {
+                      const balance = Math.max(0, Number(inv.total) - Number(inv.amount_paid || 0));
+                      return (
+                        <option key={inv.id} value={inv.id}>
+                          {inv.invoice_number} — {inv.client_name} (Balance: {formatCurrency(balance)})
+                        </option>
+                      );
+                    })
+                  : openBills.map(b => (
+                      <option key={b.id} value={b.id}>
+                        {b.bill_number} — {b.vendor} (Balance: {formatCurrency(b.outstanding)})
+                      </option>
+                    ))}
+              </select>
+              <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+                <Button variant="secondary" type="button" onClick={() => setSettlementPrompt(null)}>Skip</Button>
+                <Button
+                  variant="primary"
+                  loading={settlementPrompt.applying}
+                  disabled={!settlementPrompt.selectedId}
+                  onClick={async () => {
+                    if (!settlementPrompt || !settlementPrompt.selectedId || !effectiveUserId) return;
+                    setSettlementPrompt(p => p ? { ...p, applying: true } : null);
+                    try {
+                      if (settlementPrompt.kind === 'invoice') {
+                        await deductTransactionFromInvoice({
+                          userId: effectiveUserId,
+                          invoiceId: settlementPrompt.selectedId,
+                          transactionId: settlementPrompt.tx.id,
+                          amount: Number(settlementPrompt.tx.amount),
+                          date: settlementPrompt.tx.date,
+                        });
+                        setOpenInvoices(await fetchOpenInvoicesForLinking(effectiveUserId));
+                      } else {
+                        await deductTransactionFromBill({
+                          userId: effectiveUserId,
+                          billId: settlementPrompt.selectedId,
+                          transactionId: settlementPrompt.tx.id,
+                          amount: Number(settlementPrompt.tx.amount),
+                          date: settlementPrompt.tx.date,
+                        });
+                        setOpenBills(await fetchOpenBillsForLinking(effectiveUserId));
+                      }
+                      invalidateFinancialCache(effectiveUserId);
+                      setSettlementPrompt(null);
+                    } catch (err) {
+                      console.error('Failed to apply settlement:', err);
+                      setSettlementPrompt(p => p ? { ...p, applying: false } : null);
+                    }
+                  }}
+                >
+                  Apply Deduction
+                </Button>
+              </div>
+            </div>
+          )}
+        </Modal>
       </>
       )}
     </div>

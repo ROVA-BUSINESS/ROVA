@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle, Check, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
-import { supabase, type Account, type Category, type InventoryItem } from '../lib/supabase';
+import { supabase, type Account, type Category, type InventoryItem, type Invoice } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import {
   fetchCachedAccounts,
@@ -8,7 +8,6 @@ import {
   fetchCachedActiveInventory,
   invalidateFinancialCache,
 } from '../lib/queryClient';
-import { applyInventoryIntent, applyPayrollIntent, type ClassifyResult } from '../lib/deepseekClient';
 import { extractAmountFromText } from '../lib/format';
 import {
   isSalesCategory,
@@ -16,6 +15,15 @@ import {
   calcSalesSelectionsTotal,
   recordInventorySalesForTransaction,
 } from '../lib/salesInventoryHelper';
+import {
+  isCustomerPaymentCategory,
+  isBillPaymentCategory,
+  fetchOpenInvoicesForLinking,
+  fetchOpenBillsForLinking,
+  deductTransactionFromInvoice,
+  deductTransactionFromBill,
+  type OpenBillSummary,
+} from '../lib/paymentSettlementLinkHelper';
 import {
   getAccountingLockDate,
   isDateLocked,
@@ -58,10 +66,11 @@ export default function QuickAddModal({ open, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [aiResult, setAiResult] = useState<ClassifyResult | null>(null);
-  const [intentPrompt, setIntentPrompt] = useState<string | null>(null);
-  const [intentConfirmed, setIntentConfirmed] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cash'>('transfer');
+  const [openInvoices, setOpenInvoices] = useState<Invoice[]>([]);
+  const [linkedInvoiceId, setLinkedInvoiceId] = useState('');
+  const [openBills, setOpenBills] = useState<OpenBillSummary[]>([]);
+  const [linkedBillId, setLinkedBillId] = useState('');
   const [isLoan, setIsLoan] = useState(false);
   const [loanDirection, setLoanDirection] = useState<'received' | 'given'>('received');
   const [loanReminderDate, setLoanReminderDate] = useState('');
@@ -82,16 +91,22 @@ export default function QuickAddModal({ open, onClose }: Props) {
         fetchCachedAccounts(effectiveUserId),
         fetchCachedCategories(effectiveUserId),
         fetchCachedActiveInventory(effectiveUserId),
-      ]).then(([accs, cats, invs]) => {
+        fetchOpenInvoicesForLinking(effectiveUserId),
+        fetchOpenBillsForLinking(effectiveUserId),
+      ]).then(([accs, cats, invs, invList, billList]) => {
         setAccounts(accs);
         setCategories(cats);
         setInventoryItems(invs);
+        setOpenInvoices(invList);
+        setOpenBills(billList);
       });
     }
     if (!open) {
       setForm({ description: '', amount: '', type: 'expense', date: new Date().toISOString().split('T')[0], category_id: '', account_id: '' });
       setSaleItems([]);
       setClassification('ordinary');
+      setLinkedInvoiceId('');
+      setLinkedBillId('');
       setAssetDraft({
         asset_name: '',
         asset_class: 'Computer & IT Infrastructure',
@@ -107,9 +122,6 @@ export default function QuickAddModal({ open, onClose }: Props) {
       setLoanCounterparty('');
       setError('');
       setSuccess(false);
-      setAiResult(null);
-      setIntentPrompt(null);
-      setIntentConfirmed(false);
     }
   }, [open, effectiveUserId]);
 
@@ -241,6 +253,38 @@ export default function QuickAddModal({ open, onClose }: Props) {
         }
       }
 
+      // Deduct from selected Invoice if classified as Customer Payment (#6)
+      if (insertedRecord && linkedInvoiceId && form.type === 'income' && isCustomerPaymentCategory(form.category_id, categories, form.type)) {
+        try {
+          await deductTransactionFromInvoice({
+            userId: currentUserId,
+            invoiceId: linkedInvoiceId,
+            transactionId: insertedRecord.id,
+            amount: amt,
+            date: txDate,
+            paymentMethod: paymentMethod === 'cash' ? 'Cash' : 'Bank Transfer',
+          });
+        } catch (invLinkErr) {
+          console.error('Failed to deduct transaction from invoice:', invLinkErr);
+        }
+      }
+
+      // Deduct from selected Bill if classified as Supplier / Bill Payment (#6)
+      if (insertedRecord && linkedBillId && form.type === 'expense' && isBillPaymentCategory(form.category_id, categories, form.type)) {
+        try {
+          await deductTransactionFromBill({
+            userId: currentUserId,
+            billId: linkedBillId,
+            transactionId: insertedRecord.id,
+            amount: amt,
+            date: txDate,
+            paymentMethod: paymentMethod === 'cash' ? 'Cash' : 'Bank Transfer',
+          });
+        } catch (billLinkErr) {
+          console.error('Failed to deduct transaction from bill:', billLinkErr);
+        }
+      }
+
       // Record in activity_logs
       if (currentUserId && insertedRecord) {
         try {
@@ -260,39 +304,6 @@ export default function QuickAddModal({ open, onClose }: Props) {
           });
         } catch (actErr) {
           console.warn('Activity log error:', actErr);
-        }
-      }
-
-      // Apply intents if confirmed
-      if (intentConfirmed && aiResult && insertedRecord) {
-        try {
-          if (aiResult.intent === 'inventory_purchase') {
-            const qty = aiResult.quantity || 1;
-            const itemName = aiResult.inventory_item || 'Inventory Item';
-            const unitCost = aiResult.unit_price || (amt / qty);
-
-            await applyInventoryIntent({
-              userId: currentUserId,
-              itemName,
-              quantity: qty,
-              unitCost,
-              transactionId: insertedRecord.id,
-              date: form.date,
-            });
-          } else if (aiResult.intent === 'salary_payment') {
-            const employeeName = aiResult.employee_name || '';
-            if (employeeName) {
-              await applyPayrollIntent({
-                userId: currentUserId,
-                employeeName,
-                amount: amt,
-                transactionId: insertedRecord.id,
-                date: form.date,
-              });
-            }
-          }
-        } catch (intentErr) {
-          console.error('Failed to apply intent:', intentErr);
         }
       }
 
@@ -336,28 +347,6 @@ export default function QuickAddModal({ open, onClose }: Props) {
             value={form.description}
             onChange={e => handleDescriptionChange(e.target.value)}
           />
-          {intentPrompt && (
-            <div style={{
-              marginTop: 6, padding: '9px 12px', borderRadius: 'var(--radius-md)',
-              background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)',
-              display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8, fontSize: 12,
-            }}>
-              <span style={{ color: 'var(--text-secondary)', lineHeight: 1.45 }}>{intentPrompt}</span>
-              <button
-                type="button"
-                onClick={() => setIntentConfirmed(p => !p)}
-                style={{
-                  flexShrink: 0, padding: '4px 10px', borderRadius: 'var(--radius-md)',
-                  background: intentConfirmed ? '#f59e0b' : 'var(--bg-elevated)',
-                  color: intentConfirmed ? 'white' : 'var(--text-muted)',
-                  border: '1px solid rgba(245,158,11,0.3)', fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                  transition: 'all 0.15s',
-                }}
-              >
-                {intentConfirmed ? '✓ Confirmed' : 'Confirm'}
-              </button>
-            </div>
-          )}
         </div>
 
         <div style={{ display: 'flex', gap: 8 }}>
@@ -365,7 +354,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
                         <button
               key={t}
               type="button"
-              onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); }}
+              onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setLinkedInvoiceId(''); setLinkedBillId(''); }}
               style={{
                 flex: 1, padding: '9px', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600,
                 border: '1px solid', cursor: 'pointer',
@@ -441,6 +430,12 @@ export default function QuickAddModal({ open, onClose }: Props) {
             if (!isSalesCategory(val, categories, form.type)) {
               setSaleItems([]);
             }
+            if (!isCustomerPaymentCategory(val, categories, form.type)) {
+              setLinkedInvoiceId('');
+            }
+            if (!isBillPaymentCategory(val, categories, form.type)) {
+              setLinkedBillId('');
+            }
           }}
           onSelectClassification={(next) => {
             const findCat = (keywords: string[]) =>
@@ -468,6 +463,73 @@ export default function QuickAddModal({ open, onClose }: Props) {
             }
           }}
         />
+
+        {/* #6 — Deduct Customer Payment from an Open Invoice */}
+        {isCustomerPaymentCategory(form.category_id, categories, form.type) && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+            <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+              Deduct Payment from Invoice
+            </label>
+            {openInvoices.length === 0 ? (
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                No unpaid or partially paid invoices found.
+              </span>
+            ) : (
+              <select
+                value={linkedInvoiceId}
+                onChange={e => setLinkedInvoiceId(e.target.value)}
+                style={{
+                  width: '100%', boxSizing: 'border-box' as const, height: 40,
+                  padding: '9px 12px', background: 'var(--bg-card)',
+                  border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)',
+                  color: linkedInvoiceId ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none', fontSize: 13,
+                }}
+              >
+                <option value="">Select invoice to deduct from (optional)...</option>
+                {openInvoices.map(inv => {
+                  const balance = Math.max(0, Number(inv.total) - Number(inv.amount_paid || 0));
+                  return (
+                    <option key={inv.id} value={inv.id}>
+                      {inv.invoice_number} — {inv.client_name} (Balance: ₦{balance.toLocaleString()})
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+          </div>
+        )}
+
+        {/* #6 — Deduct Supplier / Bill Payment from an Open Bill */}
+        {isBillPaymentCategory(form.category_id, categories, form.type) && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: '10px 12px', borderRadius: 'var(--radius-md)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+            <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+              Deduct Payment from Vendor Bill
+            </label>
+            {openBills.length === 0 ? (
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                No unpaid or partially paid vendor bills found.
+              </span>
+            ) : (
+              <select
+                value={linkedBillId}
+                onChange={e => setLinkedBillId(e.target.value)}
+                style={{
+                  width: '100%', boxSizing: 'border-box' as const, height: 40,
+                  padding: '9px 12px', background: 'var(--bg-card)',
+                  border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)',
+                  color: linkedBillId ? 'var(--text-primary)' : 'var(--text-muted)', outline: 'none', fontSize: 13,
+                }}
+              >
+                <option value="">Select bill to deduct from (optional)...</option>
+                {openBills.map(b => (
+                  <option key={b.id} value={b.id}>
+                    {b.bill_number} — {b.vendor} (Balance: ₦{b.outstanding.toLocaleString()})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        )}
 
         {/* Inline Asset Purchase form, Equity notice, or Capitalisation Threshold suggestion (only appears when applicable) */}
         <TransactionClassificationPanel
