@@ -1053,6 +1053,7 @@ export default function LandingPage() {
                 <li><Link to="/features">All features</Link></li>
                 <li><Link to="/solutions">Solutions</Link></li>
                 <li><Link to="/pricing">Pricing</Link></li>
+                <li><Link to="/app/referrals">Refer &amp; Earn</Link></li>
                 <li><Link to="/login">Sign in</Link></li>
               </ul>
             </div>
