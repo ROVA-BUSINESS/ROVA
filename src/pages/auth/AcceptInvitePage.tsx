@@ -148,8 +148,13 @@ export default function AcceptInvitePage() {
                 onChange={e => setPassword(e.target.value)}
                 prefix={<Lock size={14} />}
                 suffix={
-                  <button type="button" onClick={() => setShowPass(!showPass)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}>
+                  <button
+                    type="button"
+                    aria-label={showPass ? 'Hide password' : 'Show password'}
+                    onMouseDown={e => e.preventDefault()}
+                    onClick={() => setShowPass(prev => !prev)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', padding: 4, zIndex: 5 }}
+                  >
                     {showPass ? <EyeOff size={14} /> : <Eye size={14} />}
                   </button>
                 }

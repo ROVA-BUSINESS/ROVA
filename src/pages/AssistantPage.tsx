@@ -312,8 +312,11 @@ export default function AssistantPage() {
   const [showScrollBottom, setShowScrollBottom] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [voiceTranscript, setVoiceTranscript] = useState('');
+  const isListeningRef = useRef(false);
+  const voiceAccumulatedRef = useRef('');
+  const voiceSessionFinalRef = useRef('');
 
-  // Initialize browser SpeechRecognition
+  // Initialize browser SpeechRecognition (continuous multi-sentence with live streaming words)
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const SpeechRecognition =
@@ -324,6 +327,7 @@ export default function AssistantPage() {
       const recognition = new SpeechRecognition();
       recognition.continuous = true;
       recognition.interimResults = true;
+      recognition.maxAlternatives = 1;
 
       try {
         recognition.lang = navigator.language || 'en-US';
@@ -332,25 +336,55 @@ export default function AssistantPage() {
       }
 
       recognition.onresult = (event: any) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          transcript += event.results[i][0].transcript;
+        let sessionFinal = '';
+        let sessionInterim = '';
+        for (let i = 0; i < event.results.length; ++i) {
+          const piece = event.results[i][0]?.transcript || '';
+          if (event.results[i].isFinal) {
+            sessionFinal += piece;
+          } else {
+            sessionInterim += piece;
+          }
         }
-        if (transcript.trim()) {
-          setVoiceTranscript(transcript.trim());
-        }
+        voiceSessionFinalRef.current = sessionFinal.trim();
+        const combined = [voiceAccumulatedRef.current, sessionFinal.trim(), sessionInterim.trim()]
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        setVoiceTranscript(combined);
       };
 
       recognition.onerror = (event: any) => {
         console.warn('Speech recognition error:', event.error);
-        setIsListening(false);
-        if (event.error === 'not-allowed') {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          isListeningRef.current = false;
+          setIsListening(false);
           setSpeechError('Microphone access denied. Please allow microphone permissions in your browser.');
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          setSpeechError(`Voice input paused (${event.error}). Tap mic to continue.`);
         }
       };
 
       recognition.onend = () => {
-        setIsListening(false);
+        // Persist finalized chunk across browser silence pauses and auto-restart for long dictations
+        if (voiceSessionFinalRef.current) {
+          voiceAccumulatedRef.current = [voiceAccumulatedRef.current, voiceSessionFinalRef.current]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+          voiceSessionFinalRef.current = '';
+        }
+        if (isListeningRef.current) {
+          try {
+            recognition.start();
+          } catch {
+            isListeningRef.current = false;
+            setIsListening(false);
+          }
+        } else {
+          setIsListening(false);
+        }
       };
 
       recognitionRef.current = recognition;
@@ -358,22 +392,29 @@ export default function AssistantPage() {
   }, []);
 
   const confirmVoiceRecording = () => {
+    isListeningRef.current = false;
     try {
       recognitionRef.current?.stop();
     } catch {}
     setIsListening(false);
-    if (voiceTranscript.trim()) {
-      setInput((prev) => (prev.trim() ? `${prev.trim()} ${voiceTranscript.trim()}` : voiceTranscript.trim()));
+    const finalText = (voiceTranscript || [voiceAccumulatedRef.current, voiceSessionFinalRef.current].filter(Boolean).join(' ')).trim();
+    if (finalText) {
+      setInput((prev) => (prev.trim() ? `${prev.trim()} ${finalText}` : finalText));
     }
+    voiceAccumulatedRef.current = '';
+    voiceSessionFinalRef.current = '';
     setVoiceTranscript('');
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
 
   const cancelVoiceRecording = () => {
+    isListeningRef.current = false;
     try {
       recognitionRef.current?.stop();
     } catch {}
     setIsListening(false);
+    voiceAccumulatedRef.current = '';
+    voiceSessionFinalRef.current = '';
     setVoiceTranscript('');
     setTimeout(() => textareaRef.current?.focus(), 50);
   };
@@ -389,7 +430,10 @@ export default function AssistantPage() {
     if (isListening) {
       confirmVoiceRecording();
     } else {
+      voiceAccumulatedRef.current = '';
+      voiceSessionFinalRef.current = '';
       setVoiceTranscript('');
+      isListeningRef.current = true;
       try {
         recognitionRef.current?.start();
         setIsListening(true);

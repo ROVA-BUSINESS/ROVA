@@ -123,12 +123,18 @@ export default function DashboardPage() {
   }
 
   // --- Dynamic Stats Calculations (100% Real Data) ---
-  // ONLY sums real connected bank & cash accounts — separated cleanly without double counting
-  const bankBalance = useMemo(() => {
-    return accounts
-      .filter(a => a.type !== 'cash')
-      .reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  // ONLY sums real connected bank accounts (Mono / Email Sync / explicit bank account number)
+  // Never shows a phantom "Connected bank" balance when the user has not connected any bank!
+  const connectedBankAccounts = useMemo(() => {
+    return accounts.filter((a: any) =>
+      a.type !== 'cash' &&
+      Boolean(a.mono_account_id || a.is_synced || a.institution_id || a.account_number || a.bank_name)
+    );
   }, [accounts]);
+
+  const bankBalance = useMemo(() => {
+    return connectedBankAccounts.reduce((s, a) => s + (Number(a.balance) || 0), 0);
+  }, [connectedBankAccounts]);
 
   const cashBalance = useMemo(() => {
     return accounts
@@ -136,7 +142,7 @@ export default function DashboardPage() {
       .reduce((s, a) => s + (Number(a.balance) || 0), 0);
   }, [accounts]);
 
-  const totalBalance = bankBalance + cashBalance;
+  const totalBalance = bankBalance;
 
   const totalMoneyIn = useMemo(() => {
     return transactions
@@ -601,11 +607,11 @@ export default function DashboardPage() {
                   {formatCurrency(totalBalance)}
                 </div>
                 <div style={{ fontSize: 12.5, color: colors.textMuted, marginTop: 7, fontWeight: 500 }}>
-                  {accounts.some(a => a.type === 'cash')
-                    ? `Bank ${formatCurrency(bankBalance)} · Cash ${formatCurrency(cashBalance)}`
-                    : accounts.length > 0
-                      ? `Connected bank${accounts.length === 1 ? '' : 's'} (${accounts.length})`
-                      : 'Connected bank balance'}
+                  {connectedBankAccounts.length > 0
+                    ? (cashBalance > 0
+                        ? `Bank ${formatCurrency(bankBalance)} · Cash ${formatCurrency(cashBalance)}`
+                        : `Connected bank${connectedBankAccounts.length === 1 ? '' : 's'} (${connectedBankAccounts.length})`)
+                    : 'No bank connected yet'}
                 </div>
               </div>
             </div>

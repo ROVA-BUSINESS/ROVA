@@ -283,6 +283,9 @@ export default function FloatingAssistant() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const recognitionRef = useRef<any>(null);
+  const isListeningRef = useRef(false);
+  const voiceAccumulatedRef = useRef('');
+  const voiceSessionFinalRef = useRef('');
 
   // Initialize browser SpeechRecognition
   useEffect(() => {
@@ -303,25 +306,49 @@ export default function FloatingAssistant() {
       }
 
       recognition.onresult = (event: any) => {
-        let transcript = '';
-        for (let i = event.resultIndex; i < event.results.length; ++i) {
-          transcript += event.results[i][0].transcript;
+        let sessionFinal = '';
+        let sessionInterim = '';
+        for (let i = 0; i < event.results.length; ++i) {
+          const piece = event.results[i][0]?.transcript || '';
+          if (event.results[i].isFinal) sessionFinal += piece;
+          else sessionInterim += piece;
         }
-        if (transcript.trim()) {
-          setVoiceTranscript(transcript.trim());
-        }
+        voiceSessionFinalRef.current = sessionFinal.trim();
+        const combined = [voiceAccumulatedRef.current, sessionFinal.trim(), sessionInterim.trim()]
+          .filter(Boolean)
+          .join(' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+        setVoiceTranscript(combined);
       };
 
       recognition.onerror = (event: any) => {
         console.warn('Speech recognition error:', event.error);
-        setIsListening(false);
-        if (event.error === 'not-allowed') {
+        if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+          isListeningRef.current = false;
+          setIsListening(false);
           setSpeechError('Microphone access denied. Please allow microphone permissions in your browser.');
         }
       };
 
       recognition.onend = () => {
-        setIsListening(false);
+        if (voiceSessionFinalRef.current) {
+          voiceAccumulatedRef.current = [voiceAccumulatedRef.current, voiceSessionFinalRef.current]
+            .filter(Boolean)
+            .join(' ')
+            .trim();
+          voiceSessionFinalRef.current = '';
+        }
+        if (isListeningRef.current) {
+          try {
+            recognition.start();
+          } catch {
+            isListeningRef.current = false;
+            setIsListening(false);
+          }
+        } else {
+          setIsListening(false);
+        }
       };
 
       recognitionRef.current = recognition;
@@ -329,22 +356,29 @@ export default function FloatingAssistant() {
   }, []);
 
   const confirmVoiceRecording = () => {
+    isListeningRef.current = false;
     try {
       recognitionRef.current?.stop();
     } catch {}
     setIsListening(false);
-    if (voiceTranscript.trim()) {
-      setInput(prev => (prev.trim() ? `${prev.trim()} ${voiceTranscript.trim()}` : voiceTranscript.trim()));
+    const finalText = (voiceTranscript || [voiceAccumulatedRef.current, voiceSessionFinalRef.current].filter(Boolean).join(' ')).trim();
+    if (finalText) {
+      setInput(prev => (prev.trim() ? `${prev.trim()} ${finalText}` : finalText));
     }
+    voiceAccumulatedRef.current = '';
+    voiceSessionFinalRef.current = '';
     setVoiceTranscript('');
     setTimeout(() => inputRef.current?.focus(), 50);
   };
 
   const cancelVoiceRecording = () => {
+    isListeningRef.current = false;
     try {
       recognitionRef.current?.stop();
     } catch {}
     setIsListening(false);
+    voiceAccumulatedRef.current = '';
+    voiceSessionFinalRef.current = '';
     setVoiceTranscript('');
     setTimeout(() => inputRef.current?.focus(), 50);
   };
@@ -360,7 +394,10 @@ export default function FloatingAssistant() {
     if (isListening) {
       confirmVoiceRecording();
     } else {
+      voiceAccumulatedRef.current = '';
+      voiceSessionFinalRef.current = '';
       setVoiceTranscript('');
+      isListeningRef.current = true;
       try {
         recognitionRef.current?.start();
         setIsListening(true);

@@ -71,23 +71,56 @@ export default function LiabilitiesTab({ runs, accounts, onRefresh }: Props) {
     try {
       const amt = Number(remitAmount);
       let desc = '';
-      let catName = 'Salaries & Wages';
 
+      let preferredCategories: string[] = [];
+      let fallbackCategoryName = 'Salaries & Wages';
       if (remitType === 'paye') {
         desc = `PAYE Tax Remittance — ${remitAgency} (${formatDate(remitDate)})`;
-        catName = 'Taxes & Compliance';
+        preferredCategories = ['PAYE Tax Remittance', 'Taxes & Statutory Remittances', 'Taxes & Compliance', 'Tax'];
+        fallbackCategoryName = 'PAYE Tax Remittance';
       } else if (remitType === 'pension') {
         desc = `Staff Pension Remittance (8%) — ${remitAgency} (${formatDate(remitDate)})`;
-        catName = 'Salaries & Wages';
+        preferredCategories = ['Pension Remittance', 'Pension Contribution', 'Staff Pension', 'Salaries & Wages'];
+        fallbackCategoryName = 'Pension Remittance';
       } else {
         desc = `Net Salary Disbursement to Employees (${formatDate(remitDate)})`;
-        catName = 'Salaries & Wages';
+        preferredCategories = ['Salaries & Wages', 'Payroll', 'Staff Salaries'];
+        fallbackCategoryName = 'Salaries & Wages';
       }
 
-      // Find matching category
-      const { data: catData } = await supabase.from('categories').select('id').eq('name', catName).maybeSingle();
+      // Find matching user/system category case-insensitively, or auto-create it so it is ALWAYS classified
+      let resolvedCategoryId: string | null = null;
+      const { data: userCats } = await supabase
+        .from('categories')
+        .select('id, name')
+        .or(`user_id.eq.${user.id},is_system.eq.true`);
 
-      // Record bank outflow transaction
+      if (userCats && userCats.length > 0) {
+        for (const pref of preferredCategories) {
+          const match = userCats.find((c: any) => String(c.name || '').trim().toLowerCase() === pref.toLowerCase());
+          if (match) {
+            resolvedCategoryId = match.id;
+            break;
+          }
+        }
+      }
+
+      if (!resolvedCategoryId) {
+        const { data: createdCat } = await supabase
+          .from('categories')
+          .insert({
+            user_id: user.id,
+            name: fallbackCategoryName,
+            type: 'expense',
+            color: remitType === 'paye' ? '#f59e0b' : '#8b5cf6',
+            icon: 'landmark',
+          })
+          .select('id')
+          .maybeSingle();
+        resolvedCategoryId = createdCat?.id || null;
+      }
+
+      // Record bank outflow transaction (automatically classified)
       await supabase.from('transactions').insert({
         user_id: user.id,
         amount: amt,
@@ -95,7 +128,7 @@ export default function LiabilitiesTab({ runs, accounts, onRefresh }: Props) {
         description: desc,
         date: remitDate,
         account_id: remitAccountId || null,
-        category_id: catData?.id || null,
+        category_id: resolvedCategoryId,
         notes: `[Payroll Remittance: ${remitType.toUpperCase()} | Ref: ${remitRef || 'Bank Transfer'}]`,
       });
 

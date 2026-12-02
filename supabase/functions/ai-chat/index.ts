@@ -778,26 +778,50 @@ serve(async (req: Request) => {
     // Prepend master system prompt + dynamic Lagos-date transaction recording rules
     const today = lagosToday();
     const weekday = lagosWeekday();
-    const finalMessages = [
+    const latestUserMsg = sanitizedMessages[sanitizedMessages.length - 1];
+    const priorHistory = sanitizedMessages.slice(0, -1);
+
+    // Detect pure advisory/classification questions so the model NEVER triggers record_transactions on them
+    const latestText = (latestUserMsg?.content || "").trim();
+    const isAdvisoryQuestion =
+      /^(how\s+(should|do|can|to)|what\s+(is|are|category|should)|why\s+|can\s+i\s+|should\s+i\s+|explain\s+|tell\s+me\s+|help\s+me\s+understand|where\s+do\s+i)/i.test(latestText) ||
+      (latestText.endsWith("?") && !/\b(sold|bought|paid|spent|received|collected|transferred)\b/i.test(latestText));
+
+    const finalMessages: any[] = [
       { role: "system", content: MASTER_SYSTEM_PROMPT + RECORDING_PROMPT_ADDON(today, weekday) },
-      ...sanitizedMessages,
+      ...priorHistory,
     ];
 
+    if (priorHistory.length > 0 && latestUserMsg) {
+      finalMessages.push({
+        role: "system",
+        content:
+          "BOUNDARY: Every message above is ALREADY COMPLETED conversation history. Do NOT re-record or call record_transactions for any transaction mentioned above. Respond ONLY to the single newest user message that follows.",
+      });
+    }
+    if (latestUserMsg) {
+      finalMessages.push(latestUserMsg);
+    }
+
     // ── Call official DeepSeek API directly with Tool Calling ─────────────────
+    const deepseekBody: Record<string, any> = {
+      model: "deepseek-chat",
+      messages: finalMessages,
+      temperature: 0.3,
+      stream: false,
+    };
+    if (!isAdvisoryQuestion) {
+      deepseekBody.tools = [RECORD_TRANSACTIONS_TOOL];
+      deepseekBody.tool_choice = "auto";
+    }
+
     const deepseekResponse = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         Authorization: `Bearer ${deepseekApiKey}`,
       },
-      body: JSON.stringify({
-        model: "deepseek-chat",
-        messages: finalMessages,
-        temperature: 0.3,
-        tools: [RECORD_TRANSACTIONS_TOOL],
-        tool_choice: "auto",
-        stream: false,
-      }),
+      body: JSON.stringify(deepseekBody),
     });
 
     if (!deepseekResponse.ok) {

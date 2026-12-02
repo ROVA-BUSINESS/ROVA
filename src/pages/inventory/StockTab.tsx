@@ -46,7 +46,9 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
   const [form, setForm] = useState(EMPTY_ITEM);
   const [movement, setMovement] = useState<StockMovement>({ itemId: '', type: 'purchase', quantity: '', unit_cost: '', notes: '', date: new Date().toISOString().split('T')[0] });
   const [adjustmentType, setAdjustmentType] = useState<'add' | 'remove'>('add');
-  const [removalReason, setRemovalReason] = useState<'expired' | 'theft' | 'damaged' | 'count_correction'>('expired');
+  const [adjustmentReason, setAdjustmentReason] = useState<
+    'counting_error' | 'unrecorded_sale' | 'internal_use' | 'expired' | 'damaged' | 'stolen' | 'missing' | 'other'
+  >('counting_error');
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
 
@@ -186,28 +188,34 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           : (adjustmentType === 'remove' ? -qty : qty);
     const newStock = Math.max(0, item.current_stock + qtyChange);
 
-    const isLossRemoval =
-      movement.type === 'adjustment' &&
-      adjustmentType === 'remove' &&
-      removalReason !== 'count_correction';
-
     const reasonLabelMap = {
-      expired: 'Expired / Spoiled',
-      theft: 'Theft / Shrinkage',
-      damaged: 'Damaged Goods',
-      count_correction: 'Count Correction',
+      counting_error: 'Counting/Entry Error',
+      unrecorded_sale: 'Sold but Not Recorded',
+      internal_use: 'Internal Use',
+      expired: 'Expired',
+      damaged: 'Damaged',
+      stolen: 'Stolen',
+      missing: 'Missing/Unexplained',
+      other: 'Other',
     } as const;
 
+    const isRemovalAdj = movement.type === 'adjustment' && adjustmentType === 'remove';
+    const isWriteOffReason =
+      isRemovalAdj && ['expired', 'damaged', 'stolen', 'missing', 'internal_use', 'other'].includes(adjustmentReason);
+    const isUnrecordedSale = isRemovalAdj && adjustmentReason === 'unrecorded_sale';
+
     const effectiveUnitCost = movement.type === 'purchase' ? unitCost : (Number(item.cost_price) || 0);
-    const totalLossCost = qty * effectiveUnitCost;
+    const totalCostVal = qty * effectiveUnitCost;
+    const totalSaleVal = qty * (Number(item.selling_price) || 0);
 
     await supabase.from('inventory_transactions').insert({
       user_id: user!.id, item_id: movement.itemId,
-      type: isLossRemoval ? 'write_off' : movement.type, quantity: qty,
-      unit_cost: effectiveUnitCost, total_cost: totalLossCost,
+      type: isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type,
+      quantity: qty,
+      unit_cost: effectiveUnitCost, total_cost: totalCostVal,
       notes: movement.notes || (
         movement.type === 'adjustment'
-          ? `Stock adjustment (${adjustmentType === 'add' ? 'Add' : `Remove — ${reasonLabelMap[removalReason]}`})`
+          ? `Stock adjustment (${adjustmentType === 'add' ? 'Add' : 'Remove'} — ${reasonLabelMap[adjustmentReason]})`
           : ''
       ),
       date: movement.date,
@@ -226,17 +234,46 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         type: 'expense', description: `Stock purchase — ${item.name} (${qty} ${item.unit})`,
         date: movement.date, notes: `Inventory purchase`,
       });
-    } else if (isLossRemoval && totalLossCost > 0) {
-      // Post inventory loss / write-off expense at cost so expiration, damage, and theft reflect in Transactions & P&L
+    } else if (isUnrecordedSale) {
+      // Sold but Not Recorded: post Sales Revenue (at selling price) + COGS (at cost price)
+      if (totalSaleVal > 0) {
+        await supabase.from('transactions').insert({
+          user_id: user!.id,
+          amount: totalSaleVal,
+          type: 'income',
+          description: `Unrecorded Sale Adjustment — ${item.name} (${qty} ${item.unit})`,
+          date: movement.date,
+          notes: movement.notes || 'Inventory adjustment: Sold but Not Recorded',
+        });
+      }
+      if (totalCostVal > 0) {
+        await supabase.from('transactions').insert({
+          user_id: user!.id,
+          amount: totalCostVal,
+          type: 'expense',
+          description: `COGS (Unrecorded Sale) — ${item.name} (${qty} ${item.unit})`,
+          date: movement.date,
+          notes: movement.notes || 'Cost of goods sold from unrecorded sale adjustment',
+        });
+      }
+    } else if (isWriteOffReason && totalCostVal > 0) {
+      // Automatic accounting treatment at cost for Internal Use, Expired, Damaged, Stolen, Missing/Unexplained, or Other
+      const prefix =
+        adjustmentReason === 'internal_use'
+          ? 'Internal Use / Supplies Expense'
+          : adjustmentReason === 'stolen' || adjustmentReason === 'missing'
+            ? `Inventory Loss / Shrinkage (${reasonLabelMap[adjustmentReason]})`
+            : `Inventory Write-Off (${reasonLabelMap[adjustmentReason]})`;
+
       await supabase.from('transactions').insert({
         user_id: user!.id,
-        amount: totalLossCost,
+        amount: totalCostVal,
         type: 'expense',
-        description: `Inventory Write-Off (${reasonLabelMap[removalReason]}) — ${item.name} (${qty} ${item.unit})`,
+        description: `${prefix} — ${item.name} (${qty} ${item.unit})`,
         date: movement.date,
         notes: movement.notes
-          ? `Inventory loss write-off at cost | ${movement.notes}`
-          : `Inventory loss write-off at cost (${reasonLabelMap[removalReason]})`,
+          ? `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]}) | ${movement.notes}`
+          : `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]})`,
       });
     }
 
@@ -483,24 +520,36 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
               ))}
             </div>
           )}
-          {movement.type === 'adjustment' && adjustmentType === 'remove' && (
+          {movement.type === 'adjustment' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>Reason for Removal</label>
+              <label style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-secondary)' }}>Reason for Adjustment</label>
               <select
-                value={removalReason}
-                onChange={e => setRemovalReason(e.target.value as any)}
+                value={adjustmentReason}
+                onChange={e => setAdjustmentReason(e.target.value as any)}
                 style={{ padding: '8px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: 13, outline: 'none' }}
               >
-                <option value="expired">Expired / Spoiled Goods (Records Loss Expense)</option>
-                <option value="theft">Theft / Shrinkage (Records Loss Expense)</option>
-                <option value="damaged">Damaged / Broken Goods (Records Loss Expense)</option>
-                <option value="count_correction">Count Correction Only (No Financial Expense)</option>
+                <option value="counting_error">Counting/Entry Error</option>
+                <option value="unrecorded_sale">Sold but Not Recorded</option>
+                <option value="internal_use">Internal Use</option>
+                <option value="expired">Expired</option>
+                <option value="damaged">Damaged</option>
+                <option value="stolen">Stolen</option>
+                <option value="missing">Missing/Unexplained</option>
+                <option value="other">Other</option>
               </select>
             </div>
           )}
-          {movement.type === 'adjustment' && adjustmentType === 'remove' && removalReason !== 'count_correction' && selectedItem && selectedItem.cost_price > 0 && (
-            <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: 'var(--error-dim)', border: '1px solid rgba(239,68,68,0.25)', fontSize: 12, color: 'var(--text-primary)' }}>
-              An <strong>Inventory Write-Off / Loss</strong> expense of <strong>{formatCurrency(Number(movement.quantity || 0) * selectedItem.cost_price)}</strong> (at cost) will be automatically posted to Transactions &amp; Profit &amp; Loss.
+          {movement.type === 'adjustment' && adjustmentType === 'remove' && selectedItem && (
+            <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: adjustmentReason === 'counting_error' ? 'var(--info-dim)' : 'var(--error-dim)', border: `1px solid ${adjustmentReason === 'counting_error' ? 'rgba(59,130,246,0.25)' : 'rgba(239,68,68,0.25)'}`, fontSize: 12, color: 'var(--text-primary)' }}>
+              {adjustmentReason === 'counting_error' ? (
+                <>Quantity will be corrected without creating a P&amp;L income or expense entry.</>
+              ) : adjustmentReason === 'unrecorded_sale' ? (
+                <>Automatically posts <strong>Sales Revenue ({formatCurrency(Number(movement.quantity || 0) * selectedItem.selling_price)})</strong> and <strong>COGS ({formatCurrency(Number(movement.quantity || 0) * selectedItem.cost_price)})</strong> to Transactions.</>
+              ) : adjustmentReason === 'internal_use' ? (
+                <>Automatically posts an <strong>Internal Use / Supplies Expense</strong> of <strong>{formatCurrency(Number(movement.quantity || 0) * selectedItem.cost_price)}</strong> (at cost).</>
+              ) : (
+                <>Automatically posts an <strong>Inventory Write-Off / Loss</strong> expense of <strong>{formatCurrency(Number(movement.quantity || 0) * selectedItem.cost_price)}</strong> (at cost) to Transactions &amp; P&amp;L.</>
+              )}
             </div>
           )}
           {(movement.type === 'sale' || (movement.type === 'adjustment' && adjustmentType === 'remove')) && (

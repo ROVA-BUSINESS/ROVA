@@ -120,21 +120,36 @@ export default function LoginPage() {
               prefix={<Mail size={16} />}
               required
             />
-            <div style={{ position: 'relative' }}>
-              <Input
-                label="Password"
-                type={showPass ? 'text' : 'password'}
-                placeholder="Enter your password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                prefix={<Lock size={16} />}
-                required
-              />
-              <button type="button" onClick={() => setShowPass(!showPass)}
-                style={{ position: 'absolute', right: 12, top: 38, background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex' }}>
-                {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
+            <Input
+              label="Password"
+              type={showPass ? 'text' : 'password'}
+              placeholder="Enter your password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              prefix={<Lock size={16} />}
+              suffix={
+                <button
+                  type="button"
+                  aria-label={showPass ? 'Hide password' : 'Show password'}
+                  onMouseDown={e => e.preventDefault()}
+                  onClick={() => setShowPass(prev => !prev)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                    color: 'var(--text-muted)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    padding: 4,
+                    zIndex: 5,
+                  }}
+                >
+                  {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
+                </button>
+              }
+              required
+            />
 
             {error && (
               <div style={{
