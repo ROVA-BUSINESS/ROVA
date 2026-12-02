@@ -17,6 +17,7 @@ import QuickAddModal from '../components/QuickAddModal';
 import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
+import { isSensitiveTransactionForStaff, DEFAULT_STAFF_VISIBILITY_LIMIT } from '../lib/staffVisibility';
 
 const ALL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -86,10 +87,10 @@ export default function DashboardPage() {
       .eq('user_id', effectiveUserId)
       .eq('status', 'active');
 
+    const staffLimit = profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
     if (isStaff) {
-      const limit = profile?.staff_visibility_limit || 500000;
-      txQuery = txQuery.lt('amount', limit);
-      invQuery = invQuery.lt('total', limit);
+      txQuery = txQuery.lt('amount', staffLimit);
+      invQuery = invQuery.lt('total', staffLimit);
     }
 
     const [txRes, accRes, invRes, billsRes, stockRes] = await Promise.all([
@@ -100,7 +101,12 @@ export default function DashboardPage() {
       invItemsQuery,
     ]);
 
-    setTransactions(txRes.data || []);
+    const rawTxs = txRes.data || [];
+    const visibleTxs = isStaff
+      ? rawTxs.filter((tx: any) => !isSensitiveTransactionForStaff(tx, staffLimit))
+      : rawTxs;
+
+    setTransactions(visibleTxs);
     setAccounts(accRes.data || []);
 
     const invList = invRes.data || [];

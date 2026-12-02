@@ -66,10 +66,16 @@ serve(async (req) => {
       const encryptedToken = await encryptText(tokenData.refresh_token, ENCRYPTION_SECRET);
       const { error: updateError } = await supabaseClient
         .from("bank_email_sync_settings")
-        .update({ refresh_token: encryptedToken })
+        .update({ refresh_token: encryptedToken, updated_at: new Date().toISOString() })
         .eq("account_id", accountId);
 
       if (updateError) throw updateError;
+
+      // Mark the account as active immediately
+      await supabaseClient
+        .from("accounts")
+        .update({ sync_status: "active", last_synced_at: new Date().toISOString() })
+        .eq("id", accountId);
 
       // 3. Trigger an immediate initial sync for this account
       const syncResult = await syncAccount(supabaseClient, accountId, tokenData.access_token);

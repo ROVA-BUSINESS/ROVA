@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { supabase, type InventoryItem } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
 import { useTheme } from '../../contexts/ThemeContext';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { downloadCSV } from '../../lib/export';
@@ -204,7 +205,17 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
           type: 'expense',
           description: `Inventory Write-Off (${discrepancyReason}) — ${item.name} (${absQty} ${item.unit || 'units'})`,
           date: auditDate,
-          notes: `[Stock Audit ${bounds.label}] Inventory loss write-off at cost${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}`,
+          notes: `[Stock Audit ${bounds.label}] Inventory loss write-off at cost${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}${isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : ''}`,
+        });
+      }
+
+      if (isStaff && user && effectiveUserId) {
+        await notifyAdminOfStaffInventoryActivity({
+          ownerId: effectiveUserId,
+          staffUser: user,
+          action: 'audited',
+          itemLabel: item.name,
+          details: `recorded stock audit discrepancy (${diff > 0 ? '+' : ''}${diff} ${item.unit || 'units'}, ${discrepancyReason}) on "${item.name}" → New stock: ${nextStock}`,
         });
       }
 

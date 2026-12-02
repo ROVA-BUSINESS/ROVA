@@ -211,7 +211,34 @@ export default function QuickAddModal({ open, onClose }: Props) {
       return;
     }
 
-    const actorText = isStaff ? 'Staff' : 'Admin';
+    const actorText = isStaff ? `Staff (${user?.email || user?.id || 'member'})` : 'Admin';
+
+    // Ensure category_id is a valid UUID (never send virtual fallback IDs like "virt_cat_in_sales" to PostgreSQL UUID column)
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let resolvedCategoryId: string | null = null;
+    if (form.category_id && UUID_RE.test(form.category_id)) {
+      resolvedCategoryId = form.category_id;
+    } else if (form.category_id) {
+      const selectedCat = categories.find(c => c.id === form.category_id);
+      if (selectedCat) {
+        const realMatch = categories.find(
+          c => UUID_RE.test(c.id) && c.name.toLowerCase() === selectedCat.name.toLowerCase()
+        );
+        if (realMatch) {
+          resolvedCategoryId = realMatch.id;
+        } else {
+          // Try matching an existing DB category by name for the business owner or system categories
+          const { data: existingCat } = await supabase
+            .from('categories')
+            .select('id')
+            .or(`user_id.eq.${currentUserId},is_system.eq.true`)
+            .ilike('name', selectedCat.name)
+            .limit(1)
+            .maybeSingle();
+          resolvedCategoryId = existingCat?.id || null;
+        }
+      }
+    }
 
     try {
       const { data: txData, error: err } = await supabase.from('transactions').insert({
@@ -220,8 +247,8 @@ export default function QuickAddModal({ open, onClose }: Props) {
         amount: amt,
         type: form.type,
         date: form.date || new Date().toISOString().split('T')[0],
-        category_id: form.category_id || null,
-        account_id: form.account_id || null,
+        category_id: resolvedCategoryId,
+        account_id: form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null,
         classification_type: classification,
         notes: [
           `[Method: ${paymentMethod.toUpperCase()}]`,

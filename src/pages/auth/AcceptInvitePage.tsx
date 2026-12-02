@@ -13,19 +13,34 @@ export default function AcceptInvitePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [sessionReady, setSessionReady] = useState(false);
+  const [sessionEmail, setSessionEmail] = useState('');
+  const [isOwnerConflict, setIsOwnerConflict] = useState(false);
   const [done, setDone] = useState(false);
 
   // Supabase auto-processes the #access_token in the URL hash.
   // Wait for the session to be established before showing the form.
   useEffect(() => {
+    async function checkSession(session: any) {
+      if (!session?.user) return;
+      setSessionEmail(session.user.email || '');
+      // Guard: if this logged-in user is already a business owner with their own team, do not demote them
+      const { data: ownedTeam } = await supabase
+        .from('team_members')
+        .select('id')
+        .eq('owner_id', session.user.id)
+        .limit(1)
+        .maybeSingle();
+      setIsOwnerConflict(!!ownedTeam);
+      setSessionReady(true);
+    }
+
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session) setSessionReady(true);
+      if (session) void checkSession(session);
     });
 
     // Also check for an existing session immediately
     supabase.auth.getSession().then(({ data: { session } }) => {
-
-      if (session) setSessionReady(true);
+      if (session) void checkSession(session);
     });
 
     return () => subscription.unsubscribe();
@@ -66,6 +81,7 @@ export default function AcceptInvitePage() {
               joined_at: new Date().toISOString(),
               member_id: user.id,
             })
+            .neq('owner_id', user.id)
             .or(`member_id.eq.${user.id},invite_email.ilike.${user.email.toLowerCase()}`);
         }
       }
@@ -138,8 +154,25 @@ export default function AcceptInvitePage() {
               }} />
               Verifying your invite link...
             </div>
+          ) : isOwnerConflict ? (
+            <div style={{ textAlign: 'center', padding: '12px 0' }}>
+              <p style={{ color: 'var(--text-primary)', fontSize: 14, fontWeight: 600, marginBottom: 8 }}>
+                You are currently signed in as an Admin ({sessionEmail})
+              </p>
+              <p style={{ color: 'var(--text-muted)', fontSize: 13, lineHeight: 1.5, marginBottom: 18 }}>
+                Your Admin account is protected and will not be changed to Staff. To activate a staff invite link, open it in an Incognito/Private window or on the staff member's device.
+              </p>
+              <Button variant="primary" fullWidth onClick={() => navigate('/app/dashboard')}>
+                Return to Admin Dashboard
+              </Button>
+            </div>
           ) : (
             <form onSubmit={handleSetPassword} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              {sessionEmail && (
+                <div style={{ padding: '8px 12px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', fontSize: 12, color: 'var(--text-secondary)' }}>
+                  Activating staff account for <strong>{sessionEmail}</strong>
+                </div>
+              )}
               <Input
                 label="New Password"
                 type={showPass ? 'text' : 'password'}

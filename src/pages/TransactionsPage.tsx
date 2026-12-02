@@ -8,6 +8,11 @@ import { autoClassify } from '../lib/categorise';
 import { downloadCSV } from '../lib/export';
 import { ensureStandardAccountingCategories } from '../lib/accountingRules';
 import {
+  isSensitiveTransactionForStaff,
+  canStaffDeleteTransaction,
+  DEFAULT_STAFF_VISIBILITY_LIMIT,
+} from '../lib/staffVisibility';
+import {
   isSalesCategory,
   buildSalesDescription,
   calcSalesSelectionsTotal,
@@ -234,9 +239,9 @@ export default function TransactionsPage() {
     setLoading(true);
     let txQuery = supabase.from('transactions').select('*, category:categories(*), account:accounts(*)').eq('user_id', effectiveUserId).order('date', { ascending: false });
     
+    const staffLimit = profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
     if (isStaff) {
-      const limit = profile?.staff_visibility_limit || 500000;
-      txQuery = txQuery.lt('amount', limit);
+      txQuery = txQuery.lt('amount', staffLimit);
     }
 
     const [txRes, accRes, catRes, invRes] = await Promise.all([
@@ -248,7 +253,12 @@ export default function TransactionsPage() {
     const rawCats = catRes.data || [];
     const cats = await ensureStandardAccountingCategories(supabase, effectiveUserId || '', rawCats);
 
-    setTransactions(txRes.data || []);
+    const rawTxs = txRes.data || [];
+    const visibleTxs = isStaff
+      ? rawTxs.filter((tx: any) => !isSensitiveTransactionForStaff(tx, staffLimit))
+      : rawTxs;
+
+    setTransactions(visibleTxs);
     setAccounts(accRes.data || []);
     setCategories(cats);
     setInventoryItems(invRes.data || []);
@@ -263,11 +273,25 @@ export default function TransactionsPage() {
     }
     setSaving(true);
     setFormError('');
-    const actorText = isStaff ? 'Staff' : (profile?.full_name ? `Admin (${profile.full_name})` : 'Admin 1');
+    const actorText = isStaff
+      ? `Staff (${user?.email || user?.id || 'member'})`
+      : (profile?.full_name ? `Admin (${profile.full_name})` : 'Admin 1');
     const methodTag = `[Method: ${paymentMethod.toUpperCase()}]`;
     const loanTag = isLoan ? `[Loan: ${loanDirection === 'received' ? 'Borrowed' : 'Lent'} | Due: ${loanReminderDate || 'Unspecified'} | Party: ${loanCounterparty || 'N/A'}]` : '';
     const queryTag = duplicateReason ? `[ROVA Sync Query Verified: ${duplicateReason === 'separate' ? 'Separate transaction' : 'Different account/split'}]` : '';
     const notesWithActor = [form.notes, methodTag, loanTag, queryTag, `Performed by: ${actorText}`].filter(Boolean).join(' | ');
+
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    let resolvedCategoryId: string | null = null;
+    if (form.category_id && UUID_RE.test(form.category_id)) {
+      resolvedCategoryId = form.category_id;
+    } else if (form.category_id) {
+      const selectedCat = categories.find(c => c.id === form.category_id);
+      if (selectedCat) {
+        const realMatch = categories.find(c => UUID_RE.test(c.id) && c.name.toLowerCase() === selectedCat.name.toLowerCase());
+        resolvedCategoryId = realMatch?.id || null;
+      }
+    }
 
     const { data: insertedTx, error } = await supabase.from('transactions').insert({
       user_id: effectiveUserId,
@@ -275,8 +299,8 @@ export default function TransactionsPage() {
       amount: Number(form.amount),
       type: form.type,
       date: form.date,
-      category_id: form.category_id || null,
-      account_id: form.account_id || null,
+      category_id: resolvedCategoryId,
+      account_id: form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null,
       notes: notesWithActor,
     }).select().single();
     setSaving(false);
@@ -409,8 +433,12 @@ export default function TransactionsPage() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm('Delete this transaction?')) return;
     const targetTx = transactions.find(t => t.id === id);
+    if (isStaff && (!targetTx || !canStaffDeleteTransaction(targetTx, user))) {
+      alert('You can only delete transactions that you created.');
+      return;
+    }
+    if (!confirm('Delete this transaction?')) return;
     await supabase.from('transactions').delete().eq('id', id);
     setTransactions(prev => prev.filter(t => t.id !== id));
     if (effectiveUserId) {
@@ -767,13 +795,15 @@ export default function TransactionsPage() {
                     >
                       <Check size={13} />
                     </button>
-                    <button
-                      onClick={() => handleDelete(tx.id)}
-                      title="Delete"
-                      style={{ padding: 6, borderRadius: 'var(--radius-sm)', color: 'var(--error)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', cursor: 'pointer' }}
-                    >
-                      <Trash2 size={13} />
-                    </button>
+                    {(!isStaff || canStaffDeleteTransaction(tx, user)) && (
+                      <button
+                        onClick={() => handleDelete(tx.id)}
+                        title="Delete"
+                        style={{ padding: 6, borderRadius: 'var(--radius-sm)', color: 'var(--error)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', cursor: 'pointer' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>
@@ -1071,15 +1101,17 @@ export default function TransactionsPage() {
                       >
                         <Check size={14} />
                       </button>
-                      <button
-                        onClick={() => handleDelete(tx.id)}
-                        title="Delete Transaction"
-                        style={{ padding: 6, borderRadius: 'var(--radius-sm)', color: 'var(--error)', transition: 'all 0.15s', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--error-dim)'; }}
-                        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                      {(!isStaff || canStaffDeleteTransaction(tx, user)) && (
+                        <button
+                          onClick={() => handleDelete(tx.id)}
+                          title="Delete Transaction"
+                          style={{ padding: 6, borderRadius: 'var(--radius-sm)', color: 'var(--error)', transition: 'all 0.15s', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--error-dim)'; }}
+                          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -1589,18 +1621,22 @@ export default function TransactionsPage() {
 
             {/* Action Buttons */}
             <div style={{ display: 'flex', gap: 8, justifyContent: 'space-between', alignItems: 'center', marginTop: 8 }}>
-              <Button
-                variant="danger"
-                type="button"
-                icon={<Trash2 size={14} />}
-                onClick={async () => {
-                  const idToDelete = editTxModal.id;
-                  setEditTxModal(null);
-                  await handleDelete(idToDelete);
-                }}
-              >
-                Delete
-              </Button>
+              {(!isStaff || canStaffDeleteTransaction(editTxModal, user)) ? (
+                <Button
+                  variant="danger"
+                  type="button"
+                  icon={<Trash2 size={14} />}
+                  onClick={async () => {
+                    const idToDelete = editTxModal.id;
+                    setEditTxModal(null);
+                    await handleDelete(idToDelete);
+                  }}
+                >
+                  Delete
+                </Button>
+              ) : (
+                <div />
+              )}
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button variant="secondary" onClick={() => setEditTxModal(null)} type="button">
                   Cancel

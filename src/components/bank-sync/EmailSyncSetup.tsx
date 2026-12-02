@@ -42,7 +42,8 @@ const NIGERIAN_BANKS = [
 ];
 
 export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSyncSetupProps) {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -59,65 +60,102 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
       setError('Please fill all fields');
       return;
     }
+    if (!effectiveUserId) {
+      setError('You must be signed in to connect a bank account.');
+      return;
+    }
     
     setLoading(true);
     setError('');
+    setFormData(prev => ({ ...prev, provider }));
     
+    let createdAccountId: string | null = null;
     try {
-      // 1. Create the account record
-      const { data: account, error: accError } = await supabase
+      const cleanAccountNumber = formData.accountNumber.trim();
+      const cleanEmail = formData.emailAddress.trim().toLowerCase();
+
+      // 1. Reuse existing pending email-sync account for this bank/account number if present, otherwise create one
+      let account: any = null;
+      const { data: existingAcc } = await supabase
         .from('accounts')
-        .insert({
-          user_id: user!.id,
-          name: `${formData.bankName} (Email)`,
-          institution: formData.bankName,
-          type: 'bank',
-          sync_source: 'email',
-          sync_status: 'pending',
-          sync_account_id: formData.accountNumber
-        })
-        .select()
-        .single();
+        .select('*')
+        .eq('user_id', effectiveUserId)
+        .eq('sync_source', 'email')
+        .eq('sync_account_id', cleanAccountNumber)
+        .limit(1)
+        .maybeSingle();
 
-      if (accError) throw accError;
+      if (existingAcc) {
+        account = existingAcc;
+      } else {
+        const { data: insertedAcc, error: accError } = await supabase
+          .from('accounts')
+          .insert({
+            user_id: effectiveUserId,
+            name: `${formData.bankName} (Email)`,
+            institution: formData.bankName,
+            type: 'bank',
+            sync_source: 'email',
+            sync_status: 'pending',
+            sync_account_id: cleanAccountNumber,
+          })
+          .select()
+          .single();
 
-      // 2. Save sync settings
+        if (accError) throw accError;
+        account = insertedAcc;
+        createdAccountId = account.id;
+      }
+
+      // 2. Save or update sync settings
       const bank = NIGERIAN_BANKS.find(b => b.name === formData.bankName);
       const { error: settingsError } = await supabase
         .from('bank_email_sync_settings')
-        .insert({
-          user_id: user!.id,
-          account_id: account.id,
-          bank_name: formData.bankName,
-          account_number: formData.accountNumber,
-          email_address: formData.emailAddress,
-          provider: provider,
-          bank_sender_address: bank?.sender || 'alerts@bank.com'
-        });
+        .upsert(
+          {
+            user_id: effectiveUserId,
+            account_id: account.id,
+            bank_name: formData.bankName,
+            account_number: cleanAccountNumber,
+            email_address: cleanEmail,
+            provider: provider,
+            bank_sender_address: bank?.sender || 'alerts@bank.com',
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'account_id' }
+        );
 
-      if (settingsError) throw settingsError;
+      if (settingsError) {
+        // Roll back newly created account if sync settings failed
+        if (createdAccountId) {
+          await supabase.from('accounts').delete().eq('id', createdAccountId);
+        }
+        throw settingsError;
+      }
 
       // 3. Generate OAuth URL and redirect
       if (provider === 'gmail') {
-        const clientId = "171458072202-" + "719a77v3e8paplevqouq3a5io0a4b7h4.apps.googleusercontent.com";
-        const redirectUri = window.location.origin.includes('localhost') 
-          ? 'http://localhost:3000/auth/callback/gmail' 
+        const clientId =
+          import.meta.env.VITE_GMAIL_CLIENT_ID ||
+          ('171458072202-' + '719a77v3e8paplevqouq3a5io0a4b7h4.apps.googleusercontent.com');
+        const redirectUri = window.location.origin.includes('localhost')
+          ? `${window.location.origin}/auth/callback/gmail`
           : 'https://rovabusiness.com/auth/callback/gmail';
         
-        // We pass the account.id in the state parameter so we know which account to update on callback
+        // Pass account.id in state so callback knows which account to update
         const state = encodeURIComponent(JSON.stringify({ accountId: account.id }));
         const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly');
+        const loginHint = encodeURIComponent(cleanEmail);
         
-        const oauthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&access_type=offline&prompt=consent&state=${state}`;
+        const oauthUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&access_type=offline&prompt=consent&login_hint=${loginHint}&state=${state}`;
         
         window.location.href = oauthUrl;
       } else {
-        setFormData(prev => ({ ...prev, provider }));
-        setStep(3); // Outlook not yet implemented
+        setStep(3); // Outlook manual/fallback confirmation
       }
     } catch (err: any) {
       console.error("Setup Error:", err);
-      setError(err.message || "An error occurred while connecting the bank. Please ensure your database is updated.");
+      setError(err.message || "An error occurred while connecting the bank. Please try again.");
     } finally {
       setLoading(false);
     }

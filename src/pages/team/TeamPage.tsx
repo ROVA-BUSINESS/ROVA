@@ -248,47 +248,50 @@ export default function TeamPage() {
                         <Users size={15} color="var(--text-muted)" />
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{member.invite_email}</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {(member.permissions as any)?.full_name ? `${(member.permissions as any).full_name} ` : ''}
+                          <span style={{ fontWeight: (member.permissions as any)?.full_name ? 400 : 600, color: (member.permissions as any)?.full_name ? 'var(--text-secondary)' : 'var(--text-primary)' }}>
+                            {(member.permissions as any)?.full_name ? `(${member.invite_email})` : member.invite_email}
+                          </span>
+                        </div>
                         <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
-                          Invited {formatDate(member.invited_at)}
+                          Added {formatDate(member.invited_at)}
                         </div>
                       </div>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }} className="mobile-gap-4">
-                      {member.status === 'pending' && (
-                        <button
-                          onClick={() => handleGetInviteLink(member)}
-                          disabled={resendingId === member.id}
-                          title="Get or resend direct invite link"
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: 5,
-                            padding: '5px 9px',
-                            background: 'var(--bg-elevated)',
-                            border: '1px solid var(--bg-border)',
-                            borderRadius: 'var(--radius-md)',
-                            color: 'var(--accent-light)',
-                            fontSize: 12,
-                            fontWeight: 500,
-                            cursor: 'pointer',
-                          }}
-                        >
-                          {resendingId === member.id ? (
-                            <RefreshCw size={12} className="animate-spin" />
-                          ) : (
-                            <LinkIcon size={12} />
-                          )}
-                          <span>Invite Link</span>
-                        </button>
-                      )}
+                      <button
+                        onClick={() => handleGetInviteLink(member)}
+                        disabled={resendingId === member.id}
+                        title="Get or resend direct invite link"
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          padding: '5px 9px',
+                          background: 'var(--bg-elevated)',
+                          border: '1px solid var(--bg-border)',
+                          borderRadius: 'var(--radius-md)',
+                          color: 'var(--accent-light)',
+                          fontSize: 12,
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {resendingId === member.id ? (
+                          <RefreshCw size={12} className="animate-spin" />
+                        ) : (
+                          <LinkIcon size={12} />
+                        )}
+                        <span>Invite Link</span>
+                      </button>
                       <select value={member.role} onChange={e => updateRole(member.id, e.target.value as TeamMember['role'])}
                         style={{ padding: '5px 10px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: 12, outline: 'none' }}>
                         <option value="admin">Admin</option>
                         <option value="staff">Staff</option>
                       </select>
                       <Badge variant={member.status === 'active' ? 'success' : member.status === 'pending' ? 'warning' : 'error'}>
-                        {member.status}
+                        {member.status === 'active' ? 'Approved' : member.status}
                       </Badge>
                       <button onClick={() => handleRemove(member.id, member.invite_email)}
                         style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s' }}
@@ -446,6 +449,9 @@ export default function TeamPage() {
                   >
                     <WhatsAppIcon size={14} /> Send Link via WhatsApp
                   </a>
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4, paddingTop: 4, borderTop: '1px solid var(--bg-border)' }}>
+                  <strong>Note:</strong> Share this link for your staff member to open on their own device (or in an Incognito/Private browser window) so it does not sign out your Admin session.
                 </div>
               </div>
             )}

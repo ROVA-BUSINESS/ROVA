@@ -220,7 +220,7 @@ export default function App() {
             <Route path="payroll" element={<SubscriptionRoute><AdminRoute><BusinessRoute><PayrollPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
             <Route path="team" element={<SubscriptionRoute><AdminRoute><BusinessRoute><TeamPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
             <Route path="team/onboard" element={<SubscriptionRoute><AdminRoute><BusinessRoute><OnboardingPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
-            <Route path="inventory" element={<SubscriptionRoute><AdminRoute><BusinessRoute><InventoryPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
+            <Route path="inventory" element={<SubscriptionRoute><BusinessRoute><InventoryPage /></BusinessRoute></SubscriptionRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

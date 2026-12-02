@@ -28,6 +28,7 @@ const EMPTY_ITEM = {
 };
 
 import { useEffect } from 'react';
+import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
 
 interface Props {
   items: InventoryItem[];
@@ -37,7 +38,8 @@ interface Props {
 }
 
 export default function StockTab({ items, suppliers, onRefresh, locationState }: Props) {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const navigate = useNavigate();
   const isMobile = useMobile(1024);
   const [showItemModal, setShowItemModal] = useState(false);
@@ -131,7 +133,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
 
   async function openNew() {
     setEditing(null);
-    const nextSku = await getNextSku(user?.id || '', items);
+    const nextSku = await getNextSku(effectiveUserId || '', items);
     setForm({ ...EMPTY_ITEM, sku: nextSku });
     setShowItemModal(true);
   }
@@ -153,20 +155,34 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
 
   async function handleItemSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!effectiveUserId) return;
     setSaving(true);
     let finalSku = form.sku.trim();
     if (!finalSku && !editing) {
-      finalSku = await getNextSku(user!.id, items);
+      finalSku = await getNextSku(effectiveUserId, items);
     }
     const payload = {
       ...form,
       sku: finalSku,
       cost_price: Number(form.cost_price), selling_price: Number(form.selling_price),
       current_stock: Number(form.current_stock), reorder_level: Number(form.reorder_level),
-      supplier_id: form.supplier_id || null, user_id: user!.id,
+      supplier_id: form.supplier_id || null, user_id: effectiveUserId,
     };
     if (editing) await supabase.from('inventory_items').update(payload).eq('id', editing.id);
     else await supabase.from('inventory_items').insert(payload);
+
+    if (isStaff && user && effectiveUserId) {
+      await notifyAdminOfStaffInventoryActivity({
+        ownerId: effectiveUserId,
+        staffUser: user,
+        action: editing ? 'updated' : 'created',
+        itemLabel: form.name || finalSku,
+        details: editing
+          ? `updated inventory item "${form.name}" (Stock: ${form.current_stock} ${form.unit})`
+          : `added new inventory item "${form.name}" (Initial stock: ${form.current_stock} ${form.unit})`,
+      });
+    }
+
     setSaving(false);
     setShowItemModal(false);
     onRefresh();
@@ -174,6 +190,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
 
   async function handleMoveSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!effectiveUserId) return;
     setSaving(true);
     const qty = Number(movement.quantity);
     const unitCost = Number(movement.unit_cost) || 0;
@@ -207,53 +224,54 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     const effectiveUnitCost = movement.type === 'purchase' ? unitCost : (Number(item.cost_price) || 0);
     const totalCostVal = qty * effectiveUnitCost;
     const totalSaleVal = qty * (Number(item.selling_price) || 0);
+    const staffStamp = isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '';
 
     await supabase.from('inventory_transactions').insert({
-      user_id: user!.id, item_id: movement.itemId,
+      user_id: effectiveUserId, item_id: movement.itemId,
       type: isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type,
       quantity: qty,
       unit_cost: effectiveUnitCost, total_cost: totalCostVal,
-      notes: movement.notes || (
+      notes: (movement.notes || (
         movement.type === 'adjustment'
           ? `Stock adjustment (${adjustmentType === 'add' ? 'Add' : 'Remove'} — ${reasonLabelMap[adjustmentReason]})`
           : ''
-      ),
+      )) + staffStamp,
       date: movement.date,
     });
     await supabase.from('inventory_items').update({ current_stock: newStock }).eq('id', movement.itemId);
 
     if (movement.type === 'sale' && item.cost_price > 0) {
       await supabase.from('transactions').insert({
-        user_id: user!.id, amount: qty * item.cost_price,
+        user_id: effectiveUserId, amount: qty * item.cost_price,
         type: 'expense', description: `COGS — ${item.name} (${qty} ${item.unit})`,
-        date: movement.date, notes: `Cost of goods sold`,
+        date: movement.date, notes: `Cost of goods sold${staffStamp}`,
       });
     } else if (movement.type === 'purchase') {
       await supabase.from('transactions').insert({
-        user_id: user!.id, amount: qty * unitCost,
+        user_id: effectiveUserId, amount: qty * unitCost,
         type: 'expense', description: `Stock purchase — ${item.name} (${qty} ${item.unit})`,
-        date: movement.date, notes: `Inventory purchase`,
+        date: movement.date, notes: `Inventory purchase${staffStamp}`,
       });
     } else if (isUnrecordedSale) {
       // Sold but Not Recorded: post Sales Revenue (at selling price) + COGS (at cost price)
       if (totalSaleVal > 0) {
         await supabase.from('transactions').insert({
-          user_id: user!.id,
+          user_id: effectiveUserId,
           amount: totalSaleVal,
           type: 'income',
           description: `Unrecorded Sale Adjustment — ${item.name} (${qty} ${item.unit})`,
           date: movement.date,
-          notes: movement.notes || 'Inventory adjustment: Sold but Not Recorded',
+          notes: `${movement.notes || 'Inventory adjustment: Sold but Not Recorded'}${staffStamp}`,
         });
       }
       if (totalCostVal > 0) {
         await supabase.from('transactions').insert({
-          user_id: user!.id,
+          user_id: effectiveUserId,
           amount: totalCostVal,
           type: 'expense',
           description: `COGS (Unrecorded Sale) — ${item.name} (${qty} ${item.unit})`,
           date: movement.date,
-          notes: movement.notes || 'Cost of goods sold from unrecorded sale adjustment',
+          notes: `${movement.notes || 'Cost of goods sold from unrecorded sale adjustment'}${staffStamp}`,
         });
       }
     } else if (isWriteOffReason && totalCostVal > 0) {
@@ -266,14 +284,27 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
             : `Inventory Write-Off (${reasonLabelMap[adjustmentReason]})`;
 
       await supabase.from('transactions').insert({
-        user_id: user!.id,
+        user_id: effectiveUserId,
         amount: totalCostVal,
         type: 'expense',
         description: `${prefix} — ${item.name} (${qty} ${item.unit})`,
         date: movement.date,
-        notes: movement.notes
+        notes: (movement.notes
           ? `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]}) | ${movement.notes}`
-          : `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]})`,
+          : `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]})`) + staffStamp,
+      });
+    }
+
+    if (isStaff && user && effectiveUserId) {
+      const moveDesc = movement.type === 'adjustment'
+        ? `adjusted stock (${adjustmentType === 'add' ? '+' : '-'}${qty} ${item.unit}, reason: ${reasonLabelMap[adjustmentReason]}) on "${item.name}" → New stock: ${newStock}`
+        : `recorded stock ${movement.type} (${qty} ${item.unit}) on "${item.name}" → New stock: ${newStock}`;
+      await notifyAdminOfStaffInventoryActivity({
+        ownerId: effectiveUserId,
+        staffUser: user,
+        action: 'adjusted',
+        itemLabel: item.name,
+        details: moveDesc,
       });
     }
 
@@ -284,7 +315,17 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this item?')) return;
+    const item = items.find(i => i.id === id);
     await supabase.from('inventory_items').delete().eq('id', id);
+    if (isStaff && user && effectiveUserId) {
+      await notifyAdminOfStaffInventoryActivity({
+        ownerId: effectiveUserId,
+        staffUser: user,
+        action: 'deleted',
+        itemLabel: item?.name || 'Inventory item',
+        details: `deleted inventory item "${item?.name || id}"`,
+      });
+    }
     onRefresh();
   }
 

@@ -8,6 +8,7 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import { useMobile } from '../../hooks/useMobile';
+import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
 
 const EMPTY: Omit<Supplier, 'id' | 'user_id' | 'created_at'> = {
   name: '', contact_person: '', email: '', phone: '',
@@ -20,7 +21,8 @@ interface Props {
 }
 
 export default function SuppliersTab({ suppliers, onRefresh }: Props) {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const isMobile = useMobile(1024);
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState<Supplier | null>(null);
@@ -36,11 +38,21 @@ export default function SuppliersTab({ suppliers, onRefresh }: Props) {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (!effectiveUserId) return;
     setSaving(true);
     if (editing) {
       await supabase.from('suppliers').update({ ...form }).eq('id', editing.id);
     } else {
-      await supabase.from('suppliers').insert({ ...form, user_id: user!.id });
+      await supabase.from('suppliers').insert({ ...form, user_id: effectiveUserId });
+    }
+    if (isStaff && user && effectiveUserId) {
+      await notifyAdminOfStaffInventoryActivity({
+        ownerId: effectiveUserId,
+        staffUser: user,
+        action: editing ? 'updated' : 'created',
+        itemLabel: form.name,
+        details: editing ? `updated supplier "${form.name}"` : `added new supplier "${form.name}"`,
+      });
     }
     setSaving(false);
     setShowModal(false);
@@ -49,7 +61,17 @@ export default function SuppliersTab({ suppliers, onRefresh }: Props) {
 
   async function handleDelete(id: string) {
     if (!confirm('Delete this supplier?')) return;
+    const sup = suppliers.find(s => s.id === id);
     await supabase.from('suppliers').delete().eq('id', id);
+    if (isStaff && user && effectiveUserId) {
+      await notifyAdminOfStaffInventoryActivity({
+        ownerId: effectiveUserId,
+        staffUser: user,
+        action: 'deleted',
+        itemLabel: sup?.name || 'Supplier',
+        details: `deleted supplier "${sup?.name || id}"`,
+      });
+    }
     onRefresh();
   }
 

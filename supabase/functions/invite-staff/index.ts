@@ -109,6 +109,13 @@ serve(async (req) => {
       throw new Error('Email and full name are required')
     }
 
+    const cleanEmail = String(email).trim().toLowerCase()
+    const cleanName = String(fullName).trim()
+
+    if (requester.email && cleanEmail === requester.email.trim().toLowerCase()) {
+      throw new Error('You cannot invite your own admin email as a staff member. Please use a separate email address for your staff.')
+    }
+
     const memberRole = role === 'admin' ? 'admin' : (role || 'staff')
     const redirectUrl = redirectTo || `${req.headers.get('origin') || 'https://rovabusiness.com'}/accept-invite`
 
@@ -117,8 +124,8 @@ serve(async (req) => {
     let emailSent = false
 
     // 1. Try sending the direct email invite via Supabase Auth
-    const { data: inviteData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
-      data: { full_name: fullName },
+    const { data: inviteData, error: inviteError } = await supabaseAdmin.auth.admin.inviteUserByEmail(cleanEmail, {
+      data: { full_name: cleanName },
       redirectTo: redirectUrl
     })
 
@@ -131,10 +138,10 @@ serve(async (req) => {
     try {
       const { data: linkData, error: linkErr } = await supabaseAdmin.auth.admin.generateLink({
         type: 'invite',
-        email,
+        email: cleanEmail,
         options: {
           redirectTo: redirectUrl,
-          data: { full_name: fullName }
+          data: { full_name: cleanName }
         }
       })
       if (!linkErr && linkData?.properties?.action_link) {
@@ -149,13 +156,13 @@ serve(async (req) => {
     if (!inviteUser) {
       try {
         const { data: userData } = await supabaseAdmin.auth.admin.listUsers()
-        const existing = userData?.users?.find((u: any) => u.email?.toLowerCase() === email.toLowerCase())
+        const existing = userData?.users?.find((u: any) => u.email?.toLowerCase() === cleanEmail)
         if (existing) {
           inviteUser = existing
           // Generate a magiclink so they can access their account
           const { data: magicData } = await supabaseAdmin.auth.admin.generateLink({
             type: 'magiclink',
-            email,
+            email: cleanEmail,
             options: { redirectTo: redirectUrl }
           })
           inviteLink = magicData?.properties?.action_link || null
@@ -168,31 +175,54 @@ serve(async (req) => {
     }
 
     const newUserId = inviteUser?.id || null
+    const nowIso = new Date().toISOString()
+
+    // Record staff profile info immediately so their name is saved and ready
+    if (newUserId) {
+      await supabaseAdmin.from('profiles').upsert({
+        id: newUserId,
+        full_name: cleanName,
+        mode: 'business',
+        business_profile_completed: true,
+        updated_at: nowIso,
+      }, { onConflict: 'id' }).then(() => {}, () => {})
+    }
 
     // Check if team member already exists for this owner
     const { data: existingMember } = await supabaseAdmin
       .from('team_members')
-      .select('id, status')
+      .select('id, status, permissions')
       .eq('owner_id', requester.id)
-      .eq('invite_email', email)
+      .ilike('invite_email', cleanEmail)
       .maybeSingle()
+
+    const staffPermissions = {
+      ...(existingMember?.permissions || {}),
+      transactions: true,
+      invoices: true,
+      inventory: true,
+      full_name: cleanName,
+    }
 
     if (existingMember) {
       await supabaseAdmin.from('team_members').update({
         member_id: newUserId || undefined,
         role: memberRole,
-        status: existingMember.status === 'active' ? 'active' : 'pending',
-        invited_at: new Date().toISOString(),
+        status: 'active',
+        joined_at: nowIso,
+        invited_at: nowIso,
+        permissions: staffPermissions,
       }).eq('id', existingMember.id)
     } else {
       const { error: teamError } = await supabaseAdmin.from('team_members').insert({
         owner_id: requester.id,
         member_id: newUserId,
-        invite_email: email,
+        invite_email: cleanEmail,
         role: memberRole,
-        status: 'pending',
-        invited_at: new Date().toISOString(),
-        permissions: { transactions: true, invoices: true },
+        status: 'active',
+        joined_at: nowIso,
+        invited_at: nowIso,
+        permissions: staffPermissions,
       })
 
       if (teamError) {
@@ -206,8 +236,8 @@ serve(async (req) => {
       owner_id: requester.id,
       action: 'created',
       entity_type: 'staff_account',
-      entity_label: email,
-      metadata: { role: memberRole, email_sent: emailSent },
+      entity_label: `${cleanName} (${cleanEmail})`,
+      metadata: { full_name: cleanName, email: cleanEmail, role: memberRole, status: 'active', email_sent: emailSent },
     })
 
     return new Response(JSON.stringify({

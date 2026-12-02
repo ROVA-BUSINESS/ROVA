@@ -10,7 +10,8 @@ import SuppliersTab from './SuppliersTab';
 type Tab = 'stock' | 'audit' | 'suppliers';
 
 export default function InventoryPage() {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const location = useLocation();
   const [tab, setTab] = useState<Tab>('stock');
   const [items, setItems] = useState<InventoryItem[]>([]);
@@ -18,14 +19,15 @@ export default function InventoryPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId]);
 
   async function loadData() {
+    if (!effectiveUserId) return;
     setLoading(true);
     const [itemsRes, suppliersRes] = await Promise.all([
-      supabase.from('inventory_items').select('*, supplier:suppliers(*)').eq('user_id', user!.id).order('name'),
-      supabase.from('suppliers').select('*').eq('user_id', user!.id).order('name'),
+      supabase.from('inventory_items').select('*, supplier:suppliers(*)').eq('user_id', effectiveUserId).order('name'),
+      supabase.from('suppliers').select('*').eq('user_id', effectiveUserId).order('name'),
     ]);
     setItems(itemsRes.data || []);
     setSuppliers(suppliersRes.data || []);

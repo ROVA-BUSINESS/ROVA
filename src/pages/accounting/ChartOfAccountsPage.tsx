@@ -1,7 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Pencil, Trash2, Layers } from 'lucide-react';
 import { supabase, type ChartOfAccount } from '../../lib/supabase';
-import { STANDARD_NIGERIA_COA } from '../../lib/standardCoa';
+import {
+  STANDARD_NIGERIA_COA,
+  CORE_ACCOUNT_CLASSES,
+  getDirectionalRule,
+  isContraAccount,
+} from '../../lib/standardCoa';
 import { useAuth } from '../../contexts/AuthContext';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -132,11 +137,50 @@ export default function ChartOfAccountsPage() {
         </Card>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          {grouped.map(({ type, accounts: accs }) => (
+          {/* 5 Core Classes & Double-Entry Directional Rules Reference Strip */}
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr 1fr' : 'repeat(5, 1fr)', gap: 8 }}>
+            {(['asset', 'liability', 'equity', 'income', 'expense'] as const).map(cls => {
+              const rule = CORE_ACCOUNT_CLASSES[cls];
+              return (
+                <div
+                  key={cls}
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--bg-border)',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
+                    <Badge variant={TYPE_COLORS[cls]}>{rule.label}</Badge>
+                    <span style={{ fontSize: 10, color: 'var(--text-disabled)', fontFamily: 'monospace' }}>{rule.codeRange}</span>
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    <span style={{ color: 'var(--success)' }}>+ {rule.increaseBy === 'debit' ? 'Dr' : 'Cr'}</span>
+                    {' · '}
+                    <span style={{ color: 'var(--error)' }}>− {rule.decreaseBy === 'debit' ? 'Dr' : 'Cr'}</span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {grouped.map(({ type, accounts: accs }) => {
+            const coreRule = CORE_ACCOUNT_CLASSES[type];
+            const contraCount = accs.filter(a => isContraAccount(a.account_type, a.normal_balance)).length;
+            return (
             <Card key={type} style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--bg-border)', display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Badge variant={TYPE_COLORS[type]}>{type}</Badge>
-                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{accs.length} account{accs.length !== 1 ? 's' : ''}</span>
+              <div style={{ padding: '12px 16px', borderBottom: '1px solid var(--bg-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <Badge variant={TYPE_COLORS[type]}>{coreRule.label}</Badge>
+                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                    {accs.length} account{accs.length !== 1 ? 's' : ''}
+                    {contraCount > 0 ? ` (${contraCount} contra)` : ''}
+                  </span>
+                </div>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                  Normal: <strong>{coreRule.naturalNormalBalance.toUpperCase()}</strong> ({coreRule.increaseBy === 'debit' ? '+ Dr / − Cr' : '+ Cr / − Dr'})
+                </span>
               </div>
               <div className="mobile-table-container">
                 <table className="transaction-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
@@ -145,8 +189,8 @@ export default function ChartOfAccountsPage() {
                       {[
                         { label: 'Code' },
                         { label: 'Name' },
-                        { label: 'Normal Balance', hideMobile: true },
-                        { label: 'Statement Mapping', hideMobile: true },
+                        { label: 'Directional Rule', hideMobile: true },
+                        { label: 'Sub-Class / Mapping', hideMobile: true },
                         { label: '', className: 'mobile-actions' }
                       ].map(h => (
                         <th key={h.label} className={`${h.hideMobile ? 'mobile-hide' : ''} ${h.className || ''}`} style={{ padding: '8px 16px', textAlign: 'left', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{h.label}</th>
@@ -154,7 +198,9 @@ export default function ChartOfAccountsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {accs.map((acc, i) => (
+                    {accs.map((acc, i) => {
+                      const dir = getDirectionalRule(acc.account_type, acc.normal_balance);
+                      return (
                       <tr key={acc.id}
                         style={{ borderTop: i > 0 ? '1px solid var(--bg-border)' : 'none' }}
                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'}
@@ -162,14 +208,29 @@ export default function ChartOfAccountsPage() {
                       >
                         <td className="mobile-tight-td" style={{ padding: '10px 16px', fontSize: 12, fontWeight: 600, color: 'var(--accent-light)', fontFamily: 'Space Grotesk, sans-serif' }}>{acc.code}</td>
                         <td className="mobile-tight-td" style={{ padding: '10px 16px', fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
-                           <div className="mobile-desc-text" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '220px' }}>{acc.name}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span className="mobile-desc-text" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '240px' }}>{acc.name}</span>
+                            {dir.isContra && (
+                              <span style={{
+                                fontSize: 10, fontWeight: 700, padding: '2px 6px', borderRadius: 999,
+                                background: 'rgba(245, 158, 11, 0.14)', color: '#d97706',
+                                border: '1px solid rgba(245, 158, 11, 0.35)', letterSpacing: '0.4px',
+                              }}>
+                                CONTRA
+                              </span>
+                            )}
+                          </div>
                         </td>
                         <td className="mobile-hide" style={{ padding: '10px 16px' }}>
-                          <span style={{ fontSize: 11, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: acc.normal_balance === 'debit' ? 'var(--success)' : 'var(--error)' }}>
-                            {acc.normal_balance}
-                          </span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, fontWeight: 700 }}>
+                            <span style={{ color: 'var(--success)' }}>{dir.increaseBadge}</span>
+                            <span style={{ color: 'var(--text-disabled)' }}>/</span>
+                            <span style={{ color: 'var(--error)' }}>{dir.decreaseBadge}</span>
+                          </div>
                         </td>
-                        <td className="mobile-hide" style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text-muted)' }}>{acc.statement_line_mapping || acc.description || '—'}</td>
+                        <td className="mobile-hide" style={{ padding: '10px 16px', fontSize: 12, color: 'var(--text-muted)' }}>
+                          {acc.current_classification ? `${acc.current_classification} · ` : ''}{acc.statement_line_mapping || acc.description || '—'}
+                        </td>
                         <td className="mobile-tight-td mobile-actions" style={{ padding: '10px 16px', textAlign: 'right' }}>
                           <div style={{ display: 'flex', gap: 4, justifyContent: 'flex-end' }}>
                             <button onClick={() => openEdit(acc)}
@@ -187,12 +248,14 @@ export default function ChartOfAccountsPage() {
                           </div>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -204,21 +267,49 @@ export default function ChartOfAccountsPage() {
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Account Type</label>
-              <select value={form.account_type} onChange={e => setForm(p => ({ ...p, account_type: e.target.value as ChartOfAccount['account_type'] }))}
-                style={{ padding: '9px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', outline: 'none' }}>
-                {['asset', 'liability', 'equity', 'income', 'expense'].map(t => <option key={t} value={t}>{t.charAt(0).toUpperCase() + t.slice(1)}</option>)}
+              <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Core Account Class</label>
+              <select
+                value={form.account_type}
+                onChange={e => {
+                  const nextType = e.target.value as ChartOfAccount['account_type'];
+                  setForm(p => ({
+                    ...p,
+                    account_type: nextType,
+                    normal_balance: CORE_ACCOUNT_CLASSES[nextType].naturalNormalBalance,
+                  }));
+                }}
+                style={{ padding: '9px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', outline: 'none' }}
+              >
+                {(['asset', 'liability', 'equity', 'income', 'expense'] as const).map(t => (
+                  <option key={t} value={t}>{CORE_ACCOUNT_CLASSES[t].label}</option>
+                ))}
               </select>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Normal Balance</label>
+              <label style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)' }}>Normal Balance (Contra if Reversed)</label>
               <select value={form.normal_balance} onChange={e => setForm(p => ({ ...p, normal_balance: e.target.value as 'debit' | 'credit' }))}
                 style={{ padding: '9px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', outline: 'none' }}>
-                <option value="debit">Debit</option>
-                <option value="credit">Credit</option>
+                <option value="debit">Debit (+ Dr / − Cr)</option>
+                <option value="credit">Credit (+ Cr / − Dr)</option>
               </select>
             </div>
           </div>
+          {(() => {
+            const rule = getDirectionalRule(form.account_type, form.normal_balance);
+            return (
+              <div style={{
+                padding: '9px 12px',
+                borderRadius: 'var(--radius-md)',
+                fontSize: 12,
+                background: rule.isContra ? 'rgba(245, 158, 11, 0.1)' : 'var(--bg-elevated)',
+                border: `1px solid ${rule.isContra ? 'rgba(245, 158, 11, 0.35)' : 'var(--bg-border)'}`,
+                color: 'var(--text-secondary)',
+              }}>
+                <strong>{rule.isContra ? 'Contra-Account Rule: ' : 'IFRS/GAAP Rule: '}</strong>
+                {rule.ruleSummary}
+              </div>
+            );
+          })()}
           <Input label="Description (optional)" placeholder="Brief description..." value={form.description} onChange={e => setForm(p => ({ ...p, description: e.target.value }))} />
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <Button variant="secondary" type="button" onClick={() => { setShowModal(false); setEditing(null); resetForm(); }}>Cancel</Button>

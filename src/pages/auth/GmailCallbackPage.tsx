@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
@@ -8,9 +8,20 @@ export default function GmailCallbackPage() {
   const navigate = useNavigate();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [error, setError] = useState('');
+  const exchangedRef = useRef(false);
 
   useEffect(() => {
+    if (exchangedRef.current) return;
+    exchangedRef.current = true;
+
     async function handleCallback() {
+      const oauthError = searchParams.get('error');
+      if (oauthError) {
+        setStatus('error');
+        setError(oauthError === 'access_denied' ? 'Gmail authorization was cancelled.' : `Google authorization error: ${oauthError}`);
+        return;
+      }
+
       const code = searchParams.get('code');
       const state = searchParams.get('state');
 
@@ -21,27 +32,51 @@ export default function GmailCallbackPage() {
       }
 
       try {
-        const { accountId } = JSON.parse(decodeURIComponent(state));
-        
+        let parsedState: { accountId?: string } = {};
+        try {
+          parsedState = JSON.parse(state);
+        } catch {
+          parsedState = JSON.parse(decodeURIComponent(state));
+        }
+
+        const accountId = parsedState.accountId;
+        if (!accountId) {
+          throw new Error('Invalid OAuth state: missing account reference.');
+        }
+
+        const redirectUri = window.location.origin.includes('localhost')
+          ? `${window.location.origin}/auth/callback/gmail`
+          : 'https://rovabusiness.com/auth/callback/gmail';
+
         // Invoke edge function to exchange code for token
         const { error: invokeError, data } = await supabase.functions.invoke('email-bank-sync', {
-          body: { 
-            action: 'exchange_token', 
-            code, 
+          body: {
+            action: 'exchange_token',
+            code,
             accountId,
-            redirectUri: window.location.origin.includes('localhost') 
-              ? 'http://localhost:3000/auth/callback/gmail' 
-              : 'https://rovabusiness.com/auth/callback/gmail'
+            redirectUri,
           }
         });
 
-        if (invokeError) throw invokeError;
+        if (invokeError) {
+          let detail = invokeError.message || 'Failed to exchange token with Google';
+          try {
+            const ctx = (invokeError as any)?.context;
+            if (ctx && typeof ctx.json === 'function') {
+              const body = await ctx.json();
+              if (body?.error) detail = body.error;
+            }
+          } catch {
+            // Use default message
+          }
+          throw new Error(detail);
+        }
         if (data?.error) throw new Error(data.error);
 
         setStatus('success');
         setTimeout(() => {
           navigate('/app/dashboard');
-        }, 3000);
+        }, 2500);
 
       } catch (err: any) {
         console.error("Callback error:", err);

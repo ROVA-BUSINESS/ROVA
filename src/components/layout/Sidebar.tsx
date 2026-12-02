@@ -153,15 +153,25 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
 
   const displayName = profile?.full_name || profile?.business_name || user?.email?.split('@')[0] || 'User';
   // Filter navigation items based on user role (isStaff logic)
-  const visibleNavItems = mainNavItems.filter(item => {
-    if (isStaff) {
+  const visibleNavItems = mainNavItems
+    .map(item => {
+      if (!isStaff) return item;
       if (item.type === 'link') {
-        return item.to !== '/app/reports'; // Staff do not see reports
+        if (item.to === '/app/reports' || item.to === '/app/expenses' || item.to === '/app/notes' || item.to === '/app/referrals') {
+          return null;
+        }
+        return item;
       }
-      return false; // Hide Accounting, Compliance, and Operations for staff
-    }
-    return true;
-  });
+      // Allow Staff to access Inventory under Operations
+      if (item.key === 'operations') {
+        return {
+          ...item,
+          items: item.items.filter(sub => sub.to === '/app/inventory'),
+        };
+      }
+      return null;
+    })
+    .filter((item): item is NavGroupItem => item !== null);
 
   const isLight = theme === 'light';
   const sidebarBg = isLight ? '#f9f9fb' : '#09090b';

@@ -66,28 +66,62 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function loadProfile(userId: string, email: string) {
     const cleanEmail = email.trim().toLowerCase();
-    const [profileRes, staffRes] = await Promise.all([
+    const [profileRes, ownedTeamRes, staffRes] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
       supabase
         .from('team_members')
+        .select('id')
+        .eq('owner_id', userId)
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from('team_members')
         .select('*')
+        .neq('owner_id', userId)
         .or(`member_id.eq.${userId},invite_email.ilike.${cleanEmail}`)
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle()
     ]);
 
-    if (staffRes.data && !staffRes.data.member_id) {
-      await supabase.from('team_members').update({ member_id: userId }).eq('id', staffRes.data.id);
-      staffRes.data.member_id = userId;
+    // Never demote a business owner / admin into a staff role
+    let resolvedStaff = ownedTeamRes.data ? null : staffRes.data;
+    if (resolvedStaff && resolvedStaff.owner_id === userId) {
+      resolvedStaff = null;
     }
 
-    setProfile(profileRes.data);
-    setStaffData(staffRes.data);
+    if (resolvedStaff && (!resolvedStaff.member_id || resolvedStaff.status !== 'active')) {
+      const updates: Record<string, any> = {
+        member_id: userId,
+        status: 'active',
+        joined_at: resolvedStaff.joined_at || new Date().toISOString(),
+      };
+      const { error: actErr } = await supabase
+        .from('team_members')
+        .update(updates)
+        .eq('id', resolvedStaff.id);
+      if (actErr) {
+        // Fallback to SECURITY DEFINER RPC if RLS blocks direct update
+        await supabase.rpc('activate_team_member').then(() => {}, () => {});
+      }
+      resolvedStaff = { ...resolvedStaff, ...updates };
+    }
+
+    // Merge locally persisted profile extras (e.g. staff_visibility_limit or unmigrated fields)
+    let localExtras: Record<string, any> = {};
+    try {
+      const raw = localStorage.getItem(`rova_profile_extras_${userId}`);
+      if (raw) localExtras = JSON.parse(raw);
+    } catch {
+      // Ignore storage errors
+    }
+
+    setProfile(profileRes.data ? { ...localExtras, ...profileRes.data, ...(localExtras.staff_visibility_limit ? { staff_visibility_limit: localExtras.staff_visibility_limit } : {}) } : (Object.keys(localExtras).length > 0 ? { id: userId, ...localExtras } as any : null));
+    setStaffData(resolvedStaff);
     setLoading(false);
 
     // Attach any pending referral code captured before email confirmation / OAuth
-    if (!staffRes.data) {
+    if (!resolvedStaff) {
       void submitPendingReferralAttribution();
     }
   }
@@ -150,18 +184,53 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function updateProfile(updates: Partial<Profile>) {
     if (!user) return { error: new Error('Not authenticated') };
-    // Filter out staff_visibility_limit since it's not a database column in the profiles table
-    const { staff_visibility_limit, ...dbUpdates } = updates as any;
 
-    const { error } = await supabase
-      .from('profiles')
-      .upsert({
+    // Always persist full updates locally so UI-only or unmigrated fields (like staff_visibility_limit) never get lost
+    try {
+      const key = `rova_profile_extras_${user.id}`;
+      const existing = JSON.parse(localStorage.getItem(key) || '{}');
+      localStorage.setItem(key, JSON.stringify({ ...existing, ...updates }));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    // Filter out known non-DB columns first
+    const { staff_visibility_limit: _svl, ...initialDbUpdates } = updates as any;
+    const dbUpdates: Record<string, any> = { ...initialDbUpdates };
+
+    // Self-healing upsert: if live Supabase profiles table is missing any optional column (PGRST204),
+    // strip that column and retry so profile saving never fails completely.
+    let lastError: any = null;
+    for (let attempt = 0; attempt < 12; attempt++) {
+      const payload = {
         id: user.id,
         ...dbUpdates,
-        updated_at: new Date().toISOString()
-      });
-    if (!error) setProfile(prev => prev ? { ...prev, ...updates } : { id: user.id, ...updates } as any);
-    return { error };
+        updated_at: new Date().toISOString(),
+      };
+      const { error } = await supabase
+        .from('profiles')
+        .upsert(payload, { onConflict: 'id' });
+
+      if (!error) {
+        lastError = null;
+        break;
+      }
+
+      lastError = error;
+      const msg = String(error.message || '');
+      const missingColMatch = msg.match(/Could not find the ['"]([^'"]+)['"] column/i)
+        || msg.match(/column ['"]?([a-zA-Z0-9_]+)['"]? of relation ['"]?profiles['"]? does not exist/i);
+      if (missingColMatch && missingColMatch[1] && missingColMatch[1] in dbUpdates) {
+        delete dbUpdates[missingColMatch[1]];
+        continue;
+      }
+      break;
+    }
+
+    if (!lastError) {
+      setProfile(prev => prev ? { ...prev, ...updates } : { id: user.id, ...updates } as any);
+    }
+    return { error: lastError };
   }
 
   return (

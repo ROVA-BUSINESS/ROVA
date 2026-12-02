@@ -1,16 +1,152 @@
 import type { StatutoryAssetClass } from './supabase';
 
+export type CoreAccountClass = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
+export type AccountingSide = 'debit' | 'credit';
+
+export interface CoreClassRule {
+  key: CoreAccountClass;
+  label: string;
+  codeRange: string;
+  naturalNormalBalance: AccountingSide;
+  increaseBy: AccountingSide;
+  decreaseBy: AccountingSide;
+  subClasses: string[];
+}
+
+export const CORE_ACCOUNT_CLASSES: Record<CoreAccountClass, CoreClassRule> = {
+  asset: {
+    key: 'asset',
+    label: 'Assets',
+    codeRange: '1000–1999',
+    naturalNormalBalance: 'debit',
+    increaseBy: 'debit',
+    decreaseBy: 'credit',
+    subClasses: ['Current Assets', 'Non-Current Assets (PPE & Intangibles)', 'Contra-Assets'],
+  },
+  liability: {
+    key: 'liability',
+    label: 'Liabilities',
+    codeRange: '2000–2999',
+    naturalNormalBalance: 'credit',
+    increaseBy: 'credit',
+    decreaseBy: 'debit',
+    subClasses: ['Current Liabilities', 'Non-Current Liabilities', 'Contra-Liabilities'],
+  },
+  equity: {
+    key: 'equity',
+    label: 'Equity',
+    codeRange: '3000–3999',
+    naturalNormalBalance: 'credit',
+    increaseBy: 'credit',
+    decreaseBy: 'debit',
+    subClasses: ['Share Capital & Contributions', 'Retained Earnings', 'Contra-Equity (Drawings & Treasury)'],
+  },
+  income: {
+    key: 'income',
+    label: 'Revenue / Income',
+    codeRange: '4000–4999',
+    naturalNormalBalance: 'credit',
+    increaseBy: 'credit',
+    decreaseBy: 'debit',
+    subClasses: ['Operating Revenue', 'Other & Finance Income', 'Contra-Revenue (Returns & Discounts)'],
+  },
+  expense: {
+    key: 'expense',
+    label: 'Expenses',
+    codeRange: '5000–8999',
+    naturalNormalBalance: 'debit',
+    increaseBy: 'debit',
+    decreaseBy: 'credit',
+    subClasses: ['Cost of Sales (COGS)', 'Operating Expenses', 'Finance & Tax Expenses', 'Contra-Expenses (Purchase Returns)'],
+  },
+};
+
 export type CoaAccountDefinition = {
   code: string;
   name: string;
-  accountType: 'asset' | 'liability' | 'equity' | 'income' | 'expense';
-  normalBalance: 'debit' | 'credit';
+  accountType: CoreAccountClass;
+  normalBalance: AccountingSide;
+  subClass?: string;
+  isContra?: boolean;
   statementLineMapping: string;
   currentClassification: 'Current' | 'Non-Current' | 'Equity' | 'Operating';
   cashFlowCategory: string;
   nrsSection?: 'revenue' | 'cos' | 'other_income' | 'admin' | 'sfp' | 'tax' | 'none';
   nrsDefaultLabel?: string;
 };
+
+/**
+ * Returns true when an account's normal balance is opposite to its Core Class's natural normal balance
+ * (e.g. Accumulated Depreciation [Asset/Credit], Owner Drawings [Equity/Debit], Sales Returns [Income/Debit]).
+ */
+export function isContraAccount(accountType: CoreAccountClass, normalBalance: AccountingSide): boolean {
+  const core = CORE_ACCOUNT_CLASSES[accountType];
+  return core ? normalBalance !== core.naturalNormalBalance : false;
+}
+
+/**
+ * Computes the strict IFRS/GAAP Debit/Credit directional rules for any account (including Contra-Accounts).
+ */
+export function getDirectionalRule(accountType: CoreAccountClass, normalBalance: AccountingSide) {
+  const core = CORE_ACCOUNT_CLASSES[accountType];
+  const contra = isContraAccount(accountType, normalBalance);
+  const increaseBy: AccountingSide = normalBalance;
+  const decreaseBy: AccountingSide = normalBalance === 'debit' ? 'credit' : 'debit';
+  const classLabel = contra ? `Contra-${core.label.replace(/s$/, '')}` : core.label;
+  return {
+    coreClass: core.label,
+    classLabel,
+    naturalNormalBalance: core.naturalNormalBalance,
+    effectiveNormalBalance: normalBalance,
+    isContra: contra,
+    increaseBy,
+    decreaseBy,
+    increaseBadge: increaseBy === 'debit' ? '+ Dr' : '+ Cr',
+    decreaseBadge: decreaseBy === 'debit' ? '− Dr' : '− Cr',
+    ruleSummary: `${classLabel}: Increase with ${increaseBy.toUpperCase()}, Decrease with ${decreaseBy.toUpperCase()}`,
+  };
+}
+
+/**
+ * Enforces strict double-entry directional movement on an account balance.
+ * Increasing side = account's effective normalBalance; decreasing side = opposite side.
+ */
+export function applyAccountMovement(params: {
+  accountType: CoreAccountClass;
+  normalBalance: AccountingSide;
+  currentBalance: number;
+  side: AccountingSide;
+  amount: number;
+}) {
+  const { accountType, normalBalance, currentBalance, side, amount } = params;
+  const absAmount = Math.abs(Number(amount) || 0);
+  const isIncrease = side === normalBalance;
+  const delta = isIncrease ? absAmount : -absAmount;
+  const newBalance = Math.round((currentBalance + delta) * 100) / 100;
+  return {
+    newBalance,
+    delta,
+    effect: (isIncrease ? 'increase' : 'decrease') as 'increase' | 'decrease',
+    isContra: isContraAccount(accountType, normalBalance),
+  };
+}
+
+/**
+ * Validates that a double-entry journal entry is strictly balanced (Total Debits === Total Credits).
+ */
+export function validateBalancedJournalEntry(
+  lines: Array<{ accountType: CoreAccountClass; normalBalance: AccountingSide; debit: number; credit: number }>
+) {
+  const totalDebit = Math.round(lines.reduce((s, l) => s + Math.max(0, Number(l.debit) || 0), 0) * 100) / 100;
+  const totalCredit = Math.round(lines.reduce((s, l) => s + Math.max(0, Number(l.credit) || 0), 0) * 100) / 100;
+  const difference = Math.round((totalDebit - totalCredit) * 100) / 100;
+  return {
+    isBalanced: Math.abs(difference) < 0.005 && totalDebit > 0,
+    totalDebit,
+    totalCredit,
+    difference,
+  };
+}
 
 export const STATUTORY_ASSET_RATES: Record<
   StatutoryAssetClass,
@@ -89,7 +225,8 @@ export const STANDARD_NIGERIA_COA: CoaAccountDefinition[] = [
   { code: '1549', name: 'Accumulated Depreciation - Office Furniture', accountType: 'asset', normalBalance: 'credit', statementLineMapping: 'Property, Plant and Equipment', currentClassification: 'Non-Current', cashFlowCategory: 'Investing', nrsSection: 'sfp', nrsDefaultLabel: 'PPE' },
   { code: '1550', name: 'PPE Cost - Computer & IT Equipment', accountType: 'asset', normalBalance: 'debit', statementLineMapping: 'Property, Plant and Equipment', currentClassification: 'Non-Current', cashFlowCategory: 'Investing', nrsSection: 'sfp', nrsDefaultLabel: 'PPE' },
   { code: '1559', name: 'Accumulated Depreciation - Computer & IT', accountType: 'asset', normalBalance: 'credit', statementLineMapping: 'Property, Plant and Equipment', currentClassification: 'Non-Current', cashFlowCategory: 'Investing', nrsSection: 'sfp', nrsDefaultLabel: 'PPE' },
-  { code: '1610', name: 'Intangible Assets - Software & ERP Licenses', accountType: 'asset', normalBalance: 'debit', statementLineMapping: 'Intangible Assets', currentClassification: 'Non-Current', cashFlowCategory: 'Investing', nrsSection: 'sfp', nrsDefaultLabel: 'Others' },
+  { code: '1610', name: 'Intangible Assets - Software & ERP Licenses', accountType: 'asset', normalBalance: 'debit', subClass: 'Non-Current Assets', statementLineMapping: 'Intangible Assets', currentClassification: 'Non-Current', cashFlowCategory: 'Investing', nrsSection: 'sfp', nrsDefaultLabel: 'Others' },
+  { code: '1619', name: 'Accumulated Amortization - Intangibles (Contra-Asset)', accountType: 'asset', normalBalance: 'credit', subClass: 'Contra-Assets', isContra: true, statementLineMapping: 'Intangible Assets', currentClassification: 'Non-Current', cashFlowCategory: 'Investing', nrsSection: 'sfp', nrsDefaultLabel: 'Others' },
 
   // Current & Non-Current Liabilities
   { code: '2010', name: 'Trade Accounts Payable', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Trade and Other Payables', currentClassification: 'Current', cashFlowCategory: 'Working Capital - Operating', nrsSection: 'sfp', nrsDefaultLabel: 'Trade Payables' },
@@ -100,7 +237,8 @@ export const STANDARD_NIGERIA_COA: CoaAccountDefinition[] = [
   { code: '2060', name: 'PAYE Tax Payable', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Trade and Other Payables', currentClassification: 'Current', cashFlowCategory: 'Working Capital - Operating', nrsSection: 'sfp', nrsDefaultLabel: 'Other payables' },
   { code: '2070', name: 'Current Tax Liabilities (CIT & Levy)', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Current Tax Liabilities', currentClassification: 'Current', cashFlowCategory: 'Tax Paid / Operating', nrsSection: 'sfp', nrsDefaultLabel: 'Current tax liabilities' },
   { code: '2080', name: 'Customer Advances & Deferred Contract Revenue', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Trade and Other Payables', currentClassification: 'Current', cashFlowCategory: 'Working Capital - Operating', nrsSection: 'sfp', nrsDefaultLabel: 'Unearned income (advance from customers)' },
-  { code: '2510', name: 'Long-Term Bank Loan (5-yr Facility)', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Borrowings (Non-Current)', currentClassification: 'Non-Current', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Long term Borrowings' },
+  { code: '2510', name: 'Long-Term Bank Loan (5-yr Facility)', accountType: 'liability', normalBalance: 'credit', subClass: 'Non-Current Liabilities', statementLineMapping: 'Borrowings (Non-Current)', currentClassification: 'Non-Current', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Long term Borrowings' },
+  { code: '2519', name: 'Unamortized Debt Issuance Costs (Contra-Liability)', accountType: 'liability', normalBalance: 'debit', subClass: 'Contra-Liabilities', isContra: true, statementLineMapping: 'Borrowings (Non-Current)', currentClassification: 'Non-Current', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Long term Borrowings' },
   { code: '2520', name: 'Director / Shareholder Current Account (Payable)', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Short-Term Borrowings', currentClassification: 'Current', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Other payables' },
   { code: '2530', name: 'Commercial Paper / Short-Term Facility', accountType: 'liability', normalBalance: 'credit', statementLineMapping: 'Short-Term Borrowings', currentClassification: 'Current', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Short-term debt' },
 
@@ -108,15 +246,20 @@ export const STANDARD_NIGERIA_COA: CoaAccountDefinition[] = [
   { code: '3010', name: 'Ordinary Share Capital', accountType: 'equity', normalBalance: 'credit', statementLineMapping: 'Share Capital', currentClassification: 'Equity', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Issued Share Capital' },
   { code: '3020', name: 'Retained Earnings', accountType: 'equity', normalBalance: 'credit', statementLineMapping: 'Retained Earnings', currentClassification: 'Equity', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Retained earnings' },
   { code: '3030', name: 'Owner Capital Contributions & Equity Injections', accountType: 'equity', normalBalance: 'credit', statementLineMapping: 'Share Capital', currentClassification: 'Equity', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Equity contribution to shareholders/ Equity holders' },
-  { code: '3040', name: 'Owner Drawings (Contra-Equity)', accountType: 'equity', normalBalance: 'debit', statementLineMapping: 'Retained Earnings', currentClassification: 'Equity', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Retained earnings' },
+  { code: '3040', name: 'Owner Drawings (Contra-Equity)', accountType: 'equity', normalBalance: 'debit', subClass: 'Contra-Equity', isContra: true, statementLineMapping: 'Retained Earnings', currentClassification: 'Equity', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Retained earnings' },
+  { code: '3050', name: 'Treasury Stock / Share Buybacks (Contra-Equity)', accountType: 'equity', normalBalance: 'debit', subClass: 'Contra-Equity', isContra: true, statementLineMapping: 'Share Capital', currentClassification: 'Equity', cashFlowCategory: 'Financing', nrsSection: 'sfp', nrsDefaultLabel: 'Issued Share Capital' },
 
-  // Revenue
-  { code: '4010', name: 'Revenue - Sale of Goods & Supply Contracts', accountType: 'income', normalBalance: 'credit', statementLineMapping: 'Revenue from Contracts', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'revenue' },
-  { code: '4020', name: 'Revenue - Technical & Logistics Services', accountType: 'income', normalBalance: 'credit', statementLineMapping: 'Revenue from Contracts', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'revenue' },
-  { code: '4090', name: 'Other Operating Income', accountType: 'income', normalBalance: 'credit', statementLineMapping: 'Other Operating Income', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'other_income', nrsDefaultLabel: 'Others' },
+  // Revenue & Contra-Revenue
+  { code: '4010', name: 'Revenue - Sale of Goods & Supply Contracts', accountType: 'income', normalBalance: 'credit', subClass: 'Operating Revenue', statementLineMapping: 'Revenue from Contracts', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'revenue' },
+  { code: '4020', name: 'Revenue - Technical & Logistics Services', accountType: 'income', normalBalance: 'credit', subClass: 'Operating Revenue', statementLineMapping: 'Revenue from Contracts', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'revenue' },
+  { code: '4030', name: 'Sales Returns & Allowances (Contra-Revenue)', accountType: 'income', normalBalance: 'debit', subClass: 'Contra-Revenue', isContra: true, statementLineMapping: 'Revenue from Contracts', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'revenue' },
+  { code: '4040', name: 'Sales Discounts Allowed (Contra-Revenue)', accountType: 'income', normalBalance: 'debit', subClass: 'Contra-Revenue', isContra: true, statementLineMapping: 'Revenue from Contracts', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'revenue' },
+  { code: '4090', name: 'Other Operating Income', accountType: 'income', normalBalance: 'credit', subClass: 'Other Income', statementLineMapping: 'Other Operating Income', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'other_income', nrsDefaultLabel: 'Others' },
 
-  // Cost of Sales
-  { code: '5010', name: 'Cost of Goods Sold - Materials / Purchases', accountType: 'expense', normalBalance: 'debit', statementLineMapping: 'Cost of Sales', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'cos', nrsDefaultLabel: 'Local Purchases' },
+  // Cost of Sales & Contra-COGS
+  { code: '5010', name: 'Cost of Goods Sold - Materials / Purchases', accountType: 'expense', normalBalance: 'debit', subClass: 'Cost of Sales', statementLineMapping: 'Cost of Sales', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'cos', nrsDefaultLabel: 'Local Purchases' },
+  { code: '5019', name: 'Purchase Returns & Allowances (Contra-Expense)', accountType: 'expense', normalBalance: 'credit', subClass: 'Contra-Expenses', isContra: true, statementLineMapping: 'Cost of Sales', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'cos', nrsDefaultLabel: 'Local Purchases' },
+  { code: '5029', name: 'Purchase Discounts Received (Contra-Expense)', accountType: 'expense', normalBalance: 'credit', subClass: 'Contra-Expenses', isContra: true, statementLineMapping: 'Cost of Sales', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'cos', nrsDefaultLabel: 'Local Purchases' },
   { code: '5020', name: 'Direct Subcontracting & Technical Labour', accountType: 'expense', normalBalance: 'debit', statementLineMapping: 'Cost of Sales', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'cos', nrsDefaultLabel: 'Direct wages' },
   { code: '5030', name: 'Direct Freight & Inward Haulage', accountType: 'expense', normalBalance: 'debit', statementLineMapping: 'Cost of Sales', currentClassification: 'Operating', cashFlowCategory: 'Operating', nrsSection: 'cos', nrsDefaultLabel: 'Carriage Inwards' },
 
