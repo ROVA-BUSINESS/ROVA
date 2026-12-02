@@ -1,16 +1,26 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase, type Account, type Transaction } from '../../lib/supabase';
+import { type Account, type Transaction } from '../../lib/supabase';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { downloadCSV, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
-import { fetchPostedJournalEntriesWithLines } from '../../lib/openingBalanceService';
+import {
+  fetchCachedAccounts,
+  fetchCachedPostedJournalEntries,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { Download, Printer, ChevronDown, Scale, AlertTriangle } from 'lucide-react';
 
 export default function BalanceSheetPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [journalEntries, setJournalEntries] = useState<any[]>([]);
@@ -18,20 +28,23 @@ export default function BalanceSheetPage() {
   const [showExportMenu, setShowExportMenu] = useState(false);
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function loadData() {
     setLoading(true);
-    const [accRes, txRes, jeList] = await Promise.all([
-      supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true),
-      supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id),
-      fetchPostedJournalEntriesWithLines(user!.id),
-    ]);
-    setAccounts(accRes.data || []);
-    setTransactions(txRes.data || []);
-    setJournalEntries(jeList || []);
-    setLoading(false);
+    try {
+      const [accs, txs, jeList] = await Promise.all([
+        fetchCachedAccounts(cacheScope),
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedPostedJournalEntries(cacheScope),
+      ]);
+      setAccounts(accs);
+      setTransactions(txs);
+      setJournalEntries(jeList);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const baselineCash = useMemo(() => {

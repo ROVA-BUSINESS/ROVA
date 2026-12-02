@@ -1,7 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Users, Play, Briefcase, Landmark } from 'lucide-react';
-import { supabase, type Employee, type PayrollRun, type Account } from '../../lib/supabase';
+import { type Employee, type PayrollRun, type Account } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
 import Card from '../../components/ui/Card';
@@ -9,7 +9,13 @@ import Badge from '../../components/ui/Badge';
 import EmployeesTab from './EmployeesTab';
 import PayrollRunTab from './PayrollRunTab';
 import LiabilitiesTab from './LiabilitiesTab';
-import { fetchCachedAccounts } from '../../lib/queryClient';
+import {
+  fetchCachedPayrollData,
+  invalidateOnPayrollMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../../lib/queryClient';
 import ContractorsTab from './ContractorsTab';
 
 type Tab = 'employees' | 'payroll' | 'liabilities' | 'contractors';
@@ -26,22 +32,28 @@ export default function PayrollPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
-  async function loadData() {
+  async function loadData(forceRefresh = false) {
     if (!effectiveUserId) return;
-    setLoading(true);
-    const [empRes, runRes, accs] = await Promise.all([
-      supabase.from('employees').select('*').eq('user_id', effectiveUserId).order('created_at', { ascending: false }),
-      supabase.from('payroll_runs').select('*').eq('user_id', effectiveUserId).order('created_at', { ascending: false }),
-      fetchCachedAccounts(effectiveUserId),
-    ]);
-    setEmployees(empRes.data || []);
-    setRuns(runRes.data || []);
+    if (forceRefresh) invalidateOnPayrollMutation(effectiveUserId);
+    if (!queryClient.getQueryData(queryKeys.payrollEmployees(cacheScope))) setLoading(true);
+    const { employees: emps, runs: runList, accounts: accs } = await fetchCachedPayrollData(cacheScope);
+    setEmployees(emps);
+    setRuns(runList);
     setAccounts(accs);
     setLoading(false);
+  }
+
+  function handlePayrollRefresh() {
+    void loadData(true);
   }
 
   // Executive summary calculations matching Nigerian Payroll Specification
@@ -173,11 +185,11 @@ export default function PayrollPage() {
       {loading ? (
         <div>{[1,2,3].map(i => <div key={i} className="skeleton" style={{ height: 56, marginBottom: 10 }} />)}</div>
       ) : tab === 'employees' ? (
-        <EmployeesTab employees={employees} onRefresh={loadData} />
+        <EmployeesTab employees={employees} onRefresh={handlePayrollRefresh} />
       ) : tab === 'payroll' ? (
-        <PayrollRunTab employees={employees} runs={runs} onRefresh={loadData} locationState={location.state} />
+        <PayrollRunTab employees={employees} runs={runs} onRefresh={handlePayrollRefresh} locationState={location.state} />
       ) : tab === 'liabilities' ? (
-        <LiabilitiesTab runs={runs} accounts={accounts} onRefresh={loadData} />
+        <LiabilitiesTab runs={runs} accounts={accounts} onRefresh={handlePayrollRefresh} />
       ) : (
         <ContractorsTab />
       )}

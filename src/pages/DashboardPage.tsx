@@ -19,6 +19,13 @@ import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
 import { isSensitiveTransactionForStaff, DEFAULT_STAFF_VISIBILITY_LIMIT } from '../lib/staffVisibility';
 import { isTransactionRestrictedByRbac } from '../lib/rbac';
+import {
+  CACHE_TTL,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+  invalidateOnTransactionMutation,
+} from '../lib/queryClient';
 
 const ALL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -45,15 +52,21 @@ export default function DashboardPage() {
   const isMobile = useMobile(1024);
   const isSmall = useMobile(640);
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function handleSyncBanks() {
     setIsSyncing(true);
     try {
       await syncAllBanks(effectiveUserId);
-      await loadData();
+      invalidateOnTransactionMutation(effectiveUserId);
+      await loadData(true);
     } catch (err) {
       console.error('Failed to sync banks:', err);
     } finally {
@@ -61,81 +74,103 @@ export default function DashboardPage() {
     }
   }
 
-  async function loadData() {
-    setLoading(true);
-    let txQuery = supabase
-      .from('transactions')
-      .select('*, category:categories(*), account:accounts(*)')
-      .eq('user_id', effectiveUserId)
-      .order('date', { ascending: false })
-      .limit(2000);
-
-    let invQuery = supabase
-      .from('invoices')
-      .select('total, amount_paid, status')
-      .eq('user_id', effectiveUserId)
-      .in('status', ['sent', 'unpaid', 'overdue', 'partially_paid']);
-
-    const billsQuery = supabase
-      .from('bills')
-      .select('amount, status, bill_payments(amount)')
-      .eq('user_id', effectiveUserId)
-      .in('status', ['unpaid', 'overdue', 'partially_paid']);
-
-    const invItemsQuery = supabase
-      .from('inventory_items')
-      .select('id, name, current_stock, reorder_level')
-      .eq('user_id', effectiveUserId)
-      .eq('status', 'active');
-
+  async function loadData(forceRefresh = false) {
+    if (!effectiveUserId) return;
     const staffLimit = privacyConfig.highValueThreshold || profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
-    if (isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value')) {
-      txQuery = txQuery.lt('amount', staffLimit);
-      invQuery = invQuery.lt('total', staffLimit);
+    const restrictHighValue = Boolean(isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value'));
+    const restrictBankBalances = Boolean(isStaff && privacyConfig.restrictBankBalances && !can('finance.view_bank_balances'));
+    const privacyKey = `${restrictHighValue ? staffLimit : 'all'}_${restrictBankBalances ? 'nobank' : 'bank'}`;
+
+    const qKey = queryKeys.dashboardSummary(cacheScope, privacyKey);
+    const cached = queryClient.getQueryData<any>(qKey);
+    if (!cached) setLoading(true);
+    if (forceRefresh) {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.prefix.dashboard(effectiveUserId) });
     }
 
-    const [txRes, accRes, invRes, billsRes, stockRes] = await Promise.all([
-      txQuery,
-      supabase.from('accounts').select('*').eq('user_id', effectiveUserId),
-      invQuery,
-      billsQuery,
-      invItemsQuery,
-    ]);
+    const result = await queryClient.fetchQuery({
+      queryKey: qKey,
+      staleTime: CACHE_TTL.dashboard.staleTime,
+      gcTime: CACHE_TTL.dashboard.gcTime,
+      queryFn: async () => {
+        let txQuery = supabase
+          .from('transactions')
+          .select('*, category:categories(*), account:accounts(*)')
+          .eq('user_id', effectiveUserId)
+          .order('date', { ascending: false })
+          .limit(2000);
 
-    const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
-    const visibleTxs = isStaff
-      ? rawTxs.filter(
-          (tx: any) =>
-            !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
-            !(privacyConfig.restrictHighValueTx && !can('finance.view_high_value') && isSensitiveTransactionForStaff(tx, staffLimit))
-        )
-      : rawTxs;
+        let invQuery = supabase
+          .from('invoices')
+          .select('total, amount_paid, status')
+          .eq('user_id', effectiveUserId)
+          .in('status', ['sent', 'unpaid', 'overdue', 'partially_paid']);
 
-    setTransactions(visibleTxs);
-    // Respect bank balance privacy for staff without finance.view_bank_balances
-    const rawAccounts = accRes.data || [];
-    setAccounts(
-      isStaff && privacyConfig.restrictBankBalances && !can('finance.view_bank_balances')
-        ? []
-        : rawAccounts
-    );
+        const billsQuery = supabase
+          .from('bills')
+          .select('amount, status, bill_payments(amount)')
+          .eq('user_id', effectiveUserId)
+          .in('status', ['unpaid', 'overdue', 'partially_paid']);
 
-    const invList = invRes.data || [];
-    const arTotal = invList.reduce((s, inv) => s + Math.max(0, (Number(inv.total) || 0) - (Number(inv.amount_paid) || 0)), 0);
-    setUnpaidInvoices({ total: arTotal, count: invList.length });
+        const invItemsQuery = supabase
+          .from('inventory_items')
+          .select('id, name, current_stock, reorder_level')
+          .eq('user_id', effectiveUserId)
+          .eq('status', 'active');
 
-    const billsList = (billsRes.data as any[]) || [];
-    const apTotal = billsList.reduce((s, b) => {
-      const paid = (b.bill_payments || []).reduce((ps: number, p: any) => ps + (Number(p.amount) || 0), 0);
-      return s + Math.max(0, (Number(b.amount) || 0) - paid);
-    }, 0);
-    setUnpaidBills({ total: apTotal, count: billsList.length });
+        if (restrictHighValue) {
+          txQuery = txQuery.lt('amount', staffLimit);
+          invQuery = invQuery.lt('total', staffLimit);
+        }
 
-    const lowStock = (stockRes.data || []).filter(
-      (item) => (Number(item.current_stock) || 0) <= (Number(item.reorder_level) || 5)
-    );
-    setLowStockItems(lowStock);
+        const [txRes, accRes, invRes, billsRes, stockRes] = await Promise.all([
+          txQuery,
+          supabase.from('accounts').select('*').eq('user_id', effectiveUserId),
+          invQuery,
+          billsQuery,
+          invItemsQuery,
+        ]);
 
+        const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
+        const visibleTxs = isStaff
+          ? rawTxs.filter(
+              (tx: any) =>
+                !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
+                !(restrictHighValue && isSensitiveTransactionForStaff(tx, staffLimit))
+            )
+          : rawTxs;
+
+        const rawAccounts = accRes.data || [];
+        const visibleAccounts = restrictBankBalances ? [] : rawAccounts;
+
+        const invList = invRes.data || [];
+        const arTotal = invList.reduce((s, inv) => s + Math.max(0, (Number(inv.total) || 0) - (Number(inv.amount_paid) || 0)), 0);
+
+        const billsList = (billsRes.data as any[]) || [];
+        const apTotal = billsList.reduce((s, b) => {
+          const paid = (b.bill_payments || []).reduce((ps: number, p: any) => ps + (Number(p.amount) || 0), 0);
+          return s + Math.max(0, (Number(b.amount) || 0) - paid);
+        }, 0);
+
+        const lowStock = (stockRes.data || []).filter(
+          (item) => (Number(item.current_stock) || 0) <= (Number(item.reorder_level) || 5)
+        );
+
+        return {
+          transactions: visibleTxs as Transaction[],
+          accounts: visibleAccounts as Account[],
+          unpaidInvoices: { total: arTotal, count: invList.length },
+          unpaidBills: { total: apTotal, count: billsList.length },
+          lowStockItems: lowStock,
+        };
+      },
+    });
+
+    setTransactions(result.transactions);
+    setAccounts(result.accounts);
+    setUnpaidInvoices(result.unpaidInvoices);
+    setUnpaidBills(result.unpaidBills);
+    setLowStockItems(result.lowStockItems);
     setLoading(false);
   }
 

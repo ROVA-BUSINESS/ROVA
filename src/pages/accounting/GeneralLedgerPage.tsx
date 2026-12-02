@@ -1,10 +1,14 @@
 import { useEffect, useState, useMemo } from 'react';
 import { BookOpen, Search, ChevronDown, ChevronRight } from 'lucide-react';
-import { supabase, type Transaction } from '../../lib/supabase';
+import { type Transaction } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { computeAccountingHubFinancials, type AccountType } from '../../lib/accountingRules';
-import { fetchPostedJournalEntriesWithLines } from '../../lib/openingBalanceService';
+import {
+  fetchCachedPostedJournalEntries,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 
 type LedgerAccount = {
@@ -19,6 +23,10 @@ type LedgerAccount = {
 export default function GeneralLedgerPage() {
   const { user, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [journalEntries, setJournalEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,24 +36,17 @@ export default function GeneralLedgerPage() {
   useEffect(() => {
     if (effectiveUserId) loadData();
     else setLoading(false);
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function loadData() {
     try {
       setLoading(true);
-      const [txRes, jeList] = await Promise.all([
-        supabase
-          .from('transactions')
-          .select('*, category:categories(*), account:accounts(*)')
-          .eq('user_id', effectiveUserId!)
-          .order('date', { ascending: true }),
-        fetchPostedJournalEntriesWithLines(effectiveUserId!),
+      const [txs, jeList] = await Promise.all([
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedPostedJournalEntries(cacheScope),
       ]);
-      if (txRes.error) {
-        console.error('Error loading ledger transactions:', txRes.error);
-      }
-      setTransactions(txRes.data || []);
-      setJournalEntries(jeList || []);
+      setTransactions(txs);
+      setJournalEntries(jeList);
     } catch (err) {
       console.error('Ledger load failed:', err);
     } finally {

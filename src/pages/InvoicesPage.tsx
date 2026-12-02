@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Receipt, Send, Check, Eye, Trash2, X, Download, Package, Share2, Link2, Edit2, Copy, ArrowUpDown } from 'lucide-react';
 import ShareDocumentModal, { type ShareDocumentData } from '../components/ShareDocumentModal';
@@ -14,6 +14,14 @@ import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
 import { createInvoice, updateInvoice, getInvoicePayments, recordInvoicePayment } from '../lib/invoiceService';
 import { generateInvoicePdfFile } from '../lib/pdfDocumentGenerator';
+import {
+  CACHE_TTL,
+  fetchCachedActiveInventory,
+  invalidateOnInvoiceMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../lib/queryClient';
 
 type InvoiceStatus = Invoice['status'];
 
@@ -205,9 +213,14 @@ export default function InvoicesPage() {
     { description: '', quantity: '1', unit_price: '', inventory_item_id: '' }
   ]);
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadInvoices();
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
   useEffect(() => {
     if (location.state?.openCreateModal) {
@@ -251,35 +264,55 @@ export default function InvoicesPage() {
     }
   }, [location.state, effectiveUserId]);
 
-  async function loadInvoices() {
-    setLoading(true);
-    let invQuery = supabase.from('invoices').select('*').eq('user_id', effectiveUserId).order('created_at', { ascending: false });
-
-    if (isStaff) {
-      const limit = profile?.staff_visibility_limit || 500000;
-      invQuery = invQuery.lt('total', limit);
+  async function loadInvoices(forceRefresh = false) {
+    if (!effectiveUserId) return;
+    if (forceRefresh) {
+      invalidateOnInvoiceMutation(effectiveUserId, { linkedInventory: true });
     }
+    const staffLimit = isStaff ? (profile?.staff_visibility_limit || 500000) : 'all';
+    const invKey = queryKeys.invoicesList(cacheScope, { staffLimit });
+    if (!queryClient.getQueryData(invKey)) setLoading(true);
 
-    const [invRes, invItemsRes] = await Promise.all([
-      invQuery,
-      supabase.from('inventory_items').select('*').eq('user_id', effectiveUserId).eq('status', 'active')
+    const [normalizedInvs, activeInventory] = await Promise.all([
+      queryClient.fetchQuery({
+        queryKey: invKey,
+        staleTime: CACHE_TTL.invoices.staleTime,
+        gcTime: CACHE_TTL.invoices.gcTime,
+        queryFn: async () => {
+          let invQuery = supabase
+            .from('invoices')
+            .select('*')
+            .eq('user_id', effectiveUserId)
+            .order('created_at', { ascending: false });
+
+          if (isStaff) {
+            const limit = profile?.staff_visibility_limit || 500000;
+            invQuery = invQuery.lt('total', limit);
+          }
+
+          const { data, error } = await invQuery;
+          if (error) throw error;
+          const todayStr = new Date().toISOString().split('T')[0];
+          const rawInvs = (data || []) as Invoice[];
+          const overdueIds: string[] = [];
+          const normalized = rawInvs.map((inv) => {
+            const isPastDue = Boolean(inv.due_date && inv.due_date.slice(0, 10) < todayStr);
+            if (isPastDue && (inv.status === 'sent' || inv.status === 'unpaid' || inv.status === 'partially_paid')) {
+              overdueIds.push(inv.id);
+              return { ...inv, status: 'overdue' as InvoiceStatus };
+            }
+            return inv;
+          });
+          if (overdueIds.length > 0) {
+            void supabase.from('invoices').update({ status: 'overdue' }).in('id', overdueIds);
+          }
+          return normalized;
+        },
+      }),
+      fetchCachedActiveInventory(cacheScope),
     ]);
-    const todayStr = new Date().toISOString().split('T')[0];
-    const rawInvs = (invRes.data || []) as Invoice[];
-    const overdueIds: string[] = [];
-    const normalizedInvs = rawInvs.map((inv) => {
-      const isPastDue = Boolean(inv.due_date && inv.due_date.slice(0, 10) < todayStr);
-      if (isPastDue && (inv.status === 'sent' || inv.status === 'unpaid' || inv.status === 'partially_paid')) {
-        overdueIds.push(inv.id);
-        return { ...inv, status: 'overdue' as InvoiceStatus };
-      }
-      return inv;
-    });
-    if (overdueIds.length > 0) {
-      void supabase.from('invoices').update({ status: 'overdue' }).in('id', overdueIds);
-    }
     setInvoices(normalizedInvs);
-    setInventoryItems(invItemsRes.data || []);
+    setInventoryItems(activeInventory);
     setLoading(false);
   }
 
@@ -415,7 +448,7 @@ export default function InvoicesPage() {
         setShowModal(false);
         setEditingInvoiceId(null);
         resetForm();
-        await loadInvoices();
+        await loadInvoices(true);
         if (viewInvoice && viewInvoice.id === editingInvoiceId) {
           await loadInvoiceWithItems(editingInvoiceId);
         }
@@ -476,7 +509,7 @@ export default function InvoicesPage() {
       }
       setShowModal(false);
       resetForm();
-      loadInvoices();
+      void loadInvoices(true);
 
       if (saveAsDraft) return;
 
@@ -492,7 +525,12 @@ export default function InvoicesPage() {
 
   async function updateStatus(id: string, status: InvoiceStatus) {
     const inv = invoices.find(i => i.id === id);
-    await supabase.from('invoices').update({ status }).eq('id', id);
+    const { error } = await supabase.from('invoices').update({ status }).eq('id', id);
+    if (error) {
+      alert('Failed to update invoice status: ' + error.message);
+      return;
+    }
+    invalidateOnInvoiceMutation(effectiveUserId);
 
     // When marking an invoice as fully paid, record the remaining balance as income
     if (status === 'paid' && inv) {
@@ -560,6 +598,7 @@ export default function InvoicesPage() {
         const updatedPaid = (result as any).invoice?.amount_paid ?? (result as any).amount_paid ?? ((viewInvoice.amount_paid || 0) + amount);
         const updatedStatus = (result as any).invoice?.status ?? (result as any).status ?? (updatedPaid >= viewInvoice.total ? 'paid' : 'partially_paid');
         setInvoices(prev => prev.map(inv => inv.id === viewInvoice.id ? { ...inv, amount_paid: updatedPaid, status: updatedStatus } : inv));
+        invalidateOnInvoiceMutation(effectiveUserId);
         await loadInvoiceWithItems(viewInvoice.id);
       } else {
         throw new Error((result as any).error || 'Failed to record invoice payment atomically');

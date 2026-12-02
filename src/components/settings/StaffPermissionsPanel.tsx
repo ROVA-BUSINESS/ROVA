@@ -1,9 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   Shield, Users, Lock, Plus, Copy, Trash2, Check, EyeOff, AlertTriangle, Sliders, Ban, CheckCircle,
 } from 'lucide-react';
 import { supabase, type TeamMember } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import {
+  fetchCachedBusinessPrivacy,
+  fetchCachedCustomRoles,
+  fetchCachedTeamMembers,
+  invalidateOnStaffOrSettingsMutation,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import {
   DEFAULT_STAFF_ROLES,
   PERMISSION_CATEGORIES,
@@ -15,10 +22,8 @@ import {
   createPermissionMap,
   resolveEffectivePermissions,
   getSensitivePermissionsHeld,
-  loadBusinessCustomRoles,
   saveBusinessCustomRole,
   deleteBusinessCustomRole,
-  loadBusinessPrivacyConfig,
   saveBusinessPrivacyConfig,
 } from '../../lib/rbac';
 import Card from '../ui/Card';
@@ -63,19 +68,22 @@ export default function StaffPermissionsPanel() {
   const [savingOverride, setSavingOverride] = useState(false);
 
   const allRoles = [...DEFAULT_STAFF_ROLES, ...customRoles];
+  const cacheScope = useMemo(() => makeCacheScope(ownerId, ownerId, false), [ownerId]);
 
   useEffect(() => {
     if (ownerId) loadAll();
   }, [ownerId]);
 
-  async function loadAll() {
+  async function loadAll(forceRefresh = false) {
+    if (!ownerId) return;
+    if (forceRefresh) invalidateOnStaffOrSettingsMutation(ownerId);
     setLoading(true);
-    const [membersRes, roles, priv] = await Promise.all([
-      supabase.from('team_members').select('*').eq('owner_id', ownerId).order('created_at', { ascending: false }),
-      loadBusinessCustomRoles(ownerId),
-      loadBusinessPrivacyConfig(ownerId),
+    const [teamList, roles, priv] = await Promise.all([
+      fetchCachedTeamMembers(cacheScope),
+      fetchCachedCustomRoles(cacheScope),
+      fetchCachedBusinessPrivacy(cacheScope),
     ]);
-    setMembers(membersRes.data || []);
+    setMembers(teamList);
     setCustomRoles(roles);
     setPrivacy(priv);
     setLoading(false);
@@ -184,7 +192,7 @@ export default function StaffPermissionsPanel() {
     });
     setSavingRole(false);
     setRoleModalOpen(false);
-    await loadAll();
+    await loadAll(true);
     await refreshAuth();
   }
 
@@ -192,7 +200,7 @@ export default function StaffPermissionsPanel() {
     if (!confirm(`Delete custom role "${role.name}"?`)) return;
     await deleteBusinessCustomRole(ownerId, role.id);
     await logAudit('deleted', 'custom_role', role.name, { role_id: role.id });
-    await loadAll();
+    await loadAll(true);
   }
 
   function openStaffOverrides(member: TeamMember) {
@@ -239,12 +247,13 @@ export default function StaffPermissionsPanel() {
 
     setSavingOverride(false);
     setOverrideMember(null);
-    await loadAll();
+    await loadAll(true);
   }
 
   async function handleSavePrivacy() {
     setSavingPrivacy(true);
     await saveBusinessPrivacyConfig(ownerId, privacy);
+    invalidateOnStaffOrSettingsMutation(ownerId);
     await logAudit('updated', 'financial_privacy', 'Financial Privacy Settings', privacy);
     await refreshAuth();
     setSavingPrivacy(false);

@@ -1,5 +1,6 @@
 import { supabase, type Invoice } from './supabase';
 import { formatCurrency, formatDate } from './format';
+import { invalidateOnAccountingMutation } from './queryClient';
 
 // ── Types ────────────────────────────────────────────────────────────────────
 
@@ -219,15 +220,56 @@ export async function postBalancedJournalEntry(params: {
   description: string;
   reference: string;
   source?: 'manual' | 'transaction' | 'invoice' | 'auto';
-  lines: { account_name: string; description: string; debit: number; credit: number }[];
+  entryNumber?: string;
+  lines: { account_id?: string | null; account_name: string; description: string; debit: number; credit: number }[];
 }): Promise<string | null> {
-  const totalDr = Math.round(params.lines.reduce((s, l) => s + (Number(l.debit) || 0), 0) * 100) / 100;
-  const totalCr = Math.round(params.lines.reduce((s, l) => s + (Number(l.credit) || 0), 0) * 100) / 100;
+  const normalizedLines = params.lines
+    .filter((l) => (Number(l.debit) || 0) > 0 || (Number(l.credit) || 0) > 0)
+    .map((l) => ({
+      account_id: l.account_id || null,
+      account_name: l.account_name,
+      description: l.description || '',
+      debit: Math.round((Number(l.debit) || 0) * 100) / 100,
+      credit: Math.round((Number(l.credit) || 0) * 100) / 100,
+    }));
+
+  const totalDr = Math.round(normalizedLines.reduce((s, l) => s + l.debit, 0) * 100) / 100;
+  const totalCr = Math.round(normalizedLines.reduce((s, l) => s + l.credit, 0) * 100) / 100;
   if (totalDr <= 0 || Math.abs(totalDr - totalCr) > 0.02) {
     throw new Error(`Unbalanced journal entry: Debits (${totalDr}) must equal Credits (${totalCr}).`);
   }
 
-  const entryNumber = `JE-${Date.now().toString().slice(-6)}`;
+  const entryNumber = params.entryNumber || `JE-${Date.now().toString().slice(-6)}`;
+
+  // 1. Prefer Tier 4 atomic RPC (validates balance + accounting_lock_date + inserts header & lines in one transaction)
+  const { data: rpcId, error: rpcErr } = await supabase.rpc('post_balanced_journal_entry_atomic', {
+    p_user_id: params.userId,
+    p_date: params.date,
+    p_description: params.description,
+    p_reference: params.reference || '',
+    p_source: params.source || 'auto',
+    p_entry_number: entryNumber,
+    p_lines: normalizedLines,
+  });
+
+  if (!rpcErr && rpcId) {
+    invalidateOnAccountingMutation(params.userId);
+    return String(rpcId);
+  }
+
+  const rpcCode = String((rpcErr as any)?.code || '');
+  const rpcMsg = String(rpcErr?.message || '').toLowerCase();
+  const isMissingRpc =
+    rpcCode === '42883' ||
+    rpcCode === 'PGRST202' ||
+    rpcMsg.includes('could not find the function') ||
+    rpcMsg.includes('does not exist');
+
+  if (rpcErr && !isMissingRpc) {
+    throw rpcErr;
+  }
+
+  // 2. Graceful fallback until Tier 4 SQL migration is applied
   const { data: je, error: jeErr } = await supabase
     .from('journal_entries')
     .insert({
@@ -245,18 +287,21 @@ export async function postBalancedJournalEntry(params: {
   if (jeErr || !je) throw jeErr || new Error('Failed to insert journal entry');
 
   const { error: linesErr } = await supabase.from('journal_entry_lines').insert(
-    params.lines
-      .filter((l) => l.debit > 0 || l.credit > 0)
-      .map((l) => ({
-        journal_entry_id: je.id,
-        account_name: l.account_name,
-        description: l.description,
-        debit: Math.round(l.debit * 100) / 100,
-        credit: Math.round(l.credit * 100) / 100,
-      }))
+    normalizedLines.map((l) => ({
+      journal_entry_id: je.id,
+      ...(l.account_id ? { account_id: l.account_id } : {}),
+      account_name: l.account_name,
+      description: l.description,
+      debit: l.debit,
+      credit: l.credit,
+    }))
   );
 
-  if (linesErr) throw linesErr;
+  if (linesErr) {
+    await supabase.from('journal_entries').delete().eq('id', je.id);
+    throw linesErr;
+  }
+  invalidateOnAccountingMutation(params.userId);
   return je.id;
 }
 

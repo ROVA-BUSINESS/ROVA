@@ -4,6 +4,14 @@ import { supabase, type Transaction, type Account, type Invoice, type TaxRecord,
 import { formatCurrency } from '../../lib/format';
 import { downloadCSV, downloadExcelWorkbook, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
+import {
+  CACHE_TTL,
+  fetchCachedAccounts,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -42,7 +50,12 @@ const DEFAULT_PPE = [
 ];
 
 export default function FinancialNotesPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const isMobile = useMobile(1024);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -105,20 +118,39 @@ export default function FinancialNotesPage() {
   }, [approvedBy, user]);
 
   async function loadData() {
+    if (!effectiveUserId) return;
     setLoading(true);
     try {
-      const [txRes, accRes, invRes, taxRes, empRes] = await Promise.all([
-        supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id).order('date', { ascending: true }),
-        supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true),
-        supabase.from('invoices').select('*').eq('user_id', user!.id),
-        supabase.from('tax_records').select('*').eq('user_id', user!.id),
-        supabase.from('employees').select('*').eq('user_id', user!.id)
+      const [txs, accs, invs, taxRes, emps] = await Promise.all([
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedAccounts(cacheScope),
+        queryClient.fetchQuery({
+          queryKey: queryKeys.invoicesList(cacheScope, { notesView: true }),
+          staleTime: CACHE_TTL.invoices.staleTime,
+          gcTime: CACHE_TTL.invoices.gcTime,
+          queryFn: async () => {
+            const { data, error } = await supabase.from('invoices').select('*').eq('user_id', effectiveUserId);
+            if (error) throw error;
+            return (data || []) as Invoice[];
+          },
+        }),
+        supabase.from('tax_records').select('*').eq('user_id', effectiveUserId),
+        queryClient.fetchQuery({
+          queryKey: queryKeys.payrollEmployees(cacheScope),
+          staleTime: CACHE_TTL.payroll.staleTime,
+          gcTime: CACHE_TTL.payroll.gcTime,
+          queryFn: async () => {
+            const { data, error } = await supabase.from('employees').select('*').eq('user_id', effectiveUserId);
+            if (error) throw error;
+            return (data || []) as Employee[];
+          },
+        }),
       ]);
-      setTransactions(txRes.data || []);
-      setAccounts(accRes.data || []);
-      setInvoices(invRes.data || []);
+      setTransactions(txs);
+      setAccounts(accs);
+      setInvoices(invs);
       setTaxRecords(taxRes.data || []);
-      setEmployees(empRes.data || []);
+      setEmployees(emps);
     } catch (err) {
       console.error('Failed to load notes data:', err);
     } finally {

@@ -11,7 +11,12 @@ import {
 } from 'lucide-react';
 import { supabase, syncAllBanks, type Account } from '../lib/supabase';
 import { formatCurrency } from '../lib/format';
-import { getAccountingLockDate, setAccountingLockDate } from '../lib/smeAccountingService';
+import { setAccountingLockDate } from '../lib/smeAccountingService';
+import {
+  fetchCachedAccountingLockDate,
+  invalidateOnStaffOrSettingsMutation,
+  makeCacheScope,
+} from '../lib/queryClient';
 import { startProductTour } from '../components/onboarding/ProductOnboardingTour';
 import OnboardingReplayPanel from '../components/onboarding/OnboardingReplayPanel';
 import BankConnectChoiceModal from '../components/BankConnectChoiceModal';
@@ -102,7 +107,8 @@ export default function SettingsPage() {
     if (user) {
       loadAccounts();
       const ownerId = isStaff && staffData ? staffData.owner_id : user.id;
-      getAccountingLockDate(ownerId).then((d) => setLockDate(d || ''));
+      const scope = makeCacheScope(ownerId, user.id, isStaff);
+      fetchCachedAccountingLockDate(scope).then((d) => setLockDate(d || ''));
     }
   }, [user?.id, isStaff, staffData?.owner_id]);
 
@@ -1740,6 +1746,7 @@ export default function SettingsPage() {
                       try {
                         const ownerId = isStaff && staffData ? staffData.owner_id : user.id;
                         await setAccountingLockDate(ownerId, user.id, lockDate || null);
+                        invalidateOnStaffOrSettingsMutation(ownerId);
                         setLockSaved(true);
                         setTimeout(() => setLockSaved(false), 2500);
                       } catch (err: any) {
@@ -1771,6 +1778,7 @@ export default function SettingsPage() {
                         try {
                           const ownerId = isStaff && staffData ? staffData.owner_id : user.id;
                           await setAccountingLockDate(ownerId, user.id, null);
+                          invalidateOnStaffOrSettingsMutation(ownerId);
                           setLockDate('');
                         } finally {
                           setSavingLock(false);

@@ -1,9 +1,14 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase, type Transaction, type Account } from '../../lib/supabase';
+import { type Transaction, type Account } from '../../lib/supabase';
 import { formatCurrency } from '../../lib/format';
 import { downloadCSV, downloadExcelWorkbook, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
+import {
+  fetchCachedAccounts,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -37,7 +42,12 @@ export type OpeningEquityConfig = {
 };
 
 export default function ChangesInEquityPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const isMobile = useMobile(1024);
 
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -103,8 +113,8 @@ export default function ChangesInEquityPage() {
   });
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId, user?.id, isStaff]);
 
   useEffect(() => {
     if (user) {
@@ -121,12 +131,12 @@ export default function ChangesInEquityPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [txRes, accRes] = await Promise.all([
-        supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id).order('date', { ascending: true }),
-        supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true)
+      const [txs, accs] = await Promise.all([
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedAccounts(cacheScope),
       ]);
-      setTransactions(txRes.data || []);
-      setAccounts(accRes.data || []);
+      setTransactions(txs);
+      setAccounts(accs);
     } catch (err) {
       console.error('Failed to load accounting data for SOCE:', err);
     } finally {

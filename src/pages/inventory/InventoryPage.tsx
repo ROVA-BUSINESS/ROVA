@@ -1,37 +1,82 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Package, Building2, ShieldAlert } from 'lucide-react';
 import { supabase, type InventoryItem, type Supplier } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import Button from '../../components/ui/Button';
+import {
+  CACHE_TTL,
+  fetchCachedSuppliers,
+  invalidateOnInventoryMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../../lib/queryClient';
 import StockTab from './StockTab';
 import StockAuditTab from './StockAuditTab';
 import SuppliersTab from './SuppliersTab';
 
 type Tab = 'stock' | 'audit' | 'suppliers';
+const INVENTORY_PAGE_STEP = 200;
 
 export default function InventoryPage() {
   const { user, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const location = useLocation();
   const [tab, setTab] = useState<Tab>('stock');
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [pageLimit, setPageLimit] = useState(INVENTORY_PAGE_STEP);
+  const [hasMoreItems, setHasMoreItems] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+    if (effectiveUserId) loadData(pageLimit, false);
+  }, [effectiveUserId, user?.id, isStaff, pageLimit]);
 
-  async function loadData() {
+  async function loadData(limitToFetch = pageLimit, forceRefresh = false) {
     if (!effectiveUserId) return;
-    setLoading(true);
-    const [itemsRes, suppliersRes] = await Promise.all([
-      supabase.from('inventory_items').select('*, supplier:suppliers(*)').eq('user_id', effectiveUserId).order('name'),
-      supabase.from('suppliers').select('*').eq('user_id', effectiveUserId).order('name'),
+    if (forceRefresh) {
+      invalidateOnInventoryMutation(effectiveUserId);
+    }
+    const itemsKey = queryKeys.inventoryList(cacheScope, { limit: limitToFetch });
+    const cachedItems = queryClient.getQueryData<{ items: InventoryItem[]; hasMore: boolean }>(itemsKey);
+    if (!cachedItems) setLoading(true);
+
+    const [itemsResult, suppliersList] = await Promise.all([
+      queryClient.fetchQuery({
+        queryKey: itemsKey,
+        staleTime: CACHE_TTL.inventory.staleTime,
+        gcTime: CACHE_TTL.inventory.gcTime,
+        queryFn: async () => {
+          const { data, error } = await supabase
+            .from('inventory_items')
+            .select('*, supplier:suppliers(*)')
+            .eq('user_id', effectiveUserId)
+            .order('name')
+            .range(0, limitToFetch);
+          if (error) throw error;
+          const rows = (data || []) as InventoryItem[];
+          return {
+            items: rows.slice(0, limitToFetch),
+            hasMore: rows.length > limitToFetch,
+          };
+        },
+      }),
+      fetchCachedSuppliers(cacheScope),
     ]);
-    setItems(itemsRes.data || []);
-    setSuppliers(suppliersRes.data || []);
+    setItems(itemsResult.items);
+    setHasMoreItems(itemsResult.hasMore);
+    setSuppliers(suppliersList);
     setLoading(false);
+  }
+
+  function handleInventoryRefresh() {
+    void loadData(pageLimit, true);
   }
 
   const tabs: { key: Tab; label: string; icon: React.ElementType }[] = [
@@ -68,11 +113,20 @@ export default function InventoryPage() {
       {loading ? (
         <div>{[1,2,3].map(i => <div key={i} className="skeleton" style={{ height: 56, marginBottom: 10 }} />)}</div>
       ) : tab === 'stock' ? (
-        <StockTab items={items} suppliers={suppliers} onRefresh={loadData} locationState={location.state} />
+        <>
+          <StockTab items={items} suppliers={suppliers} onRefresh={handleInventoryRefresh} locationState={location.state} />
+          {hasMoreItems && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16 }}>
+              <Button variant="secondary" onClick={() => setPageLimit((prev) => prev + INVENTORY_PAGE_STEP)}>
+                Load More Inventory Items ({items.length} shown)
+              </Button>
+            </div>
+          )}
+        </>
       ) : tab === 'audit' ? (
-        <StockAuditTab items={items} onRefresh={loadData} />
+        <StockAuditTab items={items} onRefresh={handleInventoryRefresh} />
       ) : (
-        <SuppliersTab suppliers={suppliers} onRefresh={loadData} />
+        <SuppliersTab suppliers={suppliers} onRefresh={handleInventoryRefresh} />
       )}
     </div>
   );

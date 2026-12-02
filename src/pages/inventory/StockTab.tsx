@@ -30,6 +30,7 @@ const EMPTY_ITEM = {
 import { useEffect } from 'react';
 import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
 import { getNextBillNumber } from '../../lib/paymentSettlementLinkHelper';
+import { invalidateOnInventoryMutation } from '../../lib/queryClient';
 
 interface Props {
   items: InventoryItem[];
@@ -319,6 +320,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       });
     }
 
+    invalidateOnInventoryMutation(effectiveUserId);
     setSaving(false);
     setShowItemModal(false);
     onRefresh();
@@ -362,38 +364,92 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     const totalSaleVal = qty * (Number(item.selling_price) || 0);
     const staffStamp = isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '';
 
-    const itemUpdate: Record<string, any> = { current_stock: newStock };
-    if (movement.type === 'purchase' && qty > 0 && unitCost > 0) {
-      const prevStock = Math.max(0, Number(item.current_stock) || 0);
-      const prevCost = Math.max(0, Number(item.cost_price) || 0);
-      const weightedAvgCost =
-        prevStock > 0 && prevCost > 0
-          ? Math.round(((prevStock * prevCost + qty * unitCost) / (prevStock + qty)) * 100) / 100
-          : unitCost;
-      itemUpdate.cost_price = weightedAvgCost;
-    }
-
-    await supabase.from('inventory_transactions').insert({
-      user_id: effectiveUserId, item_id: movement.itemId,
-      type: isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type,
-      quantity: qty,
-      unit_cost: effectiveUnitCost, total_cost: totalCostVal,
-      notes: (movement.notes || (
+    const effectiveMovementType = isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type;
+    const movementNotes =
+      (movement.notes || (
         movement.type === 'adjustment'
           ? `Stock adjustment (${adjustmentType === 'add' ? 'Add' : 'Remove'} — ${reasonLabelMap[adjustmentReason]})`
           : ''
-      )) + staffStamp,
-      date: movement.date,
-    });
-    await supabase.from('inventory_items').update(itemUpdate).eq('id', movement.itemId);
+      )) + staffStamp;
 
-    if (movement.type === 'sale' && item.cost_price > 0) {
-      await supabase.from('transactions').insert({
-        user_id: effectiveUserId, amount: qty * item.cost_price,
-        type: 'expense', description: `COGS — ${item.name} (${qty} ${item.unit})`,
-        date: movement.date, notes: `Cost of goods sold${staffStamp}`,
+    const shouldPostCogsInRpc = movement.type === 'sale' && item.cost_price > 0;
+    const { error: rpcErr } = await supabase.rpc('record_stock_movement_atomic', {
+      p_user_id: effectiveUserId,
+      p_item_id: movement.itemId,
+      p_movement_type: effectiveMovementType,
+      p_quantity: qty,
+      p_stock_delta: qtyChange,
+      p_unit_cost: effectiveUnitCost,
+      p_date: movement.date,
+      p_notes: movementNotes,
+      p_reference: '',
+      p_update_weighted_cost: movement.type === 'purchase',
+      p_post_tx_type: shouldPostCogsInRpc ? 'expense' : null,
+      p_post_tx_amount: shouldPostCogsInRpc ? qty * item.cost_price : 0,
+      p_post_tx_description: shouldPostCogsInRpc ? `COGS — ${item.name} (${qty} ${item.unit})` : null,
+      p_post_tx_notes: shouldPostCogsInRpc ? `Cost of goods sold${staffStamp}` : '',
+    });
+
+    const rpcCode = String((rpcErr as any)?.code || '');
+    const rpcMsg = String(rpcErr?.message || '').toLowerCase();
+    const isMissingRpc =
+      rpcCode === '42883' ||
+      rpcCode === 'PGRST202' ||
+      rpcMsg.includes('could not find the function') ||
+      rpcMsg.includes('does not exist');
+
+    if (rpcErr && !isMissingRpc) {
+      alert('Failed to record stock movement: ' + rpcErr.message);
+      setSaving(false);
+      return;
+    }
+
+    if (rpcErr && isMissingRpc) {
+      const itemUpdate: Record<string, any> = { current_stock: newStock };
+      if (movement.type === 'purchase' && qty > 0 && unitCost > 0) {
+        const prevStock = Math.max(0, Number(item.current_stock) || 0);
+        const prevCost = Math.max(0, Number(item.cost_price) || 0);
+        const weightedAvgCost =
+          prevStock > 0 && prevCost > 0
+            ? Math.round(((prevStock * prevCost + qty * unitCost) / (prevStock + qty)) * 100) / 100
+            : unitCost;
+        itemUpdate.cost_price = weightedAvgCost;
+      }
+
+      const { error: invTxErr } = await supabase.from('inventory_transactions').insert({
+        user_id: effectiveUserId, item_id: movement.itemId,
+        type: effectiveMovementType,
+        quantity: qty,
+        unit_cost: effectiveUnitCost, total_cost: totalCostVal,
+        notes: movementNotes,
+        date: movement.date,
       });
-    } else if (movement.type === 'purchase') {
+      if (invTxErr) {
+        alert('Failed to record inventory transaction: ' + invTxErr.message);
+        setSaving(false);
+        return;
+      }
+
+      const { error: itemUpdErr } = await supabase.from('inventory_items').update(itemUpdate).eq('id', movement.itemId);
+      if (itemUpdErr) {
+        alert('Failed to update stock quantity: ' + itemUpdErr.message);
+        setSaving(false);
+        return;
+      }
+
+      if (shouldPostCogsInRpc) {
+        const { error: cogsErr } = await supabase.from('transactions').insert({
+          user_id: effectiveUserId, amount: qty * item.cost_price,
+          type: 'expense', description: `COGS — ${item.name} (${qty} ${item.unit})`,
+          date: movement.date, notes: `Cost of goods sold${staffStamp}`,
+        });
+        if (cogsErr) {
+          console.error('COGS transaction error:', cogsErr);
+        }
+      }
+    }
+
+    if (movement.type === 'purchase') {
       const supName = item.supplier_id
         ? (suppliers.find(s => s.id === item.supplier_id)?.name || purchaseVendor)
         : purchaseVendor;

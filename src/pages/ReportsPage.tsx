@@ -9,9 +9,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   AreaChart, Area, Legend, PieChart, Pie, Cell
 } from 'recharts';
-import { supabase, type Transaction, type Invoice } from '../lib/supabase';
+import { type Transaction, type Invoice } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, cleanDescription } from '../lib/format';
+import { fetchCachedReportsBundle, makeCacheScope, queryClient, queryKeys } from '../lib/queryClient';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
@@ -66,44 +67,25 @@ export default function ReportsPage() {
 
   const [drilldown, setDrilldown] = useState<{ title: string; transactions: Transaction[] } | null>(null);
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function loadData() {
-    setLoading(true);
+    if (!effectiveUserId) return;
+    if (!queryClient.getQueryData(queryKeys.reportsBundle(cacheScope))) setLoading(true);
     try {
-      const [txsRes, invRes, expRes, billsRes, agreementsRes] = await Promise.all([
-        supabase
-          .from('transactions')
-          .select('*, category:categories(*)')
-          .eq('user_id', effectiveUserId!)
-          .order('date', { ascending: true }),
-        supabase
-          .from('invoices')
-          .select('*, items:invoice_items(*)')
-          .eq('user_id', effectiveUserId!)
-          .order('issue_date', { ascending: false }),
-        supabase
-          .from('expenses')
-          .select('*, category:categories(*)')
-          .eq('user_id', effectiveUserId!)
-          .order('date', { ascending: false }),
-        supabase
-          .from('bills')
-          .select('*, category:categories(*), bill_payments(*)')
-          .eq('user_id', effectiveUserId!)
-          .order('due_date', { ascending: true }),
-        supabase
-          .from('service_agreements')
-          .select('*, worker:external_workers(*), contractor_payments(*)')
-          .eq('user_id', effectiveUserId!),
-      ]);
-      setTransactions(txsRes.data || []);
-      setInvoices((invRes.data as any[]) || []);
-      setExpenses(expRes.data || []);
-      setBills(billsRes.data || []);
-      setAgreements(agreementsRes.data || []);
+      const bundle = await fetchCachedReportsBundle(cacheScope);
+      setTransactions(bundle.transactions);
+      setInvoices(bundle.invoices);
+      setExpenses(bundle.expenses);
+      setBills(bundle.bills);
+      setAgreements(bundle.agreements);
     } catch (err) {
       console.error(err);
     } finally {

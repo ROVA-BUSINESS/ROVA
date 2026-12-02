@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo, type FormEvent } from 'react';
 import { Plus, BookMarked, ChevronDown, ChevronRight, Trash2, X } from 'lucide-react';
 import { supabase, type JournalEntry, type JournalEntryLine, type ChartOfAccount, type Transaction } from '../../lib/supabase';
+import { postBalancedJournalEntry } from '../../lib/smeAccountingService';
+import { invalidateOnAccountingMutation } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { getCategoryRule } from '../../lib/accountingRules';
@@ -158,36 +160,36 @@ export default function JournalEntriesPage() {
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!isBalanced || totalDebit === 0) return;
+    if (!isBalanced || totalDebit === 0 || !user?.id) return;
     setSaving(true);
-    const entryNumber = `JE-${Date.now().toString().slice(-6)}`;
-    const { data: entry, error } = await supabase.from('journal_entries').insert({
-      user_id: user!.id,
-      entry_number: entryNumber,
-      date: form.date,
-      description: form.description,
-      reference: form.reference,
-      source: 'manual',
-      is_posted: true,
-    }).select().maybeSingle();
-
-    if (!error && entry) {
-      const validLines = lines.filter(l => l.account_name && (Number(l.debit) > 0 || Number(l.credit) > 0));
-      await supabase.from('journal_entry_lines').insert(
-        validLines.map(l => ({
-          journal_entry_id: entry.id,
+    try {
+      const validLines = lines
+        .filter(l => l.account_name && (Number(l.debit) > 0 || Number(l.credit) > 0))
+        .map(l => ({
           account_id: l.account_id || null,
           account_name: l.account_name,
           description: l.description,
           debit: Number(l.debit) || 0,
           credit: Number(l.credit) || 0,
-        }))
-      );
+        }));
+
+      await postBalancedJournalEntry({
+        userId: user.id,
+        date: form.date,
+        description: form.description,
+        reference: form.reference,
+        source: 'manual',
+        lines: validLines,
+      });
+
       setShowModal(false);
       resetForm();
       loadData();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to post journal entry.');
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   }
 
   async function handleDelete(id: string) {
@@ -196,9 +198,18 @@ export default function JournalEntriesPage() {
       return;
     }
     if (!confirm('Delete this journal entry?')) return;
-    await supabase.from('journal_entry_lines').delete().eq('journal_entry_id', id);
-    await supabase.from('journal_entries').delete().eq('id', id);
+    const { error: linesErr } = await supabase.from('journal_entry_lines').delete().eq('journal_entry_id', id);
+    if (linesErr) {
+      alert('Failed to delete journal entry lines: ' + linesErr.message);
+      return;
+    }
+    const { error: jeErr } = await supabase.from('journal_entries').delete().eq('id', id);
+    if (jeErr) {
+      alert('Failed to delete journal entry: ' + jeErr.message);
+      return;
+    }
     setEntries(prev => prev.filter(e => e.id !== id));
+    invalidateOnAccountingMutation(user?.id);
   }
 
   function resetForm() {

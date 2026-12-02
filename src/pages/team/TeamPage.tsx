@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Plus, Trash2, Shield, Users, Activity, Clock,
   CircleCheck as CheckCircle, Circle as XCircle, CircleAlert as AlertCircle,
@@ -6,6 +6,14 @@ import {
 } from 'lucide-react';
 import { supabase, type TeamMember, type ActivityLog } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import {
+  fetchCachedActivityLogs,
+  fetchCachedTeamMembers,
+  invalidateOnStaffOrSettingsMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../../lib/queryClient';
 import { formatDate } from '../../lib/format';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -58,18 +66,22 @@ export default function TeamPage() {
   const [copied, setCopied] = useState(false);
   const [resendingId, setResendingId] = useState<string | null>(null);
 
+  const cacheScope = useMemo(() => makeCacheScope(user?.id, user?.id, false), [user?.id]);
+
   useEffect(() => {
     if (user) loadData();
   }, [user?.id]);
 
-  async function loadData() {
-    setLoading(true);
-    const [membersRes, logsRes] = await Promise.all([
-      supabase.from('team_members').select('*').eq('owner_id', user!.id).order('created_at', { ascending: false }),
-      supabase.from('activity_logs').select('*').eq('owner_id', user!.id).order('created_at', { ascending: false }).limit(100),
+  async function loadData(forceRefresh = false) {
+    if (!user?.id) return;
+    if (forceRefresh) invalidateOnStaffOrSettingsMutation(user.id);
+    if (!queryClient.getQueryData(queryKeys.teamMembers(cacheScope))) setLoading(true);
+    const [teamList, logList] = await Promise.all([
+      fetchCachedTeamMembers(cacheScope),
+      fetchCachedActivityLogs(cacheScope, 100),
     ]);
-    setMembers(membersRes.data || []);
-    setLogs(logsRes.data || []);
+    setMembers(teamList);
+    setLogs(logList);
     setLoading(false);
   }
 
@@ -113,7 +125,7 @@ export default function TeamPage() {
       });
 
       setForm({ fullName: '', invite_email: '', role: 'staff' });
-      loadData();
+      void loadData(true);
     } catch (err: any) {
       setInviteError(err.message || 'Failed to send invite.');
     } finally {
@@ -167,7 +179,7 @@ export default function TeamPage() {
       user_id: user!.id, owner_id: user!.id,
       action: 'deleted', entity_type: 'team_member', entity_label: email,
     });
-    loadData();
+    void loadData(true);
   }
 
   async function updateRole(id: string, role: TeamMember['role']) {

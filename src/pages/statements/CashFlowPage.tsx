@@ -1,15 +1,25 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase, type Transaction, type Account } from '../../lib/supabase';
+import { type Transaction, type Account } from '../../lib/supabase';
 import { formatCurrency } from '../../lib/format';
 import { downloadCSV, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
+import {
+  fetchCachedAccounts,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { Download, Printer, ChevronDown } from 'lucide-react';
 
 export default function CashFlowPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
@@ -17,18 +27,21 @@ export default function CashFlowPage() {
   const [showExportMenu, setShowExportMenu] = useState(false);
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function loadData() {
     setLoading(true);
-    const [txRes, accRes] = await Promise.all([
-      supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id).order('date', { ascending: true }),
-      supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true),
-    ]);
-    setTransactions(txRes.data || []);
-    setAccounts(accRes.data || []);
-    setLoading(false);
+    try {
+      const [txs, accs] = await Promise.all([
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedAccounts(cacheScope),
+      ]);
+      setTransactions(txs);
+      setAccounts(accs);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const periodTx = useMemo(

@@ -1,5 +1,13 @@
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Card from '../../components/ui/Card';
+import { useAuth } from '../../contexts/AuthContext';
+import {
+  fetchCachedAccounts,
+  fetchCachedPostedJournalEntries,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import { 
   TrendingUp, Scale, BookOpen, Layers, Activity, 
   FileSpreadsheet, PieChart, FileText, BookMarked,
@@ -8,6 +16,19 @@ import {
 
 export default function AccountingHubPage() {
   const navigate = useNavigate();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+
+  // Warm statement & ledger caches in memory so clicking any report opens instantaneously
+  useEffect(() => {
+    if (!effectiveUserId) return;
+    const scope = makeCacheScope(effectiveUserId, user?.id, isStaff);
+    void Promise.all([
+      fetchCachedStatementTransactions(scope),
+      fetchCachedPostedJournalEntries(scope),
+      fetchCachedAccounts(scope),
+    ]).catch(() => {});
+  }, [effectiveUserId, user?.id, isStaff]);
 
   return (
     <div className="mobile-p-4" style={{ padding: 24, maxWidth: 1100, animation: 'fadeIn 0.3s ease' }}>

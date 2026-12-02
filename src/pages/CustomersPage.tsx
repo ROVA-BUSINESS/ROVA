@@ -13,6 +13,13 @@ import {
   openPrintableStatement,
   logActivity,
 } from '../lib/smeAccountingService';
+import {
+  CACHE_TTL,
+  invalidateOnInvoiceMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../lib/queryClient';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Modal from '../components/ui/Modal';
@@ -50,22 +57,45 @@ export default function CustomersPage() {
   const [stmtStart, setStmtStart] = useState(() => `${new Date().getFullYear()}-01-01`);
   const [stmtEnd, setStmtEnd] = useState(() => new Date().toISOString().slice(0, 10));
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
-  async function loadData() {
-    setLoading(true);
-    const [custRes, invRes, payRes, cnRes] = await Promise.all([
-      supabase.from('customers').select('*').eq('user_id', effectiveUserId).order('name'),
-      supabase.from('invoices').select('*').eq('user_id', effectiveUserId).order('issue_date', { ascending: false }),
-      supabase.from('invoice_payments').select('*').eq('user_id', effectiveUserId),
-      supabase.from('credit_notes').select('*').eq('user_id', effectiveUserId),
-    ]);
-    setCustomers((custRes.data as CustomerRecord[]) || []);
-    setInvoices((invRes.data as Invoice[]) || []);
-    setPayments(payRes.data || []);
-    setCreditNotes((cnRes.data as CreditNoteRecord[]) || []);
+  async function loadData(forceRefresh = false) {
+    if (!effectiveUserId) return;
+    if (forceRefresh) invalidateOnInvoiceMutation(effectiveUserId);
+    const key = queryKeys.customersList(cacheScope);
+    if (!queryClient.getQueryData(key)) setLoading(true);
+    const bundle = await queryClient.fetchQuery({
+      queryKey: key,
+      staleTime: CACHE_TTL.invoices.staleTime,
+      gcTime: CACHE_TTL.invoices.gcTime,
+      queryFn: async () => {
+        const [custRes, invRes, payRes, cnRes] = await Promise.all([
+          supabase.from('customers').select('*').eq('user_id', effectiveUserId).order('name'),
+          supabase.from('invoices').select('*').eq('user_id', effectiveUserId).order('issue_date', { ascending: false }),
+          supabase.from('invoice_payments').select('*').eq('user_id', effectiveUserId),
+          supabase.from('credit_notes').select('*').eq('user_id', effectiveUserId),
+        ]);
+        if (custRes.error) throw custRes.error;
+        if (invRes.error) throw invRes.error;
+        return {
+          customers: (custRes.data as CustomerRecord[]) || [],
+          invoices: (invRes.data as Invoice[]) || [],
+          payments: payRes.data || [],
+          creditNotes: (cnRes.data as CreditNoteRecord[]) || [],
+        };
+      },
+    });
+    setCustomers(bundle.customers);
+    setInvoices(bundle.invoices);
+    setPayments(bundle.payments);
+    setCreditNotes(bundle.creditNotes);
     setLoading(false);
   }
 
@@ -119,7 +149,7 @@ export default function CustomersPage() {
       }
 
       setShowModal(false);
-      loadData();
+      await loadData(true);
     } catch (err: any) {
       alert('Failed to save customer: ' + (err.message || 'Unknown error'));
     } finally {

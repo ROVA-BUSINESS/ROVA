@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { type User, type Session } from '@supabase/supabase-js';
 import { supabase, type Profile, type TeamMember } from '../lib/supabase';
+import { clearAllCachedData } from '../lib/queryClient';
 import { submitPendingReferralAttribution } from '../lib/referralService';
 import {
   type PermissionKey,
@@ -103,12 +104,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       });
       if (session?.user?.email) {
         if (event !== 'TOKEN_REFRESHED' && event !== 'INITIAL_SESSION') {
+          if (lastLoadedUserRef.current && lastLoadedUserRef.current !== session.user.id) {
+            clearAllCachedData();
+          }
           lastLoadedUserRef.current = null;
           triggerLoad(session.user.id, session.user.email);
         } else if (event === 'INITIAL_SESSION') {
           triggerLoad(session.user.id, session.user.email);
         }
       } else {
+        clearAllCachedData();
         lastLoadedUserRef.current = null;
         setProfile(null);
         setStaffData(null);
@@ -260,6 +265,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   async function signOut() {
+    clearAllCachedData();
     await supabase.auth.signOut();
   }
 

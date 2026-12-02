@@ -1,29 +1,38 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { supabase, type Transaction } from '../../lib/supabase';
+import { type Transaction } from '../../lib/supabase';
 import { formatCurrency } from '../../lib/format';
 import { downloadCSV, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
+import { fetchCachedStatementTransactions, makeCacheScope } from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { Download, Printer, TrendingUp, TrendingDown, DollarSign, ChevronDown } from 'lucide-react';
 
 export default function ProfitLossPage() {
-  const { user, profile } = useAuth();
+  const { user, profile, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
   const [year, setYear] = useState(new Date().getFullYear());
   const [showExportMenu, setShowExportMenu] = useState(false);
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function loadData() {
     setLoading(true);
-    const { data } = await supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id).order('date');
-    setTransactions(data || []);
-    setLoading(false);
+    try {
+      const data = await fetchCachedStatementTransactions(cacheScope);
+      setTransactions(data);
+    } finally {
+      setLoading(false);
+    }
   }
 
   const periodTx = useMemo(

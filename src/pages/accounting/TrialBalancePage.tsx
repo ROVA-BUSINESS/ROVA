@@ -1,10 +1,14 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Scale, Download } from 'lucide-react';
-import { supabase, type Transaction } from '../../lib/supabase';
+import { type Transaction } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
 import { computeAccountingHubFinancials, type AccountType } from '../../lib/accountingRules';
-import { fetchPostedJournalEntriesWithLines } from '../../lib/openingBalanceService';
+import {
+  fetchCachedPostedJournalEntries,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import { downloadCSV } from '../../lib/export';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -18,25 +22,33 @@ type TrialBalanceLine = {
 };
 
 export default function TrialBalancePage() {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [journalEntries, setJournalEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [period, setPeriod] = useState<'ytd' | 'q1' | 'q2' | 'q3' | 'q4' | 'all'>('ytd');
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId, user?.id, isStaff]);
 
   async function loadData() {
     setLoading(true);
-    const [txRes, jeList] = await Promise.all([
-      supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id).order('date', { ascending: true }),
-      fetchPostedJournalEntriesWithLines(user!.id),
-    ]);
-    setTransactions(txRes.data || []);
-    setJournalEntries(jeList || []);
-    setLoading(false);
+    try {
+      const [txs, jeList] = await Promise.all([
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedPostedJournalEntries(cacheScope),
+      ]);
+      setTransactions(txs);
+      setJournalEntries(jeList);
+    } finally {
+      setLoading(false);
+    }
   }
 
   function filterByPeriod(txs: Transaction[]) {

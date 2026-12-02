@@ -6,10 +6,14 @@ import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, formatTime, cleanDescription } from '../lib/format';
 import { downloadCSV } from '../lib/export';
 import {
+  CACHE_TTL,
   fetchCachedAccounts,
   fetchCachedCategories,
   fetchCachedActiveInventory,
-  invalidateFinancialCache,
+  invalidateOnTransactionMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
 } from '../lib/queryClient';
 import {
   isSensitiveTransactionForStaff,
@@ -260,6 +264,7 @@ export default function TransactionsPage() {
           }
         }
 
+        invalidateOnTransactionMutation(effectiveUserId, { linkedInventory: true });
         setEditTxModal(null);
       } else {
         alert('Failed to update transaction: ' + error.message);
@@ -316,45 +321,68 @@ export default function TransactionsPage() {
   const [txPageLimit, setTxPageLimit] = useState(200);
   const [hasMoreTxs, setHasMoreTxs] = useState(false);
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadData(txPageLimit);
-  }, [effectiveUserId, txPageLimit]);
+  }, [effectiveUserId, user?.id, isStaff, txPageLimit]);
 
   async function loadData(limitToFetch = txPageLimit) {
-    setLoading(true);
-    let txQuery = supabase
-      .from('transactions')
-      .select('id, user_id, description, amount, type, date, created_at, category_id, account_id, notes, reference, is_verified, source, classification_type, category:categories(id, name, color, type), account:accounts(id, name)')
-      .eq('user_id', effectiveUserId)
-      .order('date', { ascending: false })
-      .range(0, limitToFetch);
-    
+    if (!effectiveUserId) return;
     const staffLimit = privacyConfig.highValueThreshold || profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
-    if (isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value')) {
-      txQuery = txQuery.lt('amount', staffLimit);
-    }
+    const restrictHighValue = Boolean(isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value'));
+    const txKey = queryKeys.transactionsList(cacheScope, {
+      limit: limitToFetch,
+      staffLimit: restrictHighValue ? staffLimit : 'all',
+    });
+    const cachedTxs = queryClient.getQueryData<{ transactions: Transaction[]; hasMore: boolean }>(txKey);
+    if (!cachedTxs) setLoading(true);
 
-    const [txRes, accs, cats, invs, openInvs, openBillList] = await Promise.all([
-      txQuery,
-      fetchCachedAccounts(effectiveUserId!),
-      fetchCachedCategories(effectiveUserId!),
-      fetchCachedActiveInventory(effectiveUserId!),
-      fetchOpenInvoicesForLinking(effectiveUserId!),
-      fetchOpenBillsForLinking(effectiveUserId!),
+    const [txBundle, accs, cats, invs, openInvs, openBillList] = await Promise.all([
+      queryClient.fetchQuery({
+        queryKey: txKey,
+        staleTime: CACHE_TTL.transactions.staleTime,
+        gcTime: CACHE_TTL.transactions.gcTime,
+        queryFn: async () => {
+          let txQuery = supabase
+            .from('transactions')
+            .select('id, user_id, description, amount, type, date, created_at, category_id, account_id, notes, reference, is_verified, source, classification_type, category:categories(id, name, color, type), account:accounts(id, name)')
+            .eq('user_id', effectiveUserId)
+            .is('deleted_at', null)
+            .order('date', { ascending: false })
+            .range(0, limitToFetch);
+
+          if (restrictHighValue) {
+            txQuery = txQuery.lt('amount', staffLimit);
+          }
+
+          const { data, error } = await txQuery;
+          if (error) throw error;
+          const rawTxs = (data || []).filter((tx: any) => !tx.deleted_at);
+          const hasMore = rawTxs.length > limitToFetch;
+          const pagedTxs = rawTxs.slice(0, limitToFetch);
+          const visibleTxs = isStaff
+            ? pagedTxs.filter(
+                (tx: any) =>
+                  !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
+                  !(restrictHighValue && isSensitiveTransactionForStaff(tx, staffLimit))
+              )
+            : pagedTxs;
+          return { transactions: visibleTxs as unknown as Transaction[], hasMore };
+        },
+      }),
+      fetchCachedAccounts(cacheScope),
+      fetchCachedCategories(cacheScope),
+      fetchCachedActiveInventory(cacheScope),
+      fetchOpenInvoicesForLinking(effectiveUserId),
+      fetchOpenBillsForLinking(effectiveUserId),
     ]);
 
-    const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
-    setHasMoreTxs(rawTxs.length > limitToFetch);
-    const pagedTxs = rawTxs.slice(0, limitToFetch);
-    const visibleTxs = isStaff
-      ? pagedTxs.filter(
-          (tx: any) =>
-            !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
-            !(privacyConfig.restrictHighValueTx && !can('finance.view_high_value') && isSensitiveTransactionForStaff(tx, staffLimit))
-        )
-      : pagedTxs;
-
-    setTransactions(visibleTxs as any);
+    setHasMoreTxs(txBundle.hasMore);
+    setTransactions(txBundle.transactions);
     setAccounts(accs);
     setCategories(cats);
     setInventoryItems(invs);
@@ -483,7 +511,10 @@ export default function TransactionsPage() {
         console.warn('Activity log error:', logErr);
       }
     }
-    invalidateFinancialCache(effectiveUserId);
+    invalidateOnTransactionMutation(effectiveUserId, {
+      linkedInventory: saleItems.length > 0,
+      linkedInvoice: Boolean(linkedInvoiceId),
+    });
     setShowModal(false);
     setSaleItems([]);
     resetForm();
@@ -611,6 +642,7 @@ export default function TransactionsPage() {
       await supabase.from('transactions').delete().eq('id', id);
     }
     setTransactions(prev => prev.filter(t => t.id !== id));
+    invalidateOnTransactionMutation(effectiveUserId, { linkedInventory: true, linkedInvoice: true });
     if (effectiveUserId) {
       try {
         await supabase.from('activity_logs').insert({
@@ -633,8 +665,11 @@ export default function TransactionsPage() {
   }
 
   async function toggleVerify(tx: Transaction) {
-    await supabase.from('transactions').update({ is_verified: !tx.is_verified }).eq('id', tx.id);
-    setTransactions(prev => prev.map(t => t.id === tx.id ? { ...t, is_verified: !t.is_verified } : t));
+    const { error } = await supabase.from('transactions').update({ is_verified: !tx.is_verified }).eq('id', tx.id);
+    if (!error) {
+      setTransactions(prev => prev.map(t => t.id === tx.id ? { ...t, is_verified: !t.is_verified } : t));
+      invalidateOnTransactionMutation(effectiveUserId);
+    }
   }
 
   function handleExportCSV() {
@@ -1944,7 +1979,8 @@ export default function TransactionsPage() {
                   icon={<Trash2 size={14} />}
                   onClick={async () => {
                     const idToDelete = editTxModal.id;
-                    setEditTxModal(null);
+                    invalidateOnTransactionMutation(effectiveUserId, { linkedInventory: true });
+        setEditTxModal(null);
                     await handleDelete(idToDelete);
                   }}
                 >
@@ -2037,7 +2073,7 @@ export default function TransactionsPage() {
                         });
                         setOpenBills(await fetchOpenBillsForLinking(effectiveUserId));
                       }
-                      invalidateFinancialCache(effectiveUserId);
+                      invalidateOnTransactionMutation(effectiveUserId, { linkedInvoice: true });
                       setSettlementPrompt(null);
                     } catch (err) {
                       console.error('Failed to apply settlement:', err);

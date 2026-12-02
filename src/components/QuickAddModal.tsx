@@ -6,7 +6,8 @@ import {
   fetchCachedAccounts,
   fetchCachedCategories,
   fetchCachedActiveInventory,
-  invalidateFinancialCache,
+  makeCacheScope,
+  invalidateOnTransactionMutation,
 } from '../lib/queryClient';
 import { extractAmountFromText } from '../lib/format';
 import {
@@ -87,10 +88,11 @@ export default function QuickAddModal({ open, onClose }: Props) {
 
   useEffect(() => {
     if (open && effectiveUserId) {
+      const scope = makeCacheScope(effectiveUserId, user?.id, isStaff);
       Promise.all([
-        fetchCachedAccounts(effectiveUserId),
-        fetchCachedCategories(effectiveUserId),
-        fetchCachedActiveInventory(effectiveUserId),
+        fetchCachedAccounts(scope),
+        fetchCachedCategories(scope),
+        fetchCachedActiveInventory(scope),
         fetchOpenInvoicesForLinking(effectiveUserId),
         fetchOpenBillsForLinking(effectiveUserId),
       ]).then(([accs, cats, invs, invList, billList]) => {
@@ -312,7 +314,10 @@ export default function QuickAddModal({ open, onClose }: Props) {
         void evaluateAndDispatchBudgetAlerts(currentUserId);
       }
 
-      invalidateFinancialCache(currentUserId);
+      invalidateOnTransactionMutation(currentUserId, {
+        linkedInventory: saleItems.length > 0,
+        linkedInvoice: Boolean(linkedInvoiceId),
+      });
       setSaving(false);
       setSuccess(true);
       setTimeout(() => { onClose(); }, 900);

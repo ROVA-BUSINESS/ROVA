@@ -1,9 +1,18 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, FileMinus2, Trash2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { supabase, type Invoice, type Account } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../lib/format';
+import {
+  CACHE_TTL,
+  fetchCachedAccounts,
+  fetchCachedCreditNotes,
+  invalidateOnInvoiceMutation,
+  makeCacheScope,
+  queryClient,
+  queryKeys,
+} from '../lib/queryClient';
 import {
   type CreditNoteRecord,
   type CreditNoteItemInput,
@@ -41,20 +50,42 @@ export default function CreditNotesPage() {
   const [refundAccountId, setRefundAccountId] = useState('');
   const [notes, setNotes] = useState('');
 
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
   useEffect(() => {
     if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+  }, [effectiveUserId, user?.id, isStaff]);
 
-  async function loadData() {
-    setLoading(true);
-    const [cnRes, invRes, accRes] = await Promise.all([
-      supabase.from('credit_notes').select('*').eq('user_id', effectiveUserId).order('issue_date', { ascending: false }),
-      supabase.from('invoices').select('*').eq('user_id', effectiveUserId).neq('status', 'cancelled').order('issue_date', { ascending: false }),
-      supabase.from('accounts').select('*').eq('user_id', effectiveUserId).eq('is_active', true),
+  async function loadData(forceRefresh = false) {
+    if (!effectiveUserId) return;
+    if (forceRefresh) invalidateOnInvoiceMutation(effectiveUserId);
+    const invKey = queryKeys.invoicesList(cacheScope, { excludeCancelled: true });
+    if (!queryClient.getQueryData(queryKeys.creditNotesList(cacheScope))) setLoading(true);
+    const [cnList, invList, accList] = await Promise.all([
+      fetchCachedCreditNotes(cacheScope),
+      queryClient.fetchQuery({
+        queryKey: invKey,
+        staleTime: CACHE_TTL.invoices.staleTime,
+        gcTime: CACHE_TTL.invoices.gcTime,
+        queryFn: async () => {
+          const { data, error } = await supabase
+            .from('invoices')
+            .select('*')
+            .eq('user_id', effectiveUserId)
+            .neq('status', 'cancelled')
+            .order('issue_date', { ascending: false });
+          if (error) throw error;
+          return (data || []) as Invoice[];
+        },
+      }),
+      fetchCachedAccounts(cacheScope),
     ]);
-    setCreditNotes((cnRes.data as CreditNoteRecord[]) || []);
-    setInvoices((invRes.data as Invoice[]) || []);
-    setAccounts((accRes.data as Account[]) || []);
+    setCreditNotes(cnList);
+    setInvoices(invList);
+    setAccounts(accList);
     setLoading(false);
   }
 
@@ -123,7 +154,7 @@ export default function CreditNotesPage() {
       });
       setShowModal(false);
       resetForm();
-      loadData();
+      await loadData(true);
     } catch (err: any) {
       setError(err.message || 'Failed to issue credit note.');
     } finally {
