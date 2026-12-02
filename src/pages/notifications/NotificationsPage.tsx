@@ -82,16 +82,18 @@ export default function NotificationsPage() {
       const [notifsRes, clarsRes] = await Promise.all([
         supabase
           .from('notifications')
-          .select('*')
+          .select('id, user_id, title, message, type, is_read, is_dismissed, created_at, metadata')
           .eq('user_id', user!.id)
           .eq('is_dismissed', false)
-          .order('created_at', { ascending: false }),
+          .order('created_at', { ascending: false })
+          .limit(100),
         supabase
           .from('ai_pending_clarifications')
-          .select('*')
+          .select('id, user_id, notification_id, status, ai_question, original_description, suggested_category, suggested_amount, suggested_quantity, created_at, transaction_id')
           .eq('user_id', user!.id)
           .eq('status', 'pending')
           .order('created_at', { ascending: false })
+          .limit(50)
       ]);
 
       const dbNotifs = notifsRes.data || [];

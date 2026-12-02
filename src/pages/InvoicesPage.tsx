@@ -534,15 +534,13 @@ export default function InvoicesPage() {
         notes: nextReminderDate ? `Manual payment received. Next reminder: ${nextReminderDate}` : 'Manual payment recorded by merchant',
       });
 
-      if (result.success && result.invoice) {
-        setInvoices(prev => prev.map(inv => inv.id === viewInvoice.id ? { ...inv, amount_paid: result.invoice.amount_paid, status: result.invoice.status } : inv));
+      if (result.success) {
+        const updatedPaid = (result as any).invoice?.amount_paid ?? (result as any).amount_paid ?? ((viewInvoice.amount_paid || 0) + amount);
+        const updatedStatus = (result as any).invoice?.status ?? (result as any).status ?? (updatedPaid >= viewInvoice.total ? 'paid' : 'partially_paid');
+        setInvoices(prev => prev.map(inv => inv.id === viewInvoice.id ? { ...inv, amount_paid: updatedPaid, status: updatedStatus } : inv));
         await loadInvoiceWithItems(viewInvoice.id);
       } else {
-        const newAmountPaid = (viewInvoice.amount_paid || 0) + amount;
-        const newStatus = newAmountPaid >= viewInvoice.total ? 'paid' : 'partially_paid';
-        await supabase.from('invoices').update({ amount_paid: newAmountPaid, status: newStatus }).eq('id', viewInvoice.id);
-        setInvoices(prev => prev.map(inv => inv.id === viewInvoice.id ? { ...inv, amount_paid: newAmountPaid, status: newStatus } : inv));
-        await loadInvoiceWithItems(viewInvoice.id);
+        throw new Error((result as any).error || 'Failed to record invoice payment atomically');
       }
 
       setShowPaymentModal(false);

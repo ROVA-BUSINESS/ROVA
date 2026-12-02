@@ -9,12 +9,14 @@ import Badge from '../../components/ui/Badge';
 import EmployeesTab from './EmployeesTab';
 import PayrollRunTab from './PayrollRunTab';
 import LiabilitiesTab from './LiabilitiesTab';
+import { fetchCachedAccounts } from '../../lib/queryClient';
 import ContractorsTab from './ContractorsTab';
 
 type Tab = 'employees' | 'payroll' | 'liabilities' | 'contractors';
 
 export default function PayrollPage() {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const location = useLocation();
   const [tab, setTab] = useState<Tab>(
     location.state?.openCreateModal ? 'payroll' : 'employees'
@@ -25,19 +27,20 @@ export default function PayrollPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId]);
 
   async function loadData() {
+    if (!effectiveUserId) return;
     setLoading(true);
-    const [empRes, runRes, accsRes] = await Promise.all([
-      supabase.from('employees').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }),
-      supabase.from('payroll_runs').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }),
-      supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true),
+    const [empRes, runRes, accs] = await Promise.all([
+      supabase.from('employees').select('*').eq('user_id', effectiveUserId).order('created_at', { ascending: false }),
+      supabase.from('payroll_runs').select('*').eq('user_id', effectiveUserId).order('created_at', { ascending: false }),
+      fetchCachedAccounts(effectiveUserId),
     ]);
     setEmployees(empRes.data || []);
     setRuns(runRes.data || []);
-    setAccounts(accsRes.data || []);
+    setAccounts(accs);
     setLoading(false);
   }
 

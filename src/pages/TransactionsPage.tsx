@@ -179,16 +179,23 @@ export default function TransactionsPage() {
           }
         }
 
-        // Also sync inventory if transaction is linked to inventory_transactions
+        // Also sync inventory if transaction is linked to inventory_transactions (preserve unit_cost = total / qty)
         if (amountChanged && updates.amount) {
           try {
-            await supabase
+            const { data: linkedInv } = await supabase
               .from('inventory_transactions')
-              .update({
-                total_cost: updates.amount,
-                unit_cost: updates.amount,
-              })
+              .select('id, quantity')
               .eq('transaction_id', editTxModal.id);
+            if (linkedInv && linkedInv.length === 1) {
+              const qty = Number(linkedInv[0].quantity) || 1;
+              await supabase
+                .from('inventory_transactions')
+                .update({
+                  total_cost: updates.amount,
+                  unit_cost: Math.round((updates.amount / qty) * 100) / 100,
+                })
+                .eq('id', linkedInv[0].id);
+            }
           } catch (invErr) {
             console.warn('Inventory sync error:', invErr);
           }
@@ -235,13 +242,21 @@ export default function TransactionsPage() {
     });
   }, [paymentMethod, form.amount, form.date, transactions]);
 
-  useEffect(() => {
-    if (effectiveUserId) loadData();
-  }, [effectiveUserId]);
+  const [txPageLimit, setTxPageLimit] = useState(200);
+  const [hasMoreTxs, setHasMoreTxs] = useState(false);
 
-  async function loadData() {
+  useEffect(() => {
+    if (effectiveUserId) loadData(txPageLimit);
+  }, [effectiveUserId, txPageLimit]);
+
+  async function loadData(limitToFetch = txPageLimit) {
     setLoading(true);
-    let txQuery = supabase.from('transactions').select('*, category:categories(*), account:accounts(*)').eq('user_id', effectiveUserId).order('date', { ascending: false });
+    let txQuery = supabase
+      .from('transactions')
+      .select('id, user_id, description, amount, type, date, created_at, category_id, account_id, notes, reference, is_verified, source, classification_type, category:categories(id, name, color, type), account:accounts(id, name)')
+      .eq('user_id', effectiveUserId)
+      .order('date', { ascending: false })
+      .range(0, limitToFetch);
     
     const staffLimit = privacyConfig.highValueThreshold || profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
     if (isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value')) {
@@ -256,15 +271,17 @@ export default function TransactionsPage() {
     ]);
 
     const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
+    setHasMoreTxs(rawTxs.length > limitToFetch);
+    const pagedTxs = rawTxs.slice(0, limitToFetch);
     const visibleTxs = isStaff
-      ? rawTxs.filter(
+      ? pagedTxs.filter(
           (tx: any) =>
             !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
             !(privacyConfig.restrictHighValueTx && !can('finance.view_high_value') && isSensitiveTransactionForStaff(tx, staffLimit))
         )
-      : rawTxs;
+      : pagedTxs;
 
-    setTransactions(visibleTxs);
+    setTransactions(visibleTxs as any);
     setAccounts(accs);
     setCategories(cats);
     setInventoryItems(invs);
@@ -404,15 +421,22 @@ export default function TransactionsPage() {
           }
         }
 
-        // Also sync inventory if transaction is linked to inventory_transactions
+        // Also sync inventory if transaction is linked to inventory_transactions (preserve unit_cost = total / qty)
         try {
-          await supabase
+          const { data: linkedInv } = await supabase
             .from('inventory_transactions')
-            .update({
-              total_cost: updateValue,
-              unit_cost: updateValue,
-            })
+            .select('id, quantity')
             .eq('transaction_id', txId);
+          if (linkedInv && linkedInv.length === 1) {
+            const qty = Number(linkedInv[0].quantity) || 1;
+            await supabase
+              .from('inventory_transactions')
+              .update({
+                total_cost: updateValue,
+                unit_cost: Math.round((Number(updateValue) / qty) * 100) / 100,
+              })
+              .eq('id', linkedInv[0].id);
+          }
         } catch (invErr) {
           console.warn('Inventory sync error:', invErr);
         }
@@ -1119,6 +1143,13 @@ export default function TransactionsPage() {
             </table>
           </div>
         )
+        )}
+        {hasMoreTxs && !loading && (
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '14px 16px', borderTop: '1px solid var(--bg-border)' }}>
+            <Button variant="secondary" onClick={() => setTxPageLimit(prev => prev + 200)}>
+              Load More Transactions
+            </Button>
+          </div>
         )}
       </Card>
 
