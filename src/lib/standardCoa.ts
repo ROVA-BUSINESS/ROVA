@@ -75,6 +75,148 @@ export type CoaAccountDefinition = {
   nrsDefaultLabel?: string;
 };
 
+export interface SubClassMatrixEntry {
+  coreClass: CoreAccountClass;
+  subClass: string;
+  examples: string;
+  normalBalance: AccountingSide;
+  increaseBy: AccountingSide;
+  decreaseBy: AccountingSide;
+  isContra: boolean;
+}
+
+/**
+ * Complete IFRS/GAAP 5 Core Classes × Sub-Classes & Debit/Credit Matrix.
+ * Running balance formula:
+ * - normalBalance === 'debit'  => Balance = Σ Debits − Σ Credits
+ * - normalBalance === 'credit' => Balance = Σ Credits − Σ Debits
+ */
+export const ACCOUNTING_SUBCLASS_MATRIX: SubClassMatrixEntry[] = [
+  // 1. ASSETS (Core Normal Balance: DEBIT)
+  { coreClass: 'asset', subClass: 'Cash & Cash Equivalents', examples: 'Checking, Savings, Petty Cash, Mobile Money/Wallets', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Accounts Receivable (A/R)', examples: 'Trade Receivables, Unbilled Receivables', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Other Receivables', examples: 'Employee Advances, Tax Refunds Receivable, Notes Receivable', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Inventory', examples: 'Raw Materials, Work-in-Progress (WIP), Finished Goods', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Prepaid Expenses', examples: 'Prepaid Rent, Prepaid Insurance, Annual Software Subscriptions', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Other Current Assets', examples: 'Security Deposits (short-term), Undeposited Funds (clearing)', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Fixed Assets (PP&E)', examples: 'Land, Buildings, Vehicles, Machinery, Computer Equipment', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Intangible Assets', examples: 'Patents, Trademarks, Copyrights, Goodwill, Purchased Software', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Non-Current / Long-Term Assets', examples: 'Long-Term Investments, Long-Term Security Deposits', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'asset', subClass: 'Contra-Asset Accounts (Exception)', examples: 'Accumulated Depreciation, Accumulated Amortization, Allowance for Doubtful Accounts', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: true },
+
+  // 2. LIABILITIES (Core Normal Balance: CREDIT)
+  { coreClass: 'liability', subClass: 'Accounts Payable (A/P)', examples: 'Trade Payables, Vendor Bills', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Credit Cards & Lines of Credit', examples: 'Corporate Credit Cards, Bank Overdrafts', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Accrued Liabilities / Expenses', examples: 'Accrued Payroll, Accrued Interest, Accrued Utilities', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Tax Liabilities (Payables)', examples: 'VAT / Sales Tax Payable, WHT Payable, Corporate Income Tax Payable, PAYE/Payroll Taxes', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Unearned / Deferred Revenue', examples: 'Customer Deposits, Upfront Annual Subscriptions (not yet earned)', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Short-Term Debt', examples: 'Current Portion of Long-Term Loans, Short-Term Notes Payable', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Long-Term Liabilities', examples: 'Bank Term Loans, Mortgages, Bonds Payable, Lease Liabilities', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'liability', subClass: 'Contra-Liability Accounts (Exception)', examples: 'Discount on Bonds Payable, Debt Issuance Costs', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: true },
+
+  // 3. EQUITY (Core Normal Balance: CREDIT)
+  { coreClass: 'equity', subClass: "Share Capital / Owner's Capital", examples: "Common Stock, Preferred Stock, Owner's Capital Contributions", normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'equity', subClass: 'Additional Paid-In Capital (APIC)', examples: 'Share Premium (amount paid above par value)', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'equity', subClass: 'Retained Earnings', examples: 'Cumulative Net Income kept in the business from prior periods', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'equity', subClass: 'Current Year Earnings', examples: 'System-calculated Net Profit/Loss for the open fiscal year', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'equity', subClass: 'Reserves / Other Comprehensive Income', examples: 'Revaluation Surplus, Foreign Currency Translation Reserve', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'equity', subClass: 'Contra-Equity Accounts (Exception)', examples: "Owner's Draw / Distributions, Dividends Declared, Treasury Stock", normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: true },
+
+  // 4. REVENUE / INCOME (Core Normal Balance: CREDIT)
+  { coreClass: 'income', subClass: 'Operating / Product Revenue', examples: 'Product Sales, Retail Sales, Wholesale Revenue', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'income', subClass: 'Service / Subscription Revenue', examples: 'Consulting Fees, SaaS Subscriptions, Retainers, Commissions', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'income', subClass: 'Other Operating Income', examples: 'Shipping/Delivery Fees Charged, Late Fee Income', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'income', subClass: 'Non-Operating / Other Income', examples: 'Interest Income, Dividend Income, Rental Income (non-core)', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'income', subClass: 'Gains', examples: 'Gain on Sale of Fixed Assets, Foreign Exchange Gains', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: false },
+  { coreClass: 'income', subClass: 'Contra-Revenue Accounts (Exception)', examples: 'Sales Returns & Allowances, Sales Discounts Given', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: true },
+
+  // 5. EXPENSES (Core Normal Balance: DEBIT)
+  { coreClass: 'expense', subClass: 'Cost of Goods Sold (COGS) / Direct Costs', examples: 'Cost of Inventory Sold, Direct Labor, Freight-In, Payment Gateway Fees (direct)', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Operating Expenses (OPEX) – Payroll', examples: 'Salaries & Wages, Employee Benefits, Employer Pension/Tax Contributions', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Operating Expenses (OPEX) – Facilities', examples: 'Rent, Utilities, Internet, Office Maintenance, Security', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Operating Expenses (OPEX) – G&A', examples: 'Software/SaaS, Office Supplies, Legal & Accounting Fees, Insurance, Travel', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Sales & Marketing Expenses', examples: 'Digital Ads, Promotions, Sales Commissions, Events', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Depreciation & Amortization', examples: 'Depreciation Expense (Fixed Assets), Amortization Expense (Intangibles)', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Finance Costs / Non-Operating Expenses', examples: 'Loan Interest Expense, Bank Charges, Merchant Fees', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Losses', examples: 'Loss on Sale of Fixed Assets, Bad Debt Expense, Foreign Exchange Losses', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Income Tax Expense', examples: 'Corporate Income Tax Expense', normalBalance: 'debit', increaseBy: 'debit', decreaseBy: 'credit', isContra: false },
+  { coreClass: 'expense', subClass: 'Contra-Expense Accounts (Exception)', examples: 'Purchase Returns & Allowances, Purchase Discounts Received', normalBalance: 'credit', increaseBy: 'credit', decreaseBy: 'debit', isContra: true },
+];
+
+/**
+ * Computes running balance strictly from explicit normal_balance (supports all Contra-Accounts).
+ * - normalBalance === 'debit'  => Σ Debits − Σ Credits
+ * - normalBalance === 'credit' => Σ Credits − Σ Debits
+ */
+export function computeRunningBalance(normalBalance: AccountingSide, totalDebits: number, totalCredits: number): number {
+  const dr = Number(totalDebits) || 0;
+  const cr = Number(totalCredits) || 0;
+  return Math.round((normalBalance === 'debit' ? dr - cr : cr - dr) * 100) / 100;
+}
+
+/**
+ * Resolves explicit normal_balance for any account by COA code, name, and core class.
+ */
+export function resolveAccountNormalBalance(
+  accountType: CoreAccountClass,
+  accountName: string,
+  accountCode?: string
+): AccountingSide {
+  if (accountCode && COA_BY_CODE[accountCode]) {
+    return COA_BY_CODE[accountCode].normalBalance;
+  }
+  const lower = (accountName || '').toLowerCase();
+  const natural = CORE_ACCOUNT_CLASSES[accountType]?.naturalNormalBalance || 'debit';
+
+  // Detect contra-accounts by standard accounting naming conventions
+  if (
+    accountType === 'asset' &&
+    (lower.includes('accumulated depreciation') ||
+      lower.includes('accumulated amortization') ||
+      lower.includes('allowance for') ||
+      lower.includes('contra-asset'))
+  ) {
+    return 'credit';
+  }
+  if (
+    accountType === 'liability' &&
+    (lower.includes('discount on bonds') ||
+      lower.includes('debt issuance cost') ||
+      lower.includes('contra-liability'))
+  ) {
+    return 'debit';
+  }
+  if (
+    accountType === 'equity' &&
+    (lower.includes('drawing') ||
+      lower.includes('dividend') ||
+      lower.includes('treasury stock') ||
+      lower.includes('contra-equity'))
+  ) {
+    return 'debit';
+  }
+  if (
+    accountType === 'income' &&
+    (lower.includes('sales return') ||
+      lower.includes('sales discount') ||
+      lower.includes('sales allowance') ||
+      lower.includes('contra-revenue'))
+  ) {
+    return 'debit';
+  }
+  if (
+    accountType === 'expense' &&
+    (lower.includes('purchase return') ||
+      lower.includes('purchase discount') ||
+      lower.includes('purchase allowance') ||
+      lower.includes('contra-expense'))
+  ) {
+    return 'credit';
+  }
+
+  return natural;
+}
+
 /**
  * Returns true when an account's normal balance is opposite to its Core Class's natural normal balance
  * (e.g. Accumulated Depreciation [Asset/Credit], Owner Drawings [Equity/Debit], Sales Returns [Income/Debit]).

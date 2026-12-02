@@ -15,6 +15,7 @@ import { getAccountingLockDate, setAccountingLockDate } from '../lib/smeAccounti
 import { startProductTour } from '../components/onboarding/ProductOnboardingTour';
 import OnboardingReplayPanel from '../components/onboarding/OnboardingReplayPanel';
 import BankConnectChoiceModal from '../components/BankConnectChoiceModal';
+import StaffPermissionsPanel from '../components/settings/StaffPermissionsPanel';
 import {
   type TransactionReminderConfig,
   DEFAULT_REMINDER_CONFIG,
@@ -24,7 +25,7 @@ import {
   getBrowserNotificationPermission,
 } from '../lib/transactionReminder';
 
-type Tab = 'basics' | 'accounts' | 'notifications' | 'appearance' | 'security';
+type Tab = 'basics' | 'accounts' | 'staff_permissions' | 'notifications' | 'appearance' | 'security';
 
 const NIGERIAN_STATES = [
   'Abia', 'Adamawa', 'Akwa Ibom', 'Anambra', 'Bauchi', 'Bayelsa', 'Benue', 'Borno',
@@ -237,6 +238,7 @@ export default function SettingsPage() {
   const tabs: { id: Tab; label: string }[] = [
     { id: 'basics', label: 'Basics' },
     { id: 'accounts', label: 'Account' },
+    ...(!isStaff ? [{ id: 'staff_permissions' as Tab, label: 'Staff & Permissions' }] : []),
     { id: 'notifications', label: 'Email & Notifications' },
     { id: 'appearance', label: 'Appearance' },
     { id: 'security', label: 'Security' },
@@ -1769,6 +1771,12 @@ export default function SettingsPage() {
               Delete Account
             </button>
           </div>
+        </div>
+      )}
+
+      {activeTab === 'staff_permissions' && !isStaff && (
+        <div style={{ marginTop: 8 }}>
+          <StaffPermissionsPanel />
         </div>
       )}
 

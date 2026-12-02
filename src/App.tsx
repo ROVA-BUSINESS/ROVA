@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import type { PermissionKey } from './lib/rbac';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext';
 import AppLayout from './components/layout/AppLayout';
 import LoginPage from './pages/auth/LoginPage';
@@ -94,6 +95,13 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function PermissionRoute({ permission, children }: { permission: PermissionKey; children: React.ReactNode }) {
+  const { isAdmin, can, loading } = useAuth();
+  if (loading) return null;
+  if (!isAdmin && !can(permission)) return <Navigate to="/app/dashboard" replace />;
+  return <>{children}</>;
+}
+
 // ── Subscription guards ──────────────────────────────────────
 
 /** Gates all app pages behind an active subscription.
@@ -181,10 +189,10 @@ export default function App() {
             <Route path="customers" element={<SubscriptionRoute><CustomersPage /></SubscriptionRoute>} />
             <Route path="credit-notes" element={<SubscriptionRoute><CreditNotesPage /></SubscriptionRoute>} />
             <Route path="recurring" element={<SubscriptionRoute><AdminRoute><RecurringSchedulesPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="fixed-assets" element={<SubscriptionRoute><AdminRoute><FixedAssetsPage /></AdminRoute></SubscriptionRoute>} />
+            <Route path="fixed-assets" element={<SubscriptionRoute><PermissionRoute permission="assets.view"><FixedAssetsPage /></PermissionRoute></SubscriptionRoute>} />
             <Route path="budgets" element={<SubscriptionRoute><AdminRoute><BudgetsPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="opening-balances" element={<SubscriptionRoute><AdminRoute><OpeningBalancesPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="expenses" element={<SubscriptionRoute><AdminRoute><ExpensesPage /></AdminRoute></SubscriptionRoute>} />
+            <Route path="expenses" element={<SubscriptionRoute><PermissionRoute permission="finance.view_expenses"><ExpensesPage /></PermissionRoute></SubscriptionRoute>} />
             <Route path="bills" element={<Navigate to="/app/expenses?tab=bills" replace />} />
             <Route path="assistant" element={<SubscriptionRoute><AssistantPage /></SubscriptionRoute>} />
             <Route path="notes" element={<SubscriptionRoute><AdminRoute><NotesPage /></AdminRoute></SubscriptionRoute>} />
@@ -197,18 +205,18 @@ export default function App() {
             <Route path="admin/referrals" element={<AdminRoute><AdminReferralsPage /></AdminRoute>} />
             <Route path="support" element={<SupportPage />} />
 
-            {/* Admin + Subscription required */}
-            <Route path="reports" element={<SubscriptionRoute><AdminRoute><ReportsPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="accounting" element={<SubscriptionRoute><AdminRoute><AccountingHubPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="ledger" element={<SubscriptionRoute><AdminRoute><GeneralLedgerPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="chart-of-accounts" element={<SubscriptionRoute><AdminRoute><ChartOfAccountsPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="journal-entries" element={<SubscriptionRoute><AdminRoute><JournalEntriesPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="trial-balance" element={<SubscriptionRoute><AdminRoute><TrialBalancePage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="profit-loss" element={<SubscriptionRoute><AdminRoute><ProfitLossPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="balance-sheet" element={<SubscriptionRoute><AdminRoute><BalanceSheetPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="cash-flow" element={<SubscriptionRoute><AdminRoute><CashFlowPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="changes-in-equity" element={<SubscriptionRoute><AdminRoute><ChangesInEquityPage /></AdminRoute></SubscriptionRoute>} />
-            <Route path="financial-notes" element={<SubscriptionRoute><AdminRoute><FinancialNotesPage /></AdminRoute></SubscriptionRoute>} />
+            {/* Financial Reports & Accounting — Owner or authorized Accountant */}
+            <Route path="reports" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><ReportsPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="accounting" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><AccountingHubPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="ledger" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><GeneralLedgerPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="chart-of-accounts" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><ChartOfAccountsPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="journal-entries" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><JournalEntriesPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="trial-balance" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><TrialBalancePage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="profit-loss" element={<SubscriptionRoute><PermissionRoute permission="finance.view_profit_loss"><ProfitLossPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="balance-sheet" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><BalanceSheetPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="cash-flow" element={<SubscriptionRoute><PermissionRoute permission="finance.view_cash_flow"><CashFlowPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="changes-in-equity" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><ChangesInEquityPage /></PermissionRoute></SubscriptionRoute>} />
+            <Route path="financial-notes" element={<SubscriptionRoute><PermissionRoute permission="finance.view_reports"><FinancialNotesPage /></PermissionRoute></SubscriptionRoute>} />
             <Route path="tax" element={<SubscriptionRoute><AdminRoute><TaxPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/cit/new" element={<SubscriptionRoute><AdminRoute><NrsCitWizardPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/cit/:filingId" element={<SubscriptionRoute><AdminRoute><NrsCitWizardPage /></AdminRoute></SubscriptionRoute>} />
@@ -216,11 +224,11 @@ export default function App() {
             <Route path="tax/pit/admin" element={<SubscriptionRoute><AdminRoute><PitAdminDashboardPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/automation-studio" element={<SubscriptionRoute><AdminRoute><AutomationStudioPage /></AdminRoute></SubscriptionRoute>} />
 
-            {/* Business plan only */}
-            <Route path="payroll" element={<SubscriptionRoute><AdminRoute><BusinessRoute><PayrollPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
-            <Route path="team" element={<SubscriptionRoute><AdminRoute><BusinessRoute><TeamPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
+            {/* Business plan only — RBAC gated */}
+            <Route path="payroll" element={<SubscriptionRoute><PermissionRoute permission="payroll.view_salaries"><BusinessRoute><PayrollPage /></BusinessRoute></PermissionRoute></SubscriptionRoute>} />
+            <Route path="team" element={<SubscriptionRoute><PermissionRoute permission="settings.manage_staff"><BusinessRoute><TeamPage /></BusinessRoute></PermissionRoute></SubscriptionRoute>} />
             <Route path="team/onboard" element={<SubscriptionRoute><AdminRoute><BusinessRoute><OnboardingPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
-            <Route path="inventory" element={<SubscriptionRoute><BusinessRoute><InventoryPage /></BusinessRoute></SubscriptionRoute>} />
+            <Route path="inventory" element={<SubscriptionRoute><PermissionRoute permission="inventory.view"><BusinessRoute><InventoryPage /></BusinessRoute></PermissionRoute></SubscriptionRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

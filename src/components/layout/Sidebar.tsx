@@ -129,7 +129,7 @@ type SidebarProps = {
 };
 
 export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
-  const { user, profile, isStaff, signOut } = useAuth();
+  const { user, profile, isStaff, can, signOut } = useAuth();
   const { theme } = useTheme();
   const isMobile = useMobile();
   const navigate = useNavigate();
@@ -152,22 +152,39 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   }
 
   const displayName = profile?.full_name || profile?.business_name || user?.email?.split('@')[0] || 'User';
-  // Filter navigation items based on user role (isStaff logic)
+  // Filter navigation items dynamically based on RBAC permissions
   const visibleNavItems = mainNavItems
     .map(item => {
       if (!isStaff) return item;
       if (item.type === 'link') {
-        if (item.to === '/app/reports' || item.to === '/app/expenses' || item.to === '/app/notes' || item.to === '/app/referrals') {
-          return null;
-        }
-        return item;
+        if (item.to === '/app/dashboard') return item;
+        if (item.to === '/app/payment') return can('transactions.view') ? item : null;
+        if (item.to === '/app/invoices') return can('transactions.view') || can('transactions.create') ? item : null;
+        if (item.to === '/app/expenses') return can('finance.view_expenses') ? item : null;
+        if (item.to === '/app/reports') return can('finance.view_reports') ? item : null;
+        if (item.to === '/app/assistant') return item;
+        return null;
       }
-      // Allow Staff to access Inventory under Operations
+      if (item.key === 'accounting') {
+        const allowed = item.items.filter(sub => {
+          if (sub.to === '/app/fixed-assets') return can('assets.view');
+          if (sub.to === '/app/profit-loss') return can('finance.view_profit_loss');
+          if (sub.to === '/app/balance-sheet' || sub.to === '/app/accounting' || sub.to === '/app/changes-in-equity' || sub.to === '/app/financial-notes') {
+            return can('finance.view_reports');
+          }
+          if (sub.to === '/app/customers' || sub.to === '/app/credit-notes') return can('transactions.view');
+          return false;
+        });
+        return allowed.length > 0 ? { ...item, items: allowed } : null;
+      }
       if (item.key === 'operations') {
-        return {
-          ...item,
-          items: item.items.filter(sub => sub.to === '/app/inventory'),
-        };
+        const allowed = item.items.filter(sub => {
+          if (sub.to === '/app/inventory') return can('inventory.view');
+          if (sub.to === '/app/payroll') return can('payroll.view_salaries');
+          if (sub.to === '/app/team') return can('settings.manage_staff') || can('payroll.view_directory');
+          return false;
+        });
+        return allowed.length > 0 ? { ...item, items: allowed } : null;
       }
       return null;
     })

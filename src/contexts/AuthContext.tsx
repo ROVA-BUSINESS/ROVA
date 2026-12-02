@@ -1,7 +1,18 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { type User, type Session } from '@supabase/supabase-js';
 import { supabase, type Profile, type TeamMember } from '../lib/supabase';
 import { submitPendingReferralAttribution } from '../lib/referralService';
+import {
+  type PermissionKey,
+  type PermissionMap,
+  type StaffRoleDefinition,
+  type FinancialPrivacyConfig,
+  DEFAULT_FINANCIAL_PRIVACY,
+  createPermissionMap,
+  resolveEffectivePermissions,
+  loadBusinessCustomRoles,
+  loadBusinessPrivacyConfig,
+} from '../lib/rbac';
 
 type AuthContextType = {
   user: User | null;
@@ -10,6 +21,10 @@ type AuthContextType = {
   staffData: TeamMember | null;
   isAdmin: boolean;
   isStaff: boolean;
+  permissions: PermissionMap;
+  privacyConfig: FinancialPrivacyConfig;
+  customRoles: StaffRoleDefinition[];
+  can: (permission: PermissionKey) => boolean;
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
@@ -26,10 +41,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [staffData, setStaffData] = useState<TeamMember | null>(null);
+  const [customRoles, setCustomRoles] = useState<StaffRoleDefinition[]>([]);
+  const [privacyConfig, setPrivacyConfig] = useState<FinancialPrivacyConfig>(DEFAULT_FINANCIAL_PRIVACY);
   const [loading, setLoading] = useState(true);
 
   const isAdmin = !!user && !staffData;
   const isStaff = !!staffData;
+
+  const permissions = useMemo<PermissionMap>(() => {
+    if (!user) return createPermissionMap('none');
+    if (isAdmin) return createPermissionMap('all');
+    if (!staffData) return createPermissionMap('none');
+    const rawStaff = staffData as any;
+    if (rawStaff.is_disabled || rawStaff.status === 'suspended' || rawStaff.status === 'disabled' || rawStaff.status === 'revoked') {
+      return createPermissionMap('none');
+    }
+    const roleKey = rawStaff.role_key || rawStaff.permissions?.role_key || rawStaff.role || 'cashier';
+    const overrides = rawStaff.custom_permissions || rawStaff.permissions?.overrides || null;
+    return resolveEffectivePermissions({
+      isOwner: false,
+      roleKey,
+      customRoles,
+      individualOverrides: overrides,
+    });
+  }, [user, isAdmin, staffData, customRoles]);
+
+  const can = (permission: PermissionKey): boolean => {
+    if (isAdmin) return true;
+    return !!permissions[permission];
+  };
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -116,6 +156,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Ignore storage errors
     }
 
+    const businessOwnerId = resolvedStaff ? resolvedStaff.owner_id : userId;
+    const [loadedRoles, loadedPrivacy] = await Promise.all([
+      loadBusinessCustomRoles(businessOwnerId),
+      loadBusinessPrivacyConfig(businessOwnerId),
+    ]);
+
+    setCustomRoles(loadedRoles);
+    setPrivacyConfig(loadedPrivacy);
     setProfile(profileRes.data ? { ...localExtras, ...profileRes.data, ...(localExtras.staff_visibility_limit ? { staff_visibility_limit: localExtras.staff_visibility_limit } : {}) } : (Object.keys(localExtras).length > 0 ? { id: userId, ...localExtras } as any : null));
     setStaffData(resolvedStaff);
     setLoading(false);
@@ -234,7 +282,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, session, profile, staffData, isAdmin, isStaff, loading, signIn, signInWithGoogle, signUp, signOut, updateProfile, refreshAuth }}>
+    <AuthContext.Provider value={{ user, session, profile, staffData, isAdmin, isStaff, permissions, privacyConfig, customRoles, can, loading, signIn, signInWithGoogle, signUp, signOut, updateProfile, refreshAuth }}>
       {children}
     </AuthContext.Provider>
   );

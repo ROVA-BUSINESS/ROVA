@@ -7,6 +7,13 @@
  * - Customer & Supplier settlements clear receivables/payables without creating duplicate revenue/expense.
  */
 
+import {
+  resolveAccountNormalBalance,
+  computeRunningBalance,
+  isContraAccount,
+  type AccountingSide,
+} from './standardCoa';
+
 export type AccountType = 'asset' | 'liability' | 'equity' | 'income' | 'expense';
 
 export type AccountingCategoryRule = {
@@ -1166,6 +1173,8 @@ export function computeAccountingHubFinancials(
     {
       name: string;
       type: AccountType;
+      normalBalance: AccountingSide;
+      isContra: boolean;
       totalDebit: number;
       totalCredit: number;
       balance: number;
@@ -1173,11 +1182,15 @@ export function computeAccountingHubFinancials(
     }
   >();
 
-  function getOrCreateLedger(name: string, type: AccountType) {
+  function getOrCreateLedger(name: string, type: AccountType, explicitCode?: string) {
     if (!ledgerMap.has(name)) {
+      const codeMatch = explicitCode || name.match(/^(\d{4})/)?.[1];
+      const normalBalance = resolveAccountNormalBalance(type, name, codeMatch);
       ledgerMap.set(name, {
         name,
         type,
+        normalBalance,
+        isContra: isContraAccount(type, normalBalance),
         totalDebit: 0,
         totalCredit: 0,
         balance: 0,
@@ -1185,6 +1198,27 @@ export function computeAccountingHubFinancials(
       });
     }
     return ledgerMap.get(name)!;
+  }
+
+  function postLedgerLine(
+    acc: ReturnType<typeof getOrCreateLedger>,
+    date: string,
+    description: string,
+    debit: number,
+    credit: number,
+    ref?: string
+  ) {
+    acc.totalDebit += debit;
+    acc.totalCredit += credit;
+    acc.balance = computeRunningBalance(acc.normalBalance, acc.totalDebit, acc.totalCredit);
+    acc.entries.push({
+      date,
+      description,
+      debit,
+      credit,
+      balance: acc.balance,
+      ref,
+    });
   }
 
   // Process all transactions chronologically
@@ -1201,29 +1235,18 @@ export function computeAccountingHubFinancials(
 
     // ── 1. Double-Entry General Ledger Posting ──
     if (rule.direction === 'income') {
-      // Money IN: Debit Bank/Cash, Credit Category Account
+      // Money IN: Debit Bank/Cash (Asset, Debit-normal => increases), Credit Category Account
+      // If receiving an invoice payment when no prior accrual A/R debit exists, recognize Sales Revenue
+      // so Accounts Receivable does not invert into a false credit balance.
+      const isCashBasisInvoiceSettlement = rule.id === 'cat_in_customer_payment' && accountsReceivable <= 0;
+      const creditAccName = isCashBasisInvoiceSettlement ? 'Sales Revenue' : rule.accountName;
+      const creditAccType: AccountType = isCashBasisInvoiceSettlement ? 'income' : rule.accountType;
+
       const debitAcc = getOrCreateLedger(bankAccountName, 'asset');
-      const creditAcc = getOrCreateLedger(rule.accountName, rule.accountType);
+      const creditAcc = getOrCreateLedger(creditAccName, creditAccType);
 
-      debitAcc.totalDebit += amt;
-      debitAcc.balance += amt;
-      debitAcc.entries.push({
-        date: tx.date,
-        description: desc,
-        debit: amt,
-        credit: 0,
-        balance: debitAcc.balance,
-      });
-
-      creditAcc.totalCredit += amt;
-      creditAcc.balance += amt;
-      creditAcc.entries.push({
-        date: tx.date,
-        description: desc,
-        debit: 0,
-        credit: amt,
-        balance: creditAcc.balance,
-      });
+      postLedgerLine(debitAcc, tx.date, desc, amt, 0);
+      postLedgerLine(creditAcc, tx.date, desc, 0, amt);
 
       // Cash flow & Cash position
       cashAndBank += amt;
@@ -1237,8 +1260,12 @@ export function computeAccountingHubFinancials(
           revenue += amt;
           break;
         case 'cat_in_customer_payment':
-          // Receivables reduced
-          accountsReceivable -= amt;
+          if (isCashBasisInvoiceSettlement) {
+            revenue += amt;
+          } else {
+            // Accrual Receivables reduced
+            accountsReceivable -= amt;
+          }
           break;
         case 'cat_in_customer_deposit':
           customerDeposits += amt;
@@ -1274,25 +1301,8 @@ export function computeAccountingHubFinancials(
       const debitAcc = getOrCreateLedger(rule.accountName, rule.accountType);
       const creditAcc = getOrCreateLedger(bankAccountName, 'asset');
 
-      debitAcc.totalDebit += amt;
-      debitAcc.balance += amt;
-      debitAcc.entries.push({
-        date: tx.date,
-        description: desc,
-        debit: amt,
-        credit: 0,
-        balance: debitAcc.balance,
-      });
-
-      creditAcc.totalCredit += amt;
-      creditAcc.balance -= amt;
-      creditAcc.entries.push({
-        date: tx.date,
-        description: desc,
-        debit: 0,
-        credit: amt,
-        balance: creditAcc.balance,
-      });
+      postLedgerLine(debitAcc, tx.date, desc, amt, 0);
+      postLedgerLine(creditAcc, tx.date, desc, 0, amt);
 
       // Cash flow & Cash position
       cashAndBank -= amt;
@@ -1348,13 +1358,8 @@ export function computeAccountingHubFinancials(
       const debitAcc = getOrCreateLedger(rule.debitAccount, 'asset');
       const creditAcc = getOrCreateLedger(rule.creditAccount, 'asset');
 
-      debitAcc.totalDebit += amt;
-      debitAcc.balance += amt;
-      debitAcc.entries.push({ date: tx.date, description: desc, debit: amt, credit: 0, balance: debitAcc.balance });
-
-      creditAcc.totalCredit += amt;
-      creditAcc.balance -= amt;
-      creditAcc.entries.push({ date: tx.date, description: desc, debit: 0, credit: amt, balance: creditAcc.balance });
+      postLedgerLine(debitAcc, tx.date, desc, amt, 0);
+      postLedgerLine(creditAcc, tx.date, desc, 0, amt);
     }
   });
 
@@ -1389,18 +1394,8 @@ export function computeAccountingHubFinancials(
       else if (lower.includes('revenue') || lower.includes('sales') || lower.includes('income')) accType = 'income';
       else if (lower.includes('expense') || lower.includes('depreciation') || lower.includes('cost')) accType = 'expense';
 
-      const acc = getOrCreateLedger(rawName, accType);
-      acc.totalDebit += dr;
-      acc.totalCredit += cr;
-      acc.balance += accType === 'asset' || accType === 'expense' ? dr - cr : cr - dr;
-      acc.entries.push({
-        date: je.date,
-        description: line.description || je.description || 'Journal Entry',
-        debit: dr,
-        credit: cr,
-        balance: acc.balance,
-        ref: je.reference,
-      });
+      const acc = getOrCreateLedger(rawName, accType, code || undefined);
+      postLedgerLine(acc, je.date, line.description || je.description || 'Journal Entry', dr, cr, je.reference);
 
       const netDr = dr - cr;
       const netCr = cr - dr;
@@ -1491,7 +1486,8 @@ export function computeAccountingHubFinancials(
     let debit = 0;
     let credit = 0;
 
-    if (acc.type === 'asset' || acc.type === 'expense') {
+    // Strictly use explicit normal_balance (handles all Contra-Accounts accurately)
+    if (acc.normalBalance === 'debit') {
       const net = acc.totalDebit - acc.totalCredit;
       if (net >= 0) debit = net;
       else credit = Math.abs(net);

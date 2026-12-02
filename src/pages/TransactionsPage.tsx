@@ -12,6 +12,7 @@ import {
   canStaffDeleteTransaction,
   DEFAULT_STAFF_VISIBILITY_LIMIT,
 } from '../lib/staffVisibility';
+import { isTransactionRestrictedByRbac } from '../lib/rbac';
 import {
   isSalesCategory,
   buildSalesDescription,
@@ -64,7 +65,7 @@ async function learnUserCategoryPreference(description: string, categoryName: st
 export default function TransactionsPage() {
   const isMobile = useMobile(768);
   const navigate = useNavigate();
-  const { user, isStaff, profile, isAdmin, staffData } = useAuth();
+  const { user, isStaff, profile, isAdmin, staffData, permissions, privacyConfig, can } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
@@ -239,8 +240,8 @@ export default function TransactionsPage() {
     setLoading(true);
     let txQuery = supabase.from('transactions').select('*, category:categories(*), account:accounts(*)').eq('user_id', effectiveUserId).order('date', { ascending: false });
     
-    const staffLimit = profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
-    if (isStaff) {
+    const staffLimit = privacyConfig.highValueThreshold || profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
+    if (isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value')) {
       txQuery = txQuery.lt('amount', staffLimit);
     }
 
@@ -253,9 +254,13 @@ export default function TransactionsPage() {
     const rawCats = catRes.data || [];
     const cats = await ensureStandardAccountingCategories(supabase, effectiveUserId || '', rawCats);
 
-    const rawTxs = txRes.data || [];
+    const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
     const visibleTxs = isStaff
-      ? rawTxs.filter((tx: any) => !isSensitiveTransactionForStaff(tx, staffLimit))
+      ? rawTxs.filter(
+          (tx: any) =>
+            !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
+            !(privacyConfig.restrictHighValueTx && !can('finance.view_high_value') && isSensitiveTransactionForStaff(tx, staffLimit))
+        )
       : rawTxs;
 
     setTransactions(visibleTxs);
@@ -434,12 +439,20 @@ export default function TransactionsPage() {
 
   async function handleDelete(id: string) {
     const targetTx = transactions.find(t => t.id === id);
-    if (isStaff && (!targetTx || !canStaffDeleteTransaction(targetTx, user))) {
-      alert('You can only delete transactions that you created.');
+    const canDeleteThis = !isStaff || can('transactions.delete_any') || (can('transactions.delete_own') && !!targetTx && canStaffDeleteTransaction(targetTx, user));
+    if (!canDeleteThis) {
+      alert('You do not have permission to delete this transaction. Staff can only delete transactions they personally created.');
       return;
     }
     if (!confirm('Delete this transaction?')) return;
-    await supabase.from('transactions').delete().eq('id', id);
+    // Soft-delete first (preserving permanent audit trail), fallback to hard delete if deleted_at column is not migrated
+    const { error: softErr } = await supabase
+      .from('transactions')
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id || null } as any)
+      .eq('id', id);
+    if (softErr) {
+      await supabase.from('transactions').delete().eq('id', id);
+    }
     setTransactions(prev => prev.filter(t => t.id !== id));
     if (effectiveUserId) {
       try {

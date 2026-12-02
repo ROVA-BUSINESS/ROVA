@@ -18,12 +18,13 @@ import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
 import { isSensitiveTransactionForStaff, DEFAULT_STAFF_VISIBILITY_LIMIT } from '../lib/staffVisibility';
+import { isTransactionRestrictedByRbac } from '../lib/rbac';
 
 const ALL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function DashboardPage() {
   const [waComingSoon, setWaComingSoon] = useState(false);
-  const { user, profile, isStaff, staffData } = useAuth();
+  const { user, profile, isStaff, staffData, permissions, privacyConfig, can } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
@@ -87,8 +88,8 @@ export default function DashboardPage() {
       .eq('user_id', effectiveUserId)
       .eq('status', 'active');
 
-    const staffLimit = profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
-    if (isStaff) {
+    const staffLimit = privacyConfig.highValueThreshold || profile?.staff_visibility_limit || DEFAULT_STAFF_VISIBILITY_LIMIT;
+    if (isStaff && privacyConfig.restrictHighValueTx && !can('finance.view_high_value')) {
       txQuery = txQuery.lt('amount', staffLimit);
       invQuery = invQuery.lt('total', staffLimit);
     }
@@ -101,13 +102,23 @@ export default function DashboardPage() {
       invItemsQuery,
     ]);
 
-    const rawTxs = txRes.data || [];
+    const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
     const visibleTxs = isStaff
-      ? rawTxs.filter((tx: any) => !isSensitiveTransactionForStaff(tx, staffLimit))
+      ? rawTxs.filter(
+          (tx: any) =>
+            !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
+            !(privacyConfig.restrictHighValueTx && !can('finance.view_high_value') && isSensitiveTransactionForStaff(tx, staffLimit))
+        )
       : rawTxs;
 
     setTransactions(visibleTxs);
-    setAccounts(accRes.data || []);
+    // Respect bank balance privacy for staff without finance.view_bank_balances
+    const rawAccounts = accRes.data || [];
+    setAccounts(
+      isStaff && privacyConfig.restrictBankBalances && !can('finance.view_bank_balances')
+        ? []
+        : rawAccounts
+    );
 
     const invList = invRes.data || [];
     const arTotal = invList.reduce((s, inv) => s + Math.max(0, (Number(inv.total) || 0) - (Number(inv.amount_paid) || 0)), 0);
