@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Plus, Pencil, Trash2, TrendingDown, Search, Download, CreditCard, Clock, AlertTriangle, CheckCircle, Eye, Printer, Calendar
+  Plus, Pencil, Trash2, TrendingDown, Search, Download, CreditCard, Clock, AlertTriangle, CheckCircle, Eye, Printer, Calendar, ArrowUpDown
 } from 'lucide-react';
 import { supabase, type Expense, type Account, type Bill, type ServiceAgreement } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -15,6 +15,7 @@ import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
 import { ReceiptUploader } from '../components/ui/ReceiptUploader';
 import { ensureStandardAccountingCategories } from '../lib/accountingRules';
+import { getNextBillNumber } from '../lib/paymentSettlementLinkHelper';
 
 const DEFAULT_EXPENSE_CATEGORIES = [
   'Rent',
@@ -93,6 +94,7 @@ export default function ExpensesPage() {
   const [billsSearchQuery, setBillsSearchQuery] = useState('');
   const [billsStatusFilter, setBillsStatusFilter] = useState<'all' | 'unpaid' | 'partially_paid' | 'overdue' | 'paid'>('all');
   const [billsCategoryFilter, setBillsCategoryFilter] = useState('all');
+  const [billsSortOrder, setBillsSortOrder] = useState<'newest' | 'oldest'>('newest');
 
   const [showBillModal, setShowBillModal] = useState(false);
   const [editingBill, setEditingBill] = useState<Bill | null>(null);
@@ -154,7 +156,7 @@ export default function ExpensesPage() {
         supabase.from('expenses').select('*, category:categories(*), account:accounts(*)').eq('user_id', user!.id).order('date', { ascending: false }),
         supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true),
         supabase.from('categories').select('*').or(`user_id.eq.${user!.id},is_system.eq.true`),
-        supabase.from('bills').select('*, category:categories(*), agreement:service_agreements(*), bill_payments(*)').eq('user_id', user!.id).order('due_date', { ascending: true }),
+        supabase.from('bills').select('*, category:categories(*), agreement:service_agreements(*), bill_payments(*)').eq('user_id', user!.id).order('created_at', { ascending: false }),
         supabase.from('service_agreements').select('*, worker:external_workers(*)').eq('user_id', user!.id).eq('status', 'active'),
         supabase.from('bill_payments').select('*, bill:bills(*)').eq('user_id', user!.id).order('payment_date', { ascending: false })
       ]);
@@ -386,10 +388,13 @@ export default function ExpensesPage() {
     return Math.max(0, Number(bill.amount) - paid);
   };
 
-  function openNewBill() {
+  async function openNewBill() {
     setEditingBill(null);
+    const nextBillNo = user?.id
+      ? await getNextBillNumber(user.id, bills)
+      : `BILL-${String(bills.length + 1).padStart(4, '0')}`;
     setBillForm({
-      bill_number: `BILL-${Date.now().toString().slice(-6)}`,
+      bill_number: nextBillNo,
       vendor: '',
       description: '',
       bill_date: new Date().toISOString().split('T')[0],
@@ -663,32 +668,49 @@ export default function ExpensesPage() {
   // --- Bills Calculations & Filters ---
   const todayStr = new Date().toISOString().split('T')[0];
 
-  const filteredBills = bills.filter(bill => {
-    const matchesSearch =
-      bill.vendor.toLowerCase().includes(billsSearchQuery.toLowerCase()) ||
-      bill.bill_number.toLowerCase().includes(billsSearchQuery.toLowerCase()) ||
-      (bill.description || '').toLowerCase().includes(billsSearchQuery.toLowerCase());
+  const extractBillSeq = (num?: string) => {
+    const m = (num || '').match(/(\d+)/);
+    const n = m ? parseInt(m[1], 10) : 0;
+    return n < 100000 ? n : 0;
+  };
 
-    const isOverdue = getBillOutstanding(bill) > 0 && bill.due_date < todayStr;
-    const isPaid = getBillOutstanding(bill) === 0;
-    const isPartially = getBillOutstanding(bill) > 0 && getBillPaymentsTotal(bill) > 0;
-    const isUnpaid = getBillOutstanding(bill) > 0 && getBillPaymentsTotal(bill) === 0;
+  const filteredBills = bills
+    .filter(bill => {
+      const matchesSearch =
+        bill.vendor.toLowerCase().includes(billsSearchQuery.toLowerCase()) ||
+        bill.bill_number.toLowerCase().includes(billsSearchQuery.toLowerCase()) ||
+        (bill.description || '').toLowerCase().includes(billsSearchQuery.toLowerCase());
 
-    let matchesStatus = true;
-    if (billsStatusFilter === 'unpaid') {
-      matchesStatus = isUnpaid;
-    } else if (billsStatusFilter === 'partially_paid') {
-      matchesStatus = isPartially;
-    } else if (billsStatusFilter === 'overdue') {
-      matchesStatus = isOverdue;
-    } else if (billsStatusFilter === 'paid') {
-      matchesStatus = isPaid;
-    }
+      const isOverdue = getBillOutstanding(bill) > 0 && bill.due_date < todayStr;
+      const isPaid = getBillOutstanding(bill) === 0;
+      const isPartially = getBillOutstanding(bill) > 0 && getBillPaymentsTotal(bill) > 0;
+      const isUnpaid = getBillOutstanding(bill) > 0 && getBillPaymentsTotal(bill) === 0;
 
-    const matchesCategory = billsCategoryFilter === 'all' || (bill.category?.name === billsCategoryFilter);
+      let matchesStatus = true;
+      if (billsStatusFilter === 'unpaid') {
+        matchesStatus = isUnpaid;
+      } else if (billsStatusFilter === 'partially_paid') {
+        matchesStatus = isPartially;
+      } else if (billsStatusFilter === 'overdue') {
+        matchesStatus = isOverdue;
+      } else if (billsStatusFilter === 'paid') {
+        matchesStatus = isPaid;
+      }
 
-    return matchesSearch && matchesStatus && matchesCategory;
-  });
+      const matchesCategory = billsCategoryFilter === 'all' || (bill.category?.name === billsCategoryFilter);
+
+      return matchesSearch && matchesStatus && matchesCategory;
+    })
+    .slice()
+    .sort((a, b) => {
+      const dateA = new Date(a.bill_date || a.created_at || 0).getTime();
+      const dateB = new Date(b.bill_date || b.created_at || 0).getTime();
+      const diff = dateA !== dateB
+        ? dateA - dateB
+        : extractBillSeq(a.bill_number) - extractBillSeq(b.bill_number) ||
+          new Date(a.created_at || 0).getTime() - new Date(b.created_at || 0).getTime();
+      return billsSortOrder === 'newest' ? -diff : diff;
+    });
 
   const outstandingTotal = bills.reduce((sum, b) => sum + getBillOutstanding(b), 0);
 
@@ -1135,6 +1157,28 @@ export default function ExpensesPage() {
                         <option value="all">All Categories</option>
                         {BILL_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                       </select>
+
+                      <button
+                        type="button"
+                        onClick={() => setBillsSortOrder(prev => prev === 'newest' ? 'oldest' : 'newest')}
+                        title="Toggle chronological sort order"
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          padding: '9px 12px',
+                          borderRadius: 'var(--radius-md)',
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          background: 'var(--bg-card)',
+                          color: 'var(--text-secondary)',
+                          border: '1px solid var(--bg-border)',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ArrowUpDown size={13} />
+                        <span>{billsSortOrder === 'newest' ? 'Newest First' : 'Oldest First'}</span>
+                      </button>
                     </div>
                   </div>
 

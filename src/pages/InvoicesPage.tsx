@@ -1,4 +1,4 @@
-﻿import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, Receipt, Send, Check, Eye, Trash2, X, Download, Package, Share2, Link2, Edit2, Copy, ArrowUpDown } from 'lucide-react';
 import ShareDocumentModal, { type ShareDocumentData } from '../components/ShareDocumentModal';
@@ -184,6 +184,7 @@ export default function InvoicesPage() {
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
+  const [postSaveInvoice, setPostSaveInvoice] = useState<Invoice | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
   const getDefaultDueDate = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -453,13 +454,8 @@ export default function InvoicesPage() {
 
       if (saveAsDraft) return;
 
-      // Lead to the Payment Link tab in Banking & Payment page
-      navigate('/app/payment?tab=links', {
-        state: {
-          openCreateLink: true,
-          invoice: createdInv,
-        }
-      });
+      // #5 — Let user choose whether to create a Payment Link or just view/stay
+      setPostSaveInvoice(createdInv);
     } catch (err: any) {
       console.error('Failed to create invoice:', err);
       alert(err?.message || 'Error creating invoice. Please try again.');
@@ -1670,6 +1666,51 @@ export default function InvoicesPage() {
             </Button>
           </div>
         </div>
+      </Modal>
+
+      {/* Post-Save Choice Modal (#5) */}
+      <Modal
+        open={!!postSaveInvoice}
+        onClose={() => setPostSaveInvoice(null)}
+        title="Invoice Created"
+        size="sm"
+      >
+        {postSaveInvoice && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, padding: '4px 0 8px' }}>
+            <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0, lineHeight: 1.5 }}>
+              <strong style={{ color: 'var(--text-primary)' }}>{postSaveInvoice.invoice_number}</strong> for{' '}
+              <strong style={{ color: 'var(--text-primary)' }}>{postSaveInvoice.client_name}</strong> has been created.
+              What would you like to do next?
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <Button
+                variant="primary"
+                icon={<Link2 size={14} />}
+                onClick={() => {
+                  const inv = postSaveInvoice;
+                  setPostSaveInvoice(null);
+                  navigate('/app/payment?tab=links', { state: { openCreateLink: true, invoice: inv } });
+                }}
+              >
+                Create Payment Link
+              </Button>
+              <Button
+                variant="secondary"
+                icon={<Eye size={14} />}
+                onClick={() => {
+                  const inv = postSaveInvoice;
+                  setPostSaveInvoice(null);
+                  setViewInvoice(inv);
+                }}
+              >
+                View &amp; Share Invoice
+              </Button>
+              <Button variant="secondary" onClick={() => setPostSaveInvoice(null)}>
+                Done
+              </Button>
+            </div>
+          </div>
+        )}
       </Modal>
     </div>
   );

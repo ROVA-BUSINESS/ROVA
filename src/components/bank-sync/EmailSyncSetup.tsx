@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Mail, AlertCircle, CheckCircle2, ChevronRight, Lock } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -54,6 +54,14 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
     emailAddress: '',
     provider: 'gmail' as 'gmail' | 'outlook'
   });
+
+  useEffect(() => {
+    if (!isOpen) {
+      setStep(1);
+      setLoading(false);
+      setError('');
+    }
+  }, [isOpen]);
 
   async function handleSetup(provider: 'gmail' | 'outlook') {
     if (!formData.bankName || !formData.accountNumber || !formData.emailAddress) {
@@ -270,13 +278,12 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
               </button>
 
               <button 
-                onClick={() => handleSetup('outlook')}
-                disabled={loading}
+                type="button"
+                disabled
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                   padding: 16, borderRadius: 12, border: '1px solid var(--bg-border)',
-                  background: 'var(--bg-card)', cursor: loading ? 'not-allowed' : 'pointer', transition: 'all 0.2s',
-                  opacity: loading ? 0.7 : 1
+                  background: 'var(--bg-elevated)', cursor: 'not-allowed', opacity: 0.65
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
@@ -287,11 +294,9 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
                   </svg>
                   <span style={{ fontWeight: 600 }}>Outlook / Office 365</span>
                 </div>
-                {loading && formData.provider === 'outlook' ? (
-                  <span style={{ fontSize: 12, color: 'var(--accent-primary)' }}>Connecting...</span>
-                ) : (
-                  <ChevronRight size={18} color="var(--text-muted)" />
-                )}
+                <span style={{ fontSize: 11, fontWeight: 600, padding: '3px 8px', borderRadius: 999, background: 'var(--bg-card)', color: 'var(--text-muted)', border: '1px solid var(--bg-border)' }}>
+                  Coming Soon
+                </span>
               </button>
             </div>
 
