@@ -1,63 +1,82 @@
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { queryClient } from './lib/queryClient';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import type { PermissionKey } from './lib/rbac';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext';
 import AppLayout from './components/layout/AppLayout';
-import LoginPage from './pages/auth/LoginPage';
-import SignupPage from './pages/auth/SignupPage';
-import DashboardPage from './pages/DashboardPage';
-import PaymentPage from './pages/payment/PaymentPage';
-import TransactionsPage from './pages/TransactionsPage';
-import ReportsPage from './pages/ReportsPage';
-import TaxPage from './pages/TaxPage';
-import NrsCitWizardPage from './pages/tax/NrsCitWizardPage';
-import PitWizardPage from './pages/tax/PitWizardPage';
-import PitAdminDashboardPage from './pages/tax/PitAdminDashboardPage';
-import InvoicesPage from './pages/InvoicesPage';
-import ReceiptsPage from './pages/ReceiptsPage';
-import SettingsPage from './pages/SettingsPage';
-import AccountingHubPage from './pages/accounting/AccountingHubPage';
-import GeneralLedgerPage from './pages/accounting/GeneralLedgerPage';
-import ChartOfAccountsPage from './pages/accounting/ChartOfAccountsPage';
-import JournalEntriesPage from './pages/accounting/JournalEntriesPage';
-import TrialBalancePage from './pages/accounting/TrialBalancePage';
-import ProfitLossPage from './pages/statements/ProfitLossPage';
-import BalanceSheetPage from './pages/statements/BalanceSheetPage';
-import CashFlowPage from './pages/statements/CashFlowPage';
-import ChangesInEquityPage from './pages/statements/ChangesInEquityPage';
-import FinancialNotesPage from './pages/statements/FinancialNotesPage';
-import NotesPage from './pages/notes/NotesPage';
-import PayrollPage from './pages/payroll/PayrollPage';
-import AssistantPage from './pages/AssistantPage';
-import InventoryPage from './pages/inventory/InventoryPage';
-import TeamPage from './pages/team/TeamPage';
-import OnboardingPage from './pages/team/OnboardingPage';
-import NotificationsPage from './pages/notifications/NotificationsPage';
-import ExpensesPage from './pages/ExpensesPage';
-import LandingPage from './pages/LandingPage';
-import FeaturesPage from './pages/FeaturesPage';
-import AcceptInvitePage from './pages/auth/AcceptInvitePage';
-import GmailCallbackPage from './pages/auth/GmailCallbackPage';
-import PrivacyPolicyPage from './pages/PrivacyPolicyPage';
-import TermsOfServicePage from './pages/TermsOfServicePage';
-import SolutionsPage from './pages/SolutionsPage';
-import CompanyPage from './pages/CompanyPage';
-import PricingPage from './pages/PricingPage';
-import BillingPage from './pages/billing/BillingPage';
-import NoSubscriptionPage from './pages/billing/NoSubscriptionPage';
-import AutomationStudioPage from './pages/admin/AutomationStudioPage';
-import PublicCheckoutPage from './pages/payment/PublicCheckoutPage';
-import PublicInvoicePaymentPage from './pages/payment/PublicInvoicePaymentPage';
-import SupportPage from './pages/SupportPage';
-import CustomersPage from './pages/CustomersPage';
-import CreditNotesPage from './pages/CreditNotesPage';
-import RecurringSchedulesPage from './pages/accounting/RecurringSchedulesPage';
-import FixedAssetsPage from './pages/accounting/FixedAssetsPage';
-import BudgetsPage from './pages/accounting/BudgetsPage';
-import OpeningBalancesPage from './pages/accounting/OpeningBalancesPage';
-import ReferralsPage from './pages/ReferralsPage';
-import AdminReferralsPage from './pages/admin/AdminReferralsPage';
 import PwaInstallPrompt from './components/pwa/PwaInstallPrompt';
+
+// Route-level code splitting: pages load on-demand instead of bloating the initial bundle
+const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
+const SignupPage = lazy(() => import('./pages/auth/SignupPage'));
+const DashboardPage = lazy(() => import('./pages/DashboardPage'));
+const PaymentPage = lazy(() => import('./pages/payment/PaymentPage'));
+const TransactionsPage = lazy(() => import('./pages/TransactionsPage'));
+const ReportsPage = lazy(() => import('./pages/ReportsPage'));
+const TaxPage = lazy(() => import('./pages/TaxPage'));
+const NrsCitWizardPage = lazy(() => import('./pages/tax/NrsCitWizardPage'));
+const PitWizardPage = lazy(() => import('./pages/tax/PitWizardPage'));
+const PitAdminDashboardPage = lazy(() => import('./pages/tax/PitAdminDashboardPage'));
+const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
+const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+const AccountingHubPage = lazy(() => import('./pages/accounting/AccountingHubPage'));
+const GeneralLedgerPage = lazy(() => import('./pages/accounting/GeneralLedgerPage'));
+const ChartOfAccountsPage = lazy(() => import('./pages/accounting/ChartOfAccountsPage'));
+const JournalEntriesPage = lazy(() => import('./pages/accounting/JournalEntriesPage'));
+const TrialBalancePage = lazy(() => import('./pages/accounting/TrialBalancePage'));
+const ProfitLossPage = lazy(() => import('./pages/statements/ProfitLossPage'));
+const BalanceSheetPage = lazy(() => import('./pages/statements/BalanceSheetPage'));
+const CashFlowPage = lazy(() => import('./pages/statements/CashFlowPage'));
+const ChangesInEquityPage = lazy(() => import('./pages/statements/ChangesInEquityPage'));
+const FinancialNotesPage = lazy(() => import('./pages/statements/FinancialNotesPage'));
+const NotesPage = lazy(() => import('./pages/notes/NotesPage'));
+const PayrollPage = lazy(() => import('./pages/payroll/PayrollPage'));
+const AssistantPage = lazy(() => import('./pages/AssistantPage'));
+const InventoryPage = lazy(() => import('./pages/inventory/InventoryPage'));
+const TeamPage = lazy(() => import('./pages/team/TeamPage'));
+const OnboardingPage = lazy(() => import('./pages/team/OnboardingPage'));
+const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'));
+const ExpensesPage = lazy(() => import('./pages/ExpensesPage'));
+const LandingPage = lazy(() => import('./pages/LandingPage'));
+const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
+const AcceptInvitePage = lazy(() => import('./pages/auth/AcceptInvitePage'));
+const GmailCallbackPage = lazy(() => import('./pages/auth/GmailCallbackPage'));
+const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
+const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage'));
+const SolutionsPage = lazy(() => import('./pages/SolutionsPage'));
+const CompanyPage = lazy(() => import('./pages/CompanyPage'));
+const PricingPage = lazy(() => import('./pages/PricingPage'));
+const BillingPage = lazy(() => import('./pages/billing/BillingPage'));
+const NoSubscriptionPage = lazy(() => import('./pages/billing/NoSubscriptionPage'));
+const AutomationStudioPage = lazy(() => import('./pages/admin/AutomationStudioPage'));
+const PublicCheckoutPage = lazy(() => import('./pages/payment/PublicCheckoutPage'));
+const PublicInvoicePaymentPage = lazy(() => import('./pages/payment/PublicInvoicePaymentPage'));
+const SupportPage = lazy(() => import('./pages/SupportPage'));
+const CustomersPage = lazy(() => import('./pages/CustomersPage'));
+const CreditNotesPage = lazy(() => import('./pages/CreditNotesPage'));
+const RecurringSchedulesPage = lazy(() => import('./pages/accounting/RecurringSchedulesPage'));
+const FixedAssetsPage = lazy(() => import('./pages/accounting/FixedAssetsPage'));
+const BudgetsPage = lazy(() => import('./pages/accounting/BudgetsPage'));
+const OpeningBalancesPage = lazy(() => import('./pages/accounting/OpeningBalancesPage'));
+const ReferralsPage = lazy(() => import('./pages/ReferralsPage'));
+const AdminReferralsPage = lazy(() => import('./pages/admin/AdminReferralsPage'));
+
+function RouteLoader() {
+  return (
+    <div style={{ minHeight: '60vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{
+        width: 32, height: 32,
+        border: '3px solid var(--bg-border)',
+        borderTopColor: 'var(--accent-primary)',
+        borderRadius: '50%',
+        animation: 'spin 0.8s linear infinite',
+      }} />
+    </div>
+  );
+}
 
 // ── Auth guards ──────────────────────────────────────────────
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
@@ -146,9 +165,11 @@ function BusinessRoute({ children }: { children: React.ReactNode }) {
 
 export default function App() {
   return (
-    <BrowserRouter>
-      <AuthProvider>
-        <Routes>
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <AuthProvider>
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
           {/* Public pages */}
           <Route path="/" element={<LandingPage />} />
           <Route path="/features" element={<FeaturesPage />} />
@@ -234,9 +255,11 @@ export default function App() {
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-        <PwaInstallPrompt />
-      </AuthProvider>
-    </BrowserRouter>
+            </Routes>
+          </Suspense>
+          <PwaInstallPrompt />
+        </AuthProvider>
+      </BrowserRouter>
+    </QueryClientProvider>
   );
 }

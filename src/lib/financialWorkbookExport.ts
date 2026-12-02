@@ -1,4 +1,4 @@
-import ExcelJS from 'exceljs';
+import type ExcelJS from 'exceljs';
 import type { FinancialStatementModel } from './financialStatementEngine';
 
 const CURRENCY_FMT = '₦#,##0.00;(₦#,##0.00);"-"';
@@ -36,7 +36,8 @@ function applyCurrencyColumns(ws: ExcelJS.Worksheet, colIndexes: number[], start
 export async function generateFinancialStatementsWorkbookBytes(
   model: FinancialStatementModel
 ): Promise<Uint8Array> {
-  const wb = new ExcelJS.Workbook();
+  const { default: ExcelJSMod } = await import('exceljs');
+  const wb = new ExcelJSMod.Workbook();
   wb.creator = 'ROVA Financial OS';
   wb.created = new Date();
 

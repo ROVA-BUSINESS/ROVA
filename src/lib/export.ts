@@ -1,5 +1,3 @@
-import * as XLSX from 'xlsx';
-
 export function downloadCSV(filename: string, headers: string[], rows: (string | number | null | undefined)[][]) {
   const escape = (v: string | number | null | undefined) => {
     const s = v == null ? '' : String(v);
@@ -16,10 +14,11 @@ export function downloadCSV(filename: string, headers: string[], rows: (string |
   URL.revokeObjectURL(url);
 }
 
-export function downloadExcelWorkbook(
+export async function downloadExcelWorkbook(
   filename: string,
   sheets: { sheetName: string; rows: (string | number | null | undefined)[][] }[]
 ) {
+  const XLSX = await import('xlsx');
   const wb = XLSX.utils.book_new();
   sheets.forEach(s => {
     const ws = XLSX.utils.aoa_to_sheet(s.rows);

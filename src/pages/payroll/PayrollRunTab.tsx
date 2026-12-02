@@ -107,21 +107,22 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
         // Find or create 'Salaries & Wages' category
         const { data: catData } = await supabase.from('categories').select('id').eq('name', 'Salaries & Wages').maybeSingle();
 
-        // 2. Automated Accounting: Record Gross Salary Expense in General Ledger
-        // Debit: Salary Expense (Gross) = ₦previewTotals.gross
-        // Notice: This records the entire gross salary expense in P&L, preventing omission of payroll costs
-        for (const calc of previewCalcs) {
-          const txDesc = `Salary Expense — ${calc.emp.full_name} (${period.label})`;
-          const { data: tx } = await supabase.from('transactions').insert({
-            user_id: user!.id,
-            amount: calc.gross,
-            type: 'expense',
-            description: txDesc,
-            date: period.end,
-            category_id: catData?.id || null,
-            notes: `[Payroll: ${period.label}] Gross: ${formatCurrency(calc.gross)} | PAYE: ${formatCurrency(calc.paye)} | Pension: ${formatCurrency(calc.pension)} | Net Payable: ${formatCurrency(calc.netPay)}`,
-          }).select().maybeSingle();
+        // 2. Automated Accounting: Batch-insert all Gross Salary Expense transactions in 1 query (eliminates N+1 loop)
+        const txRows = previewCalcs.map((calc) => ({
+          user_id: user!.id,
+          amount: calc.gross,
+          type: 'expense',
+          description: `Salary Expense — ${calc.emp.full_name} (${period.label})`,
+          date: period.end,
+          category_id: catData?.id || null,
+          notes: `[Payroll: ${period.label}] Gross: ${formatCurrency(calc.gross)} | PAYE: ${formatCurrency(calc.paye)} | Pension: ${formatCurrency(calc.pension)} | Net Payable: ${formatCurrency(calc.netPay)}`,
+        }));
 
+        const { data: insertedTxs } = txRows.length > 0
+          ? await supabase.from('transactions').insert(txRows).select('id')
+          : { data: [] as { id: string }[] };
+
+        previewCalcs.forEach((calc, idx) => {
           payslipRows.push({
             payroll_run_id: run.id,
             employee_id: calc.emp.id,
@@ -131,9 +132,9 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
             pension_deduction: calc.pension,
             other_deductions: calc.otherDeductions || 0,
             net_pay: calc.netPay,
-            transaction_id: tx?.id || null,
+            transaction_id: insertedTxs?.[idx]?.id || null,
           });
-        }
+        });
 
         // 3. Insert individual payslips
         await supabase.from('payslips').insert(payslipRows);

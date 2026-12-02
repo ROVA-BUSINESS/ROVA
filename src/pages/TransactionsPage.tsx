@@ -5,7 +5,12 @@ import { supabase, type Transaction, type Account, type Category, type Inventory
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, formatTime, cleanDescription } from '../lib/format';
 import { downloadCSV } from '../lib/export';
-import { ensureStandardAccountingCategories } from '../lib/accountingRules';
+import {
+  fetchCachedAccounts,
+  fetchCachedCategories,
+  fetchCachedActiveInventory,
+  invalidateFinancialCache,
+} from '../lib/queryClient';
 import {
   isSensitiveTransactionForStaff,
   canStaffDeleteTransaction,
@@ -243,14 +248,12 @@ export default function TransactionsPage() {
       txQuery = txQuery.lt('amount', staffLimit);
     }
 
-    const [txRes, accRes, catRes, invRes] = await Promise.all([
+    const [txRes, accs, cats, invs] = await Promise.all([
       txQuery,
-      supabase.from('accounts').select('*').eq('user_id', effectiveUserId).eq('is_active', true),
-      supabase.from('categories').select('*').or(`user_id.eq.${effectiveUserId},is_system.eq.true`),
-      supabase.from('inventory_items').select('*').eq('user_id', effectiveUserId).eq('status', 'active').order('name'),
+      fetchCachedAccounts(effectiveUserId!),
+      fetchCachedCategories(effectiveUserId!),
+      fetchCachedActiveInventory(effectiveUserId!),
     ]);
-    const rawCats = catRes.data || [];
-    const cats = await ensureStandardAccountingCategories(supabase, effectiveUserId || '', rawCats);
 
     const rawTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
     const visibleTxs = isStaff
@@ -262,9 +265,9 @@ export default function TransactionsPage() {
       : rawTxs;
 
     setTransactions(visibleTxs);
-    setAccounts(accRes.data || []);
+    setAccounts(accs);
     setCategories(cats);
-    setInventoryItems(invRes.data || []);
+    setInventoryItems(invs);
     setLoading(false);
   }
 
@@ -341,6 +344,7 @@ export default function TransactionsPage() {
         console.warn('Activity log error:', logErr);
       }
     }
+    invalidateFinancialCache(effectiveUserId);
     setShowModal(false);
     setSaleItems([]);
     resetForm();

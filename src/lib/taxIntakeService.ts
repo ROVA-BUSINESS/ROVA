@@ -1,4 +1,3 @@
-import * as XLSX from 'xlsx';
 import { supabase } from './supabase';
 import { uploadAndOcrDocument } from './aiMediaService';
 import { autoDetectMapping, mapAndValidateRows, parseCSVText } from './statementParser';
@@ -67,6 +66,7 @@ export async function readSpreadsheetFile(file: File): Promise<{
   }
 
   const buffer = await file.arrayBuffer();
+  const XLSX = await import('xlsx');
   const wb = XLSX.read(buffer, { type: 'array' });
   const textParts: string[] = [];
   let firstRows: Record<string, string>[] = [];

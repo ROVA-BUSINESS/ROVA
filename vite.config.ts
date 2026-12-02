@@ -4,6 +4,23 @@ import react from '@vitejs/plugin-react'
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('exceljs') || id.includes('xlsx')) return 'spreadsheet-vendor';
+            if (id.includes('recharts') || id.includes('d3-')) return 'charts-vendor';
+            if (id.includes('@supabase')) return 'supabase-vendor';
+            if (id.includes('lucide-react')) return 'icons-vendor';
+            if (id.includes('react-router') || id.includes('react-dom') || id.includes('/react/')) {
+              return 'react-vendor';
+            }
+          }
+        },
+      },
+    },
+  },
   server: {
     proxy: {
       '/api': {

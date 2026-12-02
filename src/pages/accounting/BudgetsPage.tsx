@@ -157,16 +157,25 @@ export default function BudgetsPage() {
     if (!user?.id) return;
     loadAll(true);
 
-    // Realtime automatic sync whenever transactions, bills, invoices, or budgets change
+    // Debounced realtime sync to avoid refetch storms when multiple rows change at once
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const scheduleReload = (evaluateAlerts: boolean) => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => {
+        loadAll(evaluateAlerts);
+      }, 1000);
+    };
+
     const channel = supabase
       .channel(`budgets-realtime-${user.id}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${user.id}` }, () => loadAll(true))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bills', filter: `user_id=eq.${user.id}` }, () => loadAll(false))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices', filter: `user_id=eq.${user.id}` }, () => loadAll(false))
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'budgets', filter: `user_id=eq.${user.id}` }, () => loadAll(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${user.id}` }, () => scheduleReload(true))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'bills', filter: `user_id=eq.${user.id}` }, () => scheduleReload(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices', filter: `user_id=eq.${user.id}` }, () => scheduleReload(false))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'budgets', filter: `user_id=eq.${user.id}` }, () => scheduleReload(false))
       .subscribe();
 
     return () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
       supabase.removeChannel(channel);
     };
   }, [user?.id]);

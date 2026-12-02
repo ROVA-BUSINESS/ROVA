@@ -282,9 +282,13 @@ export default function InvoicesPage() {
   }
 
   async function loadInvoiceWithItems(id: string) {
-    const { data: inv } = await supabase.from('invoices').select('*').eq('id', id).maybeSingle();
-    const { data: itemsData } = await supabase.from('invoice_items').select('*').eq('invoice_id', id);
-    const paymentsData = await getInvoicePayments(id);
+    const [invRes, itemsRes, paymentsData] = await Promise.all([
+      supabase.from('invoices').select('*').eq('id', id).maybeSingle(),
+      supabase.from('invoice_items').select('*').eq('invoice_id', id),
+      getInvoicePayments(id),
+    ]);
+    const inv = invRes.data;
+    const itemsData = itemsRes.data;
 
     let activePaymentLink = inv?.payment_link_url || null;
     if (!activePaymentLink && inv?.id) {

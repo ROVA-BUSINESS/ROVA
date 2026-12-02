@@ -2,7 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { CheckCircle, Check, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { supabase, type Account, type Category, type InventoryItem } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
-import { ensureStandardAccountingCategories } from '../lib/accountingRules';
+import {
+  fetchCachedAccounts,
+  fetchCachedCategories,
+  fetchCachedActiveInventory,
+  invalidateFinancialCache,
+} from '../lib/queryClient';
 import { applyInventoryIntent, applyPayrollIntent, type ClassifyResult } from '../lib/deepseekClient';
 import { extractAmountFromText } from '../lib/format';
 import {
@@ -74,15 +79,13 @@ export default function QuickAddModal({ open, onClose }: Props) {
   useEffect(() => {
     if (open && effectiveUserId) {
       Promise.all([
-        supabase.from('accounts').select('*').eq('user_id', effectiveUserId).eq('is_active', true),
-        supabase.from('categories').select('*').or(`user_id.eq.${effectiveUserId},is_system.eq.true`),
-        supabase.from('inventory_items').select('*').eq('user_id', effectiveUserId).eq('status', 'active').order('name'),
-      ]).then(async ([accRes, catRes, invRes]) => {
-        setAccounts(accRes.data || []);
-        const rawCats = catRes.data || [];
-        const cats = await ensureStandardAccountingCategories(supabase, effectiveUserId || '', rawCats);
+        fetchCachedAccounts(effectiveUserId),
+        fetchCachedCategories(effectiveUserId),
+        fetchCachedActiveInventory(effectiveUserId),
+      ]).then(([accs, cats, invs]) => {
+        setAccounts(accs);
         setCategories(cats);
-        setInventoryItems(invRes.data || []);
+        setInventoryItems(invs);
       });
     }
     if (!open) {
@@ -298,6 +301,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
         void evaluateAndDispatchBudgetAlerts(currentUserId);
       }
 
+      invalidateFinancialCache(currentUserId);
       setSaving(false);
       setSuccess(true);
       setTimeout(() => { onClose(); }, 900);
