@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { type User, type Session } from '@supabase/supabase-js';
 import { supabase, type Profile, type TeamMember } from '../lib/supabase';
 import { submitPendingReferralAttribution } from '../lib/referralService';
@@ -44,6 +44,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [customRoles, setCustomRoles] = useState<StaffRoleDefinition[]>([]);
   const [privacyConfig, setPrivacyConfig] = useState<FinancialPrivacyConfig>(DEFAULT_FINANCIAL_PRIVACY);
   const [loading, setLoading] = useState(true);
+  const lastLoadedUserRef = useRef<string | null>(null);
+  const inFlightLoadRef = useRef<Promise<void> | null>(null);
 
   const isAdmin = !!user && !staffData;
   const isStaff = !!staffData;
@@ -72,39 +74,59 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   useEffect(() => {
+    let active = true;
+
+    const triggerLoad = (userId: string, email: string) => {
+      if (!active) return;
+      if (lastLoadedUserRef.current === userId) return;
+      lastLoadedUserRef.current = userId;
+      void loadProfile(userId, email);
+    };
+
     supabase.auth.getSession().then(({ data: { session } }) => {
+      if (!active) return;
       setSession(session);
       setUser(prev => {
         const nextUser = session?.user ?? null;
         return prev?.id === nextUser?.id && prev?.email === nextUser?.email ? prev : nextUser;
       });
-      if (session?.user?.email) loadProfile(session.user.id, session.user.email);
+      if (session?.user?.email) triggerLoad(session.user.id, session.user.email);
       else setLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (!active) return;
       setSession(session);
       setUser(prev => {
         const nextUser = session?.user ?? null;
         return prev?.id === nextUser?.id && prev?.email === nextUser?.email ? prev : nextUser;
       });
       if (session?.user?.email) {
-        if (event !== 'TOKEN_REFRESHED') {
-        (async () => {
-          await loadProfile(session.user.id, session.user.email!);
-        })();
+        if (event !== 'TOKEN_REFRESHED' && event !== 'INITIAL_SESSION') {
+          lastLoadedUserRef.current = null;
+          triggerLoad(session.user.id, session.user.email);
+        } else if (event === 'INITIAL_SESSION') {
+          triggerLoad(session.user.id, session.user.email);
         }
       } else {
+        lastLoadedUserRef.current = null;
         setProfile(null);
         setStaffData(null);
         setLoading(false);
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
   }, []);
 
   async function loadProfile(userId: string, email: string) {
+    if (inFlightLoadRef.current) {
+      return inFlightLoadRef.current;
+    }
+    const run = (async () => {
     const cleanEmail = email.trim().toLowerCase();
     const [profileRes, ownedTeamRes, staffRes] = await Promise.all([
       supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
@@ -172,10 +194,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!resolvedStaff) {
       void submitPendingReferralAttribution();
     }
+    })();
+
+    inFlightLoadRef.current = run;
+    try {
+      await run;
+    } finally {
+      if (inFlightLoadRef.current === run) {
+        inFlightLoadRef.current = null;
+      }
+    }
   }
 
   async function refreshAuth() {
     if (user?.email) {
+      lastLoadedUserRef.current = null;
       await loadProfile(user.id, user.email);
     }
   }

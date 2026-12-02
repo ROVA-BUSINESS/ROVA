@@ -26,7 +26,7 @@ export default function PayrollPage() {
 
   useEffect(() => {
     if (user) loadData();
-  }, [user]);
+  }, [user?.id]);
 
   async function loadData() {
     setLoading(true);

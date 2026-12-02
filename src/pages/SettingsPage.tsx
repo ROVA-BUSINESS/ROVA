@@ -81,7 +81,7 @@ export default function SettingsPage() {
         });
       }
     }
-  }, [user]);
+  }, [user?.id]);
 
   const [profileForm, setProfileForm] = useState({
     full_name: '',
@@ -104,7 +104,7 @@ export default function SettingsPage() {
       const ownerId = isStaff && staffData ? staffData.owner_id : user.id;
       getAccountingLockDate(ownerId).then((d) => setLockDate(d || ''));
     }
-  }, [user, isStaff, staffData]);
+  }, [user?.id, isStaff, staffData?.owner_id]);
 
   useEffect(() => {
     if (profile) {

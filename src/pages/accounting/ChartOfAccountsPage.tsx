@@ -46,7 +46,7 @@ export default function ChartOfAccountsPage() {
 
   useEffect(() => {
     if (user) loadAccounts();
-  }, [user]);
+  }, [user?.id]);
 
   async function loadAccounts() {
     setLoading(true);

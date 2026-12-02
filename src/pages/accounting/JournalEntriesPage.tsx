@@ -30,7 +30,7 @@ export default function JournalEntriesPage() {
 
   useEffect(() => {
     if (user) loadData();
-  }, [user]);
+  }, [user?.id]);
 
   async function loadData() {
     setLoading(true);

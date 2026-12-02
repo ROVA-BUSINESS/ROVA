@@ -23,7 +23,7 @@ export default function PitAdminDashboardPage() {
       .then(({ data }) => {
         if (data) setFilings(data as PitFilingRecord[]);
       });
-  }, [user]);
+  }, [user?.id]);
 
   const totalMissing = PIT_JURISDICTION_LIST.reduce((sum, j) => sum + j.adminStatus.missingRequirements.length, 0);
 

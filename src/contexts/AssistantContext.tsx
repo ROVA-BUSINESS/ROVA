@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase, type Transaction, type Account, type Expense, type Bill, type ExternalWorker, type ServiceAgreement } from '../lib/supabase';
 import { useAuth } from './AuthContext';
 import {
@@ -135,6 +135,10 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   // Floating modal state (for AppLayout)
   const [isFloatingOpen, setIsFloatingOpen] = useState(false);
   const [isFloatingMinimized, setIsFloatingMinimized] = useState(false);
+  const location = useLocation();
+  const isAssistantActive = isFloatingOpen || location.pathname.startsWith('/app/assistant');
+  const loadedDataForUserRef = useRef<string | null>(null);
+  const loadedConvsForUserRef = useRef<string | null>(null);
 
   // Abort controller ref for stop generation
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -196,11 +200,13 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   }, [effectiveUserId]);
 
   useEffect(() => {
-    if (effectiveUserId) {
-      loadData();
-      loadClarifications();
-    }
-  }, [effectiveUserId, loadData, loadClarifications]);
+    // Lazy-load the 10 assistant context tables ONLY when the user opens the Assistant drawer or visits /app/assistant
+    if (!effectiveUserId || !isAssistantActive) return;
+    if (loadedDataForUserRef.current === effectiveUserId) return;
+    loadedDataForUserRef.current = effectiveUserId;
+    loadData();
+    loadClarifications();
+  }, [effectiveUserId, isAssistantActive, loadData, loadClarifications]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -208,9 +214,11 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     setRefreshing(false);
   }, [loadData, loadClarifications]);
 
-  // ── Multi-Session Initialization ──────────────────────────────────────────
+  // ── Multi-Session Initialization (also lazy-loaded on Assistant activation) ─
   useEffect(() => {
-    if (!effectiveUserId) return;
+    if (!effectiveUserId || !isAssistantActive) return;
+    if (loadedConvsForUserRef.current === effectiveUserId) return;
+    loadedConvsForUserRef.current = effectiveUserId;
 
     loadUserConversations(effectiveUserId).then((loadedConvs) => {
       setConversations(loadedConvs);
@@ -224,7 +232,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         setActiveConversationId(effectiveUserId, loadedConvs[0].id);
       }
     });
-  }, [effectiveUserId]);
+  }, [effectiveUserId, isAssistantActive]);
 
   // Current active conversation
   const activeConversation = conversations.find((c) => c.id === currentConversationId);

@@ -81,7 +81,7 @@ export default function FinancialNotesPage() {
 
   useEffect(() => {
     if (user) loadData();
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user) {
@@ -226,7 +226,7 @@ export default function FinancialNotesPage() {
       const s = localStorage.getItem(`rova_equity_movements_${user.id}`);
       return s ? JSON.parse(s) : [];
     } catch { return []; }
-  }, [user]);
+  }, [user?.id]);
 
   const soceShareCapital = useMemo(() => {
     const customMovementsCap = savedMovements.filter(m => m.year === year).reduce((s, m) => s + (m.shareCapital || 0), 0);

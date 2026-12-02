@@ -104,7 +104,7 @@ export default function ChangesInEquityPage() {
 
   useEffect(() => {
     if (user) loadData();
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (user) {

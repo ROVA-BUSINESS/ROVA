@@ -125,33 +125,28 @@ export default function AppLayout() {
   }, [user?.id]);
 
   async function loadUnread() {
+    if (!user?.id) return;
     try {
+      // Single query returns both unread IDs and count (eliminates duplicate notifications fetch)
       const [notifRes, clarRes] = await Promise.all([
         supabase
           .from('notifications')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user!.id)
+          .select('id')
+          .eq('user_id', user.id)
           .eq('is_read', false)
           .eq('is_dismissed', false),
         supabase
           .from('ai_pending_clarifications')
           .select('id, notification_id')
-          .eq('user_id', user!.id)
+          .eq('user_id', user.id)
           .eq('status', 'pending')
       ]);
 
-      const notifCount = notifRes.count || 0;
+      const unreadNotifs = notifRes.data || [];
+      const notifCount = unreadNotifs.length;
       const pendingClars = clarRes.data || [];
 
-      // Find all unread notifications to check if any clarification's notification is already counted
-      const { data: unreadNotifs } = await supabase
-        .from('notifications')
-        .select('id')
-        .eq('user_id', user!.id)
-        .eq('is_read', false)
-        .eq('is_dismissed', false);
-
-      const unreadNotifIds = new Set((unreadNotifs || []).map(n => n.id));
+      const unreadNotifIds = new Set(unreadNotifs.map(n => n.id));
       const readClarIds = new Set(JSON.parse(localStorage.getItem('read_clarifications') || '[]'));
 
       let extraCount = 0;
@@ -197,8 +192,6 @@ export default function AppLayout() {
         });
         localStorage.setItem('read_clarifications', JSON.stringify(readClarIds));
       }
-
-      window.dispatchEvent(new Event('unread-notifications-updated'));
     } catch (err) {
       console.error('Error clearing notifications on click:', err);
     }

@@ -81,7 +81,7 @@ export default function ContractorsTab() {
 
   useEffect(() => {
     if (user) loadAllData();
-  }, [user]);
+  }, [user?.id]);
 
   async function loadAllData() {
     setLoading(true);

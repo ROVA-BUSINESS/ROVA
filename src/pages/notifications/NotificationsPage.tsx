@@ -61,7 +61,7 @@ export default function NotificationsPage() {
     };
     window.addEventListener('rova-reminder-settings-updated', handleReminderUpdated);
     return () => window.removeEventListener('rova-reminder-settings-updated', handleReminderUpdated);
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user) return;
@@ -74,7 +74,7 @@ export default function NotificationsPage() {
     return () => {
       window.removeEventListener('unread-notifications-updated', handleUpdate);
     };
-  }, [user]);
+  }, [user?.id]);
 
   async function loadNotifications() {
     setLoading(true);

@@ -18,7 +18,7 @@ export default function CashFlowPage() {
 
   useEffect(() => {
     if (user) loadData();
-  }, [user]);
+  }, [user?.id]);
 
   async function loadData() {
     setLoading(true);
