@@ -72,49 +72,28 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/dashboard',
     steps: [
       {
-        id: 'dash_welcome',
-        title: 'Welcome to your Dashboard',
-        description:
-          "Welcome to your business command centre! This is where you get a quick overview of your business's financial health.",
-        selectors: ['main h1', '[data-tour="nav-dashboard"]'],
-        preferredPlacement: 'bottom',
-      },
-      {
         id: 'dash_kpis',
-        title: 'Financial KPIs',
+        title: 'Key Financial Metrics',
         description:
-          'Monitor your Money In, Money Out, Connected Bank Balance and Profit Margin. These indicators help you understand how your business is performing.',
+          'Track your total In, Out, Connected Bank Balance, and Profit Margin at a glance.',
         selectors: ['[data-tour="dashboard-money-in"]', '[data-tour="dashboard-overview"]'],
         preferredPlacement: 'right',
       },
       {
         id: 'dash_cashflow',
-        title: 'Cash Flow & Activity',
+        title: 'Cash Flow Chart',
         description:
-          'See how money moves through your business. Track income, expenses, recent transactions and financial activity.',
+          'Compare inflows against outflows over time. Click any bar to inspect the underlying transactions.',
         selectors: ['[data-tour="dashboard-cashflow"]'],
         preferredPlacement: 'top',
       },
       {
         id: 'dash_quick_actions',
-        title: 'Quick Actions',
+        title: 'Quick Add Transaction',
         description:
-          'Use these shortcuts to quickly record transactions and access frequently used features without navigating through multiple pages.',
+          'Record a new In or Out transaction directly from here without leaving the dashboard.',
         selectors: ['[data-tour="add-transaction-btn"]'],
         preferredPlacement: 'bottom',
-      },
-      {
-        id: 'dash_search',
-        title: 'Global Search',
-        description:
-          'Looking for something? Search across transactions, invoices, customers and other areas of your business.',
-        selectors: ['[data-tour="global-search-btn"]'],
-        preferredPlacement: 'bottom',
-      },
-      {
-        id: 'dash_finish',
-        title: "You're Ready!",
-        description: "You're ready! Your business overview is just one click away.",
         isFinal: true,
       },
     ],
@@ -126,56 +105,28 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/transactions',
     steps: [
       {
-        id: 'tx_welcome',
-        title: 'Your Transaction Centre',
-        description:
-          'Every business transaction matters. Use this section to record and manage money entering and leaving your business.',
-        selectors: ['[data-tour="transactions-header"]', 'main h1'],
-        preferredPlacement: 'bottom',
-      },
-      {
         id: 'tx_add',
-        title: 'Add Transaction',
+        title: 'Record Transactions',
         description:
-          'Click here to record Money In or Money Out. You can specify the amount, date, payment method, description and category.',
+          'Click Add Transaction to log In or Out entries. Type a description and ROVA AI automatically selects the matching category.',
         selectors: ['[data-tour="add-transaction-btn"]', '[data-tour="mobile-nav-transactions"]'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'tx_categories',
-        title: 'Transaction Categories',
+        title: 'Categories & Classifications',
         description:
-          "Choose the appropriate classification. You can record ordinary income and expenses, asset purchases, owner's drawings, capital contributions, loans and transfers.",
+          'Pick ordinary income/expense categories or special classifications (Asset Purchases, Loans, Drawings, Capital, Transfers) so your books stay accurate.',
         selectors: ['[data-tour="transactions-filters"]', '[data-tour="transactions-list"]'],
-        preferredPlacement: 'bottom',
-      },
-      {
-        id: 'tx_smart_cat',
-        title: 'Smart Categorisation',
-        description:
-          "RovaFlow can automatically suggest categories for your transactions. When something is unclear, you'll be asked to clarify it before classification.",
-        selectors: ['[data-tour="transactions-list"]', '[data-tour="transactions-filters"]'],
-        preferredPlacement: 'top',
-      },
-      {
-        id: 'tx_assets',
-        title: 'Asset Purchases',
-        description:
-          'When you record a qualifying equipment or asset purchase, RovaFlow can suggest adding it to your Fixed Asset Register instead of treating it as an ordinary expense.',
-        selectors: ['[data-tour="add-transaction-btn"]', '[data-tour="transactions-header"]'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'tx_manage',
-        title: 'Transaction Management',
-        description: 'Search, filter, edit and review your transaction history whenever you need to.',
-        selectors: ['[data-tour="transactions-filters"]', '[data-tour="transactions-list"]'],
-        preferredPlacement: 'bottom',
-      },
-      {
-        id: 'tx_finish',
-        title: 'Bookkeeping Ready',
-        description: 'Your bookkeeping starts here. Keep your records accurate and up to date.',
+        title: 'Filter, Edit & Verify',
+        description:
+          'Search, filter by In/Out, edit categories inline, or export your transaction ledger to CSV.',
+        selectors: ['[data-tour="transactions-list"]', '[data-tour="transactions-filters"]'],
+        preferredPlacement: 'top',
         isFinal: true,
       },
     ],
@@ -187,48 +138,28 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/payment',
     steps: [
       {
-        id: 'bank_connect',
-        title: 'Connect Your Bank',
-        description:
-          'Connect your Nigerian business bank account through our supported banking integration to access balances and synchronise transactions.',
-        selectors: ['[data-tour="nav-payment"]', 'main h1'],
-        preferredPlacement: 'right',
-      },
-      {
         id: 'bank_email',
-        title: 'Bank Alert Synchronisation',
+        title: 'Sync Bank Alerts & Accounts',
         description:
-          'Connect your supported Gmail account to capture bank debit and credit alert emails and help record transactions.',
-        selectors: ['main [role="tablist"]', 'main button', 'main h1'],
+          'Connect your bank or Gmail bank alerts to capture debit and credit alerts automatically.',
+        selectors: ['main [role="tablist"]', '[data-tour="nav-payment"]', 'main h1'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'bank_import',
         title: 'Import Bank Statements',
         description:
-          'Have previous bank transactions? Upload a supported CSV bank statement to bring historical records into RovaFlow.',
+          'Upload a CSV bank statement anytime to import past transactions without manual entry.',
         selectors: ['main button', 'main h1'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'bank_links',
-        title: 'Payment Links',
+        title: 'Paystack Payment Links',
         description:
-          'Create Paystack payment links that customers can use to pay your business through a public checkout page.',
-        selectors: ['main button', '[data-tour="nav-payment"]'],
+          'Create payment links for customers to pay online and manage your settlement bank account.',
+        selectors: ['main h2', '[data-tour="nav-payment"]'],
         preferredPlacement: 'bottom',
-      },
-      {
-        id: 'bank_settlement',
-        title: 'Settlement Accounts',
-        description: 'Manage the bank accounts designated to receive your Paystack settlements.',
-        selectors: ['main h2', 'main h1'],
-        preferredPlacement: 'bottom',
-      },
-      {
-        id: 'bank_finish',
-        title: 'Banking Connected',
-        description: 'Bring your business banking activity together in one place.',
         isFinal: true,
       },
     ],
@@ -240,56 +171,28 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/invoices',
     steps: [
       {
-        id: 'inv_welcome',
-        title: 'Manage Your Sales',
-        description:
-          'Create professional invoices, track customer payments and manage outstanding balances from one place.',
-        selectors: ['[data-tour="invoices-header"]', 'main h1'],
-        preferredPlacement: 'bottom',
-      },
-      {
         id: 'inv_create',
-        title: 'Create an Invoice',
+        title: 'Create Invoices',
         description:
-          'Create an invoice, add your customer, enter products or services, apply discounts or VAT where applicable, and generate a professional document.',
-        selectors: ['[data-tour="new-invoice-btn"]', '[data-tour="nav-sales"]', '[data-tour="mobile-nav-invoice"]'],
+          'Add your customer, line items, discounts, and VAT to generate and share professional invoices.',
+        selectors: ['[data-tour="new-invoice-btn"]', '[data-tour="invoices-header"]'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'inv_payments',
-        title: 'Payments & Receipts',
-        description: 'Record full or partial payments and generate receipts to confirm payments received.',
+        title: 'Track Payments & Receipts',
+        description:
+          'Record full or partial payments to update unpaid balances and issue customer receipts automatically.',
         selectors: ['[data-tour="invoices-summary"]', '[data-tour="invoices-list"]'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'inv_customers',
-        title: 'Customers',
+        title: 'Statements & Credit Notes',
         description:
-          'Build your customer directory and monitor how much each customer has been billed, paid and still owes.',
-      },
-      {
-        id: 'inv_statements',
-        title: 'Statements of Account',
-        description:
-          'Generate customer statements showing invoices, payments, credit notes and running balances for a selected date range.',
-      },
-      {
-        id: 'inv_credits',
-        title: 'Credit Notes & Refunds',
-        description:
-          'Handle sales returns, invoice adjustments and refunds without deleting previously issued invoices.',
-      },
-      {
-        id: 'inv_recurring',
-        title: 'Recurring Invoices',
-        description:
-          'Automate invoices that repeat weekly, monthly, quarterly or annually. You can also configure overdue payment reminders.',
-      },
-      {
-        id: 'inv_finish',
-        title: 'Sales Tools Ready',
-        description: 'You now have the tools to manage your sales and customer payments.',
+          'Generate Customer Statements of Account, issue Credit Notes for returns, or automate recurring invoices.',
+        selectors: ['[data-tour="invoices-list"]', 'main h1'],
+        preferredPlacement: 'top',
         isFinal: true,
       },
     ],
@@ -302,48 +205,27 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     steps: [
       {
         id: 'exp_welcome',
-        title: 'Track Business Expenses',
+        title: 'Log Expenses & Receipts',
         description:
-          'Record the money your business spends. Add vendors, expense categories, payment methods and supporting receipts.',
+          'Record business spending with vendors, categories, and supporting receipts.',
         selectors: ['main h1', '[data-tour="nav-expenses"]'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'exp_bills',
-        title: 'Vendor Bills',
+        title: 'Vendor Bills & Partial Payments',
         description:
-          "Record bills you have received but haven't fully paid. Keep track of due dates, payments and outstanding balances.",
+          'Track unpaid supplier bills, due dates, and partial payments so you always know what you owe.',
         selectors: ['[data-tour="nav-bills"]', 'main button', 'main h1'],
         preferredPlacement: 'bottom',
       },
       {
-        id: 'exp_partial',
-        title: 'Partial Payments',
-        description:
-          "Paid only part of a supplier's bill? Record the amount paid and RovaFlow will keep track of the remaining balance.",
-        selectors: ['main table', 'main h2', 'main h1'],
-        preferredPlacement: 'top',
-      },
-      {
         id: 'exp_recurring',
-        title: 'Recurring Bills',
+        title: 'Recurring Bills & Contractors',
         description:
-          "For expenses that repeat regularly, configure recurring bills so they're generated on their scheduled dates.",
-        selectors: ['[data-tour="nav-recurring"]', 'main h1'],
+          'Automate repeating bills and manage supplier or contractor balances from one place.',
+        selectors: ['[data-tour="nav-recurring"]', '[data-tour="nav-suppliers"]', 'main h1'],
         preferredPlacement: 'right',
-      },
-      {
-        id: 'exp_suppliers',
-        title: 'Suppliers & Contractors',
-        description:
-          'Manage your suppliers, external workers, service agreements and contractor payment balances.',
-        selectors: ['[data-tour="nav-suppliers"]', 'main h1'],
-        preferredPlacement: 'right',
-      },
-      {
-        id: 'exp_finish',
-        title: 'Spending Under Control',
-        description: 'Stay on top of your business spending and outstanding obligations.',
         isFinal: true,
       },
     ],
@@ -355,63 +237,22 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/accounting',
     steps: [
       {
-        id: 'acc_welcome',
-        title: 'Welcome to Your Accounting Hub',
-        description:
-          'This is where your business records become structured financial information. Explore your financial statements, accounting books and reporting tools.',
-      },
-      {
         id: 'acc_statements',
         title: 'Financial Statements',
         description:
-          'Understand your business performance and financial position through five key reports: Profit & Loss, Balance Sheet, Cash Flow Statement, Statement of Changes in Equity, and Notes to the Accounts.',
+          'View your Profit & Loss, Balance Sheet, Cash Flow, Changes in Equity, and Notes — generated automatically from your journal entries.',
       },
       {
         id: 'acc_ledger',
-        title: 'General Ledger & Books',
+        title: 'Journal, Ledger & Trial Balance',
         description:
-          'Access your underlying accounting records, including the General Ledger, Trial Balance, Chart of Accounts and Journal Entries.',
+          'Inspect double-entry journal postings, General Ledger accounts, Trial Balance, and Chart of Accounts.',
       },
       {
-        id: 'acc_opening',
-        title: 'Opening Balances',
+        id: 'acc_tools',
+        title: 'Assets, Budgets & Period Lock',
         description:
-          "Starting with RovaFlow from another accounting system or existing records? Enter your opening balances to establish your business's starting financial position.",
-      },
-      {
-        id: 'acc_assets',
-        title: 'Fixed Asset Register',
-        description:
-          'Track equipment, machinery, vehicles and other business assets. Configure useful lives, residual values and capitalisation thresholds.',
-      },
-      {
-        id: 'acc_depreciation',
-        title: 'Depreciation',
-        description:
-          'RovaFlow supports Straight-Line and Reducing Balance depreciation schedules and monthly depreciation journal runs.',
-      },
-      {
-        id: 'acc_budgeting',
-        title: 'SME Budgeting',
-        description:
-          'Create monthly or annual revenue and expense budgets. You can also generate a starter budget to get going.',
-      },
-      {
-        id: 'acc_actual_vs_budget',
-        title: 'Actual vs Budget',
-        description:
-          'Compare your actual business performance against your planned budget. Identify spending patterns and monitor budget alerts.',
-      },
-      {
-        id: 'acc_locking',
-        title: 'Accounting Period Locking',
-        description:
-          'Protect completed accounting periods by setting a lock date. Only authorised roles can manage this setting.',
-      },
-      {
-        id: 'acc_finish',
-        title: 'Accounting Organised',
-        description: 'Your accounting records are now organised in one central hub.',
+          'Set Opening Balances, run monthly Fixed Asset depreciation, track Actual vs Budget, and lock closed accounting periods.',
         isFinal: true,
       },
     ],
@@ -423,39 +264,18 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/reports',
     steps: [
       {
-        id: 'rep_welcome',
-        title: 'Your Business Reports',
+        id: 'rep_analytics',
+        title: 'Performance Trends',
         description:
-          'Get a clearer picture of your business performance through visual reports and downloadable summaries.',
-        selectors: ['[data-tour="nav-reports"]'],
+          'Compare inflows, outflows, net cash flow, and top spending categories across 3, 6, or 12 months.',
+        selectors: ['[data-tour="nav-reports"]', 'main h1'],
         preferredPlacement: 'right',
       },
       {
-        id: 'rep_analytics',
-        title: 'Visual Analytics',
-        description: 'Explore income versus expenses, net cash flow trends and spending by category.',
-      },
-      {
-        id: 'rep_period',
-        title: 'Choose Your Reporting Period',
-        description: 'Compare business activity over 3, 6 or 12 months to identify financial trends.',
-      },
-      {
         id: 'rep_export',
-        title: 'Export Your Reports',
+        title: 'Export CSV Reports',
         description:
-          'Download useful reports in CSV format, including monthly summaries, category breakdowns, expenses, outstanding bills, contractor spending and budgets.',
-      },
-      {
-        id: 'rep_links',
-        title: 'Quick Links',
-        description:
-          'Jump directly to important financial reports and related features without navigating through the entire application.',
-      },
-      {
-        id: 'rep_finish',
-        title: 'Insights Ready',
-        description: 'Use your reports to make better-informed business decisions.',
+          'Download monthly summaries, category breakdowns, expenses, bills, and budget reports in CSV format.',
         isFinal: true,
       },
     ],
@@ -467,32 +287,16 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/tax',
     steps: [
       {
-        id: 'tax_welcome',
-        title: 'Welcome to Tax & Compliance',
-        description: "Keep your business's tax information and statutory obligations organised in one place.",
-      },
-      {
         id: 'tax_overview',
-        title: 'Tax Overview',
+        title: 'Statutory Tax Tracking',
         description:
-          'Monitor your VAT, Withholding Tax (WHT), PAYE and other applicable statutory tax obligations.',
+          'Monitor your estimated VAT, Withholding Tax (WHT), and PAYE obligations based on recorded transactions.',
       },
       {
         id: 'tax_gateways',
-        title: 'Filing Gateways',
+        title: 'CIT & PIT Summaries',
         description:
-          'Explore the dedicated Corporate Income Tax (CIT) and Personal Income Tax (PIT) filing sections.',
-      },
-      {
-        id: 'tax_coming_soon',
-        title: 'Coming Soon',
-        description:
-          "Some self-filing capabilities are still under development. We'll make them available when they're ready.",
-      },
-      {
-        id: 'tax_finish',
-        title: 'Stay Tax-Informed',
-        description: "Stay informed about your business's tax obligations.",
+          'Review Corporate Income Tax (CIT) and Personal Income Tax (PIT) figures to stay ready for filing.',
         isFinal: true,
       },
     ],
@@ -504,49 +308,22 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/inventory',
     steps: [
       {
-        id: 'ops_welcome',
-        title: 'Run Your Business',
-        description: 'Manage important day-to-day business operations beyond your financial records.',
-      },
-      {
         id: 'ops_inventory',
-        title: 'Inventory Management',
+        title: 'Inventory & Stock Control',
         description:
-          'Add products, SKUs, quantities, cost prices and selling prices to keep your inventory organised.',
-      },
-      {
-        id: 'ops_reconcile',
-        title: 'Inventory Reconciliation',
-        description:
-          'Compare opening stock, restocks, recorded sales and closing stock to identify unexplained stock differences.',
+          'Track products, SKUs, cost/selling prices, and reconcile opening stock against sales and closing stock.',
       },
       {
         id: 'ops_payroll',
-        title: 'Payroll',
+        title: 'Payroll & Payslips',
         description:
-          'Create employee profiles, manage monthly payroll, generate payslips and record salary disbursements.',
+          'Manage employee profiles, run monthly payroll, generate payslips, and record salary disbursements.',
       },
       {
         id: 'ops_team',
-        title: 'Team Management',
-        description: 'Invite staff and accountants to collaborate on your business records.',
-      },
-      {
-        id: 'ops_roles',
-        title: 'Roles & Permissions',
+        title: 'Team Roles & Permissions',
         description:
-          'Assign appropriate roles such as Owner, Admin, Accountant and Staff to control access to different areas.',
-      },
-      {
-        id: 'ops_activity',
-        title: 'Activity Log',
-        description:
-          'Review actions performed by team members to maintain accountability and visibility across your business.',
-      },
-      {
-        id: 'ops_finish',
-        title: 'Operations Organised',
-        description: 'Your business operations are ready to be organised.',
+          'Invite staff or accountants with role-based access (Owner, Admin, Accountant, Staff) and track actions in the Activity Log.',
         isFinal: true,
       },
     ],
@@ -558,52 +335,18 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/assistant',
     steps: [
       {
-        id: 'ai_welcome',
-        title: 'Meet Your RovaFlow AI Assistant',
+        id: 'ai_questions',
+        title: 'Ask About Your Finances',
         description:
-          'Your business assistant is here to help you understand and manage your finances using everyday language.',
+          'Ask ROVA AI questions about your revenue, expenses, cash flow, or unpaid invoices in plain English.',
         selectors: ['[data-tour="nav-assistant"]', '[data-tour="floating-assistant-btn"]'],
         preferredPlacement: 'right',
       },
       {
-        id: 'ai_questions',
-        title: 'Ask Questions',
-        description:
-          'Ask questions about your recorded business finances and get answers without needing to navigate through accounting reports manually.',
-      },
-      {
         id: 'ai_record',
-        title: 'Record Transactions with AI',
+        title: 'Record Transactions by Chat',
         description:
-          'Describe a business transaction in plain English and let the assistant help you record and categorise it.',
-      },
-      {
-        id: 'ai_insights',
-        title: 'Financial Insights',
-        description: 'Use your business records to explore financial patterns and get useful insights.',
-      },
-      {
-        id: 'ai_notes',
-        title: 'Notes Pad',
-        description:
-          'Keep business reminders, meeting notes and other important operational information in one convenient place.',
-      },
-      {
-        id: 'ai_notifications',
-        title: 'Notifications',
-        description:
-          'Stay informed about budget alerts, AI clarification requests, overdue invoices and scheduled reminders.',
-      },
-      {
-        id: 'ai_push',
-        title: 'Push Notifications',
-        description:
-          "Enable supported browser notifications to receive important updates even when you're not actively using RovaFlow.",
-      },
-      {
-        id: 'ai_finish',
-        title: 'Assistant Ready',
-        description: 'Your business assistant is ready whenever you need it.',
+          'Describe a sale, expense, or payment in plain language and let ROVA AI log and categorise it for you.',
         isFinal: true,
       },
     ],
@@ -611,61 +354,24 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
 
   settings: {
     key: 'settings',
-    label: 'Settings, Billing, Support & PWA',
+    label: 'Settings, Billing & Support',
     route: '/app/settings',
     steps: [
       {
         id: 'set_profile',
-        title: 'Manage Your Business Profile',
-        description: 'Keep your business information up to date and manage your account preferences.',
+        title: 'Business Profile & Accounting Controls',
+        description:
+          'Update your business details, logo, capitalisation threshold, and accounting period lock date.',
         selectors: ['main h1', '[data-tour="nav-settings"]'],
         preferredPlacement: 'bottom',
       },
       {
-        id: 'set_theme',
-        title: 'Personalise RovaFlow',
-        description: 'Choose your preferred light or dark theme and configure your notification preferences.',
-        selectors: ['main button', '[data-tour="nav-settings"]'],
-        preferredPlacement: 'right',
-      },
-      {
-        id: 'set_accounting',
-        title: 'Accounting Preferences',
-        description: 'Manage your accounting period lock date and other available business settings.',
-        selectors: ['main button', 'main h1'],
-        preferredPlacement: 'bottom',
-      },
-      {
         id: 'set_billing',
-        title: 'Subscription & Billing',
+        title: 'Billing & Support',
         description:
-          'View your subscription plan, manage your billing and access your Paystack payment history.',
-        selectors: ['[data-tour="nav-billing"]', 'main h1'],
+          'Manage your subscription plan, view Paystack payment history, or contact RovaFlow support.',
+        selectors: ['[data-tour="nav-billing"]', '[data-tour="nav-support"]'],
         preferredPlacement: 'right',
-      },
-      {
-        id: 'set_support',
-        title: 'Support',
-        description: 'Need assistance? Contact the RovaFlow support team directly through the support page.',
-        selectors: ['[data-tour="nav-support"]', 'main h1'],
-        preferredPlacement: 'right',
-      },
-      {
-        id: 'set_replay',
-        title: 'Replay Onboarding',
-        description:
-          'Want a refresher? You can replay the product walkthroughs to learn how different parts of RovaFlow work.',
-      },
-      {
-        id: 'set_pwa',
-        title: 'Install RovaFlow',
-        description:
-          'Install RovaFlow as a Progressive Web App on your supported mobile device or desktop for convenient access.',
-      },
-      {
-        id: 'set_finish',
-        title: "You're in Control",
-        description: "You're in control of your RovaFlow experience.",
         isFinal: true,
       },
     ],
