@@ -6,7 +6,7 @@ import {
   Settings, LogOut, BookOpen,
   ChevronDown, ChevronRight, ChevronsUpDown,
   Users, Package, Shield, X, NotebookPen, Gift,
-  TrendingDown, TrendingUp, PieChart, Scale, LifeBuoy, Building2, Repeat, Target
+  TrendingDown, LifeBuoy
 } from 'lucide-react';
 import { useMobile } from '../../hooks/useMobile';
 import { useAuth } from '../../contexts/AuthContext';
@@ -82,25 +82,7 @@ const mainNavItems: NavGroupItem[] = [
   { type: 'link', to: '/app/assistant', icon: RobotIcon, label: 'AI Assistant' },
   { type: 'link', to: '/app/notes', icon: NotebookPen, label: 'Notes Pad' },
   { type: 'link', to: '/app/referrals', icon: Gift, label: 'Refer & Earn' },
-  {
-    type: 'group',
-    label: 'Accounting',
-    key: 'accounting',
-    icon: BookOpen,
-    items: [
-      { to: '/app/accounting', icon: BookOpen, label: 'Accounting Hub' },
-      { to: '/app/customers', icon: Users, label: 'Customers & Statements' },
-      { to: '/app/credit-notes', icon: FileText, label: 'Credit Notes' },
-      { to: '/app/recurring', icon: Repeat, label: 'Recurring & Reminders' },
-      { to: '/app/fixed-assets', icon: Building2, label: 'Fixed Assets' },
-      { to: '/app/budgets', icon: Target, label: 'Budgets' },
-      { to: '/app/opening-balances', icon: Scale, label: 'Opening Balances' },
-      { to: '/app/profit-loss', icon: TrendingUp, label: 'Profit & Loss' },
-      { to: '/app/balance-sheet', icon: Scale, label: 'Balance Sheet' },
-      { to: '/app/changes-in-equity', icon: PieChart, label: 'Changes in Equity' },
-      { to: '/app/financial-notes', icon: FileText, label: 'Financial Notes' }
-    ]
-  },
+  { type: 'link', to: '/app/accounting', icon: BookOpen, label: 'Accounting Hub' },
   {
     type: 'group',
     label: 'Tax',
@@ -162,20 +144,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         if (item.to === '/app/invoices') return can('transactions.view') || can('transactions.create') ? item : null;
         if (item.to === '/app/expenses') return can('finance.view_expenses') ? item : null;
         if (item.to === '/app/reports') return can('finance.view_reports') ? item : null;
+        if (item.to === '/app/accounting') return can('finance.view_reports') || can('finance.view_profit_loss') || can('assets.view') ? item : null;
         if (item.to === '/app/assistant') return item;
         return null;
-      }
-      if (item.key === 'accounting') {
-        const allowed = item.items.filter(sub => {
-          if (sub.to === '/app/fixed-assets') return can('assets.view');
-          if (sub.to === '/app/profit-loss') return can('finance.view_profit_loss');
-          if (sub.to === '/app/balance-sheet' || sub.to === '/app/accounting' || sub.to === '/app/changes-in-equity' || sub.to === '/app/financial-notes') {
-            return can('finance.view_reports');
-          }
-          if (sub.to === '/app/customers' || sub.to === '/app/credit-notes') return can('transactions.view');
-          return false;
-        });
-        return allowed.length > 0 ? { ...item, items: allowed } : null;
       }
       if (item.key === 'operations') {
         const allowed = item.items.filter(sub => {
