@@ -1405,6 +1405,10 @@ export function computeAccountingHubFinancials(
         const numCode = Number(code);
         if ((numCode >= 1010 && numCode <= 1049) || lower.includes('cash') || lower.includes('bank')) {
           cashAndBank += netDr;
+          if (!isOpeningRef) {
+            if (netDr > 0) operatingInflows += netDr;
+            else if (netDr < 0) operatingOutflows += Math.abs(netDr);
+          }
         } else if ((numCode >= 1110 && numCode <= 1149) || lower.includes('receivable') || lower.includes('debtor')) {
           accountsReceivable += netDr;
         } else if ((numCode >= 1210 && numCode <= 1299) || lower.includes('inventory') || lower.includes('stock')) {
@@ -1435,11 +1439,24 @@ export function computeAccountingHubFinancials(
           openingRetainedEarnings += netCr;
         }
       } else if (!isOpeningRef) {
-        // Non-opening P&L manual journal entries (e.g., depreciation expense)
-        if (accType === 'expense') {
-          operatingExpensesByCategory[rawName] = (operatingExpensesByCategory[rawName] || 0) + netDr;
-        } else if (accType === 'income') {
-          otherIncomeByCategory[rawName] = (otherIncomeByCategory[rawName] || 0) + netCr;
+        // Non-opening P&L manual journal entries routed into exact P&L sections
+        const numCode = Number(code);
+        if (accType === 'income') {
+          if (numCode === 4030 || numCode === 4040 || lower.includes('sales return') || lower.includes('sales discount')) {
+            salesReturns += netDr;
+          } else if ((numCode >= 4010 && numCode <= 4029) || lower.includes('sales') || lower.includes('revenue')) {
+            revenue += netCr;
+          } else {
+            otherIncomeByCategory[rawName] = (otherIncomeByCategory[rawName] || 0) + netCr;
+          }
+        } else if (accType === 'expense') {
+          if ((numCode >= 5000 && numCode <= 5999) || lower.includes('cost of goods') || lower.includes('cost of sales') || lower.includes('cogs')) {
+            costOfSales += netDr;
+          } else if (numCode === 7010 || lower.includes('finance cost') || lower.includes('interest expense')) {
+            financeCosts += netDr;
+          } else {
+            operatingExpensesByCategory[rawName] = (operatingExpensesByCategory[rawName] || 0) + netDr;
+          }
         }
       }
     });

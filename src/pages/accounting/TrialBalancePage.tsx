@@ -51,24 +51,25 @@ export default function TrialBalancePage() {
     }
   }
 
-  function filterByPeriod(txs: Transaction[]) {
+  function filterByPeriod<T extends { date: string }>(items: T[]): T[] {
     const now = new Date();
     const year = now.getFullYear();
-    if (period === 'all') return txs;
-    if (period === 'ytd') return txs.filter(t => new Date(t.date).getFullYear() === year);
+    if (period === 'all') return items;
+    if (period === 'ytd') return items.filter(t => new Date(t.date).getFullYear() === year);
     const quarters: Record<string, [number, number]> = { q1: [0, 2], q2: [3, 5], q3: [6, 8], q4: [9, 11] };
     const [start, end] = quarters[period];
-    return txs.filter(t => {
+    return items.filter(t => {
       const m = new Date(t.date).getMonth();
       return new Date(t.date).getFullYear() === year && m >= start && m <= end;
     });
   }
 
   const filtered = useMemo(() => filterByPeriod(transactions), [transactions, period]);
+  const filteredJournals = useMemo(() => filterByPeriod(journalEntries), [journalEntries, period]);
 
   const summary = useMemo(() => {
-    return computeAccountingHubFinancials(filtered as any, [], { manualJournalEntries: journalEntries });
-  }, [filtered, journalEntries]);
+    return computeAccountingHubFinancials(filtered as any, [], { manualJournalEntries: filteredJournals });
+  }, [filtered, filteredJournals]);
 
   const lines: TrialBalanceLine[] = summary.trialBalanceLines;
   const totalDebit = summary.totalTrialDebits;

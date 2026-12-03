@@ -14,7 +14,8 @@ import Input from '../../components/ui/Input';
 import { useMobile } from '../../hooks/useMobile';
 
 export default function JournalEntriesPage() {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const [entries, setEntries] = useState<JournalEntry[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [coa, setCoa] = useState<ChartOfAccount[]>([]);
@@ -31,15 +32,16 @@ export default function JournalEntriesPage() {
   ]);
 
   useEffect(() => {
-    if (user) loadData();
-  }, [user?.id]);
+    if (effectiveUserId) loadData();
+  }, [effectiveUserId]);
 
   async function loadData() {
+    if (!effectiveUserId) return;
     setLoading(true);
     const [entriesRes, coaRes, txRes] = await Promise.all([
-      supabase.from('journal_entries').select('*').eq('user_id', user!.id).order('date', { ascending: false }).order('created_at', { ascending: false }),
-      supabase.from('chart_of_accounts').select('*').eq('user_id', user!.id).eq('is_active', true).order('code'),
-      supabase.from('transactions').select('*, category:categories(*), account:accounts(*)').eq('user_id', user!.id).order('date', { ascending: false }),
+      supabase.from('journal_entries').select('*').eq('user_id', effectiveUserId).order('date', { ascending: false }).order('created_at', { ascending: false }),
+      supabase.from('chart_of_accounts').select('*').eq('user_id', effectiveUserId).eq('is_active', true).order('code'),
+      supabase.from('transactions').select('*, category:categories(*), account:accounts(*)').eq('user_id', effectiveUserId).order('date', { ascending: false }),
     ]);
     setEntries(entriesRes.data || []);
     setCoa(coaRes.data || []);

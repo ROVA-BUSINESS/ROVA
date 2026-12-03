@@ -6,6 +6,7 @@ import { downloadCSV, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
 import {
   fetchCachedAccounts,
+  fetchCachedPostedJournalEntries,
   fetchCachedStatementTransactions,
   makeCacheScope,
 } from '../../lib/queryClient';
@@ -21,6 +22,7 @@ export default function CashFlowPage() {
     [effectiveUserId, user?.id, isStaff]
   );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [journalEntries, setJournalEntries] = useState<any[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
   const [year, setYear] = useState(new Date().getFullYear());
@@ -33,12 +35,14 @@ export default function CashFlowPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const [txs, accs] = await Promise.all([
+      const [txs, accs, jeList] = await Promise.all([
         fetchCachedStatementTransactions(cacheScope),
         fetchCachedAccounts(cacheScope),
+        fetchCachedPostedJournalEntries(cacheScope),
       ]);
       setTransactions(txs);
       setAccounts(accs);
+      setJournalEntries(jeList);
     } finally {
       setLoading(false);
     }
@@ -49,6 +53,11 @@ export default function CashFlowPage() {
     [transactions, year]
   );
 
+  const periodJournalEntries = useMemo(
+    () => journalEntries.filter(je => new Date(je.date).getFullYear() === year),
+    [journalEntries, year]
+  );
+
   const baselineCash = useMemo(() => {
     return accounts.filter(a => a.type !== 'credit').reduce((s, a) => s + (a.balance || 0), 0);
   }, [accounts]);
@@ -56,12 +65,16 @@ export default function CashFlowPage() {
   const summary = useMemo(
     () => computeAccountingHubFinancials(periodTx as any, [], {
       baselineCash: accounts.length > 0 ? baselineCash : 0,
+      manualJournalEntries: periodJournalEntries,
     }),
-    [periodTx, accounts, baselineCash]
+    [periodTx, accounts, baselineCash, periodJournalEntries]
   );
 
   const { cashFlow } = summary;
-  const availableYears = [...new Set(transactions.map(t => new Date(t.date).getFullYear()))].sort((a, b) => b - a);
+  const availableYears = [...new Set([
+    ...transactions.map(t => new Date(t.date).getFullYear()),
+    ...journalEntries.map(je => new Date(je.date).getFullYear()),
+  ])].filter(Boolean).sort((a, b) => b - a);
   const businessName = profile?.business_name || profile?.full_name || 'My Business';
 
   function handleExportCSV() {

@@ -802,7 +802,7 @@ export async function fetchPostedJournalEntriesWithLines(userId: string) {
     .from('journal_entries')
     .select('id, date, description, reference, is_posted')
     .eq('user_id', userId)
-    .eq('is_posted', true)
+    .neq('is_posted', false)
     .order('date', { ascending: true });
 
   if (!entries || entries.length === 0) return [];

@@ -4,7 +4,11 @@ import { type Transaction } from '../../lib/supabase';
 import { formatCurrency } from '../../lib/format';
 import { downloadCSV, printStatementHTML } from '../../lib/export';
 import { computeAccountingHubFinancials } from '../../lib/accountingRules';
-import { fetchCachedStatementTransactions, makeCacheScope } from '../../lib/queryClient';
+import {
+  fetchCachedPostedJournalEntries,
+  fetchCachedStatementTransactions,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import { Download, Printer, TrendingUp, TrendingDown, DollarSign, ChevronDown } from 'lucide-react';
@@ -17,6 +21,7 @@ export default function ProfitLossPage() {
     [effectiveUserId, user?.id, isStaff]
   );
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [journalEntries, setJournalEntries] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [year, setYear] = useState(new Date().getFullYear());
   const [showExportMenu, setShowExportMenu] = useState(false);
@@ -28,8 +33,12 @@ export default function ProfitLossPage() {
   async function loadData() {
     setLoading(true);
     try {
-      const data = await fetchCachedStatementTransactions(cacheScope);
-      setTransactions(data);
+      const [txs, jeList] = await Promise.all([
+        fetchCachedStatementTransactions(cacheScope),
+        fetchCachedPostedJournalEntries(cacheScope),
+      ]);
+      setTransactions(txs);
+      setJournalEntries(jeList);
     } finally {
       setLoading(false);
     }
@@ -40,13 +49,21 @@ export default function ProfitLossPage() {
     [transactions, year]
   );
 
+  const periodJournalEntries = useMemo(
+    () => journalEntries.filter(je => new Date(je.date).getFullYear() === year),
+    [journalEntries, year]
+  );
+
   const summary = useMemo(
-    () => computeAccountingHubFinancials(periodTx as any),
-    [periodTx]
+    () => computeAccountingHubFinancials(periodTx as any, [], { manualJournalEntries: periodJournalEntries }),
+    [periodTx, periodJournalEntries]
   );
 
   const { pl } = summary;
-  const availableYears = [...new Set(transactions.map(t => new Date(t.date).getFullYear()))].sort((a, b) => b - a);
+  const availableYears = [...new Set([
+    ...transactions.map(t => new Date(t.date).getFullYear()),
+    ...journalEntries.map(je => new Date(je.date).getFullYear()),
+  ])].filter(Boolean).sort((a, b) => b - a);
   const businessName = profile?.business_name || profile?.full_name || 'My Business';
 
   function handleExportCSV() {
