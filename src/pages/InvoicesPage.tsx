@@ -1129,83 +1129,150 @@ export default function InvoicesPage() {
           </div>
 
           <div>
-            <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', marginBottom: 8 }}>Line Items</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Line Items</span>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>{items.length} item{items.length !== 1 ? 's' : ''}</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {items.map((item, i) => (
-                <div key={i} style={{ 
-                  display: 'grid', 
-                  gridTemplateColumns: isMobile ? '1fr' : '1fr 2fr 1fr 1.5fr auto', 
-                  gap: 12, 
-                  alignItems: isMobile ? 'stretch' : 'end',
-                  borderBottom: isMobile ? '1px dashed var(--bg-border)' : 'none',
-                  paddingBottom: isMobile ? 16 : 0,
-                  marginBottom: isMobile ? 8 : 0
-                }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                    {isMobile && <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>Inventory Item</label>}
-                    <select
-                      value={item.inventory_item_id}
-                      onChange={e => {
-                        const selectedId = e.target.value;
-                        const invItem = inventoryItems.find(x => x.id === selectedId);
-                        setItems(p => p.map((x, j) => j === i ? {
-                          ...x,
-                          inventory_item_id: selectedId,
-                          description: invItem ? invItem.name : x.description,
-                          unit_price: invItem ? String(invItem.selling_price) : x.unit_price
-                        } : x));
+                <div
+                  key={i}
+                  style={{
+                    padding: 12,
+                    borderRadius: 'var(--radius-md)',
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--bg-border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{
+                    display: 'grid',
+                    gridTemplateColumns: isMobile ? '1fr' : '1.1fr 1.8fr 0.75fr 1.2fr auto',
+                    gap: 10,
+                    alignItems: isMobile ? 'stretch' : 'center',
+                  }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {isMobile && <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)' }}>Inventory Item</label>}
+                      <select
+                        value={item.inventory_item_id}
+                        onChange={e => {
+                          const selectedId = e.target.value;
+                          const invItem = inventoryItems.find(x => x.id === selectedId);
+                          setItems(p => p.map((x, j) => j === i ? {
+                            ...x,
+                            inventory_item_id: selectedId,
+                            description: invItem ? invItem.name : x.description,
+                            unit_price: invItem ? String(invItem.selling_price) : x.unit_price
+                          } : x));
+                        }}
+                        style={{ padding: '0 10px', background: 'var(--bg-card)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', outline: 'none', height: 40, fontSize: 13, width: '100%' }}
+                      >
+                        <option value="">Custom Item...</option>
+                        {inventoryItems.map(inv => (
+                          <option key={inv.id} value={inv.id}>{inv.name} ({inv.current_stock} in stock)</option>
+                        ))}
+                      </select>
+                    </div>
+                    <Input
+                      label={isMobile ? "Description" : undefined}
+                      placeholder={!item.inventory_item_id ? "Item or service name..." : "Description"}
+                      value={item.description}
+                      onChange={e => setItems(p => p.map((x, j) => j === i ? { ...x, description: e.target.value } : x))}
+                    />
+                    <Input
+                      label={isMobile ? "Quantity" : undefined}
+                      placeholder="Qty"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.quantity}
+                      onChange={e => setItems(p => p.map((x, j) => j === i ? { ...x, quantity: e.target.value } : x))}
+                    />
+                    <Input
+                      label={isMobile ? "Unit Price (₦)" : undefined}
+                      placeholder="Unit Price (₦)"
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      value={item.unit_price}
+                      onChange={e => setItems(p => p.map((x, j) => j === i ? { ...x, unit_price: e.target.value } : x))}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => removeItem(i)}
+                      title="Remove line item"
+                      style={{
+                        height: 40,
+                        padding: '0 11px',
+                        background: 'var(--error-dim)',
+                        border: '1px solid rgba(239, 68, 68, 0.25)',
+                        borderRadius: 'var(--radius-md)',
+                        color: 'var(--error)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 6,
+                        cursor: 'pointer',
+                        width: isMobile ? '100%' : 'auto',
                       }}
-                      style={{ padding: '10px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', outline: 'none', height: 40, fontSize: 14 }}
                     >
-                      <option value="">Custom Item...</option>
-                      {inventoryItems.map(inv => (
-                        <option key={inv.id} value={inv.id}>{inv.name} ({inv.current_stock} in stock)</option>
-                      ))}
-                    </select>
+                      <X size={14} /> {isMobile && "Remove Item"}
+                    </button>
                   </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <Input label={isMobile ? "Description" : undefined} placeholder={!item.inventory_item_id ? "Type custom item name..." : "Description"} value={item.description} onChange={e => setItems(p => p.map((x, j) => j === i ? { ...x, description: e.target.value } : x))} />
-                    {!item.inventory_item_id && (
-                       <button
-                         type="button"
-                         onClick={() => setItems(p => p.map((x, j) => j === i ? { ...x, addToInventory: !x.addToInventory } : x))}
-                         style={{
-                           display: 'inline-flex', alignItems: 'center', gap: 5,
-                           padding: '5px 12px', borderRadius: 'var(--radius-md)', fontSize: 12,
-                           border: '1px solid', cursor: 'pointer', fontWeight: 600, transition: 'all 0.15s',
-                           background: item.addToInventory ? 'var(--accent-primary)' : 'var(--accent-dim)',
-                           color: 'white',
-                           borderColor: 'var(--accent-border)',
-                         }}
-                       >
-                         <Package size={11} />
-                         {item.addToInventory ? 'Added to Inventory' : '+ Add Item'}
-                       </button>
-                     )}
-                  </div>
-                  <Input label={isMobile ? "Quantity" : undefined} placeholder="Qty" type="number" min="0" step="0.01" value={item.quantity} onChange={e => setItems(p => p.map((x, j) => j === i ? { ...x, quantity: e.target.value } : x))} />
-                  <Input label={isMobile ? "Unit Price (₦)" : undefined} placeholder="Unit Price (₦)" type="number" min="0" step="0.01" value={item.unit_price} onChange={e => setItems(p => p.map((x, j) => j === i ? { ...x, unit_price: e.target.value } : x))} />
-                  <button type="button" onClick={() => removeItem(i)}
-                    style={{ 
-                      padding: '10px 12px', 
-                      background: 'var(--error-dim)', 
-                      borderRadius: 'var(--radius-md)', 
-                      color: 'var(--error)', 
-                      display: 'flex', 
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 6,
-                      marginTop: isMobile ? 8 : 0,
-                      width: isMobile ? '100%' : 'auto',
-                      height: isMobile ? 40 : 'auto'
-                    }}>
-                    <X size={14} /> {isMobile && "Remove Item"}
-                  </button>
+
+                  {!item.inventory_item_id && (
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 6, borderTop: '1px dashed var(--bg-border)' }}>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                        Custom item — optionally save to your Inventory catalog
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setItems(p => p.map((x, j) => j === i ? { ...x, addToInventory: !x.addToInventory } : x))}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 5,
+                          padding: '4px 10px',
+                          borderRadius: 999,
+                          fontSize: 11,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.15s',
+                          border: `1px solid ${item.addToInventory ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                          background: item.addToInventory ? 'var(--accent-primary)' : 'var(--bg-card)',
+                          color: item.addToInventory ? '#ffffff' : 'var(--text-secondary)',
+                        }}
+                      >
+                        <Package size={11} />
+                        {item.addToInventory ? 'Saved to Inventory ✓' : 'Save to Inventory'}
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))}
-              <button type="button" onClick={addItem}
-                style={{ padding: '7px 12px', background: 'var(--bg-elevated)', border: '1px dashed var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-muted)', fontSize: 12, display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'center' }}>
-                <Plus size={12} /> Add Item
+
+              <button
+                type="button"
+                onClick={addItem}
+                style={{
+                  padding: '10px 14px',
+                  background: 'rgba(139, 92, 246, 0.08)',
+                  border: '1px dashed rgba(139, 92, 246, 0.45)',
+                  borderRadius: 'var(--radius-md)',
+                  color: 'var(--accent-light)',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                  transition: 'all 0.15s ease',
+                }}
+              >
+                <Plus size={14} /> Add Line Item
               </button>
             </div>
           </div>

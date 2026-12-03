@@ -21,6 +21,17 @@ if (SENTRY_DSN) {
   });
 }
 
+// Auto-recover silently when a new deployment replaces hashed lazy-loaded chunks
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  const key = 'rova_chunk_reload_at';
+  const last = Number(sessionStorage.getItem(key) || '0');
+  if (Date.now() - last > 15_000) {
+    sessionStorage.setItem(key, String(Date.now()));
+    window.location.reload();
+  }
+});
+
 // Register PWA Service Worker on startup for installability, offline shell, and push notifications
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
