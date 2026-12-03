@@ -3,6 +3,11 @@ export interface SeoCapability {
   description: string;
 }
 
+export interface SeoChecklistItem {
+  title: string;
+  detail: string;
+}
+
 export interface SeoWorkflowStep {
   step: string;
   title: string;
@@ -26,6 +31,11 @@ export interface SeoSoftwarePageDef {
   intro: string;
   editorialHeading: string;
   editorialParagraphs: string[];
+  checklistHeading: string;
+  checklistSummary: string;
+  checklist: SeoChecklistItem[];
+  deepDiveHeading: string;
+  deepDiveParagraphs: string[];
   whyHeading: string;
   whySummary: string;
   capabilities: SeoCapability[];
@@ -48,9 +58,47 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       'RovaFlow is one of the best bookkeeping software platforms in Nigeria for SME owners and accountants who want clean, accurate books without spreadsheets. Every bank alert, sale, and expense flows straight into balanced double-entry records automatically.',
     editorialHeading: 'Why Nigerian businesses are switching to automated bookkeeping',
     editorialParagraphs: [
-      'Running a growing business in Nigeria means dealing with dozens of daily bank transfers, POS settlements, cash sales, supplier payments, and fuel or logistics expenses. When those entries live inside WhatsApp chats, bank SMS alerts, and paper notebooks, it becomes almost impossible to know whether your business actually made money at the end of the month. That is why choosing the right bookkeeping software in Nigeria is no longer a luxury — it is the foundation of sustainable growth.',
-      'RovaFlow stands out as one of the best bookkeeping software platforms in Nigeria because it was engineered around how Nigerian SMEs actually operate. Instead of forcing you to learn complicated foreign accounting software built for US or UK workflows, RovaFlow connects directly to your Nigerian bank alerts, supports Naira (₦) natively, and lets you log transactions in seconds through web or WhatsApp AI. As soon as a credit or debit hits your account, ROVA AI categorizes it cleanly and links it to the right customer invoice, vendor bill, or inventory item.',
-      'Behind that simple everyday interface sits a real double-entry bookkeeping engine. Every inflow and outflow you record automatically updates your General Ledger, Trial Balance, Profit & Loss, and Balance Sheet in real time — giving both business owners and accountants complete accuracy without manual reconciliation. Starting at ₦3,000 per month (just ₦100 daily), RovaFlow gives Nigerian SMEs institutional-grade bookkeeping clarity at a price every business can afford.',
+      'Running a growing business in Nigeria means handling dozens of daily bank transfers, POS settlements, cash sales, supplier payments, dispatch fees, and generator fuel costs. When those numbers live across WhatsApp chats, bank SMS alerts, and paper notebooks, it becomes almost impossible to know whether your business actually made a profit at the end of the month. Choosing reliable bookkeeping software in Nigeria is no longer optional for serious founders. It is the foundation of healthy cash flow, accurate pricing, and long-term survival.',
+      'Many Nigerian business owners try foreign accounting apps first, only to abandon them within weeks. Those platforms are priced in dollars, assume US or UK banking rails, and force busy merchants to learn complex accounting terms just to record a simple sale or transfer. Spreadsheets are not much better: one broken formula or forgotten week of receipts turns an entire quarter of financial records into guesswork.',
+      'RovaFlow stands out as one of the best bookkeeping software platforms in Nigeria because it was engineered from the ground up around how Nigerian SMEs actually operate. It works natively in Naira (₦), connects directly to Nigerian bank alert emails from GTBank, Access Bank, Zenith Bank, UBA, FirstBank, and more, and lets you log daily entries in seconds through the web dashboard or WhatsApp AI. As soon as a credit or debit hits your account, ROVA AI categorizes it cleanly and connects it to the right invoice, vendor bill, or inventory item.',
+      'Behind that simple everyday interface sits a full double-entry bookkeeping engine. Every inflow and outflow you record automatically generates balanced debit and credit entries inside your General Ledger, Trial Balance, Profit & Loss, and Balance Sheet. That means business owners enjoy a fast, intuitive workflow while accountants and auditors receive structured, accurate books that require zero end-of-year reconstruction.',
+      'Whether you run a busy retail shop in Lagos, a wholesale distribution business in Kano, a logistics company in Abuja, or a digital agency in Port Harcourt, RovaFlow keeps your records clean every single day. Starting at ₦3,000 per month (just ₦100 daily), it delivers institutional-grade bookkeeping clarity at a price built for Nigerian businesses.',
+    ],
+    checklistHeading: 'What to look for when choosing bookkeeping software in Nigeria',
+    checklistSummary:
+      'Before committing to any bookkeeping tool, make sure it handles the daily realities of running a Nigerian business.',
+    checklist: [
+      {
+        title: 'Native Naira (₦) and Nigerian bank alert support',
+        detail:
+          'Your software should capture local bank transfers and alert emails automatically instead of forcing you to copy and paste bank statements by hand every week.',
+      },
+      {
+        title: 'Simple everyday entry plus real double-entry books',
+        detail:
+          'Founders need fast In and Out recording, while accountants need a balanced General Ledger and Trial Balance. RovaFlow gives you both automatically.',
+      },
+      {
+        title: 'WhatsApp and mobile-first convenience',
+        detail:
+          'Nigerian business happens on mobile. RovaFlow lets you record sales, check profit, and answer questions directly on WhatsApp or your phone browser.',
+      },
+      {
+        title: 'Clear separation of operating costs, assets, and drawings',
+        detail:
+          'Personal withdrawals and equipment purchases should never distort your monthly profit. RovaFlow classifies drawings, loans, and fixed assets accurately.',
+      },
+      {
+        title: 'Nigerian tax readiness built into the ledger',
+        detail:
+          'VAT, Withholding Tax (WHT), PAYE, and Company Income Tax figures should update live from your daily books so filing never catches you unprepared.',
+      },
+    ],
+    deepDiveHeading: 'Stay tax-ready, bank-ready, and confident every month',
+    deepDiveParagraphs: [
+      'Clean bookkeeping does much more than keep your files tidy. When your books are updated daily in RovaFlow, you always know your true profit margin, your top spending categories, how much customers owe you, and how much cash you can safely reinvest in stock or staff. Instead of guessing whether you can afford a new hire or bulk restock, you check your live dashboard and decide with certainty.',
+      'RovaFlow also makes collaboration effortless as your team grows. You can invite staff to record daily sales and inventory movements while restricting sensitive profit figures and admin-only transactions to owners and authorized accountants. Every edit is logged in an immutable Activity Log, giving you full accountability across branches and departments.',
+      'When tax filing deadlines or bank loan applications arrive, your Profit & Loss, Balance Sheet, Cash Flow Statement, and Trial Balance are already balanced and ready to export. You save weeks of manual cleanup, avoid costly tax penalties, and present your business with the financial discipline that lenders, partners, and regulators trust.',
     ],
     whyHeading: 'How RovaFlow handles daily bookkeeping automatically',
     whySummary:
@@ -62,9 +110,9 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
           'Connect your bank or Gmail bank alerts so GTBank, Access, Zenith, UBA, and FirstBank credits and debits are captured and categorized automatically.',
       },
       {
-        title: 'AI categorization that learns your business',
+        title: 'Silent AI categorization that learns your business',
         description:
-          'ROVA AI silently picks the right category for every inflow and outflow — from inventory purchases to fuel, rent, salaries, and customer payments.',
+          'ROVA AI automatically picks the right category for every inflow and outflow, from inventory purchases to fuel, rent, salaries, and customer payments.',
       },
       {
         title: 'WhatsApp & web bookkeeping assistant',
@@ -74,7 +122,17 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       {
         title: 'Built-in double-entry accuracy',
         description:
-          'Every transaction automatically posts balanced debits and credits to your General Ledger, Trial Balance, and Profit & Loss — no accounting degree needed.',
+          'Every transaction automatically posts balanced debits and credits to your General Ledger, Trial Balance, and Profit & Loss with zero manual journal work.',
+      },
+      {
+        title: 'Historical CSV bank statement import',
+        description:
+          'Moving from spreadsheets or catching up on past months? Upload your Nigerian bank CSV statement and populate months of clean records in minutes.',
+      },
+      {
+        title: 'Role-based staff and accountant access',
+        description:
+          'Give staff safe daily entry access while hiding sensitive profit totals, and invite your accountant to review ledgers and lock closed periods.',
       },
     ],
     workflow: [
@@ -98,7 +156,7 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       {
         question: 'Why is RovaFlow considered one of the best bookkeeping software tools in Nigeria?',
         answer:
-          'RovaFlow is built specifically for Nigerian SMEs — supporting Naira (₦), Nigerian bank alert syncing, WhatsApp AI bookkeeping, branded invoices, and FIRS/NRS tax readiness starting at ₦3,000/month (₦100 daily).',
+          'RovaFlow is built specifically for Nigerian SMEs, supporting Naira (₦), Nigerian bank alert syncing, WhatsApp AI bookkeeping, branded PDF invoices, inventory tracking, and FIRS/NRS tax readiness starting at ₦3,000/month (₦100 daily).',
       },
       {
         question: 'Do I need to be an accountant to use RovaFlow?',
@@ -109,6 +167,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         question: 'How much does RovaFlow bookkeeping software cost?',
         answer:
           'RovaFlow starts at ₦3,000 per month (just ₦100 daily) with full bookkeeping, invoicing, bank sync, and financial statements included.',
+      },
+      {
+        question: 'Can I import my old bank transactions into RovaFlow?',
+        answer:
+          'Yes. You can upload CSV bank statements from Nigerian banks to bring historical transactions into RovaFlow quickly without manual typing.',
+      },
+      {
+        question: 'Does RovaFlow work on mobile phones and WhatsApp?',
+        answer:
+          'Yes. RovaFlow works seamlessly on any mobile browser, installs as a lightweight app on Android and iOS, and connects to WhatsApp AI so you can record and query your books on the go.',
       },
     ],
   },
@@ -123,12 +191,50 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
     headline: 'Best accounting software in Nigeria.',
     headlineMuted: 'Real double-entry accounting without the complexity.',
     intro:
-      'Built for Nigerian SMEs and accounting firms, RovaFlow pairs one of the best bookkeeping experiences in Nigeria with a complete IFRS/GAAP double-entry accounting engine — giving you audit-ready financial statements every single day.',
+      'Built for Nigerian SMEs and accounting firms, RovaFlow pairs one of the best bookkeeping experiences in Nigeria with a complete IFRS/GAAP double-entry accounting engine, giving you audit-ready financial statements every single day.',
     editorialHeading: 'Modern double-entry accounting designed for Nigerian SMEs and accountants',
     editorialParagraphs: [
-      'Many Nigerian businesses struggle with a frustrating gap: simple expense apps cannot produce a real Balance Sheet or Trial Balance, while traditional desktop accounting software is expensive, slow, and requires an accountant for every single click. When tax season, bank loan applications, or investor due diligence arrives, owners end up paying hefty fees to reconstruct months of missing financial statements.',
-      'RovaFlow bridges that gap completely. Widely recognized as one of the best bookkeeping and accounting software platforms in Nigeria, RovaFlow runs a full double-entry accounting engine quietly in the background while keeping daily operations effortless. Every invoice, vendor bill, salary run, unearned revenue deposit, bad debt write-off, and fixed asset purchase automatically generates balanced debit and credit journal entries mapped to a clean Chart of Accounts.',
-      'From your Accounting Hub, you and your accountant can inspect the General Ledger, verify a balanced Trial Balance, run automated monthly Fixed Asset depreciation, lock closed accounting periods, and download live Profit & Loss, Balance Sheet, Cash Flow, and Changes in Equity statements. Combined with Nigerian VAT, WHT, PAYE, and 2026 Company Income Tax readiness, RovaFlow turns accounting from an annual headache into a daily competitive advantage.',
+      'Many Nigerian businesses struggle with an expensive divide. Simple mobile expense apps cannot produce a real Balance Sheet, Trial Balance, or Statement of Changes in Equity, while legacy desktop accounting suites are slow, costly, and require a full-time accountant for every routine entry. When annual audits, bank loan applications, or tax assessments arrive, owners end up paying steep fees to reconstruct months of scattered financial records.',
+      'RovaFlow closes that gap completely. Widely recognized as one of the best bookkeeping and accounting software platforms in Nigeria, RovaFlow runs a complete IFRS/GAAP double-entry engine quietly behind a clean, modern interface. Every invoice, customer payment, vendor bill, salary run, unearned revenue deposit, bad debt write-off, and fixed asset purchase automatically generates balanced debit and credit journal entries mapped to a structured five-class Chart of Accounts.',
+      'Inside the RovaFlow Accounting Hub, everything flows cleanly from your Journal Entries into your General Ledger, Trial Balance, and five complete financial statements: Profit & Loss, Balance Sheet, Cash Flow Statement, Statement of Changes in Equity, and Notes to the Accounts. Because every report is derived from the same live ledger, your numbers always reconcile across every tab and date range.',
+      'RovaFlow also handles the specialized accounting workflows that growing Nigerian businesses actually need. You can enter Opening Balances with automatic balancing when migrating from spreadsheets, register equipment in your Fixed Asset Register with Straight-Line or Reducing Balance depreciation schedules, post monthly depreciation journals in one click, and lock finalized accounting periods so historical books cannot be altered by mistake.',
+      'For business owners, that means crystal-clear profit and net-worth tracking every day without accounting jargon. For accountants and finance managers, it means audit-ready books, role-based access controls, clean CSV exports, and Nigerian VAT, WHT, PAYE, and 2026 Company Income Tax readiness built directly into one affordable Naira platform.',
+    ],
+    checklistHeading: 'Essential features of the best accounting software in Nigeria',
+    checklistSummary:
+      'True business accounting software should go far beyond simple income and expense lists.',
+    checklist: [
+      {
+        title: 'Automated double-entry journal engine',
+        detail:
+          'Every recorded sale, expense, invoice, bill, and asset purchase should post balanced debits and credits automatically without manual journal coding.',
+      },
+      {
+        title: 'Five complete financial statements',
+        detail:
+          'Generate live Profit & Loss, Balance Sheet, Cash Flow Statement, Changes in Equity, and Notes to the Accounts directly from your Trial Balance.',
+      },
+      {
+        title: 'Fixed Asset Register and depreciation runs',
+        detail:
+          'Capitalize long-term assets properly and post monthly Straight-Line or Reducing Balance depreciation journals so your Balance Sheet reflects true Net Book Value.',
+      },
+      {
+        title: 'Accounting period locking and opening balances',
+        detail:
+          'Protect closed months and fiscal years with period lock dates while migrating cleanly from legacy systems via balanced Opening Balances.',
+      },
+      {
+        title: 'Built-in Nigerian statutory tax alignment',
+        detail:
+          'Track VAT, WHT, PAYE, CIT, and PIT accurately from your live ledger so statutory filings are fast, verifiable, and stress-free.',
+      },
+    ],
+    deepDiveHeading: 'Built for both SME founders and professional accountants',
+    deepDiveParagraphs: [
+      'Great accounting software should never force a founder to become a chartered accountant, nor should it limit an accountant with oversimplified reports. RovaFlow gives each user the exact view they need. Founders can track cash flow, margins, receivables, and budgets on a clean dashboard, while accountants can inspect raw journal entries, drill into individual General Ledger accounts, and post manual adjusting entries for accruals or prepayments.',
+      'Handling tricky accounting scenarios is effortless too. Customer prepayments and annual retainers can be recorded cleanly under Unearned Revenue (a liability until earned), uncollectible receivables can be written off under Bad Debts, and owner withdrawals stay cleanly separated in Equity so your P&L always reflects genuine operating performance.',
+      'At ₦3,000 per month (₦100 daily), RovaFlow removes the dollar-pricing barrier of foreign accounting tools and puts full cloud double-entry accounting within reach of every Nigerian enterprise.',
     ],
     whyHeading: 'Complete accounting hub, generated from your daily activity',
     whySummary:
@@ -153,6 +259,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         title: 'Nigerian Tax & Compliance Readiness',
         description:
           'Track VAT, Withholding Tax (WHT), PAYE, and Corporate Income Tax (CIT) directly from your live ledger with optional filing support.',
+      },
+      {
+        title: 'Unearned Revenue & Bad Debt Accounting',
+        description:
+          'Properly account for customer deposits, deferred income, and uncollectible receivables with accurate double-entry treatment.',
+      },
+      {
+        title: 'SME Budgeting & Actual vs Budget',
+        description:
+          'Build monthly or annual budgets without cluttering your journal entries, and track real performance against budget automatically.',
       },
     ],
     workflow: [
@@ -188,6 +304,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         answer:
           'RovaFlow includes a Fixed Asset Register with configurable capitalisation thresholds and automated monthly Straight-Line or Reducing Balance depreciation journal runs.',
       },
+      {
+        question: 'Can I post manual adjusting journal entries in RovaFlow?',
+        answer:
+          'Yes. Authorized users and accountants can post balanced manual journal entries for accruals, prepayments, depreciation adjustments, or reclassifications.',
+      },
+      {
+        question: 'How does RovaFlow compare to foreign accounting software?',
+        answer:
+          'Unlike expensive dollar-priced tools built for foreign markets, RovaFlow is priced in Naira from ₦3,000/month (₦100 daily) and includes Nigerian bank alert sync, WhatsApp AI, and FIRS/NRS tax readiness.',
+      },
     ],
   },
   {
@@ -195,18 +321,56 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
     title: 'Best Record-Keeping Software in Nigeria',
     metaTitle: 'Best Record-Keeping Software in Nigeria | RovaFlow',
     metaDescription:
-      'Keep clean, searchable digital business records with RovaFlow — one of the best bookkeeping and record-keeping software platforms in Nigeria for SMEs.',
+      'Keep clean, searchable digital business records with RovaFlow, one of the best bookkeeping and record-keeping software platforms in Nigeria for SMEs.',
     keywords: 'best record keeping software in Nigeria, business record keeping software, digital business records Nigeria, RovaFlow',
     kicker: 'ROVAFLOW · BUSINESS RECORD-KEEPING SOFTWARE',
     headline: 'Best record-keeping software in Nigeria.',
     headlineMuted: 'Replace notebooks and scattered spreadsheets with live digital records.',
     intro:
-      'Lost receipts, forgotten credit sales, and messy notebooks cost Nigerian businesses millions every year. RovaFlow — one of the best bookkeeping and record-keeping software tools in Nigeria — keeps every sale, expense, receipt, and customer balance organized in one secure place.',
+      'Lost receipts, forgotten credit sales, and messy notebooks cost Nigerian businesses millions every year. RovaFlow, one of the best bookkeeping and record-keeping software tools in Nigeria, keeps every sale, expense, receipt, and customer balance organized in one secure place.',
     editorialHeading: 'Why clean digital record-keeping protects your profit and peace of mind',
     editorialParagraphs: [
-      'Across Nigeria, thousands of profitable shops, distributors, and service businesses lose money simply because their records are scattered. A credit sale written on a loose sheet gets forgotten, a supplier gets paid twice because nobody checked last month’s transfer history, or a damaged notebook wipes out an entire quarter of business proof. Good record-keeping software removes those risks permanently.',
-      'RovaFlow is built to be both one of the best bookkeeping software platforms in Nigeria and the easiest daily record-keeping system for busy teams. Whether a transaction happens via bank transfer, POS, or cash at the counter, you or your staff can record it in seconds from a phone, laptop, or WhatsApp. RovaFlow automatically timestamps every entry, categorizes it with AI, links customer payments to open invoices, and stores everything securely in the cloud.',
-      'Even better, you stay in full control of who sees what. With RovaFlow’s role-based permissions, staff can log daily sales and stock movements without viewing sensitive profit totals or owner withdrawals, while every action is tracked in your Activity Log. Whenever you need to check a customer’s history, settle a dispute, or apply for business financing, your entire record trail is searchable and exportable in seconds.',
+      'Across Nigeria, thousands of profitable shops, distributors, salons, clinics, and service agencies lose serious money simply because their records are scattered. A credit sale scribbled on a loose sheet gets forgotten, a vendor gets paid twice because nobody checked last month’s transfer history, or a damaged notebook erases an entire quarter of business proof. Reliable business record-keeping software eliminates those avoidable losses for good.',
+      'When you rely on memory or paper books, you also lose the ability to prove your business performance to banks, investors, and tax authorities. Without an organized history of inflows, outflows, receipts, and customer balances, securing working capital or defending a tax assessment becomes stressful and expensive.',
+      'RovaFlow was designed to be both one of the best bookkeeping software platforms in Nigeria and the easiest daily record-keeping system for busy owners and staff. Whether a sale happens by bank transfer, POS, or cash at the counter, you can log it in seconds from your phone, desktop, or WhatsApp. RovaFlow timestamps every record automatically, assigns the right category with AI, connects payments to open invoices, and backs everything up securely in the cloud.',
+      'Every customer and supplier relationship stays completely transparent too. With one click, you can check how much any customer has been billed, how much they have paid, and what balance remains, then generate a clean Customer Statement of Account to share over WhatsApp or email. On the payable side, every vendor bill and partial payment is tracked with due-date clarity.',
+      'Most importantly, RovaFlow protects your business privacy as your team grows. Staff members can record daily sales and stock movements without ever seeing your total profit, bank balances, or sensitive owner withdrawals, while every single entry and edit is preserved in your Activity Log.',
+    ],
+    checklistHeading: 'What makes great business record-keeping software in Nigeria',
+    checklistSummary:
+      'Look for a record-keeping system that works as fast as your shop floor while keeping your data safe forever.',
+    checklist: [
+      {
+        title: 'Fast mobile and WhatsApp entry',
+        detail:
+          'If logging a sale takes too many clicks, staff will skip it. RovaFlow lets you record entries in seconds from mobile, desktop, or WhatsApp chat.',
+      },
+      {
+        title: 'Automatic bank alert capture',
+        detail:
+          'Sync your bank alert emails so transfers are captured automatically without waiting until closing time to copy them from your phone.',
+      },
+      {
+        title: 'Customer credit and supplier debt tracking',
+        detail:
+          'Never lose track of who owes you or which supplier is waiting for balance payment, with downloadable Statements of Account.',
+      },
+      {
+        title: 'Role-based staff privacy and audit trail',
+        detail:
+          'Let employees enter daily transactions while keeping confidential financial totals hidden and logging every edit automatically.',
+      },
+      {
+        title: 'Permanent cloud backup and instant CSV/PDF exports',
+        detail:
+          'Even if a phone or laptop is lost, every receipt, invoice, and transaction stays safely backed up and searchable anytime.',
+      },
+    ],
+    deepDiveHeading: 'Turn daily business records into bank-ready financial proof',
+    deepDiveParagraphs: [
+      'The biggest advantage of keeping your records in RovaFlow instead of a basic note-taking app is what happens automatically behind the scenes. Every sale, expense, receipt, and bill you record feeds directly into balanced accounting ledgers and financial statements without any extra work from you.',
+      'That means your daily record-keeping immediately unlocks live Profit & Loss reports, cash flow trends, top spending categories, and tax summaries. When a bank asks for six months of financial records or a partner wants to review performance, you can export clean, verifiable reports in seconds.',
+      'Starting at ₦3,000 per month (₦100 daily), RovaFlow gives Nigerian SMEs permanent, stress-free digital record-keeping that grows alongside the business.',
     ],
     whyHeading: 'Every business record organized, searchable, and backed up',
     whySummary:
@@ -215,7 +379,7 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       {
         title: 'Instant digital sales & expense logging',
         description:
-          'Record cash and bank transfer entries from your phone, desktop, or WhatsApp in seconds — with automatic timestamps and categories.',
+          'Record cash and bank transfer entries from your phone, desktop, or WhatsApp in seconds with automatic timestamps and categories.',
       },
       {
         title: 'Receipt & document trail',
@@ -225,12 +389,22 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       {
         title: 'Customer & supplier balances',
         description:
-          'Always know who owes you money and which suppliers you still need to pay — with downloadable Customer Statements of Account.',
+          'Always know who owes you money and which suppliers you still need to pay, with downloadable Customer Statements of Account.',
       },
       {
         title: 'Staff activity log & cloud backup',
         description:
           'Let staff record daily sales without exposing sensitive profit figures, while every edit is logged and securely stored in the cloud.',
+      },
+      {
+        title: 'Automatic bank alert syncing',
+        description:
+          'Capture incoming credit and debit bank alerts automatically so transfers never slip through the cracks.',
+      },
+      {
+        title: 'Instant search, filters & CSV export',
+        description:
+          'Find any transaction by customer, description, category, or date in seconds and export clean spreadsheets whenever needed.',
       },
     ],
     workflow: [
@@ -266,6 +440,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         answer:
           'Yes. RovaFlow works seamlessly on mobile browsers, installs as a lightweight app (PWA), and connects directly to WhatsApp.',
       },
+      {
+        question: 'What happens to my business records if I lose my phone?',
+        answer:
+          'Everything in RovaFlow is securely stored in the cloud. Simply log in from any new phone or laptop and all your records, invoices, and receipts are right where you left them.',
+      },
+      {
+        question: 'Can I record both cash and bank transfer transactions?',
+        answer:
+          'Yes. Every transaction lets you select Bank Transfer or Cash so your physical cash drawer and bank accounts stay clearly separated.',
+      },
     ],
   },
   {
@@ -282,9 +466,47 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       'Growing Nigerian businesses outgrow juggling five disconnected apps. RovaFlow combines one of the best bookkeeping software engines in Nigeria with invoicing, stock management, payroll, budgets, and staff permissions in a single affordable workspace.',
     editorialHeading: 'One unified operating system built for growing Nigerian SMEs',
     editorialParagraphs: [
-      'Most small and medium businesses start out with a patchwork of tools — one app to design invoices, a spreadsheet to count inventory, a separate calculator for monthly salaries, and bank apps to check transfers. As soon as sales grow or you hire your first two staff members, that patchwork breaks down: numbers stop matching, stock disappears unnoticed, and owners spend more time reconciling files than serving customers.',
-      'RovaFlow solves this by uniting every core business workflow inside one Naira-native operating system. Built on top of one of the best bookkeeping software engines in Nigeria, RovaFlow connects your invoices, customer payments, vendor bills, inventory items, monthly payroll, budgets, and bank alerts so a single action updates everything automatically. When you sell an item, stock drops, revenue rises, and your financial statements refresh immediately.',
-      'Whether you manage a retail store in Lagos, a logistics fleet in Abuja, or a consulting firm in Port Harcourt, RovaFlow scales with your team. Onboard staff, managers, and accountants with clear role-based permissions, monitor performance from a live executive dashboard, and ask ROVA AI plain-English questions about your business anytime on web or WhatsApp — all starting at ₦3,000/month (₦100 daily).',
+      'Most small and medium businesses start out with a patchwork of disconnected tools: one app to design invoices, a spreadsheet to count inventory, a separate calculator for monthly salaries, and personal bank apps to verify transfers. As soon as sales grow or you hire your first few team members, that patchwork breaks down. Numbers stop matching, stock disappears unnoticed, and founders spend more energy chasing updates than growing the business.',
+      'RovaFlow replaces that chaos with a single Naira-native operating system built specifically for Nigerian SMEs. Anchored by one of the best bookkeeping software engines in Nigeria, RovaFlow links your invoices, customer payments, vendor bills, inventory levels, payroll runs, monthly budgets, and bank alerts together in real time. Every action taken in one module updates the rest of your business automatically.',
+      'Consider what happens when a customer buys five items on credit. You issue a branded PDF invoice in RovaFlow, inventory automatically deducts those five units, Accounts Receivable records the balance owed, and when the customer pays via bank transfer or Paystack, your ledger, cash flow chart, and Profit & Loss update immediately. Zero double typing, zero mismatched spreadsheets.',
+      'Managing people and accountability becomes far simpler as well. You can maintain employee profiles, run monthly payroll with automatic PAYE and pension calculations, generate payslips, and onboard Admins, Accountants, and Staff with tailored permissions. Owners stay informed through real-time notifications and a full Activity Log without micromanaging every task.',
+      'Whether you lead a retail chain in Lagos, a logistics firm in Abuja, a wholesale warehouse in Onitsha, or a consulting practice in Port Harcourt, RovaFlow gives your entire company one source of truth starting at ₦3,000 per month (₦100 daily).',
+    ],
+    checklistHeading: 'What growing Nigerian SMEs need from business management software',
+    checklistSummary:
+      'The right SME management software eliminates tool sprawl and connects operations directly to finances.',
+    checklist: [
+      {
+        title: 'All core modules under one roof',
+        detail:
+          'Bookkeeping, invoicing, expenses, inventory, payroll, budgets, and financial statements should share one live database instead of living in separate apps.',
+      },
+      {
+        title: 'Live executive dashboard with drill-down charts',
+        detail:
+          'Founders need instant visibility into inflows, outflows, connected bank balances, profit margins, and unpaid bills at a single glance.',
+      },
+      {
+        title: 'Granular team roles and financial privacy',
+        detail:
+          'Delegate sales, invoicing, and stock updates to staff while keeping sensitive company profit and payroll figures restricted to leadership.',
+      },
+      {
+        title: 'Automated recurring workflows and reminders',
+        detail:
+          'Automate repeating client invoices, monthly supplier bills, loan repayment reminders, and budget threshold alerts so nothing gets missed.',
+      },
+      {
+        title: 'Plain-English AI assistant on web and WhatsApp',
+        detail:
+          'Ask questions about revenue, top customers, stock levels, or expenses anytime and get instant answers drawn from your live business data.',
+      },
+    ],
+    deepDiveHeading: 'Scale your operations without losing visibility or control',
+    deepDiveParagraphs: [
+      'Scaling a business in Nigeria requires tight operational discipline. When you open a second location, expand your product catalog, or grow your staff headcount, small leaks quickly multiply into major losses. RovaFlow keeps every moving part connected so you spot problems early, whether it is a sudden jump in generator fuel costs, overdue customer invoices, or an unexplained inventory variance.',
+      'Because RovaFlow is cloud-based and mobile-friendly, you do not need to be physically sitting in the shop or office to stay in command. Review daily transactions, approve updates, inspect Actual vs Budget charts, and message ROVA AI from anywhere in the world.',
+      'Best of all, setup takes two minutes rather than two months. There are no expensive implementation fees or complex servers to maintain, just one clean platform that helps your Nigerian SME run like a well-oiled enterprise.',
     ],
     whyHeading: 'One connected command centre for your entire business',
     whySummary:
@@ -310,12 +532,22 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         description:
           'Set monthly budgets with overspend alerts, automate recurring bills and invoices, and ask ROVA AI plain-English questions about performance.',
       },
+      {
+        title: 'Customers, Vendors & Loan Tracking',
+        description:
+          'Manage customer statements, supplier bills, contractor agreements, and business loans with built-in due-date alerts.',
+      },
+      {
+        title: 'Full Double-Entry Accounting & Tax Hub',
+        description:
+          'Every operational action updates your General Ledger, Trial Balance, financial statements, and statutory tax readiness automatically.',
+      },
     ],
     workflow: [
       {
         step: '01',
         title: 'Set up your workspace in 2 minutes',
-        description: 'Add your business name, industry, and team roles — no long implementation or IT consultant needed.',
+        description: 'Add your business name, industry, and team roles with no long implementation or IT consultant needed.',
       },
       {
         step: '02',
@@ -344,6 +576,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         answer:
           'Yes. Retail, wholesale, logistics, agencies, consulting firms, restaurants, and e-commerce stores across Nigeria use RovaFlow daily.',
       },
+      {
+        question: 'Does RovaFlow include payroll for Nigerian staff?',
+        answer:
+          'Yes. You can manage employee profiles, compute monthly PAYE and pension deductions, generate payslips, and post salary runs directly to your accounts.',
+      },
+      {
+        question: 'How fast can my team get started on RovaFlow?',
+        answer:
+          'You can create your account, complete quick business setup, and invite your team in under five minutes from any browser or phone.',
+      },
     ],
   },
   {
@@ -351,18 +593,56 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
     title: 'Best Expense Tracking Software in Nigeria',
     metaTitle: 'Best Expense Tracking Software in Nigeria | RovaFlow',
     metaDescription:
-      'Track every Naira spent with RovaFlow — a smart business expense tracker and bookkeeping software in Nigeria with AI categorization, vendor bills, and budget alerts.',
+      'Track every Naira spent with RovaFlow, a smart business expense tracker and bookkeeping software in Nigeria with AI categorization, vendor bills, and budget alerts.',
     keywords: 'expense tracking software, business expense tracker Nigeria, SME expense tracking Nigeria, RovaFlow',
     kicker: 'ROVAFLOW · BUSINESS EXPENSE TRACKER NIGERIA',
     headline: 'Best expense tracking software in Nigeria.',
-    headlineMuted: 'Know exactly where every Naira goes — automatically.',
+    headlineMuted: 'Know exactly where every Naira goes, automatically.',
     intro:
-      'Untracked fuel, logistics, vendor payments, and bank charges silently drain business profit. RovaFlow — one of the best bookkeeping and expense tracking software platforms in Nigeria — captures every outflow automatically and shows your true spending breakdown in real time.',
+      'Untracked fuel, logistics, vendor payments, and bank charges silently drain business profit. RovaFlow, one of the best bookkeeping and expense tracking software platforms in Nigeria, captures every outflow automatically and shows your true spending breakdown in real time.',
     editorialHeading: 'Stop profit leaks with automatic Nigerian expense tracking',
     editorialParagraphs: [
-      'In Nigeria’s fast-moving economy, operating costs change week by week — diesel and generator fuel, dispatch riders, electricity bills, data subscriptions, bank transfer charges, and supplier restocks can quietly eat into your margins if you only check your bank balance at month-end. Without structured expense tracking software, even businesses with strong sales often wonder where all their cash went.',
-      'RovaFlow gives Nigerian SMEs total visibility over every Naira leaving the business. As one of the best bookkeeping software platforms in Nigeria, RovaFlow captures debit alerts automatically, lets you log cash expenses in seconds on web or WhatsApp, and uses ROVA AI to sort every outflow into clean accounting categories. It even separates everyday operating costs from Fixed Asset purchases and personal Owner’s Drawings so your Profit & Loss always tells the truth.',
-      'Beyond logging expenses, RovaFlow helps you control them. You can record unpaid vendor bills, track partial payments, schedule recurring monthly bills, and set category budgets with automatic overspend alerts. With one glance at your dashboard’s Top Spending Categories and Actual vs Budget charts, you immediately spot rising costs and protect your bottom line.',
+      'In Nigeria’s fast-moving business environment, operating costs shift constantly. Diesel and generator fuel, dispatch riders, electricity tariffs, internet subscriptions, bank transfer charges, staff meals, and supplier restocks can quietly erode your margins if you only glance at your bank balance at the end of the month. Without reliable expense tracking software, even businesses with strong sales often struggle to explain where their cash went.',
+      'Manual expense tracking rarely survives a busy week. Paper receipts fade in pockets, small cash payouts are forgotten by Friday, and personal spending gets mixed with company transfers. By the time your accountant asks for expense proof, you are left guessing which transfer paid a supplier and which one bought office equipment.',
+      'RovaFlow gives Nigerian SMEs complete, effortless control over every Naira leaving the business. As one of the best bookkeeping software platforms in Nigeria, RovaFlow captures bank debit alerts automatically, lets you log cash expenses in seconds on web or WhatsApp, and uses ROVA AI to assign each outflow to the exact right accounting category such as Salaries, Rent, Utilities, Fuel & Generator, Delivery & Logistics, or Software.',
+      'Just as importantly, RovaFlow protects the accuracy of your financial statements by separating ordinary operating expenses from balance-sheet outflows. Buying a laptop, delivery bike, or generator can be classified as a Fixed Asset Purchase rather than distorting one month’s profit, while personal cash taken by the founder is tracked cleanly as Owner’s Drawings.',
+      'Beyond recording past spending, RovaFlow helps you manage upcoming obligations. Record unpaid vendor bills, track partial supplier payments, automate recurring monthly expenses, and set category budgets with automatic alerts whenever spending climbs faster than planned.',
+    ],
+    checklistHeading: 'Key capabilities to look for in a business expense tracker',
+    checklistSummary:
+      'Great expense tracking software should save time, prevent overspending, and keep your books accurate.',
+    checklist: [
+      {
+        title: 'Automatic debit alert and CSV capture',
+        detail:
+          'Capture bank transfers, POS charges, and recurring debits automatically instead of typing every receipt manually.',
+      },
+      {
+        title: 'AI-powered category sorting',
+        detail:
+          'Eliminate messy "miscellaneous" buckets by letting ROVA AI automatically assign clean, consistent expense categories.',
+      },
+      {
+        title: 'Vendor bills and partial payment tracking',
+        detail:
+          'Track unpaid supplier invoices, due dates, and partial settlements so you never miss a payment or accidentally pay twice.',
+      },
+      {
+        title: 'Smart separation of assets, loans, and drawings',
+        detail:
+          'Keep equipment purchases, loan principal repayments, and owner withdrawals separate from everyday operating costs.',
+      },
+      {
+        title: 'Category budgets and live overspend alerts',
+        detail:
+          'Set monthly spending limits and monitor Actual vs Budget charts so you catch cost spikes before they hurt cash flow.',
+      },
+    ],
+    deepDiveHeading: 'Turn spending visibility into stronger monthly profit',
+    deepDiveParagraphs: [
+      'When every outflow is categorized cleanly inside RovaFlow, patterns jump off the screen immediately. Your dashboard highlights your Top Spending Categories, compares monthly outflows against inflows, and lets you click any bar on the cash flow chart to inspect the exact transactions behind that spike.',
+      'That level of clarity makes cost control practical rather than stressful. You can negotiate better rates with logistics partners, spot duplicate subscriptions, verify supplier bills before approving payment, and maximize legitimate deductible business expenses when preparing your Nigerian tax filings.',
+      'Starting at ₦3,000 per month (₦100 daily), RovaFlow often pays for itself in the first week simply by helping founders uncover hidden spending leaks.',
     ],
     whyHeading: 'Capture, categorize, and control business spending',
     whySummary:
@@ -376,7 +656,7 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       {
         title: 'Smart AI expense categorization',
         description:
-          'ROVA AI automatically sorts expenses into clean accounting categories — Salaries, Rent, Utilities, Fuel & Generator, Logistics, Software, and more.',
+          'ROVA AI automatically sorts expenses into clean accounting categories including Salaries, Rent, Utilities, Fuel & Generator, Logistics, and Software.',
       },
       {
         title: 'Vendor bills & partial payments',
@@ -387,6 +667,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         title: 'Budget limits & spending insights',
         description:
           'Set monthly category budgets, receive alerts when spending spikes, and see your top spending categories on your dashboard.',
+      },
+      {
+        title: 'Cash vs Bank Transfer separation',
+        description:
+          'Tag every outflow as Cash or Bank Transfer and link it to the right account for clean, effortless reconciliation.',
+      },
+      {
+        title: 'Fixed Asset & Drawings classification',
+        description:
+          'Prevent capital equipment purchases and personal withdrawals from distorting your true monthly operating expenses.',
       },
     ],
     workflow: [
@@ -422,6 +712,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         answer:
           'You can set monthly category budgets in the Accounting Hub and RovaFlow automatically tracks Actual vs Budget and triggers alerts when thresholds are exceeded.',
       },
+      {
+        question: 'Can I track bills I have not paid yet?',
+        answer:
+          'Yes. RovaFlow lets you log unpaid vendor bills, monitor due dates, record partial payments, and schedule recurring bills automatically.',
+      },
+      {
+        question: 'Can I export my expense records for my accountant or tax filing?',
+        answer:
+          'Yes. You can export filtered expense lists, category breakdowns, and full Profit & Loss reports in CSV format anytime.',
+      },
     ],
   },
   {
@@ -429,20 +729,58 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
     title: 'Best Invoicing Software in Nigeria',
     metaTitle: 'Best Invoicing Software in Nigeria | RovaFlow',
     metaDescription:
-      'Create branded Naira invoices, track partial payments, and send receipts with RovaFlow — one of the best invoicing and bookkeeping software tools in Nigeria.',
+      'Create branded Naira invoices, track partial payments, and send receipts with RovaFlow, one of the best invoicing and bookkeeping software tools in Nigeria.',
     keywords: 'invoicing software Nigeria, invoice generator Nigeria, PDF invoice Nigeria, RovaFlow',
     kicker: 'ROVAFLOW · INVOICING SOFTWARE NIGERIA',
     headline: 'Best invoicing software in Nigeria.',
     headlineMuted: 'Send branded Naira invoices and get paid faster.',
     intro:
-      'Stop designing invoices in Word or Excel. RovaFlow combines a fast Nigerian invoice generator with one of the best bookkeeping software platforms in Nigeria — so every invoice, partial payment, receipt, and VAT figure updates your accounts automatically.',
+      'Stop designing invoices in Word or Excel. RovaFlow combines a fast Nigerian invoice generator with one of the best bookkeeping software platforms in Nigeria, so every invoice, partial payment, receipt, and VAT figure updates your accounts automatically.',
     editorialHeading: 'Professional Nigerian invoicing connected directly to your books',
     editorialParagraphs: [
-      'How you bill your clients says everything about your business. Manually editing old Microsoft Word templates or sending plain-text bank details over chat leads to pricing mistakes, missing VAT calculations, and delayed payments from corporate clients who expect proper documentation. Modern invoicing software in Nigeria should make your business look polished while saving you time.',
-      'RovaFlow lets you generate branded Naira (₦) PDF invoices in seconds — complete with your company logo, RC/BN details, itemized products or custom services, automatic discounts, and 7.5% VAT. You can share each invoice instantly over WhatsApp or email, attach a Paystack checkout link for faster online payment, and issue a clean digital receipt the moment your customer pays.',
-      'What truly sets RovaFlow apart from standalone invoice generators is that it is also one of the best bookkeeping software platforms in Nigeria. Every invoice you create automatically tracks unpaid balances and partial installments, deducts linked inventory items, supports Credit Notes and Customer Statements of Account, and posts balanced Accounts Receivable and Revenue entries straight into your ledger.',
+      'How you bill your customers shapes how fast you get paid. Manually editing old Microsoft Word templates, recalculating 7.5% VAT on a phone calculator, or sending plain-text bank account numbers over chat leads to pricing mistakes, unprofessional presentation, and unnecessary payment delays from corporate procurement teams.',
+      'Modern invoicing software in Nigeria should make creating a polished invoice effortless while tracking every Naira owed to your business. With RovaFlow, you can generate crisp, branded Naira (₦) PDF invoices in under thirty seconds, complete with your business logo, RC/BN registration details, bank payment instructions, itemized products or custom services, discounts, and automatic VAT calculation.',
+      'Sharing invoices and collecting money is built for how Nigerian clients actually pay. Send your PDF invoice directly via WhatsApp or email, include a Paystack online payment link so customers can settle immediately by card or transfer, and issue a matching branded digital receipt the moment payment arrives.',
+      'What truly sets RovaFlow apart from standalone invoice generators is that it is also one of the best bookkeeping software platforms in Nigeria. When you create an invoice, RovaFlow automatically tracks the customer’s outstanding balance, supports partial installment payments, deducts sold inventory items, and posts balanced Accounts Receivable and Revenue entries directly into your General Ledger.',
+      'For businesses managing repeat clients and corporate accounts, RovaFlow goes even further. Automate recurring weekly, monthly, or quarterly retainer invoices, issue proper Credit Notes for sales returns or adjustments without deleting invoice history, and generate complete Customer Statements of Account for any date range in one click.',
     ],
-    whyHeading: 'From quote to paid receipt — fully connected to your books',
+    checklistHeading: 'What to look for in Nigerian invoicing software',
+    checklistSummary:
+      'Choose an invoice generator that looks professional to clients and keeps your receivables accurate automatically.',
+    checklist: [
+      {
+        title: 'Branded Naira (₦) PDF invoices with 7.5% VAT',
+        detail:
+          'Include your logo, business address, RC/BN number, line items, discounts, and accurate Nigerian VAT calculations automatically.',
+      },
+      {
+        title: 'Partial payments and instant customer receipts',
+        detail:
+          'When clients pay in installments, your software should deduct each payment cleanly and issue a receipt showing the remaining balance.',
+      },
+      {
+        title: 'Paystack payment links and WhatsApp sharing',
+        detail:
+          'Reduce payment friction by letting customers pay online via checkout links or receive PDFs directly on WhatsApp.',
+      },
+      {
+        title: 'Credit Notes and Customer Statements of Account',
+        detail:
+          'Handle returns professionally with Credit Notes and send running account statements showing every invoice and payment.',
+      },
+      {
+        title: 'Direct sync with inventory and double-entry books',
+        detail:
+          'Every paid and unpaid invoice should automatically update your stock quantities, Accounts Receivable, and Profit & Loss.',
+      },
+    ],
+    deepDiveHeading: 'Eliminate forgotten receivables and get paid on time',
+    deepDiveParagraphs: [
+      'Unpaid invoices are one of the biggest silent killers of SME cash flow. When invoices live as PDF files scattered across a laptop folder, it is easy to forget who paid half last month and who is already three weeks overdue. RovaFlow keeps every invoice status visible in one clean list: Draft, Sent, Partially Paid, Paid, or Overdue.',
+      'You can even link an incoming bank transfer transaction directly to an open invoice so the balance drops automatically and your bank records stay reconciled with your sales ledger. For retainer clients, recurring invoice schedules generate new bills on time without manual follow-up.',
+      'Included inside RovaFlow All-in-One from ₦3,000 per month (₦100 daily), you get unlimited invoicing power backed by a complete Nigerian accounting and bookkeeping platform.',
+    ],
+    whyHeading: 'From quote to paid receipt, fully connected to your books',
     whySummary:
       'Create polished PDF invoices in seconds, share them via WhatsApp or email, and track every unpaid customer balance automatically.',
     capabilities: [
@@ -465,6 +803,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         title: 'Credit Notes & Customer Statements',
         description:
           'Handle returns cleanly with Credit Notes and generate full Customer Statements of Account showing invoices, payments, and running balances.',
+      },
+      {
+        title: 'Inventory-linked line items',
+        description:
+          'Pick products directly from your inventory catalog or add custom services on the fly while RovaFlow calculates totals and deducts stock automatically.',
+      },
+      {
+        title: 'Automatic ledger & receivable sync',
+        description:
+          'Every issued invoice and recorded payment updates Accounts Receivable, VAT, Revenue, and your financial statements automatically.',
       },
     ],
     workflow: [
@@ -500,6 +848,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         answer:
           'Yes. Invoices, payments, and credit notes automatically flow into your Customer ledger, Revenue, Receivables, and Financial Statements.',
       },
+      {
+        question: 'Can I automate monthly invoices for retainer clients?',
+        answer:
+          'Yes. RovaFlow includes Recurring Invoices that repeat weekly, monthly, quarterly, or annually on your chosen schedule.',
+      },
+      {
+        question: 'Can I send a Customer Statement of Account from RovaFlow?',
+        answer:
+          'Yes. Pick any customer and date range to generate a professional Statement of Account showing invoices, payments, credit notes, and running balances.',
+      },
     ],
   },
   {
@@ -507,18 +865,56 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
     title: 'Best Inventory Management Software in Nigeria',
     metaTitle: 'Best Inventory Management Software in Nigeria | RovaFlow',
     metaDescription:
-      'Track stock levels, SKUs, restocks, and cost of goods sold with RovaFlow — inventory and bookkeeping software built for Nigerian retail and wholesale SMEs.',
+      'Track stock levels, SKUs, restocks, and cost of goods sold with RovaFlow, inventory and bookkeeping software built for Nigerian retail and wholesale SMEs.',
     keywords: 'inventory management software Nigeria, stock management software, retail inventory Nigeria, RovaFlow',
     kicker: 'ROVAFLOW · INVENTORY & STOCK MANAGEMENT',
     headline: 'Best inventory management software in Nigeria.',
     headlineMuted: 'Real-time stock control connected directly to your sales and books.',
     intro:
-      'Stock shortages, missing items, and unknown margins quietly hurt Nigerian retail and wholesale businesses. RovaFlow pairs real-time stock management with one of the best bookkeeping software platforms in Nigeria — so every sale and restock updates both your shelves and your profit automatically.',
+      'Stock shortages, missing items, and unknown margins quietly hurt Nigerian retail and wholesale businesses. RovaFlow pairs real-time stock management with one of the best bookkeeping software platforms in Nigeria, so every sale and restock updates both your shelves and your profit automatically.',
     editorialHeading: 'Real-time stock control that protects your margins and stops shrinkage',
     editorialParagraphs: [
-      'For retail shops, wholesalers, pharmacies, and e-commerce brands in Nigeria, inventory is cash sitting on shelves. When stock is tracked only by memory or occasional physical counts, fast-selling products run out unexpectedly, slow items tie up capital, and missing units go unnoticed for months. Reliable inventory management software turns stock control from guesswork into exact numbers.',
-      'RovaFlow connects your product catalog directly to your sales, invoices, and accounting books. Every item stores its SKU, cost price, selling price, and live quantity on hand. Whenever you or your staff record a sale or send an invoice containing inventory items, RovaFlow automatically deducts the sold quantities and calculates your exact Cost of Goods Sold — eliminating double entry completely.',
-      'Because RovaFlow is also one of the best bookkeeping software platforms in Nigeria, your inventory valuation flows straight into your Balance Sheet and Gross Profit calculations. Built-in Inventory Reconciliation lets you compare opening stock, restocks, recorded sales, and physical counts to catch unexplained variances immediately — while admin notifications alert you whenever staff add or adjust stock.',
+      'For retail shops, wholesalers, pharmacies, electronics dealers, and e-commerce brands in Nigeria, inventory represents the largest share of working capital. When stock is tracked only by memory, handwritten bin cards, or occasional manual counts, fast-selling items run out during peak demand, slow products tie up cash, and missing stock goes unnoticed for months.',
+      'Most standalone stock apps create a second headache: they track quantities, but they stay completely disconnected from your bank accounts, invoices, and accounting books. As a result, you still have to manually calculate Cost of Goods Sold and reconcile whether the cash collected actually matches the products that left your store.',
+      'RovaFlow solves both problems in one unified workspace. Every product in your catalog tracks its SKU, unit cost price, selling price, and live quantity on hand. Whenever you or your staff record a sale or generate an invoice containing inventory items, RovaFlow automatically deducts the exact quantities sold and posts the corresponding Cost of Sales directly into your books.',
+      'Because RovaFlow is also one of the best bookkeeping software platforms in Nigeria, your inventory valuation flows directly into your Balance Sheet and Gross Profit calculations in real time. You always know which products earn the strongest margins and how much capital is currently sitting in stock.',
+      'Accountability is built right into the workflow too. RovaFlow’s Inventory Reconciliation compares opening stock, restocks, and recorded sales against your physical closing count so any unexplained variance stands out immediately. Meanwhile, authorized staff can update inventory while owners and admins receive instant notifications and complete audit visibility.',
+    ],
+    checklistHeading: 'What Nigerian retail and wholesale SMEs need in stock management software',
+    checklistSummary:
+      'Effective inventory software should connect physical stock movements directly to your revenue and profit.',
+    checklist: [
+      {
+        title: 'Live SKU, cost price, and selling price tracking',
+        detail:
+          'Maintain clear unit costs and selling prices for every item so your gross margin and total stock value stay accurate automatically.',
+      },
+      {
+        title: 'Automatic stock deduction on sales and invoices',
+        detail:
+          'Never update stock twice. Recording a sale or issuing an invoice should deduct quantities and log Cost of Goods Sold immediately.',
+      },
+      {
+        title: 'Built-in Inventory Reconciliation',
+        detail:
+          'Compare opening stock, restocks, recorded sales, and physical counts to catch theft, damage, or recording errors early.',
+      },
+      {
+        title: 'Controlled staff access with owner alerts',
+        detail:
+          'Let shop attendants update stock or log sales while automatically notifying admins and protecting sensitive company profit data.',
+      },
+      {
+        title: 'Direct connection to your Balance Sheet and P&L',
+        detail:
+          'Ensure inventory purchases, restocks, and sales reflect accurately in your financial statements without manual spreadsheet adjustments.',
+      },
+    ],
+    deepDiveHeading: 'Turn accurate stock data into faster restocks and higher profit',
+    deepDiveParagraphs: [
+      'When your inventory and bookkeeping live together in RovaFlow, restocking decisions become sharper and faster. Instead of guessing what to buy when visiting suppliers, you check live quantities on your phone, see which items move fastest, and allocate cash where it generates the highest return.',
+      'You can even log new products or restocks quickly through ROVA AI on web or WhatsApp, making it easy for busy merchants to keep counts current even during peak sales days.',
+      'With full inventory management, reconciliation, invoicing, and double-entry bookkeeping unified in one Nigerian platform, RovaFlow helps retail and wholesale businesses eliminate shrinkage and scale with confidence.',
     ],
     whyHeading: 'Keep every SKU counted, costed, and reconciled',
     whySummary:
@@ -544,12 +940,22 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         description:
           'Allow authorized staff to add or update inventory while owners and admins receive instant notifications and full audit visibility.',
       },
+      {
+        title: 'Real-time Gross Profit & Inventory Valuation',
+        description:
+          'Watch your true product margins and Balance Sheet inventory value update automatically with every restock and sale.',
+      },
+      {
+        title: 'Fast AI-assisted stock logging',
+        description:
+          'Record restocks and inventory sales quickly through the web app or plain-English ROVA AI commands.',
+      },
     ],
     workflow: [
       {
         step: '01',
         title: 'Add your products & opening stock',
-        description: 'Enter your items, cost prices, selling prices, and starting quantities — or log restocks via ROVA AI.',
+        description: 'Enter your items, cost prices, selling prices, and starting quantities, or log restocks via ROVA AI.',
       },
       {
         step: '02',
@@ -578,6 +984,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         answer:
           'Yes. Staff can manage approved inventory tasks while sensitive financial reports and profit totals stay restricted to Owners and Admins.',
       },
+      {
+        question: 'Does RovaFlow notify me when staff add or change inventory?',
+        answer:
+          'Yes. Admins receive notifications whenever staff add or update inventory items, and every action is recorded in the Activity Log.',
+      },
+      {
+        question: 'Can I use RovaFlow for both product sales and services?',
+        answer:
+          'Yes. You can mix tracked inventory items and custom service line items freely across both Transactions and Invoices.',
+      },
     ],
   },
   {
@@ -585,18 +1001,56 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
     title: 'Best Financial Management Software for SMEs',
     metaTitle: 'Best Financial Management Software for SMEs | RovaFlow',
     metaDescription:
-      'Take control of cash flow, bookkeeping, budgets, invoicing, payroll, and tax compliance with RovaFlow — SME financial management software built for Nigeria.',
+      'Take control of cash flow, bookkeeping, budgets, invoicing, payroll, and tax compliance with RovaFlow, SME financial management software built for Nigeria.',
     keywords: 'financial management software, SME financial management software, business finance software Nigeria, RovaFlow',
     kicker: 'ROVAFLOW · SME FINANCIAL MANAGEMENT',
     headline: 'Best financial management software for SMEs.',
     headlineMuted: 'Total clarity over cash flow, profit, budgets, and taxes.',
     intro:
-      'Running a small or medium business without clear financial visibility is flying blind. RovaFlow — recognized as one of the best bookkeeping and financial management software platforms in Nigeria — gives SME founders real-time command over cash flow, profit, receivables, payables, and tax compliance.',
+      'Running a small or medium business without clear financial visibility is flying blind. RovaFlow, recognized as one of the best bookkeeping and financial management software platforms in Nigeria, gives SME founders real-time command over cash flow, profit, receivables, payables, and tax compliance.',
     editorialHeading: 'Give your SME real-time command over cash flow, profit, and growth',
     editorialParagraphs: [
-      'Most SMEs do not fail because they lack customers — they fail because they run out of cash or misjudge their true profit margins. When bank balances, unpaid customer invoices, upcoming supplier bills, and tax obligations are tracked in different places, founders are forced to make hiring, restocking, and pricing decisions based on rough estimates instead of live financial facts.',
-      'RovaFlow was built to give SME owners CFO-level visibility without the cost or complexity of enterprise ERP systems. As one of the best bookkeeping and financial management software platforms in Nigeria, RovaFlow brings together automated bank alert tracking, AI transaction categorization, monthly budgeting, receivables and payables management, payroll, and live double-entry financial statements in a single workspace.',
-      'At any moment, you can open your dashboard to compare inflows against outflows, drill into any chart bar to inspect exact transactions, monitor Actual vs Budget variance, or ask ROVA AI plain-English questions about your business health on web or WhatsApp. Starting at ₦3,000 per month (₦100 daily), RovaFlow equips ambitious SMEs with the financial discipline needed to scale, stay tax-compliant, and win investor or bank confidence.',
+      'Most small and medium businesses do not struggle because they lack customers. They struggle because they lose sight of cash flow, underestimate operating costs, or discover margin problems months too late. When bank balances, unpaid customer invoices, upcoming vendor bills, business loans, and tax obligations sit in separate places, founders are forced to make critical decisions by instinct instead of live numbers.',
+      'Enterprise ERP software solves that visibility problem for multinational corporations, but it costs millions of Naira and takes months to configure. SMEs deserve the same financial clarity without the complexity or heavy price tag.',
+      'RovaFlow was engineered to give SME founders CFO-level command from day one. Recognized as one of the best bookkeeping and financial management software platforms in Nigeria, RovaFlow unites automated bank alert syncing, AI transaction categorization, monthly budgeting, receivables and payables management, inventory, payroll, and full double-entry financial statements inside one fast workspace.',
+      'Every morning, you can open your RovaFlow dashboard to compare inflows against outflows, monitor connected bank balances and profit margins, inspect unpaid invoices and bills, and click any bar on your Cash Flow chart to drill straight into the underlying transactions. Inside the Accounting Hub, you can build monthly or annual budgets, track Actual vs Budget variance automatically, and receive alerts before overspending hurts your runway.',
+      'When you need answers fast, ROVA AI is always ready on web and WhatsApp. Ask plain-English questions like "What was my net profit this month?" or "Which customers still have unpaid invoices?" and get instant answers pulled straight from your live ledger. Starting at ₦3,000 per month (just ₦100 daily), RovaFlow equips ambitious SMEs with the financial discipline required to scale, stay tax-compliant, and earn bank or investor confidence.',
+    ],
+    checklistHeading: 'Core pillars of effective SME financial management software',
+    checklistSummary:
+      'The best financial management software gives SMEs both daily cash control and long-term strategic clarity.',
+    checklist: [
+      {
+        title: 'Live cash flow and profitability tracking',
+        detail:
+          'Compare inflows against outflows daily, weekly, or monthly and track real net profit rather than relying solely on bank balance snapshots.',
+      },
+      {
+        title: 'Budgeting with Actual vs Budget variance alerts',
+        detail:
+          'Plan monthly revenue and expense targets and get automatic notifications when spending exceeds budget.',
+      },
+      {
+        title: 'Tight control over receivables, payables, and loans',
+        detail:
+          'Track unpaid customer invoices, vendor bills, and borrowed or lent funds with timely repayment reminders.',
+      },
+      {
+        title: 'Audit-ready financial statements on demand',
+        detail:
+          'Maintain balanced Profit & Loss, Balance Sheet, Cash Flow, and Trial Balance reports ready for banks, investors, and tax authorities.',
+      },
+      {
+        title: 'Instant AI financial analysis on web and WhatsApp',
+        detail:
+          'Get plain-English answers about your margins, spending trends, and cash position without digging through spreadsheets.',
+      },
+    ],
+    deepDiveHeading: 'Build a finance-first business ready for funding and expansion',
+    deepDiveParagraphs: [
+      'Banks, grant programs, and equity investors all ask for the same thing before backing an SME: clean, consistent financial records that prove healthy cash flow and disciplined management. Businesses using RovaFlow maintain that readiness automatically as a natural byproduct of running daily operations.',
+      'As your company expands, RovaFlow grows smoothly with you. Add department budgets, register fixed assets and run monthly depreciation, lock closed accounting periods, onboard staff and external accountants with role-based permissions, and keep VAT, WHT, PAYE, and Company Income Tax figures organized year-round.',
+      'With RovaFlow handling the heavy lifting behind the scenes, founders spend less time worrying about messy numbers and more time building products, serving customers, and growing revenue.',
     ],
     whyHeading: 'Built to help growing SMEs make sharper financial decisions',
     whySummary:
@@ -621,6 +1075,16 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
         title: 'Investor & bank-ready financial statements',
         description:
           'Generate clean Profit & Loss, Balance Sheet, Cash Flow, and Trial Balance reports directly from your double-entry ledger whenever you need funding or audits.',
+      },
+      {
+        title: 'WhatsApp & web AI financial assistant',
+        description:
+          'Ask plain-English questions about profit, expenses, cash flow, or customer balances and get instant answers from your live books.',
+      },
+      {
+        title: 'Nigerian tax & statutory compliance hub',
+        description:
+          'Monitor VAT, WHT, PAYE, and Company Income Tax readiness directly from your live ledger with optional tax filing support.',
       },
     ],
     workflow: [
@@ -654,7 +1118,17 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       {
         question: 'Can I ask ROVA AI questions about my business finances?',
         answer:
-          'Yes. You can ask questions like "What was my net profit this month?" or "Who hasn’t paid their invoice?" on web or WhatsApp and get instant answers from your live books.',
+          'Yes. You can ask questions like "What was my net profit this month?" or "Who has not paid their invoice?" on web or WhatsApp and get instant answers from your live books.',
+      },
+      {
+        question: 'Does RovaFlow support business budgeting without messing up my accounts?',
+        answer:
+          'Yes. Budgets in RovaFlow never create journal entries or alter your financial statements, while Actual figures update automatically from your recorded transactions.',
+      },
+      {
+        question: 'Are RovaFlow financial statements accepted by accountants and banks?',
+        answer:
+          'Yes. RovaFlow generates balanced double-entry Profit & Loss, Balance Sheet, Cash Flow, and Trial Balance reports mapped to standard IFRS/GAAP account classes.',
       },
     ],
   },

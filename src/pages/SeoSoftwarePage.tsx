@@ -298,19 +298,11 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 3. WHITE EDITORIAL OVERVIEW + 3-STEP WORKFLOW + PRICING CALLOUT ── */}
+        {/* ── 3. WHITE LONG-FORM EDITORIAL GUIDE (5 PARAGRAPHS) ── */}
         <section className="rva-sec-white" style={{ padding: '76px 0' }}>
           <div className="rva-wrap">
-            {/* 3-Paragraph Editorial Section */}
-            <article
-              style={{
-                maxWidth: 780,
-                marginBottom: 56,
-                paddingBottom: 48,
-                borderBottom: '1px solid var(--border-light)',
-              }}
-            >
-              <h2 className="rva-h2" style={{ marginBottom: 20 }}>
+            <article style={{ maxWidth: 800 }}>
+              <h2 className="rva-h2" style={{ marginBottom: 22 }}>
                 {page.editorialHeading}
               </h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -320,7 +312,99 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                     style={{
                       margin: 0,
                       fontSize: 16,
-                      lineHeight: 1.75,
+                      lineHeight: 1.78,
+                      color: '#3f424a',
+                    }}
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </article>
+          </div>
+        </section>
+
+        {/* ── 4. BLACK BUYER CHECKLIST SECTION ── */}
+        <section className="rva-sec-black" style={{ padding: '72px 0' }}>
+          <div className="rva-wrap">
+            <div style={{ maxWidth: 700, marginBottom: 34 }}>
+              <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 10 }}>
+                {page.checklistHeading}
+              </h2>
+              <p style={{ color: 'var(--muted-dark-bg)', fontSize: 15.5, margin: 0, lineHeight: 1.65 }}>
+                {page.checklistSummary}
+              </p>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14, maxWidth: 840 }}>
+              {page.checklist.map((item, idx) => (
+                <div
+                  key={item.title}
+                  style={{
+                    background: '#141418',
+                    border: '1px solid rgba(255, 255, 255, 0.12)',
+                    borderRadius: 14,
+                    padding: '20px 22px',
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 16,
+                  }}
+                >
+                  <div
+                    className="tabular"
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 999,
+                      background: 'rgba(155, 56, 207, 0.16)',
+                      border: '1px solid rgba(155, 56, 207, 0.35)',
+                      color: '#c084fc',
+                      fontSize: 12,
+                      fontWeight: 700,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      flexShrink: 0,
+                      marginTop: 2,
+                    }}
+                  >
+                    {idx + 1}
+                  </div>
+                  <div>
+                    <h3 style={{ fontSize: 16.5, fontWeight: 600, color: '#ffffff', margin: '0 0 6px' }}>
+                      {item.title}
+                    </h3>
+                    <p style={{ fontSize: 14.5, color: 'var(--muted-dark-bg)', margin: 0, lineHeight: 1.65 }}>
+                      {item.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── 5. WHITE DEEP-DIVE + 3-STEP WORKFLOW + PRICING CALLOUT ── */}
+        <section className="rva-sec-white" style={{ padding: '76px 0' }}>
+          <div className="rva-wrap">
+            <article
+              style={{
+                maxWidth: 800,
+                marginBottom: 56,
+                paddingBottom: 48,
+                borderBottom: '1px solid var(--border-light)',
+              }}
+            >
+              <h2 className="rva-h2" style={{ marginBottom: 20 }}>
+                {page.deepDiveHeading}
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                {page.deepDiveParagraphs.map((paragraph, idx) => (
+                  <p
+                    key={idx}
+                    style={{
+                      margin: 0,
+                      fontSize: 16,
+                      lineHeight: 1.78,
                       color: '#3f424a',
                     }}
                   >
@@ -335,7 +419,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 How it works in 3 simple steps.
               </h2>
               <p style={{ color: 'var(--muted-light-bg)', fontSize: 15, margin: 0 }}>
-                Get started in two minutes — no accounting jargon, no setup fees.
+                Get started in two minutes with zero accounting jargon and no setup fees.
               </p>
             </div>
 
