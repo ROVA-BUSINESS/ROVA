@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, Search, Sparkles, Tag, X } from 'lucide-react';
 import type { Category } from '../lib/supabase';
 import type { TransactionClassificationType } from '../lib/smeAccountingService';
-import { partitionAndSortCategories } from '../lib/categoryOrdering';
+import { getPremiumCategoryColor, partitionAndSortCategories } from '../lib/categoryOrdering';
 
 export interface SpecialClassificationOption {
   value: TransactionClassificationType;
@@ -191,7 +191,12 @@ export default function TransactionCategoryPicker({
               flexShrink: 0,
               background: activeSpecial
                 ? activeSpecial.badgeColor
-                : activeCategory?.color || 'var(--accent-primary)',
+                : activeCategory
+                  ? getPremiumCategoryColor(activeCategory.name, txType)
+                  : 'var(--accent-primary)',
+              boxShadow: activeSpecial || activeCategory
+                ? `0 0 0 3px ${(activeSpecial ? activeSpecial.badgeColor : getPremiumCategoryColor(activeCategory!.name, txType))}24`
+                : 'none',
               opacity: activeSpecial || activeCategory ? 1 : 0.4,
             }}
           />
@@ -343,6 +348,7 @@ export default function TransactionCategoryPicker({
                 >
                   {matchingCategories.map((cat) => {
                     const isSelected = !activeSpecial && selectedCategoryId === cat.id;
+                    const dotColor = getPremiumCategoryColor(cat.name, txType);
                     return (
                       <button
                         key={cat.id}
@@ -374,13 +380,14 @@ export default function TransactionCategoryPicker({
                           lineHeight: 1.3,
                         }}
                       >
-                        <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                        <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
                           <span
                             style={{
                               width: 8,
                               height: 8,
                               borderRadius: '50%',
-                              background: cat.color || 'var(--accent-primary)',
+                              background: dotColor,
+                              boxShadow: `0 0 0 3px ${dotColor}22`,
                               flexShrink: 0,
                             }}
                           />
@@ -495,6 +502,7 @@ export default function TransactionCategoryPicker({
                   >
                     {matchingSpecialCats.map((cat) => {
                       const isSelected = !activeSpecial && selectedCategoryId === cat.id;
+                      const dotColor = getPremiumCategoryColor(cat.name, txType);
                       return (
                         <button
                           key={cat.id}
@@ -526,13 +534,14 @@ export default function TransactionCategoryPicker({
                             lineHeight: 1.3,
                           }}
                         >
-                          <span style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                          <span style={{ display: 'flex', alignItems: 'center', gap: 9, minWidth: 0 }}>
                             <span
                               style={{
                                 width: 8,
                                 height: 8,
                                 borderRadius: '50%',
-                                background: cat.color || 'var(--accent-primary)',
+                                background: dotColor,
+                                boxShadow: `0 0 0 3px ${dotColor}22`,
                                 flexShrink: 0,
                               }}
                             />

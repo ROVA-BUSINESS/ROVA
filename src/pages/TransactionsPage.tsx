@@ -29,7 +29,7 @@ import {
   calcSalesSelectionsTotal,
   recordInventorySalesForTransaction,
 } from '../lib/salesInventoryHelper';
-import { sortCategoriesByImportance } from '../lib/categoryOrdering';
+import { getPremiumCategoryColor, sortCategoriesByImportance } from '../lib/categoryOrdering';
 import {
   isCustomerPaymentCategory,
   isBillPaymentCategory,
@@ -1905,6 +1905,7 @@ export default function TransactionsPage() {
                   .filter(c => !catSearch || c.name.toLowerCase().includes(catSearch.toLowerCase()))
                   .map(c => {
                     const isSelected = editTxCategoryId === c.id;
+                    const dotColor = getPremiumCategoryColor(c.name, editTxModal.type === 'income' ? 'income' : 'expense');
                     return (
                       <button
                         key={c.id}
@@ -1922,9 +1923,19 @@ export default function TransactionsPage() {
                           color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
                           display: 'inline-flex',
                           alignItems: 'center',
-                          gap: 4,
+                          gap: 6,
                         }}
                       >
+                        <span
+                          style={{
+                            width: 7,
+                            height: 7,
+                            borderRadius: '50%',
+                            background: dotColor,
+                            boxShadow: `0 0 0 2.5px ${dotColor}24`,
+                            flexShrink: 0,
+                          }}
+                        />
                         {isSelected && <Check size={11} color="var(--accent-light)" />}
                         <span>{c.name}</span>
                       </button>

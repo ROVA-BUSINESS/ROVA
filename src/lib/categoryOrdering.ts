@@ -35,60 +35,110 @@ const EXPENSE_SPECIAL_KEYWORDS = [
 ];
 
 /**
- * Operating categories ranked from most frequently used / important to least.
+ * Operating categories ranked by semantic family & usage frequency so both
+ * ordering and dot colors flow in clean, cohesive visual bands.
  */
 const INCOME_OPERATING_PRIORITY = [
+  // 1. Core Revenue (Emerald)
   'sales / service revenue',
   'sales',
   'revenue',
   'customer payment',
+  // 2. Advances & Unearned Revenue (Teal)
+  'unearned revenue',
+  'deferred income',
   'customer deposit',
+  // 3. Secondary / Passive Income (Cyan)
   'other income',
   'interest income',
   'supplier refund',
 ];
 
 const EXPENSE_OPERATING_PRIORITY = [
+  // 1. Cost of Sales & Inventory (Rose)
   'inventory purchase',
   'purchases',
   'direct costs',
   'cost of sales',
   'cogs',
+  // 2. People & Payroll (Violet)
   'salaries & wages',
   'salaries',
   'wages',
   'payroll',
+  'staff welfare',
+  'commissions paid',
+  'training',
+  // 3. Premises & Facilities (Amber)
   'rent',
   'utilities',
-  'internet & telecoms',
-  'internet',
   'fuel & generator',
   'fuel',
-  'delivery & logistics',
-  'delivery',
-  'transport',
-  'marketing & advertising',
-  'marketing',
-  'office supplies',
   'repairs & maintenance',
   'repairs',
+  'insurance',
+  // 4. Tech, Admin & Professional (Indigo)
+  'internet & telecoms',
+  'internet',
   'software & subscriptions',
   'software',
+  'office supplies',
+  'professional fees',
+  'licences & registration',
+  // 5. Growth, Logistics & Travel (Sky)
+  'marketing & advertising',
+  'marketing',
+  'delivery & logistics',
+  'delivery',
   'travel & transport',
-  'bank charges',
+  'transportation',
+  'transport',
+  // 6. Banking, Payables & Write-offs (Coral / Slate)
   'supplier payment',
   'bill payment',
-  'staff welfare',
-  'professional fees',
-  'commissions paid',
-  'insurance',
-  'training',
-  'licences & registration',
+  'bank charges',
   'loan interest',
+  'bad debt',
+  'doubtful debt',
   'customer refund',
   'fines & penalties',
   'miscellaneous',
 ];
+
+/**
+ * Curated, harmonious fintech color palette mapped semantically by category family.
+ * Replaces random database hex colors with arranged, consistent visual groups.
+ */
+const INCOME_COLOR_RULES: { keywords: string[]; color: string }[] = [
+  { keywords: ['sales', 'revenue', 'customer payment'], color: '#10b981' }, // Emerald
+  { keywords: ['unearned', 'deferred', 'deposit', 'advance'], color: '#14b8a6' }, // Teal
+  { keywords: ['other income', 'interest income', 'supplier refund', 'refund'], color: '#06b6d4' }, // Cyan
+  { keywords: ['capital', 'equity', 'share'], color: '#8b5cf6' }, // Violet
+  { keywords: ['loan', 'director', 'shareholder'], color: '#f59e0b' }, // Amber
+  { keywords: ['asset sale', 'transfer'], color: '#0ea5e9' }, // Sky
+  { keywords: ['uncategorized', 'suspense'], color: '#94a3b8' }, // Slate
+];
+
+const EXPENSE_COLOR_RULES: { keywords: string[]; color: string }[] = [
+  { keywords: ['inventory', 'purchase', 'direct cost', 'cost of sales', 'cogs'], color: '#f43f5e' }, // Rose
+  { keywords: ['salar', 'wage', 'payroll', 'welfare', 'commission', 'training'], color: '#8b5cf6' }, // Violet
+  { keywords: ['rent', 'housing', 'utilit', 'electricity', 'water', 'fuel', 'generator', 'repair', 'maintenance', 'insurance'], color: '#f59e0b' }, // Amber
+  { keywords: ['internet', 'telecom', 'software', 'subscription', 'office', 'stationery', 'professional', 'legal', 'audit', 'licence', 'license', 'registration'], color: '#6366f1' }, // Indigo
+  { keywords: ['marketing', 'advert', 'delivery', 'logistics', 'travel', 'transport'], color: '#0ea5e9' }, // Sky
+  { keywords: ['supplier payment', 'bill payment', 'bank charge', 'loan interest', 'bad debt', 'doubtful', 'customer refund', 'fine', 'penalt'], color: '#fb7185' }, // Soft Coral
+  { keywords: ['fixed asset', 'asset purchase', 'equipment'], color: '#a78bfa' }, // Soft Purple
+  { keywords: ['drawing', 'dividend', 'withdrawal'], color: '#f59e0b' }, // Amber
+  { keywords: ['loan repayment', 'prepayment', 'transfer'], color: '#38bdf8' }, // Light Sky
+  { keywords: ['uncategorized', 'suspense', 'misc'], color: '#94a3b8' }, // Slate
+];
+
+export function getPremiumCategoryColor(name: string, txType: 'income' | 'expense'): string {
+  const lower = name.trim().toLowerCase();
+  const rules = txType === 'income' ? INCOME_COLOR_RULES : EXPENSE_COLOR_RULES;
+  const match = rules.find((r) => r.keywords.some((k) => lower.includes(k)));
+  if (match) return match.color;
+  return txType === 'income' ? '#10b981' : '#94a3b8';
+}
 
 export function isSpecialCategoryName(name: string, txType: 'income' | 'expense'): boolean {
   const lower = name.trim().toLowerCase();
