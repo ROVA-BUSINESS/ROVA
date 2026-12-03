@@ -351,7 +351,6 @@ export default function TransactionsPage() {
             .from('transactions')
             .select('id, user_id, description, amount, type, date, created_at, category_id, account_id, notes, reference, is_verified, source, classification_type, category:categories(id, name, color, type), account:accounts(id, name)')
             .eq('user_id', effectiveUserId)
-            .is('deleted_at', null)
             .order('date', { ascending: false })
             .range(0, limitToFetch);
 

@@ -254,10 +254,9 @@ export async function fetchCachedStatementTransactions(scope: CacheScope): Promi
         .from('transactions')
         .select('*, category:categories(*), account:accounts(*)')
         .eq('user_id', scope.businessOwnerId)
-        .is('deleted_at', null)
         .order('date', { ascending: true });
       if (error) throw error;
-      return (data || []) as Transaction[];
+      return ((data || []) as Transaction[]).filter((tx: any) => !tx.deleted_at);
     },
   });
 }
@@ -292,7 +291,6 @@ export async function fetchCachedReportsBundle(scope: CacheScope): Promise<Repor
           .from('transactions')
           .select('*, category:categories(*)')
           .eq('user_id', scope.businessOwnerId)
-          .is('deleted_at', null)
           .order('date', { ascending: true }),
         supabase
           .from('invoices')
@@ -319,7 +317,7 @@ export async function fetchCachedReportsBundle(scope: CacheScope): Promise<Repor
       if (expRes.error) throw expRes.error;
       if (billsRes.error) throw billsRes.error;
       return {
-        transactions: (txsRes.data || []) as Transaction[],
+        transactions: ((txsRes.data || []) as Transaction[]).filter((tx: any) => !tx.deleted_at),
         invoices: (invRes.data || []) as (Invoice & { items?: any[] })[],
         expenses: expRes.data || [],
         bills: billsRes.data || [],
