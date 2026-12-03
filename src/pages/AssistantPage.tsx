@@ -1251,7 +1251,7 @@ export default function AssistantPage() {
                                   {isIncome ? '+₦' : '-₦'}{amt.toLocaleString('en-NG', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                                 </span>
                                 <span style={{ fontSize: 10.5, padding: '2px 7px', borderRadius: 'var(--radius-full)', background: isIncome ? 'rgba(16, 185, 129, 0.2)' : 'rgba(239, 68, 68, 0.2)', color: isIncome ? '#10b981' : '#f87171', fontWeight: 600 }}>
-                                  {isIncome ? 'Money In' : 'Money Out'}
+                                  {isIncome ? 'In' : 'Out'}
                                 </span>
                               </div>
                               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>

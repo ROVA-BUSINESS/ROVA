@@ -1,9 +1,11 @@
-import { useEffect, useState, useMemo, type FormEvent } from 'react';
+import { useEffect, useRef, useState, useMemo, type FormEvent } from 'react';
 import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowDownLeft, Trash2, Check, Brain, Download, Edit2, Receipt, Clock, Tag, Repeat } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, type Transaction, type Account, type Category, type InventoryItem, type Invoice } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, formatTime, cleanDescription } from '../lib/format';
+import { autoClassify } from '../lib/categorise';
+import { classifyTransaction } from '../lib/deepseekClient';
 import { downloadCSV } from '../lib/export';
 import {
   CACHE_TTL,
@@ -683,7 +685,35 @@ export default function TransactionsPage() {
       ['Date', 'Time', 'Description', 'Type', 'Category', 'Account', 'Amount (NGN)', 'Status', 'Notes'], rows);
   }
 
+  const manualCategorySelectedRef = useRef(false);
+  const aiDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aiRequestSeqRef = useRef(0);
+
+  useEffect(() => {
+    return () => {
+      if (aiDebounceRef.current) clearTimeout(aiDebounceRef.current);
+    };
+  }, []);
+
+  function findMatchingCategory(targetName: string, preferredType: 'income' | 'expense'): Category | undefined {
+    const needle = targetName.trim().toLowerCase();
+    if (!needle) return undefined;
+    const sameType = categories.filter(c => c.type === preferredType);
+    return (
+      sameType.find(c => c.name.toLowerCase() === needle) ||
+      sameType.find(c => c.name.toLowerCase().includes(needle) || needle.includes(c.name.toLowerCase())) ||
+      categories.find(c => c.name.toLowerCase() === needle) ||
+      categories.find(c => c.name.toLowerCase().includes(needle) || needle.includes(c.name.toLowerCase()))
+    );
+  }
+
   function resetForm() {
+    manualCategorySelectedRef.current = false;
+    aiRequestSeqRef.current += 1;
+    if (aiDebounceRef.current) {
+      clearTimeout(aiDebounceRef.current);
+      aiDebounceRef.current = null;
+    }
     setForm({ description: '', amount: '', type: 'expense', date: new Date().toISOString().split('T')[0], category_id: '', account_id: '', notes: '' });
     setClassification('ordinary');
     setLinkedInvoiceId('');
@@ -700,7 +730,62 @@ export default function TransactionsPage() {
   }
 
   function handleDescriptionChange(desc: string) {
-    setForm(prev => ({ ...prev, description: desc }));
+    const trimmed = desc.trim();
+
+    if (aiDebounceRef.current) {
+      clearTimeout(aiDebounceRef.current);
+      aiDebounceRef.current = null;
+    }
+
+    let instantType: 'income' | 'expense' | null = null;
+    let instantCatId = '';
+
+    if (!manualCategorySelectedRef.current && trimmed.length >= 3 && categories.length > 0) {
+      const localMatch = autoClassify(trimmed);
+      if (localMatch.categoryName) {
+        const matched = findMatchingCategory(localMatch.categoryName, localMatch.type);
+        if (matched) {
+          instantType = matched.type === 'income' ? 'income' : 'expense';
+          instantCatId = matched.id;
+        }
+      }
+    }
+
+    setForm(prev => {
+      const updated = { ...prev, description: desc };
+      if (instantCatId && !manualCategorySelectedRef.current) {
+        updated.type = instantType ?? prev.type;
+        updated.category_id = instantCatId;
+      }
+      return updated;
+    });
+
+    if (!manualCategorySelectedRef.current && trimmed.length >= 5 && effectiveUserId && categories.length > 0) {
+      const reqSeq = ++aiRequestSeqRef.current;
+      aiDebounceRef.current = setTimeout(async () => {
+        try {
+          const result = await classifyTransaction(
+            { description: trimmed, type: instantType ?? form.type },
+            effectiveUserId,
+            'preview'
+          );
+          if (reqSeq !== aiRequestSeqRef.current || manualCategorySelectedRef.current) return;
+          if (result && result.category && (result.confidence ?? 0) >= 0.65) {
+            const targetType: 'income' | 'expense' = result.type === 'income' ? 'income' : 'expense';
+            const matched = findMatchingCategory(result.category, targetType);
+            if (matched) {
+              setForm(prev => (
+                manualCategorySelectedRef.current
+                  ? prev
+                  : { ...prev, type: matched.type === 'income' ? 'income' : 'expense', category_id: matched.id }
+              ));
+            }
+          }
+        } catch {
+          // Silent fallback — never interrupt typing or show error banners
+        }
+      }, 700);
+    }
   }
 
   const filtered = useMemo(() => {
@@ -753,7 +838,7 @@ export default function TransactionsPage() {
       <div data-tour="transactions-header" className="mobile-col mobile-gap-4" style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h1 style={{ fontSize: 22, marginBottom: 4 }}>Transactions</h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Track all your money in and money out</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>Track all your in and out transactions</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button
@@ -810,8 +895,8 @@ export default function TransactionsPage() {
 
       <div className="mobile-grid-1 mobile-gap-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 24 }}>
         {[
-          { label: 'Total Money In', value: incomeTotal, color: 'var(--success)' },
-          { label: 'Total Money Out', value: expenseTotal, color: 'var(--error)' },
+          { label: 'Total In', value: incomeTotal, color: 'var(--success)' },
+          { label: 'Total Out', value: expenseTotal, color: 'var(--error)' },
           { label: 'Net Flow', value: incomeTotal - expenseTotal, color: incomeTotal - expenseTotal >= 0 ? 'var(--success)' : 'var(--error)' },
         ].map(s => (
           <Card key={s.label}>
@@ -852,7 +937,7 @@ export default function TransactionsPage() {
                   transition: 'all 0.15s ease', textTransform: 'capitalize',
                 }}
               >
-                {f === 'all' ? 'All' : f === 'income' ? 'Money In' : 'Money Out'}
+                {f === 'all' ? 'All' : f === 'income' ? 'In' : 'Out'}
               </button>
             ))}
           </div>
@@ -1345,7 +1430,7 @@ export default function TransactionsPage() {
               <button
                 key={t}
                 type="button"
-                onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setLinkedInvoiceId(''); setLinkedBillId(''); }}
+                onClick={() => { manualCategorySelectedRef.current = false; setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setLinkedInvoiceId(''); setLinkedBillId(''); }}
                 style={{
                   flex: 1, padding: '9px', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600,
                   border: '1px solid', cursor: 'pointer',
@@ -1357,7 +1442,7 @@ export default function TransactionsPage() {
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                   {t === 'income' ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
-                  <span>{t === 'income' ? 'Money In' : 'Money Out'}</span>
+                  <span>{t === 'income' ? 'In' : 'Out'}</span>
                 </span>
               </button>
             ))}
@@ -1477,6 +1562,7 @@ export default function TransactionsPage() {
             classification={classification}
             showSpecialClassifications
             onSelectCategory={(nextCatId) => {
+              manualCategorySelectedRef.current = Boolean(nextCatId);
               setClassification('ordinary');
               setForm(p => ({ ...p, category_id: nextCatId }));
               if (!isSalesCategory(nextCatId, categories, form.type)) {
@@ -1490,6 +1576,7 @@ export default function TransactionsPage() {
               }
             }}
             onSelectClassification={(next) => {
+              manualCategorySelectedRef.current = next !== 'ordinary';
               const findCat = (keywords: string[]) =>
                 categories.find((c) => keywords.some((k) => c.name.toLowerCase().includes(k)));
               setClassification(next);
@@ -1652,7 +1739,7 @@ export default function TransactionsPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Borrowed (Money In)
+                    Borrowed (In)
                   </button>
                   <button
                     type="button"
@@ -1666,7 +1753,7 @@ export default function TransactionsPage() {
                       cursor: 'pointer',
                     }}
                   >
-                    Lent out (Money Out)
+                    Lent out (Out)
                   </button>
                 </div>
                 <Input
@@ -1741,7 +1828,7 @@ export default function TransactionsPage() {
             }}>
               <div>
                 <span style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                  {editTxModal.type === 'income' ? 'Money In' : 'Money Out'}
+                  {editTxModal.type === 'income' ? 'In' : 'Out'}
                 </span>
                 <div style={{ fontSize: 18, fontWeight: 700, fontFamily: 'Space Grotesk, sans-serif', color: editTxModal.type === 'income' ? 'var(--success)' : 'var(--error)' }}>
                   {editTxModal.type === 'income' ? '+' : '-'}{formatCurrency(editTxModal.amount)}

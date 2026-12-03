@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { queryClient } from './lib/queryClient';
@@ -8,61 +8,77 @@ import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionCo
 import AppLayout from './components/layout/AppLayout';
 import PwaInstallPrompt from './components/pwa/PwaInstallPrompt';
 
+// Resilient lazy loader: silently reloads once if a new Vercel deploy replaced an old chunk hash
+function lazyWithRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
+  return lazy(() =>
+    factory().catch((err) => {
+      const key = 'rova_chunk_reload_at';
+      const last = Number(sessionStorage.getItem(key) || '0');
+      if (Date.now() - last > 15_000) {
+        sessionStorage.setItem(key, String(Date.now()));
+        window.location.reload();
+        return new Promise<{ default: T }>(() => {});
+      }
+      throw err;
+    })
+  );
+}
+
 // Route-level code splitting: pages load on-demand instead of bloating the initial bundle
-const LoginPage = lazy(() => import('./pages/auth/LoginPage'));
-const SignupPage = lazy(() => import('./pages/auth/SignupPage'));
-const DashboardPage = lazy(() => import('./pages/DashboardPage'));
-const PaymentPage = lazy(() => import('./pages/payment/PaymentPage'));
-const TransactionsPage = lazy(() => import('./pages/TransactionsPage'));
-const ReportsPage = lazy(() => import('./pages/ReportsPage'));
-const TaxPage = lazy(() => import('./pages/TaxPage'));
-const NrsCitWizardPage = lazy(() => import('./pages/tax/NrsCitWizardPage'));
-const PitWizardPage = lazy(() => import('./pages/tax/PitWizardPage'));
-const PitAdminDashboardPage = lazy(() => import('./pages/tax/PitAdminDashboardPage'));
-const InvoicesPage = lazy(() => import('./pages/InvoicesPage'));
-const ReceiptsPage = lazy(() => import('./pages/ReceiptsPage'));
-const SettingsPage = lazy(() => import('./pages/SettingsPage'));
-const AccountingHubPage = lazy(() => import('./pages/accounting/AccountingHubPage'));
-const GeneralLedgerPage = lazy(() => import('./pages/accounting/GeneralLedgerPage'));
-const ChartOfAccountsPage = lazy(() => import('./pages/accounting/ChartOfAccountsPage'));
-const JournalEntriesPage = lazy(() => import('./pages/accounting/JournalEntriesPage'));
-const TrialBalancePage = lazy(() => import('./pages/accounting/TrialBalancePage'));
-const ProfitLossPage = lazy(() => import('./pages/statements/ProfitLossPage'));
-const BalanceSheetPage = lazy(() => import('./pages/statements/BalanceSheetPage'));
-const CashFlowPage = lazy(() => import('./pages/statements/CashFlowPage'));
-const ChangesInEquityPage = lazy(() => import('./pages/statements/ChangesInEquityPage'));
-const FinancialNotesPage = lazy(() => import('./pages/statements/FinancialNotesPage'));
-const NotesPage = lazy(() => import('./pages/notes/NotesPage'));
-const PayrollPage = lazy(() => import('./pages/payroll/PayrollPage'));
-const AssistantPage = lazy(() => import('./pages/AssistantPage'));
-const InventoryPage = lazy(() => import('./pages/inventory/InventoryPage'));
-const TeamPage = lazy(() => import('./pages/team/TeamPage'));
-const OnboardingPage = lazy(() => import('./pages/team/OnboardingPage'));
-const NotificationsPage = lazy(() => import('./pages/notifications/NotificationsPage'));
-const ExpensesPage = lazy(() => import('./pages/ExpensesPage'));
-const LandingPage = lazy(() => import('./pages/LandingPage'));
-const FeaturesPage = lazy(() => import('./pages/FeaturesPage'));
-const AcceptInvitePage = lazy(() => import('./pages/auth/AcceptInvitePage'));
-const GmailCallbackPage = lazy(() => import('./pages/auth/GmailCallbackPage'));
-const PrivacyPolicyPage = lazy(() => import('./pages/PrivacyPolicyPage'));
-const TermsOfServicePage = lazy(() => import('./pages/TermsOfServicePage'));
-const SolutionsPage = lazy(() => import('./pages/SolutionsPage'));
-const CompanyPage = lazy(() => import('./pages/CompanyPage'));
-const PricingPage = lazy(() => import('./pages/PricingPage'));
-const BillingPage = lazy(() => import('./pages/billing/BillingPage'));
-const NoSubscriptionPage = lazy(() => import('./pages/billing/NoSubscriptionPage'));
-const AutomationStudioPage = lazy(() => import('./pages/admin/AutomationStudioPage'));
-const PublicCheckoutPage = lazy(() => import('./pages/payment/PublicCheckoutPage'));
-const PublicInvoicePaymentPage = lazy(() => import('./pages/payment/PublicInvoicePaymentPage'));
-const SupportPage = lazy(() => import('./pages/SupportPage'));
-const CustomersPage = lazy(() => import('./pages/CustomersPage'));
-const CreditNotesPage = lazy(() => import('./pages/CreditNotesPage'));
-const RecurringSchedulesPage = lazy(() => import('./pages/accounting/RecurringSchedulesPage'));
-const FixedAssetsPage = lazy(() => import('./pages/accounting/FixedAssetsPage'));
-const BudgetsPage = lazy(() => import('./pages/accounting/BudgetsPage'));
-const OpeningBalancesPage = lazy(() => import('./pages/accounting/OpeningBalancesPage'));
-const ReferralsPage = lazy(() => import('./pages/ReferralsPage'));
-const AdminReferralsPage = lazy(() => import('./pages/admin/AdminReferralsPage'));
+const LoginPage = lazyWithRetry(() => import('./pages/auth/LoginPage'));
+const SignupPage = lazyWithRetry(() => import('./pages/auth/SignupPage'));
+const DashboardPage = lazyWithRetry(() => import('./pages/DashboardPage'));
+const PaymentPage = lazyWithRetry(() => import('./pages/payment/PaymentPage'));
+const TransactionsPage = lazyWithRetry(() => import('./pages/TransactionsPage'));
+const ReportsPage = lazyWithRetry(() => import('./pages/ReportsPage'));
+const TaxPage = lazyWithRetry(() => import('./pages/TaxPage'));
+const NrsCitWizardPage = lazyWithRetry(() => import('./pages/tax/NrsCitWizardPage'));
+const PitWizardPage = lazyWithRetry(() => import('./pages/tax/PitWizardPage'));
+const PitAdminDashboardPage = lazyWithRetry(() => import('./pages/tax/PitAdminDashboardPage'));
+const InvoicesPage = lazyWithRetry(() => import('./pages/InvoicesPage'));
+const ReceiptsPage = lazyWithRetry(() => import('./pages/ReceiptsPage'));
+const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'));
+const AccountingHubPage = lazyWithRetry(() => import('./pages/accounting/AccountingHubPage'));
+const GeneralLedgerPage = lazyWithRetry(() => import('./pages/accounting/GeneralLedgerPage'));
+const ChartOfAccountsPage = lazyWithRetry(() => import('./pages/accounting/ChartOfAccountsPage'));
+const JournalEntriesPage = lazyWithRetry(() => import('./pages/accounting/JournalEntriesPage'));
+const TrialBalancePage = lazyWithRetry(() => import('./pages/accounting/TrialBalancePage'));
+const ProfitLossPage = lazyWithRetry(() => import('./pages/statements/ProfitLossPage'));
+const BalanceSheetPage = lazyWithRetry(() => import('./pages/statements/BalanceSheetPage'));
+const CashFlowPage = lazyWithRetry(() => import('./pages/statements/CashFlowPage'));
+const ChangesInEquityPage = lazyWithRetry(() => import('./pages/statements/ChangesInEquityPage'));
+const FinancialNotesPage = lazyWithRetry(() => import('./pages/statements/FinancialNotesPage'));
+const NotesPage = lazyWithRetry(() => import('./pages/notes/NotesPage'));
+const PayrollPage = lazyWithRetry(() => import('./pages/payroll/PayrollPage'));
+const AssistantPage = lazyWithRetry(() => import('./pages/AssistantPage'));
+const InventoryPage = lazyWithRetry(() => import('./pages/inventory/InventoryPage'));
+const TeamPage = lazyWithRetry(() => import('./pages/team/TeamPage'));
+const OnboardingPage = lazyWithRetry(() => import('./pages/team/OnboardingPage'));
+const NotificationsPage = lazyWithRetry(() => import('./pages/notifications/NotificationsPage'));
+const ExpensesPage = lazyWithRetry(() => import('./pages/ExpensesPage'));
+const LandingPage = lazyWithRetry(() => import('./pages/LandingPage'));
+const FeaturesPage = lazyWithRetry(() => import('./pages/FeaturesPage'));
+const AcceptInvitePage = lazyWithRetry(() => import('./pages/auth/AcceptInvitePage'));
+const GmailCallbackPage = lazyWithRetry(() => import('./pages/auth/GmailCallbackPage'));
+const PrivacyPolicyPage = lazyWithRetry(() => import('./pages/PrivacyPolicyPage'));
+const TermsOfServicePage = lazyWithRetry(() => import('./pages/TermsOfServicePage'));
+const SolutionsPage = lazyWithRetry(() => import('./pages/SolutionsPage'));
+const CompanyPage = lazyWithRetry(() => import('./pages/CompanyPage'));
+const PricingPage = lazyWithRetry(() => import('./pages/PricingPage'));
+const BillingPage = lazyWithRetry(() => import('./pages/billing/BillingPage'));
+const NoSubscriptionPage = lazyWithRetry(() => import('./pages/billing/NoSubscriptionPage'));
+const AutomationStudioPage = lazyWithRetry(() => import('./pages/admin/AutomationStudioPage'));
+const PublicCheckoutPage = lazyWithRetry(() => import('./pages/payment/PublicCheckoutPage'));
+const PublicInvoicePaymentPage = lazyWithRetry(() => import('./pages/payment/PublicInvoicePaymentPage'));
+const SupportPage = lazyWithRetry(() => import('./pages/SupportPage'));
+const CustomersPage = lazyWithRetry(() => import('./pages/CustomersPage'));
+const CreditNotesPage = lazyWithRetry(() => import('./pages/CreditNotesPage'));
+const RecurringSchedulesPage = lazyWithRetry(() => import('./pages/accounting/RecurringSchedulesPage'));
+const FixedAssetsPage = lazyWithRetry(() => import('./pages/accounting/FixedAssetsPage'));
+const BudgetsPage = lazyWithRetry(() => import('./pages/accounting/BudgetsPage'));
+const OpeningBalancesPage = lazyWithRetry(() => import('./pages/accounting/OpeningBalancesPage'));
+const ReferralsPage = lazyWithRetry(() => import('./pages/ReferralsPage'));
+const AdminReferralsPage = lazyWithRetry(() => import('./pages/admin/AdminReferralsPage'));
 
 function RouteLoader() {
   return (

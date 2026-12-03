@@ -568,7 +568,7 @@ export default function DashboardPage() {
                   {formatCurrency(totalMoneyIn)}
                 </div>
                 <div style={{ fontSize: 12.5, color: colors.textMuted, marginTop: 7, fontWeight: 500 }}>
-                  Money In
+                  In
                 </div>
               </div>
             </div>
@@ -614,7 +614,7 @@ export default function DashboardPage() {
                   {formatCurrency(totalMoneyOut)}
                 </div>
                 <div style={{ fontSize: 12.5, color: colors.textMuted, marginTop: 7, fontWeight: 500 }}>
-                  Money Out
+                  Out
                 </div>
               </div>
             </div>
@@ -749,7 +749,7 @@ export default function DashboardPage() {
                       Cash Flow — Income vs Expenses
                     </h3>
                     <p style={{ fontSize: 12.5, color: colors.textMuted, margin: '4px 0 0', fontWeight: 500 }}>
-                      Compare money in against money out · Click any bar to inspect underlying transactions
+                      Compare in against out · Click any bar to inspect underlying transactions
                     </p>
                   </div>
 
@@ -951,7 +951,7 @@ export default function DashboardPage() {
                       <Tooltip content={<CustomChartTooltip isDark={isDark} colors={colors} />} cursor={{ fill: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.03)' }} />
                       <Bar 
                         dataKey="moneyIn" 
-                        name="Money In"
+                        name="In"
                         fill={colors.green}
                         radius={[6, 6, 0, 0]}
                         maxBarSize={20}
@@ -959,7 +959,7 @@ export default function DashboardPage() {
                       />
                       <Bar 
                         dataKey="moneyOut" 
-                        name="Money Out"
+                        name="Out"
                         fill={colors.expenseBar}
                         radius={[6, 6, 0, 0]}
                         maxBarSize={20}
@@ -1187,7 +1187,7 @@ export default function DashboardPage() {
                 </div>
 
                 <div style={{ fontSize: 12, color: colors.textMuted, fontWeight: 500, marginBottom: 16 }}>
-                  Where your Money Out is going
+                  Where your outflows are going
                 </div>
 
                 {topExpenseCategories.length > 0 ? (

@@ -3,6 +3,7 @@ export type AutoResult = { type: 'income' | 'expense'; categoryName: string };
 const INCOME_KEYWORDS: { keywords: string[]; category: string }[] = [
   { keywords: ['capital injection', 'owner equity', 'share capital', 'founder investment', 'equity contribution'], category: 'Owner Capital Injection' },
   { keywords: ['customer payment', 'invoice payment', 'against invoice', 'settle invoice', 'client payment'], category: 'Customer Payment (against an invoice)' },
+  { keywords: ['unearned revenue', 'deferred revenue', 'deferred income', 'prepaid subscription', 'annual retainer', 'advance billing'], category: 'Unearned Revenue / Deferred Income' },
   { keywords: ['customer deposit', 'advance payment', 'deposit received', 'retainer fee'], category: 'Customer Deposit / Advance' },
   { keywords: ['interest income', 'bank interest', 'yield', 'savings interest', 'treasury'], category: 'Interest Income' },
   { keywords: ['grant', 'commission received', 'other income', 'bursary', 'subsidy'], category: 'Other Income (grants, commissions, misc.)' },
@@ -36,7 +37,8 @@ const EXPENSE_KEYWORDS: { keywords: string[]; category: string }[] = [
   { keywords: ['welfare', 'staff lunch', 'meals', 'refreshment', 'team lunch'], category: 'Staff Welfare / Meals' },
   { keywords: ['logistics', 'delivery', 'courier', 'dispatch', 'freight'], category: 'Delivery & Logistics' },
   { keywords: ['commission paid', 'agent commission', 'brokerage'], category: 'Commissions Paid' },
-  { keywords: ['fine', 'penalty', 'traffic fine', 'sanction'], category: 'Fines & Penalties' },
+  { keywords: ['bad debt', 'doubtful debt', 'uncollectible', 'debt write-off', 'write off receivable', 'written off'], category: 'Bad Debts / Doubtful Debts' },
+  { keywords: ['fines', 'fine', 'penalty', 'traffic fine', 'sanction'], category: 'Fines & Penalties' },
   { keywords: ['supplier payment', 'bill payment', 'pay vendor', 'settle bill'], category: 'Supplier Payment (against a bill)' },
   { keywords: ['prepayment', 'rent advance', 'advance rent', 'insurance in advance'], category: 'Prepayment (rent, insurance paid in advance)' },
   { keywords: ['laptop', 'computer', 'fixed asset', 'equipment purchase', 'machinery', 'furniture', 'vehicle purchase'], category: 'Fixed Asset Purchase (laptops, vehicles, equipment, furniture)' },

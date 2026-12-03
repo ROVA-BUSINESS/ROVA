@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle, Check, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
 import { supabase, type Account, type Category, type InventoryItem, type Invoice } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -10,6 +10,8 @@ import {
   invalidateOnTransactionMutation,
 } from '../lib/queryClient';
 import { extractAmountFromText } from '../lib/format';
+import { autoClassify } from '../lib/categorise';
+import { classifyTransaction } from '../lib/deepseekClient';
 import {
   isSalesCategory,
   buildSalesDescription,
@@ -77,6 +79,10 @@ export default function QuickAddModal({ open, onClose }: Props) {
   const [loanReminderDate, setLoanReminderDate] = useState('');
   const [loanCounterparty, setLoanCounterparty] = useState('');
 
+  const manualCategorySelectedRef = useRef(false);
+  const aiDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const aiRequestSeqRef = useRef(0);
+
   const [form, setForm] = useState({
     description: '',
     amount: '',
@@ -85,6 +91,12 @@ export default function QuickAddModal({ open, onClose }: Props) {
     category_id: '',
     account_id: '',
   });
+
+  useEffect(() => {
+    return () => {
+      if (aiDebounceRef.current) clearTimeout(aiDebounceRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (open && effectiveUserId) {
@@ -104,6 +116,12 @@ export default function QuickAddModal({ open, onClose }: Props) {
       });
     }
     if (!open) {
+      manualCategorySelectedRef.current = false;
+      aiRequestSeqRef.current += 1;
+      if (aiDebounceRef.current) {
+        clearTimeout(aiDebounceRef.current);
+        aiDebounceRef.current = null;
+      }
       setForm({ description: '', amount: '', type: 'expense', date: new Date().toISOString().split('T')[0], category_id: '', account_id: '' });
       setSaleItems([]);
       setClassification('ordinary');
@@ -127,16 +145,79 @@ export default function QuickAddModal({ open, onClose }: Props) {
     }
   }, [open, effectiveUserId]);
 
+  function findMatchingCategory(targetName: string, preferredType: 'income' | 'expense'): Category | undefined {
+    const needle = targetName.trim().toLowerCase();
+    if (!needle) return undefined;
+    const sameType = categories.filter(c => c.type === preferredType);
+    return (
+      sameType.find(c => c.name.toLowerCase() === needle) ||
+      sameType.find(c => c.name.toLowerCase().includes(needle) || needle.includes(c.name.toLowerCase())) ||
+      categories.find(c => c.name.toLowerCase() === needle) ||
+      categories.find(c => c.name.toLowerCase().includes(needle) || needle.includes(c.name.toLowerCase()))
+    );
+  }
+
   function handleDescriptionChange(desc: string) {
     const extractedAmount = extractAmountFromText(desc);
+    const trimmed = desc.trim();
+
+    if (aiDebounceRef.current) {
+      clearTimeout(aiDebounceRef.current);
+      aiDebounceRef.current = null;
+    }
+
+    let instantType: 'income' | 'expense' | null = null;
+    let instantCatId = '';
+
+    if (!manualCategorySelectedRef.current && trimmed.length >= 3 && categories.length > 0) {
+      const localMatch = autoClassify(trimmed);
+      if (localMatch.categoryName) {
+        const matched = findMatchingCategory(localMatch.categoryName, localMatch.type);
+        if (matched) {
+          instantType = matched.type === 'income' ? 'income' : 'expense';
+          instantCatId = matched.id;
+        }
+      }
+    }
 
     setForm(prev => {
       const updated = { ...prev, description: desc };
       if (extractedAmount && (!prev.amount || prev.amount === '0' || prev.amount === '')) {
         updated.amount = String(extractedAmount);
       }
+      if (instantCatId && !manualCategorySelectedRef.current) {
+        updated.type = instantType ?? prev.type;
+        updated.category_id = instantCatId;
+      }
       return updated;
     });
+
+    if (!manualCategorySelectedRef.current && trimmed.length >= 5 && effectiveUserId && categories.length > 0) {
+      const reqSeq = ++aiRequestSeqRef.current;
+      aiDebounceRef.current = setTimeout(async () => {
+        try {
+          const result = await classifyTransaction(
+            { description: trimmed, type: instantType ?? form.type },
+            effectiveUserId,
+            'preview'
+          );
+          if (reqSeq !== aiRequestSeqRef.current || manualCategorySelectedRef.current) return;
+          if (result && result.category && (result.confidence ?? 0) >= 0.65) {
+            const targetType: 'income' | 'expense' = result.type === 'income' ? 'income' : 'expense';
+            const matched = findMatchingCategory(result.category, targetType);
+            if (matched) {
+              setForm(prev => (
+                manualCategorySelectedRef.current
+                  ? prev
+                  : { ...prev, type: matched.type === 'income' ? 'income' : 'expense', category_id: matched.id }
+              ));
+            }
+          }
+        } catch {
+          // Silent fallback — never interrupt typing or show error banners
+        }
+      }, 700);
+    }
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -359,7 +440,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
                         <button
               key={t}
               type="button"
-              onClick={() => { setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setLinkedInvoiceId(''); setLinkedBillId(''); }}
+              onClick={() => { manualCategorySelectedRef.current = false; setForm(p => ({ ...p, type: t, category_id: '' })); setClassification('ordinary'); setLinkedInvoiceId(''); setLinkedBillId(''); }}
               style={{
                 flex: 1, padding: '9px', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 600,
                 border: '1px solid', cursor: 'pointer',
@@ -371,7 +452,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
             >
               <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
                 {t === 'income' ? <ArrowDownLeft size={14} /> : <ArrowUpRight size={14} />}
-                <span>{t === 'income' ? 'Money In' : 'Money Out'}</span>
+                <span>{t === 'income' ? 'In' : 'Out'}</span>
               </span>
             </button>
           ))}
@@ -430,6 +511,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
           classification={classification}
           showSpecialClassifications
           onSelectCategory={(val) => {
+            manualCategorySelectedRef.current = Boolean(val);
             setClassification('ordinary');
             setForm(p => ({ ...p, category_id: val }));
             if (!isSalesCategory(val, categories, form.type)) {
@@ -443,6 +525,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
             }
           }}
           onSelectClassification={(next) => {
+            manualCategorySelectedRef.current = next !== 'ordinary';
             const findCat = (keywords: string[]) =>
               categories.find((c) => keywords.some((k) => c.name.toLowerCase().includes(k)));
             setClassification(next);
