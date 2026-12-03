@@ -1072,6 +1072,7 @@ export default function LandingPage() {
               <h4>Platform</h4>
               <ul>
                 <li><Link to="/features">All features</Link></li>
+                <li><Link to="/blog">Blog &amp; SME Guides</Link></li>
                 <li><Link to="/solutions">Solutions</Link></li>
                 <li><Link to="/pricing">Pricing</Link></li>
                 <li><Link to="/app/referrals">Refer &amp; Earn</Link></li>

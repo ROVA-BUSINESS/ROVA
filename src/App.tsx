@@ -63,6 +63,8 @@ const GmailCallbackPage = lazyWithRetry(() => import('./pages/auth/GmailCallback
 const PrivacyPolicyPage = lazyWithRetry(() => import('./pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazyWithRetry(() => import('./pages/TermsOfServicePage'));
 const SeoSoftwarePage = lazyWithRetry(() => import('./pages/SeoSoftwarePage'));
+const BlogIndexPage = lazyWithRetry(() => import('./pages/BlogIndexPage'));
+const BlogArticlePage = lazyWithRetry(() => import('./pages/BlogArticlePage'));
 import { SEO_SOFTWARE_PAGES } from './data/seoSoftwarePages';
 const SolutionsPage = lazyWithRetry(() => import('./pages/SolutionsPage'));
 const CompanyPage = lazyWithRetry(() => import('./pages/CompanyPage'));
@@ -203,6 +205,8 @@ export default function App() {
               element={<SeoSoftwarePage slug={seoPage.slug} />}
             />
           ))}
+          <Route path="/blog" element={<BlogIndexPage />} />
+          <Route path="/blog/:slug" element={<BlogArticlePage />} />
           <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
           <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><SignupPage /></GuestRoute>} />
