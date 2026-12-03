@@ -272,9 +272,9 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                   fontWeight: 600,
                   letterSpacing: '0.07em',
                   textTransform: 'uppercase',
-                  color: '#7e22ce',
-                  background: 'rgba(155, 56, 207, 0.07)',
-                  border: '1px solid rgba(155, 56, 207, 0.16)',
+                  color: '#111113',
+                  background: '#f4f4f6',
+                  border: '1px solid #e4e4e7',
                   padding: '5px 12px',
                   borderRadius: 999,
                   marginBottom: 18,
@@ -303,7 +303,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 }}
               >
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#111113', fontWeight: 500 }}>
-                  <ShieldCheck size={14} color="#7e22ce" />
+                  <ShieldCheck size={14} color="#111113" />
                   By <Link to="/company" style={{ color: '#111113', textDecoration: 'underline', textUnderlineOffset: 3 }}>RovaFlow Finance &amp; Accounting Team</Link>
                 </span>
                 <span>·</span>
@@ -323,8 +323,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
               <div
                 style={{
                   background: '#fafafa',
-                  border: '1px solid rgba(155, 56, 207, 0.24)',
-                  borderLeft: '3px solid #7e22ce',
+                  border: '1px solid var(--border-light)',
                   borderRadius: 12,
                   padding: '18px 20px',
                   marginBottom: 28,
@@ -348,7 +347,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 </Link>
                 <span style={{ fontSize: 13, color: 'var(--muted-light-bg)', marginLeft: 4 }}>
                   From <strong style={{ color: '#111113' }}>₦3,000/month</strong>{' '}
-                  <span style={{ color: '#7e22ce', fontWeight: 500 }}>(₦100 daily)</span>
+                  <span style={{ color: '#111113', fontWeight: 500 }}>(₦100 daily)</span>
                 </span>
               </div>
             </div>
@@ -431,7 +430,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                   <thead>
                     <tr style={{ background: '#fafafa', borderBottom: '1px solid var(--border-light)' }}>
                       <th style={{ padding: '14px 16px', fontWeight: 700, color: '#111113' }}>Capability</th>
-                      <th style={{ padding: '14px 16px', fontWeight: 700, color: '#7e22ce' }}>RovaFlow</th>
+                      <th style={{ padding: '14px 16px', fontWeight: 700, color: '#111113' }}>RovaFlow</th>
                       <th style={{ padding: '14px 16px', fontWeight: 600, color: '#5e616b' }}>Spreadsheets / Paper</th>
                       <th style={{ padding: '14px 16px', fontWeight: 600, color: '#5e616b' }}>Foreign USD Apps</th>
                     </tr>
@@ -446,7 +445,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                         }}
                       >
                         <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113' }}>{row.feature}</td>
-                        <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113', background: 'rgba(155, 56, 207, 0.04)' }}>
+                        <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113', background: '#f8f8fa' }}>
                           {row.rovaflow}
                         </td>
                         <td style={{ padding: '13px 16px', color: '#5e616b' }}>{row.spreadsheets}</td>
@@ -603,7 +602,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                     style={{
                       fontSize: 12,
                       fontWeight: 700,
-                      color: '#7e22ce',
+                      color: '#111113',
                       marginBottom: 10,
                       letterSpacing: '0.06em',
                     }}
@@ -623,7 +622,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
             {/* Question-Based Pricing Strip */}
             <div
               style={{
-                border: '1px solid rgba(155, 56, 207, 0.28)',
+                border: '1px solid var(--border-light)',
                 borderRadius: 16,
                 padding: '26px 28px',
                 background: '#ffffff',
@@ -648,9 +647,9 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                     style={{
                       fontSize: 12,
                       fontWeight: 500,
-                      color: '#7e22ce',
-                      background: 'rgba(155, 56, 207, 0.07)',
-                      border: '1px solid rgba(155, 56, 207, 0.16)',
+                      color: '#111113',
+                      background: '#f4f4f6',
+                      border: '1px solid #e4e4e7',
                       padding: '2px 8px',
                       borderRadius: 999,
                     }}
@@ -682,7 +681,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
               }}
             >
               <strong style={{ color: '#111113' }}>About the Author:</strong> Published by the{' '}
-              <Link to="/company" style={{ color: '#7e22ce', textDecoration: 'none', fontWeight: 600 }}>
+              <Link to="/company" style={{ color: '#111113', textDecoration: 'underline', textUnderlineOffset: 3, fontWeight: 600 }}>
                 RovaFlow Finance &amp; Accounting Editorial Team
               </Link>{' '}
               in Lagos, Nigeria. Every guide is reviewed against Nigerian SME bookkeeping workflows, IFRS double-entry standards, and 2026 FIRS/NRS tax requirements. Last updated {page.lastUpdated}.
@@ -788,7 +787,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                   }}
                 >
                   <span>{rel.title}</span>
-                  <ArrowRight size={14} color="#7e22ce" style={{ flexShrink: 0 }} />
+                  <ArrowRight size={14} color="#111113" style={{ flexShrink: 0 }} />
                 </Link>
               ))}
             </div>
