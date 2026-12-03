@@ -101,10 +101,18 @@ export default function TransactionCategoryPicker({
 
   const specialOptions = txType === 'expense' ? EXPENSE_SPECIAL_OPTIONS : INCOME_SPECIAL_OPTIONS;
 
-  const { operating: sortedOperating, special: sortedSpecialCats } = useMemo(
-    () => partitionAndSortCategories(categories, txType),
-    [categories, txType]
-  );
+  const { operating: sortedOperating, special: sortedSpecialCats } = useMemo(() => {
+    const partitioned = partitionAndSortCategories(categories, txType);
+    const hasCanonicalSales = partitioned.operating.some(
+      (c) => c.name.trim().toLowerCase() === 'sales / service revenue'
+    );
+    const operating = hasCanonicalSales
+      ? partitioned.operating.filter(
+          (c) => c.name.trim().toLowerCase() !== 'sales' || c.id === selectedCategoryId
+        )
+      : partitioned.operating;
+    return { operating, special: partitioned.special };
+  }, [categories, txType, selectedCategoryId]);
 
   const normalizedQuery = query.trim().toLowerCase();
 
