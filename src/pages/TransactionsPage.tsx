@@ -1570,6 +1570,7 @@ export default function TransactionsPage() {
             hideSelector
             txType={form.type}
             classification={classification}
+            selectedCategoryName={categories.find(c => c.id === form.category_id)?.name}
             onClassificationChange={(next) => {
               setClassification(next);
               const findCat = (keywords: string[]) =>

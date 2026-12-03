@@ -88,12 +88,12 @@ export const MONEY_IN_CATEGORIES: AccountingCategoryRule[] = [
   },
   {
     id: 'cat_in_customer_deposit',
-    name: 'Customer Deposit / Advance',
+    name: 'Unearned Revenue / Customer Deposit',
     direction: 'income',
-    accountName: 'Customer Deposits (liability)',
+    accountName: 'Unearned Revenue / Customer Deposits (liability)',
     accountType: 'liability',
     debitAccount: 'Bank/Cash',
-    creditAccount: 'Customer Deposits (liability)',
+    creditAccount: 'Unearned Revenue / Customer Deposits (liability)',
     affectsPL: false,
     plSection: null,
     profitEffect: 0,
@@ -621,6 +621,23 @@ export const MONEY_OUT_CATEGORIES: AccountingCategoryRule[] = [
     description: 'Traffic fines, late filing penalties, or statutory sanctions.',
   },
   {
+    id: 'cat_out_bad_debts',
+    name: 'Bad Debts / Doubtful Accounts',
+    direction: 'expense',
+    accountName: 'Impairment Loss on Receivables (Bad Debts)',
+    accountType: 'expense',
+    debitAccount: 'Impairment Loss on Receivables (Bad Debts)',
+    creditAccount: 'Allowance for ECL (Trade Debtors)',
+    affectsPL: true,
+    plSection: 'operating_expense',
+    profitEffect: -1,
+    cashEffect: 0,
+    balanceSheetLine: 'receivables',
+    cashFlowSection: 'none',
+    noteAffected: 'Impairment loss on receivables',
+    description: 'Uncollectible customer receivables written off as bad debt expense (Dr Bad Debt Expense / Cr Allowance for ECL; non-cash).',
+  },
+  {
     id: 'cat_out_misc',
     name: 'Miscellaneous Expense',
     direction: 'expense',
@@ -855,7 +872,7 @@ export function getCategoryRule(
     if (normCat.includes('customer payment') || normCat.includes('against an invoice') || normDesc.includes('invoice payment') || normDesc.includes('settle invoice')) {
       return MONEY_IN_CATEGORIES.find(c => c.id === 'cat_in_customer_payment')!;
     }
-    if (normCat.includes('deposit') || normCat.includes('advance') || normDesc.includes('customer deposit') || normDesc.includes('advance payment')) {
+    if (normCat.includes('unearned') || normCat.includes('deferred') || normCat.includes('deposit') || normCat.includes('advance') || normDesc.includes('unearned revenue') || normDesc.includes('deferred revenue') || normDesc.includes('customer deposit') || normDesc.includes('advance payment')) {
       return MONEY_IN_CATEGORIES.find(c => c.id === 'cat_in_customer_deposit')!;
     }
     if (normCat.includes('interest') || normDesc.includes('interest income') || normDesc.includes('bank interest')) {
@@ -938,6 +955,9 @@ export function getCategoryRule(
     }
     if (normCat.includes('commission')) {
       return MONEY_OUT_CATEGORIES.find(c => c.id === 'cat_out_commissions')!;
+    }
+    if (normCat.includes('bad debt') || normCat.includes('doubtful') || normCat.includes('uncollectible') || normCat.includes('impairment') || normDesc.includes('bad debt') || normDesc.includes('write off receivable')) {
+      return MONEY_OUT_CATEGORIES.find(c => c.id === 'cat_out_bad_debts')!;
     }
     if (normCat.includes('fine') || normCat.includes('penalty')) {
       return MONEY_OUT_CATEGORIES.find(c => c.id === 'cat_out_fines')!;
@@ -1297,6 +1317,18 @@ export function computeAccountingHubFinancials(
           break;
       }
     } else if (rule.direction === 'expense') {
+      // Non-cash Bad Debts write-off: Dr Bad Debt Expense (P&L), Cr Allowance for ECL (Contra-Asset / A/R reduction) — does NOT touch Cash/Bank
+      if (rule.id === 'cat_out_bad_debts') {
+        const debitAcc = getOrCreateLedger('6140 Impairment Loss on Receivables (ECL)', 'expense', '6140');
+        const creditAcc = getOrCreateLedger('1120 Allowance for ECL (Trade Debtors)', 'asset', '1120');
+        postLedgerLine(debitAcc, tx.date, desc, amt, 0);
+        postLedgerLine(creditAcc, tx.date, desc, 0, amt);
+        accountsReceivable -= amt;
+        operatingExpensesByCategory['Bad Debts / Doubtful Accounts'] =
+          (operatingExpensesByCategory['Bad Debts / Doubtful Accounts'] || 0) + amt;
+        return;
+      }
+
       // Money OUT: Debit Category Account, Credit Bank/Cash
       const debitAcc = getOrCreateLedger(rule.accountName, rule.accountType);
       const creditAcc = getOrCreateLedger(bankAccountName, 'asset');

@@ -153,7 +153,11 @@ export default function JournalEntriesPage() {
     });
 
     const combined = [...entries, ...txEntries];
-    return combined.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    return combined.sort((a, b) => {
+      const dateDiff = new Date(b.date).getTime() - new Date(a.date).getTime();
+      if (dateDiff !== 0) return dateDiff;
+      return new Date(b.created_at || 0).getTime() - new Date(a.created_at || 0).getTime();
+    });
   }, [entries, transactions, user?.id]);
 
   const totalDebit = lines.reduce((s, l) => s + (Number(l.debit) || 0), 0);

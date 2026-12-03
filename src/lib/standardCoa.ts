@@ -470,6 +470,7 @@ export const CATEGORY_ID_TO_COA_CODE: Record<string, string> = {
   cat_out_logistics: '5030',
   cat_out_commissions: '6060',
   cat_out_fines: '6070',
+  cat_out_bad_debts: '6140',
   cat_out_misc: '6110',
   cat_out_supplier_payment: '2010',
   cat_out_prepayment: '1310',
@@ -504,6 +505,7 @@ export const CATEGORY_ID_TO_NRS_ADMIN_LABEL: Record<string, string> = {
   cat_out_logistics: 'Freight & Transport Expenses',
   cat_out_commissions: 'Selling & Distribution Expenses',
   cat_out_fines: 'Fines',
+  cat_out_bad_debts: 'Bad Debt written off',
   cat_out_misc: 'Others',
   cat_out_loan_interest: 'Interest Expense',
 };

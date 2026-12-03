@@ -14,6 +14,7 @@ interface Props {
   classification: TransactionClassificationType;
   onClassificationChange: (next: TransactionClassificationType) => void;
   description: string;
+  selectedCategoryName?: string;
   amount: number;
   threshold: number;
   assetDraft: AssetPurchaseDraft;
@@ -21,11 +22,24 @@ interface Props {
   hideSelector?: boolean;
 }
 
+const ASSET_CATEGORY_KEYWORDS = [
+  'fixed asset', 'asset purchase', 'ppe', 'property, plant', 'equipment',
+  'machinery', 'vehicle', 'furniture', 'computer', 'laptop', 'generator',
+  'capital expenditure', 'capex', 'intangible', 'asset',
+];
+
+function isAssetRelatedCategory(categoryName?: string): boolean {
+  const lower = (categoryName || '').trim().toLowerCase();
+  if (!lower) return false;
+  return ASSET_CATEGORY_KEYWORDS.some((kw) => lower.includes(kw));
+}
+
 export default function TransactionClassificationPanel({
   txType,
   classification,
   onClassificationChange,
   description,
+  selectedCategoryName,
   amount,
   threshold,
   assetDraft,
@@ -47,9 +61,10 @@ export default function TransactionClassificationPanel({
           { value: 'transfer', label: 'Internal Transfer', hint: 'Balance Sheet only' },
         ];
 
+  // Only show the capitalisation / Asset Purchase prompt when the user selects an asset-related category (not purely by amount)
   const suggestion =
-    txType === 'expense' && classification === 'ordinary'
-      ? evaluateCapitalisationSuggestion({ description, amount, threshold })
+    txType === 'expense' && classification === 'ordinary' && isAssetRelatedCategory(selectedCategoryName)
+      ? evaluateCapitalisationSuggestion({ description: description || selectedCategoryName || '', amount, threshold })
       : null;
 
   const hasExtraContent =

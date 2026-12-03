@@ -98,6 +98,7 @@ export default function DashboardPage() {
           .select('*, category:categories(*), account:accounts(*)')
           .eq('user_id', effectiveUserId)
           .order('date', { ascending: false })
+          .order('created_at', { ascending: false })
           .limit(2000);
 
         let invQuery = supabase

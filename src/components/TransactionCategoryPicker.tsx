@@ -76,6 +76,7 @@ export default function TransactionCategoryPicker({
 }: TransactionCategoryPickerProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [hoveredName, setHoveredName] = useState<string | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -346,10 +347,14 @@ export default function TransactionCategoryPicker({
                       <button
                         key={cat.id}
                         type="button"
+                        title={cat.name}
+                        onMouseEnter={() => setHoveredName(cat.name)}
+                        onMouseLeave={() => setHoveredName(null)}
                         onClick={() => {
                           onSelectCategory(cat.id);
                           setOpen(false);
                           setQuery('');
+                          setHoveredName(null);
                         }}
                         style={{
                           display: 'flex',
@@ -494,10 +499,14 @@ export default function TransactionCategoryPicker({
                         <button
                           key={cat.id}
                           type="button"
+                          title={cat.name}
+                          onMouseEnter={() => setHoveredName(cat.name)}
+                          onMouseLeave={() => setHoveredName(null)}
                           onClick={() => {
                             onSelectCategory(cat.id);
                             setOpen(false);
                             setQuery('');
+                            setHoveredName(null);
                           }}
                           style={{
                             display: 'flex',
@@ -540,6 +549,24 @@ export default function TransactionCategoryPicker({
               </div>
             )}
           </div>
+          {hoveredName && (
+            <div
+              style={{
+                padding: '8px 12px',
+                borderTop: '1px solid var(--bg-border)',
+                background: 'var(--bg-elevated)',
+                fontSize: 12,
+                fontWeight: 600,
+                color: 'var(--accent-light)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              <Tag size={11} style={{ flexShrink: 0 }} />
+              <span>{hoveredName}</span>
+            </div>
+          )}
         </div>
       )}
     </div>
