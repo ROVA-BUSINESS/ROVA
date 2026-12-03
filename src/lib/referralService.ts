@@ -7,9 +7,25 @@ export interface PendingReferralCapture {
   capturedAt: string;
 }
 
+export interface ReferralPayoutAccount {
+  id: string;
+  bank_code: string;
+  bank_name: string;
+  account_number: string;
+  account_name: string;
+  verified_via_paystack: boolean;
+  verified_at: string | null;
+}
+
+export interface NigerianBankOption {
+  code: string;
+  name: string;
+}
+
 export interface ReferralDashboardData {
   referralCode: string;
   referralUrl: string;
+  shortReferralUrl?: string;
   overview: {
     totalReferrals: number;
     registeredReferrals: number;
@@ -25,6 +41,8 @@ export interface ReferralDashboardData {
     referredBusiness: string;
     registrationDate: string;
     referralStatus: string;
+    layer1Verified?: boolean;
+    layer2Verified?: boolean;
     paymentStatus: string;
     rewardStatus: string;
     rewardAmount: number;
@@ -37,6 +55,13 @@ export interface ReferralDashboardData {
     confirmed_at: string | null;
     created_at: string;
   }[];
+  payoutAccount?: ReferralPayoutAccount | null;
+}
+
+export function isReferralSubdomain(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return host === 'refer.rovabusiness.com' || host.startsWith('refer.');
 }
 
 export function captureReferralCodeFromUrl(search: string): string | null {
@@ -164,6 +189,40 @@ export async function fetchReferralDashboard(): Promise<ReferralDashboardData> {
     throw new Error(json.error || 'Failed to load referral dashboard.');
   }
   return json as ReferralDashboardData;
+}
+
+export async function fetchPayoutAccountData(): Promise<{
+  banks: NigerianBankOption[];
+  payoutAccount: ReferralPayoutAccount | null;
+}> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/referrals/payout-account', { method: 'GET', headers });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.success) {
+    throw new Error(json.error || 'Failed to load payout bank details.');
+  }
+  return {
+    banks: json.banks || [],
+    payoutAccount: json.payoutAccount || null,
+  };
+}
+
+export async function verifyAndSavePayoutAccount(params: {
+  bankCode: string;
+  bankName: string;
+  accountNumber: string;
+}): Promise<ReferralPayoutAccount> {
+  const headers = await getAuthHeaders();
+  const res = await fetch('/api/referrals/payout-account', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify(params),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok || !json.success || !json.payoutAccount) {
+    throw new Error(json.error || 'Paystack bank verification failed.');
+  }
+  return json.payoutAccount as ReferralPayoutAccount;
 }
 
 export async function fetchAdminReferralConsole(): Promise<any> {

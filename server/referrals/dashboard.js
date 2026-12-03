@@ -40,7 +40,7 @@ export default async function handler(req, res) {
       codeRow = created;
     }
 
-    const [refsRes, rewardsRes, payoutsRes] = await Promise.all([
+    const [refsRes, rewardsRes, payoutsRes, payoutAcctRes] = await Promise.all([
       supabase
         .from('referrals')
         .select('id, referred_user_id, referred_business_name, status, layer1_verified, layer2_verified, created_at, qualified_at')
@@ -55,11 +55,17 @@ export default async function handler(req, res) {
         .select('id, amount_naira, payout_reference, status, confirmed_at, created_at')
         .eq('referrer_user_id', user.id)
         .order('created_at', { ascending: false }),
+      supabase
+        .from('referral_payout_accounts')
+        .select('id, bank_code, bank_name, account_number, account_name, verified_via_paystack, verified_at')
+        .eq('user_id', user.id)
+        .maybeSingle(),
     ]);
 
     const referrals = refsRes.data || [];
     const rewards = rewardsRes.data || [];
     const payouts = payoutsRes.data || [];
+    const payoutAccount = payoutAcctRes.error ? null : (payoutAcctRes.data || null);
 
     // Fetch latest business names for referred users without exposing emails/phones/payment details
     const referredIds = referrals.map((r) => r.referred_user_id).filter(Boolean);
@@ -131,6 +137,8 @@ export default async function handler(req, res) {
         referredBusiness: businessNameById.get(r.referred_user_id) || r.referred_business_name || 'Rova Business',
         registrationDate: r.created_at,
         referralStatus: r.status,
+        layer1Verified: Boolean(r.layer1_verified),
+        layer2Verified: Boolean(r.layer2_verified),
         paymentStatus,
         rewardStatus,
         rewardAmount,
@@ -138,14 +146,17 @@ export default async function handler(req, res) {
     });
 
     const baseUrl = (process.env.PUBLIC_APP_URL || 'https://www.rovabusiness.com').replace(/\/$/, '');
+    const referSubdomainUrl = (process.env.REFERRAL_SUBDOMAIN_URL || 'https://refer.rovabusiness.com').replace(/\/$/, '');
 
     return res.status(200).json({
       success: true,
       referralCode: codeRow?.code || '',
-      referralUrl: codeRow?.code ? `${baseUrl}/register?ref=${encodeURIComponent(codeRow.code)}` : '',
+      referralUrl: codeRow?.code ? `${baseUrl}/signup?ref=${encodeURIComponent(codeRow.code)}` : '',
+      shortReferralUrl: codeRow?.code ? `${referSubdomainUrl}/r/${encodeURIComponent(codeRow.code)}` : '',
       overview,
       history,
       payouts,
+      payoutAccount,
     });
   } catch (err) {
     console.error('Error in /api/referrals/dashboard:', err?.message || err);

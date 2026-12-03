@@ -221,7 +221,7 @@ export async function verifyPaymentOnServer(params: {
     });
 
     if (!edgeError && edgeData?.success) {
-      if (!params.serviceType && params.reference) {
+      if ((!params.serviceType || params.serviceType === 'subscription') && params.reference) {
         void verifyReferralPaymentLayer1(params.reference, params.planKey);
       }
       return edgeData;
@@ -245,7 +245,12 @@ export async function verifyPaymentOnServer(params: {
 
         if (res.ok) {
           const resData = await res.json();
-          if (resData.success) return resData;
+          if (resData.success) {
+            if ((!params.serviceType || params.serviceType === 'subscription') && params.reference) {
+              void verifyReferralPaymentLayer1(params.reference, params.planKey);
+            }
+            return resData;
+          }
         }
       } catch (e) {
         // Fallback continues

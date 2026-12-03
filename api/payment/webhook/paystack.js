@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import { createClient } from '@supabase/supabase-js';
+import referralWebhookHandler from '../../../server/referrals/webhook.js';
 
 const supabaseUrl = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://aooujupyoyyvolztbzjt.supabase.co';
 const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.VITE_SUPABASE_ANON_KEY || '';
@@ -31,13 +32,28 @@ export default async function handler(req, res) {
       .update(rawBody)
       .digest('hex');
 
-    if (hash !== signature) {
+    const sigBuf = Buffer.from(String(signature), 'utf8');
+    const hashBuf = Buffer.from(hash, 'utf8');
+    if (sigBuf.length !== hashBuf.length || !crypto.timingSafeEqual(sigBuf, hashBuf)) {
       console.warn('Invalid Paystack webhook signature rejected');
       return res.status(401).json({ error: 'Invalid signature' });
     }
 
     const event = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
     const { event: eventType, data } = event;
+
+    // Unified Webhook Routing:
+    // Forward refunds, disputes, and subscription payments directly to the Layer 2 Referral Verification Engine
+    const isRefundOrDispute =
+      eventType === 'refund.processed' ||
+      eventType === 'refund.failed' ||
+      eventType === 'charge.dispute.create' ||
+      eventType === 'charge.dispute.remind' ||
+      eventType === 'charge.dispute.resolve';
+
+    if (isRefundOrDispute) {
+      return referralWebhookHandler(req, res);
+    }
 
     if (eventType === 'charge.success' && data) {
       const {
@@ -52,6 +68,16 @@ export default async function handler(req, res) {
 
       const userId = metadata?.userId || metadata?.user_id;
       const invoiceId = metadata?.invoice_id || metadata?.invoiceId;
+      const isSubscriptionPayment =
+        metadata?.payment_type === 'subscription' ||
+        metadata?.type === 'subscription' ||
+        Boolean(metadata?.plan_key || metadata?.planKey) ||
+        (!invoiceId && typeof reference === 'string' && reference.startsWith('ROVA_SUB_'));
+
+      if (isSubscriptionPayment) {
+        return referralWebhookHandler(req, res);
+      }
+
       const amountNaira = Number(amount) / 100;
       const payerName = customer?.first_name ? `${customer.first_name} ${customer.last_name || ''}`.trim() : customer?.email;
 

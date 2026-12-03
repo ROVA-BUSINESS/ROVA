@@ -13,6 +13,7 @@ import {
   verifyPaymentOnServer,
   PLANS, TAX_FILING_AMOUNT, type PlanKey
 } from '../../lib/paystack';
+import { getPendingReferralCapture, verifyReferralPaymentLayer1 } from '../../lib/referralService';
 import { formatCurrency } from '../../lib/format';
 import Button from '../../components/ui/Button';
 import Modal from '../../components/ui/Modal';
@@ -91,6 +92,7 @@ function CheckoutModal({ type, planKey, taxYear, filingType, open, onClose, onSu
     localStorage.setItem('rova_pending_payment', JSON.stringify(pendingPayment));
 
     try {
+      const pendingReferralCode = getPendingReferralCapture()?.code;
       await openPaystackPopup({
         email: user.email,
         amountNaira: amount,
@@ -98,10 +100,15 @@ function CheckoutModal({ type, planKey, taxYear, filingType, open, onClose, onSu
         planKey: type === 'subscription' ? planKey : undefined,
         metadata: {
           type,
+          payment_type: type,
           planKey,
+          plan_key: planKey,
           taxYear,
           filingType,
           userId: user.id,
+          user_id: user.id,
+          email: user.email,
+          referral_code: pendingReferralCode || undefined,
           consentGiven: isDailyRecurring ? consentGiven : undefined,
         },
         onSuccess: async (reference) => {
@@ -118,6 +125,10 @@ function CheckoutModal({ type, planKey, taxYear, filingType, open, onClose, onSu
 
             if (!verifyResult.success) {
               throw new Error(verifyResult.error || 'Server payment verification failed.');
+            }
+
+            if (type === 'subscription') {
+              void verifyReferralPaymentLayer1(reference, planKey);
             }
 
             localStorage.removeItem('rova_pending_payment');

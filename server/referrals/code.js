@@ -32,13 +32,15 @@ export default async function handler(req, res) {
       .maybeSingle();
 
     const baseUrl = (process.env.PUBLIC_APP_URL || 'https://www.rovabusiness.com').replace(/\/$/, '');
+    const referSubdomainUrl = (process.env.REFERRAL_SUBDOMAIN_URL || 'https://refer.rovabusiness.com').replace(/\/$/, '');
 
     if (existing) {
       return res.status(200).json({
         success: true,
         code: existing.code,
         isActive: existing.is_active,
-        referralUrl: `${baseUrl}/register?ref=${encodeURIComponent(existing.code)}`,
+        referralUrl: `${baseUrl}/signup?ref=${encodeURIComponent(existing.code)}`,
+        shortReferralUrl: `${referSubdomainUrl}/r/${encodeURIComponent(existing.code)}`,
       });
     }
 
@@ -88,7 +90,8 @@ export default async function handler(req, res) {
       success: true,
       code: created.code,
       isActive: created.is_active,
-      referralUrl: `${baseUrl}/register?ref=${encodeURIComponent(created.code)}`,
+      referralUrl: `${baseUrl}/signup?ref=${encodeURIComponent(created.code)}`,
+      shortReferralUrl: `${referSubdomainUrl}/r/${encodeURIComponent(created.code)}`,
     });
   } catch (err) {
     console.error('Error in /api/referrals/code:', err?.message || err);
