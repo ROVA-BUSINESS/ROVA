@@ -4,6 +4,7 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Check,
   ChevronDown,
   Clock,
   Menu,
@@ -12,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { BLOG_ARTICLES, BLOG_ARTICLE_BY_SLUG } from '../data/blogArticles';
+import { CATEGORY_DEEP_CONTENT } from '../data/blogDeepContent';
 import './LandingPage.css';
 
 const SITE_ORIGIN = 'https://www.rovabusiness.com';
@@ -27,6 +29,9 @@ export default function BlogArticlePage() {
     setOpenFaq(0);
     setMobileOpen(false);
   }, [slug]);
+
+  const deep = article ? CATEGORY_DEEP_CONTENT[article.category] : undefined;
+  const allFaqs = article ? [...article.faqs, ...(deep?.extraFaqs || [])] : [];
 
   useEffect(() => {
     if (!article) return;
@@ -116,7 +121,7 @@ export default function BlogArticlePage() {
       {
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        mainEntity: article.faqs.map((f) => ({
+        mainEntity: allFaqs.map((f) => ({
           '@type': 'Question',
           name: f.question,
           acceptedAnswer: {
@@ -284,7 +289,7 @@ export default function BlogArticlePage() {
                   Last updated: {article.lastUpdated}
                 </span>
                 <span>·</span>
-                <span>{article.readTime}</span>
+                <span>8 min read</span>
               </div>
 
               {/* Direct 40-60 Word AI-Extractable Answer Box */}
@@ -324,6 +329,44 @@ export default function BlogArticlePage() {
                   ))}
                 </div>
               </div>
+
+              {/* Structured Core Breakdown Table */}
+              {deep && (
+                <div>
+                  <h2 className="rva-h2" style={{ fontSize: 28, marginBottom: 12 }}>
+                    {deep.breakdownHeading}
+                  </h2>
+                  <p style={{ fontSize: 15.5, color: '#3f424a', lineHeight: 1.7, margin: '0 0 18px' }}>
+                    {deep.breakdownIntro}
+                  </p>
+                  <div style={{ overflowX: 'auto', border: '1px solid var(--border-light)', borderRadius: 12 }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 14 }}>
+                      <thead>
+                        <tr style={{ background: '#fafafa', borderBottom: '1px solid var(--border-light)' }}>
+                          <th style={{ padding: '13px 16px', fontWeight: 700, color: '#111113' }}>{deep.breakdownHeaders[0]}</th>
+                          <th style={{ padding: '13px 16px', fontWeight: 700, color: '#111113' }}>{deep.breakdownHeaders[1]}</th>
+                          <th style={{ padding: '13px 16px', fontWeight: 600, color: '#5e616b' }}>{deep.breakdownHeaders[2]}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {deep.breakdownRows.map((row, idx) => (
+                          <tr
+                            key={row.col1}
+                            style={{
+                              borderBottom: idx === deep.breakdownRows.length - 1 ? 'none' : '1px solid var(--border-light)',
+                              background: '#ffffff',
+                            }}
+                          >
+                            <td style={{ padding: '12px 16px', fontWeight: 600, color: '#111113', whiteSpace: 'nowrap' }}>{row.col1}</td>
+                            <td style={{ padding: '12px 16px', color: '#3f424a' }}>{row.col2}</td>
+                            <td style={{ padding: '12px 16px', color: '#5e616b' }}>{row.col3}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
 
               {/* Step-by-Step Breakdown */}
               <div>
@@ -421,6 +464,90 @@ export default function BlogArticlePage() {
                   {article.exampleTakeaway}
                 </p>
               </div>
+
+              {/* Methods / Options Comparison Table */}
+              {deep && (
+                <div>
+                  <h2 className="rva-h2" style={{ fontSize: 28, marginBottom: 12 }}>
+                    {deep.comparisonHeading}
+                  </h2>
+                  <p style={{ fontSize: 15.5, color: '#3f424a', lineHeight: 1.7, margin: '0 0 18px' }}>
+                    {deep.comparisonIntro}
+                  </p>
+                  <div style={{ overflowX: 'auto', border: '1px solid var(--border-light)', borderRadius: 12 }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 14 }}>
+                      <thead>
+                        <tr style={{ background: '#fafafa', borderBottom: '1px solid var(--border-light)' }}>
+                          <th style={{ padding: '13px 16px', fontWeight: 700, color: '#111113' }}>{deep.comparisonHeaders[0]}</th>
+                          <th style={{ padding: '13px 16px', fontWeight: 700, color: '#111113' }}>{deep.comparisonHeaders[1]}</th>
+                          <th style={{ padding: '13px 16px', fontWeight: 700, color: '#111113' }}>{deep.comparisonHeaders[2]}</th>
+                          <th style={{ padding: '13px 16px', fontWeight: 600, color: '#5e616b' }}>{deep.comparisonHeaders[3]}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {deep.comparisonRows.map((row, idx) => {
+                          const isLast = idx === deep.comparisonRows.length - 1;
+                          return (
+                            <tr
+                              key={row.method}
+                              style={{
+                                borderBottom: isLast ? 'none' : '1px solid var(--border-light)',
+                                background: isLast ? '#f8f8fa' : '#ffffff',
+                              }}
+                            >
+                              <td style={{ padding: '12px 16px', fontWeight: 600, color: '#111113' }}>{row.method}</td>
+                              <td style={{ padding: '12px 16px', color: '#3f424a' }}>{row.bestFor}</td>
+                              <td style={{ padding: '12px 16px', color: '#3f424a' }}>{row.pros}</td>
+                              <td style={{ padding: '12px 16px', color: '#5e616b' }}>{row.cons}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Daily, Weekly & Monthly Action Checklist */}
+              {deep && (
+                <div>
+                  <h2 className="rva-h2" style={{ fontSize: 28, marginBottom: 12 }}>
+                    {deep.checklistHeading}
+                  </h2>
+                  <p style={{ fontSize: 15.5, color: '#3f424a', lineHeight: 1.7, margin: '0 0 20px' }}>
+                    {deep.checklistIntro}
+                  </p>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 16 }}>
+                    {[
+                      { label: 'Every Day', items: deep.dailyChecklist },
+                      { label: 'Every Week', items: deep.weeklyChecklist },
+                      { label: 'Every Month', items: deep.monthlyChecklist },
+                    ].map((group) => (
+                      <div
+                        key={group.label}
+                        style={{
+                          background: '#fafafa',
+                          border: '1px solid var(--border-light)',
+                          borderRadius: 12,
+                          padding: '20px 18px',
+                        }}
+                      >
+                        <h3 style={{ fontSize: 15.5, fontWeight: 700, color: '#111113', margin: '0 0 12px' }}>
+                          {group.label}
+                        </h3>
+                        <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                          {group.items.map((text) => (
+                            <li key={text} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 14, color: '#3f424a', lineHeight: 1.55 }}>
+                              <Check size={14} color="#111113" style={{ flexShrink: 0, marginTop: 4 }} />
+                              <span>{text}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </article>
           </div>
         </section>
@@ -458,7 +585,26 @@ export default function BlogArticlePage() {
         {/* 4. WHITE SECTION: HOW ROVAFLOW HELPS + PRICING + AUTHOR BOX */}
         <section className="rva-sec-white" style={{ padding: '68px 0' }}>
           <div className="rva-wrap">
-            <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 36 }}>
+            <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 40 }}>
+              {/* Why Good Records Matter for Nigerian Tax, CAC & Finance */}
+              {deep && (
+                <div style={{ paddingBottom: 32, borderBottom: '1px solid var(--border-light)' }}>
+                  <h2 className="rva-h2" style={{ fontSize: 28, marginBottom: 16 }}>
+                    {deep.complianceHeading}
+                  </h2>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                    {deep.complianceParagraphs.map((p, idx) => (
+                      <p key={idx} style={{ margin: 0, fontSize: 16, lineHeight: 1.78, color: '#3f424a' }}>
+                        {p}
+                      </p>
+                    ))}
+                  </div>
+                  <p style={{ margin: '18px 0 0', fontSize: 13.5, color: '#5e616b', fontStyle: 'italic' }}>
+                    Speak to a professional: this guide provides general educational information for Nigerian business owners and is not formal tax, legal, or financial advice.
+                  </p>
+                </div>
+              )}
+
               <div>
                 <h2 className="rva-h2" style={{ fontSize: 28, marginBottom: 16 }}>
                   {article.rovaHeading}
@@ -545,14 +691,14 @@ export default function BlogArticlePage() {
               Frequently asked questions
             </h2>
             <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column' }}>
-              {article.faqs.map((faq, idx) => {
+              {allFaqs.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
                   <div
                     key={faq.question}
                     style={{
                       borderTop: '1px solid rgba(255, 255, 255, 0.12)',
-                      borderBottom: idx === article.faqs.length - 1 ? '1px solid rgba(255, 255, 255, 0.12)' : 'none',
+                      borderBottom: idx === allFaqs.length - 1 ? '1px solid rgba(255, 255, 255, 0.12)' : 'none',
                     }}
                   >
                     <button
