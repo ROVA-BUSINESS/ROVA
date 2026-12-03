@@ -900,10 +900,26 @@ export default function LandingPage() {
                     <div style={{ fontSize: 13, fontWeight: 600, color: '#9b38cf' }}>
                       ROVA All-in-One
                     </div>
-                    <div className="rva-price-num tabular" style={{ color: '#111113' }}>
-                      ₦3,000{' '}
-                      <span style={{ fontSize: 15, fontWeight: 400, color: 'var(--muted-light-bg)' }}>
-                        / month
+                    <div className="rva-price-num tabular" style={{ color: '#111113', display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+                      <span>
+                        ₦3,000{' '}
+                        <span style={{ fontSize: 15, fontWeight: 400, color: 'var(--muted-light-bg)' }}>
+                          / month
+                        </span>
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 500,
+                          color: '#7e22ce',
+                          background: 'rgba(155, 56, 207, 0.07)',
+                          border: '1px solid rgba(155, 56, 207, 0.16)',
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          letterSpacing: '0.01em',
+                        }}
+                      >
+                        ₦100 daily
                       </span>
                     </div>
                     <p style={{ color: 'var(--muted-light-bg)', fontSize: 14.5, margin: '0 0 18px' }}>
