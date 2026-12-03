@@ -237,13 +237,18 @@ export default function LandingPage() {
       <header className="rva-nav-wrap">
         <div className="rva-wrap rva-nav">
           <div className="rva-nav-left">
-            <Link to="/" className="rva-brand" aria-label="ROVA Home">
+            <Link to="/" className="rva-brand" aria-label="RovaFlow Home">
               <img
                 src="/rova-logo-transparent.png"
                 alt=""
                 style={{ width: 26, height: 26, objectFit: 'contain', display: 'block' }}
               />
-              <span>rova</span>
+              <span style={{ display: 'inline-flex', alignItems: 'baseline' }}>
+                <span>rova</span>
+                <span style={{ fontSize: '0.82em', fontWeight: 400, color: '#6b6f7a', letterSpacing: '-0.01em' }}>
+                  flow
+                </span>
+              </span>
             </Link>
 
             <nav className="rva-nav-links" aria-label="Main navigation">
@@ -1046,21 +1051,21 @@ export default function LandingPage() {
             <div>
               <h4>Product</h4>
               <ul>
-                <li><a href="#features">Bookkeeping</a></li>
-                <li><a href="#features">Invoicing &amp; receipts</a></li>
-                <li><a href="#features">Bank sync</a></li>
-                <li><a href="#features">Payroll &amp; inventory</a></li>
-                <li><a href="#features">Tax readiness</a></li>
+                <li><Link to="/best-bookkeeping-software-in-nigeria">Bookkeeping software</Link></li>
+                <li><Link to="/best-accounting-software-in-nigeria">Accounting software</Link></li>
+                <li><Link to="/best-invoicing-software-in-nigeria">Invoicing software</Link></li>
+                <li><Link to="/best-expense-tracking-software-in-nigeria">Expense tracking</Link></li>
+                <li><Link to="/best-inventory-management-software-in-nigeria">Inventory management</Link></li>
               </ul>
             </div>
             <div>
-              <h4>Accounting</h4>
+              <h4>SME Guides</h4>
               <ul>
-                <li><a href="#platform">General ledger</a></li>
-                <li><a href="#platform">Trial balance</a></li>
-                <li><a href="#platform">Profit &amp; loss</a></li>
-                <li><a href="#platform">Balance sheet</a></li>
-                <li><a href="#platform">Cash flow</a></li>
+                <li><Link to="/best-record-keeping-software-in-nigeria">Record-keeping software</Link></li>
+                <li><Link to="/best-business-management-software-in-nigeria">Business management</Link></li>
+                <li><Link to="/best-financial-management-software-for-smes">SME financial management</Link></li>
+                <li><a href="#platform">General ledger &amp; P&amp;L</a></li>
+                <li><a href="#platform">Balance sheet &amp; cash flow</a></li>
               </ul>
             </div>
             <div>
