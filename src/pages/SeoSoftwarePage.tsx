@@ -298,9 +298,38 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 3. WHITE 3-STEP WORKFLOW + PRICING CALLOUT ── */}
+        {/* ── 3. WHITE EDITORIAL OVERVIEW + 3-STEP WORKFLOW + PRICING CALLOUT ── */}
         <section className="rva-sec-white" style={{ padding: '76px 0' }}>
           <div className="rva-wrap">
+            {/* 3-Paragraph Editorial Section */}
+            <article
+              style={{
+                maxWidth: 780,
+                marginBottom: 56,
+                paddingBottom: 48,
+                borderBottom: '1px solid var(--border-light)',
+              }}
+            >
+              <h2 className="rva-h2" style={{ marginBottom: 20 }}>
+                {page.editorialHeading}
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+                {page.editorialParagraphs.map((paragraph, idx) => (
+                  <p
+                    key={idx}
+                    style={{
+                      margin: 0,
+                      fontSize: 16,
+                      lineHeight: 1.75,
+                      color: '#3f424a',
+                    }}
+                  >
+                    {paragraph}
+                  </p>
+                ))}
+              </div>
+            </article>
+
             <div style={{ maxWidth: 640, marginBottom: 36 }}>
               <h2 className="rva-h2" style={{ marginBottom: 10 }}>
                 How it works in 3 simple steps.
