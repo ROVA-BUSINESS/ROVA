@@ -50,7 +50,7 @@ export const BLOG_TAX_ARTICLES: BlogArticleDef[] = [
       { item: 'Personal Income Tax (PIT)', amount: 'Annual Return', note: 'Sole Proprietors & Partnerships · State IRS' },
       { item: 'Value Added Tax (VAT)', amount: '7.5% (Monthly)', note: 'Vatable supplies above small-business threshold' },
       { item: 'PAYE (Staff Income Tax)', amount: 'Monthly', note: 'Deducted from employee salaries · State IRS' },
-      { item: 'Withholding Tax (WHT)', amount: 'Monthly (2%–10%)', note: 'Advance tax on qualifying contracts & rent' },
+      { item: 'Withholding Tax (WHT)', amount: 'Monthly (2% to 10%)', note: 'Advance tax on qualifying contracts & rent (small-business exemptions apply)' },
     ],
     exampleTakeaway:
       'Keeping clean monthly books ensures you always know which taxes apply to your turnover level and never miss a filing deadline.',
@@ -321,7 +321,7 @@ export const BLOG_TAX_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 3, 2026',
     readTime: '5 min read',
     directAnswer:
-      'A Tax Identification Number (TIN) is a unique 10-digit identifier issued free of charge in Nigeria to individuals and registered businesses for tax filing, corporate bank account opening, and government compliance. Newly CAC-registered Limited Companies receive a TIN automatically upon incorporation, while individuals and Business Names can retrieve or register theirs free via the Joint Tax Board (JTB) or FIRS/NRS portal.',
+      'A Tax Identification Number (TIN) is a unique identifier issued free of charge in Nigeria (typically a 10-digit Joint Tax Board TIN for individuals and businesses, or an 8-digit FIRS/NRS corporate TIN) for tax filing, corporate bank account opening, and government compliance. Newly CAC-registered Limited Companies receive a TIN automatically upon incorporation, while individuals and Business Names can retrieve or register theirs free via the Joint Tax Board (JTB) or FIRS/NRS portal.',
     conceptHeading: 'What is a TIN and why does your Nigerian business need one?',
     conceptParagraphs: [
       'Think of a Tax Identification Number (TIN) as your official financial ID with Nigerian tax authorities. Issued under the Joint Tax Board (JTB) and federal/state revenue services, your TIN links your tax filings, VAT remittances, Withholding Tax credit notes, and Tax Clearance Certificates cleanly to your business or personal identity.',

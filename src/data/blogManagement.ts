@@ -123,7 +123,7 @@ export const BLOG_MANAGEMENT_ARTICLES: BlogArticleDef[] = [
     exampleIntro:
       'Here is a clean liability summary for an Abuja building materials distributor:',
     exampleRows: [
-      { item: 'Unpaid Supplier Bills (3 Vendors)', amount: '₦1,450,000', note: 'Accounts Payable (Due in 14–30 days)' },
+      { item: 'Unpaid Supplier Bills (3 Vendors)', amount: '₦1,450,000', note: 'Accounts Payable (Due in 14 to 30 days)' },
       { item: 'Microfinance Working Capital Loan', amount: '₦800,000', note: 'Loan Principal Remaining' },
       { item: 'Client Advance for Pending Delivery', amount: '₦350,000', note: 'Unearned Revenue (Liability)' },
       { item: 'Accrued Monthly VAT & PAYE', amount: '₦125,000', note: 'Statutory Tax Payable' },

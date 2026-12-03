@@ -482,13 +482,13 @@ export const BLOG_BOOKKEEPING_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 3, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Every small business in Nigeria should keep seven core records: daily sales and income records, expense receipts and vendor bills, bank statements, customer invoices and debtor balances, inventory/stock records, employee payroll and PAYE records, and statutory tax filings (TIN, VAT, WHT, and CIT/PIT).',
+      'Every small business in Nigeria should keep five essential record categories: sales and customer invoices, expense receipts and supplier bills, bank and POS statements, inventory and fixed asset registers, and employee payroll and statutory tax records (TIN, VAT, WHT, PAYE, and CIT/PIT).',
     conceptHeading: 'Why keeping the right business records protects your company',
     conceptParagraphs: [
       'Maintaining complete business records is both a legal requirement under Nigeria’s Companies and Allied Matters Act (CAMA) and tax laws, and a practical shield for your money. Without organized records, businesses overpay taxes because they cannot prove deductible expenses, lose disputes with customers or vendors, and struggle to qualify for loans.',
-      'The good news is you do not need bulky filing cabinets. Modern cloud bookkeeping software keeps all seven essential record categories linked, searchable, and backed up automatically.',
+      'The good news is you do not need bulky filing cabinets. Modern cloud bookkeeping software keeps all five essential record categories linked, searchable, and backed up automatically.',
     ],
-    stepsHeading: 'The 7 essential records every Nigerian small business must keep',
+    stepsHeading: 'The 5 essential records every Nigerian small business must keep',
     steps: [
       {
         title: 'Sales, invoices, and customer receipts',
@@ -530,7 +530,7 @@ export const BLOG_BOOKKEEPING_ARTICLES: BlogArticleDef[] = [
       'Discarding old bank statements or failing to back up records stored on one phone.',
       'Skipping payroll slips and PAYE documentation for full-time staff.',
     ],
-    rovaHeading: 'How RovaFlow keeps all 7 business records in one secure cloud hub',
+    rovaHeading: 'How RovaFlow keeps all 5 business record categories in one secure cloud hub',
     rovaParagraphs: [
       'Instead of scattering files across folders and notebooks, RovaFlow stores your transactions, invoices, receipts, vendor bills, inventory, fixed assets, payroll runs, and tax summaries in one connected workspace.',
       'As one of the best bookkeeping software platforms in Nigeria, RovaFlow backs up every record securely in the cloud and lets you export clean CSV or PDF reports anytime from ₦3,000/month (₦100 daily).',
