@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Check, ChevronDown, Menu, MessageSquare, X } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, Clock, Menu, MessageSquare, ShieldCheck, X } from 'lucide-react';
 import {
   SEO_SOFTWARE_PAGES,
   SEO_SOFTWARE_PAGE_BY_SLUG,
@@ -45,7 +45,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
     setMeta('property', 'og:title', page.metaTitle);
     setMeta('property', 'og:description', page.metaDescription);
     setMeta('property', 'og:url', canonicalUrl);
-    setMeta('property', 'og:type', 'website');
+    setMeta('property', 'og:type', 'article');
 
     let canonical = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
     const prevCanonical = canonical?.getAttribute('href') || null;
@@ -66,17 +66,62 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
     ldScript.text = JSON.stringify([
       {
         '@context': 'https://schema.org',
+        '@type': 'Organization',
+        name: 'RovaFlow',
+        url: SITE_ORIGIN,
+        logo: `${SITE_ORIGIN}/rova-logo-transparent.png`,
+        email: 'Officialrovabusiness@gmail.com',
+        areaServed: 'NG',
+      },
+      {
+        '@context': 'https://schema.org',
         '@type': 'SoftwareApplication',
         name: 'RovaFlow',
         applicationCategory: 'BusinessApplication',
         operatingSystem: 'Web, Android, iOS',
         url: canonicalUrl,
         description: page.metaDescription,
+        featureList: page.capabilities.map((c) => c.title),
         offers: {
           '@type': 'Offer',
           price: '3000',
           priceCurrency: 'NGN',
+          availability: 'https://schema.org/InStock',
         },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: page.title,
+        description: page.metaDescription,
+        datePublished: '2026-12-03',
+        dateModified: '2026-12-03',
+        mainEntityOfPage: canonicalUrl,
+        author: {
+          '@type': 'Organization',
+          name: 'RovaFlow Finance & Accounting Editorial Team',
+          url: `${SITE_ORIGIN}/company`,
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: 'RovaFlow',
+          logo: {
+            '@type': 'ImageObject',
+            url: `${SITE_ORIGIN}/rova-logo-transparent.png`,
+          },
+        },
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'HowTo',
+        name: page.howToHeading,
+        description: page.directAnswerSummary,
+        step: page.workflow.map((w, idx) => ({
+          '@type': 'HowToStep',
+          position: idx + 1,
+          name: w.title,
+          text: w.description,
+        })),
       },
       {
         '@context': 'https://schema.org',
@@ -89,6 +134,24 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
             text: f.answer,
           },
         })),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Home',
+            item: `${SITE_ORIGIN}/`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: page.title,
+            item: canonicalUrl,
+          },
+        ],
       },
     ]);
     document.head.appendChild(ldScript);
@@ -188,10 +251,18 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
       </header>
 
       <main>
-        {/* ── 1. WHITE HERO SECTION ── */}
-        <section className="rva-sec-white" style={{ padding: '72px 0 64px', borderBottom: '1px solid var(--border-light)' }}>
+        {/* 1. WHITE HERO + E-E-A-T BYLINE + DIRECT AI OVERVIEW ANSWER BOX */}
+        <section className="rva-sec-white" style={{ padding: '64px 0 60px', borderBottom: '1px solid var(--border-light)' }}>
           <div className="rva-wrap">
-            <div style={{ maxWidth: 780 }}>
+            <div style={{ maxWidth: 820 }}>
+              <nav aria-label="Breadcrumb" style={{ fontSize: 12.5, color: 'var(--muted-light-bg)', marginBottom: 16 }}>
+                <Link to="/" style={{ color: 'var(--muted-light-bg)', textDecoration: 'none' }}>
+                  Home
+                </Link>
+                <span style={{ margin: '0 8px' }}>/</span>
+                <span style={{ color: '#111113', fontWeight: 500 }}>{page.title}</span>
+              </nav>
+
               <div
                 style={{
                   display: 'inline-flex',
@@ -206,22 +277,66 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                   border: '1px solid rgba(155, 56, 207, 0.16)',
                   padding: '5px 12px',
                   borderRadius: 999,
-                  marginBottom: 20,
+                  marginBottom: 18,
                 }}
               >
                 {page.kicker}
               </div>
 
-              <h1 className="rva-h1" style={{ marginBottom: 18 }}>
+              <h1 className="rva-h1" style={{ marginBottom: 16 }}>
                 {page.headline}
                 <span className="rva-h1-muted" style={{ display: 'block', marginTop: 4 }}>
                   {page.headlineMuted}
                 </span>
               </h1>
 
-              <p style={{ fontSize: 16.5, color: 'var(--muted-light-bg)', lineHeight: 1.65, maxWidth: '64ch', margin: '0 0 28px' }}>
+              {/* Visible E-E-A-T Authorship & Last Updated Strip */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 14,
+                  fontSize: 13,
+                  color: 'var(--muted-light-bg)',
+                  marginBottom: 22,
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, color: '#111113', fontWeight: 500 }}>
+                  <ShieldCheck size={14} color="#7e22ce" />
+                  By <Link to="/company" style={{ color: '#111113', textDecoration: 'underline', textUnderlineOffset: 3 }}>RovaFlow Finance &amp; Accounting Team</Link>
+                </span>
+                <span>·</span>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                  <Clock size={13} />
+                  Last updated: {page.lastUpdated}
+                </span>
+                <span>·</span>
+                <span>{page.readTime}</span>
+              </div>
+
+              <p style={{ fontSize: 16.5, color: 'var(--muted-light-bg)', lineHeight: 1.65, maxWidth: '66ch', margin: '0 0 26px' }}>
                 {page.intro}
               </p>
+
+              {/* Direct 40-60 Word AI-Extractable Summary Card */}
+              <div
+                style={{
+                  background: '#fafafa',
+                  border: '1px solid rgba(155, 56, 207, 0.24)',
+                  borderLeft: '3px solid #7e22ce',
+                  borderRadius: 12,
+                  padding: '18px 20px',
+                  marginBottom: 28,
+                }}
+              >
+                <h2 style={{ fontSize: 16, fontWeight: 700, color: '#111113', margin: '0 0 8px' }}>
+                  {page.directAnswerQuestion}
+                </h2>
+                <p style={{ fontSize: 14.5, lineHeight: 1.68, color: '#3f424a', margin: 0 }}>
+                  {page.directAnswerSummary}
+                </p>
+              </div>
 
               <div className="rva-hero-ctas" style={{ alignItems: 'center' }}>
                 <Link to="/signup" className="rva-btn rva-btn-black">
@@ -240,14 +355,14 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 2. BLACK CAPABILITIES SECTION ── */}
+        {/* 2. BLACK CAPABILITIES SECTION */}
         <section className="rva-sec-black" style={{ padding: '76px 0' }}>
           <div className="rva-wrap">
-            <div style={{ maxWidth: 680, marginBottom: 40 }}>
+            <div style={{ maxWidth: 720, marginBottom: 40 }}>
               <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 12 }}>
                 {page.whyHeading}
               </h2>
-              <p style={{ color: 'var(--muted-dark-bg)', fontSize: 15.5, margin: 0, lineHeight: 1.6 }}>
+              <p style={{ color: 'var(--muted-dark-bg)', fontSize: 15.5, margin: 0, lineHeight: 1.65 }}>
                 {page.whySummary}
               </p>
             </div>
@@ -298,9 +413,51 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 3. WHITE LONG-FORM EDITORIAL GUIDE (5 PARAGRAPHS) ── */}
+        {/* 3. WHITE COMPARISON TABLE + 5-PARAGRAPH LONG-FORM GUIDE */}
         <section className="rva-sec-white" style={{ padding: '76px 0' }}>
           <div className="rva-wrap">
+            {/* Structured HTML Comparison Table for AI Search Extraction */}
+            <div style={{ marginBottom: 60 }}>
+              <div style={{ maxWidth: 720, marginBottom: 22 }}>
+                <h2 className="rva-h2" style={{ marginBottom: 10 }}>
+                  {page.comparisonHeading}
+                </h2>
+                <p style={{ color: 'var(--muted-light-bg)', fontSize: 15, margin: 0 }}>
+                  {page.comparisonSummary}
+                </p>
+              </div>
+              <div style={{ overflowX: 'auto', border: '1px solid var(--border-light)', borderRadius: 14 }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 14 }}>
+                  <thead>
+                    <tr style={{ background: '#fafafa', borderBottom: '1px solid var(--border-light)' }}>
+                      <th style={{ padding: '14px 16px', fontWeight: 700, color: '#111113' }}>Capability</th>
+                      <th style={{ padding: '14px 16px', fontWeight: 700, color: '#7e22ce' }}>RovaFlow</th>
+                      <th style={{ padding: '14px 16px', fontWeight: 600, color: '#5e616b' }}>Spreadsheets / Paper</th>
+                      <th style={{ padding: '14px 16px', fontWeight: 600, color: '#5e616b' }}>Foreign USD Apps</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {page.comparisonRows.map((row, idx) => (
+                      <tr
+                        key={row.feature}
+                        style={{
+                          borderBottom: idx === page.comparisonRows.length - 1 ? 'none' : '1px solid var(--border-light)',
+                          background: '#ffffff',
+                        }}
+                      >
+                        <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113' }}>{row.feature}</td>
+                        <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113', background: 'rgba(155, 56, 207, 0.04)' }}>
+                          {row.rovaflow}
+                        </td>
+                        <td style={{ padding: '13px 16px', color: '#5e616b' }}>{row.spreadsheets}</td>
+                        <td style={{ padding: '13px 16px', color: '#5e616b' }}>{row.foreignApps}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
             <article style={{ maxWidth: 800 }}>
               <h2 className="rva-h2" style={{ marginBottom: 22 }}>
                 {page.editorialHeading}
@@ -324,7 +481,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 4. BLACK BUYER CHECKLIST SECTION ── */}
+        {/* 4. BLACK BUYER CHECKLIST SECTION */}
         <section className="rva-sec-black" style={{ padding: '72px 0' }}>
           <div className="rva-wrap">
             <div style={{ maxWidth: 700, marginBottom: 34 }}>
@@ -383,7 +540,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 5. WHITE DEEP-DIVE + 3-STEP WORKFLOW + PRICING CALLOUT ── */}
+        {/* 5. WHITE DEEP-DIVE + 3-STEP HOW-TO + PRICING QUESTION CALLOUT + AUTHOR CREDENTIALS */}
         <section className="rva-sec-white" style={{ padding: '76px 0' }}>
           <div className="rva-wrap">
             <article
@@ -414,9 +571,9 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
               </div>
             </article>
 
-            <div style={{ maxWidth: 640, marginBottom: 36 }}>
+            <div style={{ maxWidth: 680, marginBottom: 32 }}>
               <h2 className="rva-h2" style={{ marginBottom: 10 }}>
-                How it works in 3 simple steps.
+                {page.howToHeading}
               </h2>
               <p style={{ color: 'var(--muted-light-bg)', fontSize: 15, margin: 0 }}>
                 Get started in two minutes with zero accounting jargon and no setup fees.
@@ -428,7 +585,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
                 gap: 18,
-                marginBottom: 40,
+                marginBottom: 44,
               }}
             >
               {page.workflow.map((w) => (
@@ -463,7 +620,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
               ))}
             </div>
 
-            {/* Compact Pricing Strip */}
+            {/* Question-Based Pricing Strip */}
             <div
               style={{
                 border: '1px solid rgba(155, 56, 207, 0.28)',
@@ -475,13 +632,14 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 justifyContent: 'space-between',
                 gap: 20,
                 flexWrap: 'wrap',
+                marginBottom: 32,
               }}
             >
-              <div>
-                <div style={{ fontSize: 12.5, fontWeight: 600, color: '#9b38cf', marginBottom: 4 }}>
-                  ROVA All-in-One
-                </div>
-                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' }}>
+              <div style={{ maxWidth: 660 }}>
+                <h2 style={{ fontSize: 19, fontWeight: 700, color: '#111113', margin: '0 0 8px' }}>
+                  {page.pricingQuestionHeading}
+                </h2>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
                   <span className="tabular" style={{ fontSize: 28, fontWeight: 700, color: '#111113' }}>
                     ₦3,000
                   </span>
@@ -500,8 +658,8 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                     ₦100 daily
                   </span>
                 </div>
-                <p style={{ fontSize: 14, color: 'var(--muted-light-bg)', margin: '6px 0 0' }}>
-                  Includes bookkeeping, bank alert sync, WhatsApp &amp; web AI, PDF invoices, inventory, and financial statements.
+                <p style={{ fontSize: 14.5, color: 'var(--muted-light-bg)', margin: 0, lineHeight: 1.6 }}>
+                  {page.pricingAnswerSummary}
                 </p>
               </div>
               <Link to="/signup" className="rva-btn rva-btn-black">
@@ -509,14 +667,34 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 <ArrowRight size={15} />
               </Link>
             </div>
+
+            {/* Editorial Review & Trust Box (E-E-A-T) */}
+            <div
+              style={{
+                background: '#fafafa',
+                border: '1px solid var(--border-light)',
+                borderRadius: 12,
+                padding: '18px 20px',
+                fontSize: 13.5,
+                color: '#5e616b',
+                lineHeight: 1.6,
+                maxWidth: 800,
+              }}
+            >
+              <strong style={{ color: '#111113' }}>About the Author:</strong> Published by the{' '}
+              <Link to="/company" style={{ color: '#7e22ce', textDecoration: 'none', fontWeight: 600 }}>
+                RovaFlow Finance &amp; Accounting Editorial Team
+              </Link>{' '}
+              in Lagos, Nigeria. Every guide is reviewed against Nigerian SME bookkeeping workflows, IFRS double-entry standards, and 2026 FIRS/NRS tax requirements. Last updated {page.lastUpdated}.
+            </div>
           </div>
         </section>
 
-        {/* ── 4. BLACK FAQ SECTION ── */}
+        {/* 6. BLACK FAQ SECTION */}
         <section className="rva-sec-black" style={{ padding: '72px 0' }}>
           <div className="rva-wrap">
             <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 28 }}>
-              Frequently asked questions
+              Frequently asked questions about {page.title.toLowerCase()}
             </h2>
             <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column' }}>
               {page.faqs.map((faq, idx) => {
@@ -571,7 +749,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
           </div>
         </section>
 
-        {/* ── 5. WHITE RELATED GUIDES SECTION (Internal SEO Links) ── */}
+        {/* 7. WHITE RELATED GUIDES SECTION */}
         <section className="rva-sec-white" style={{ padding: '64px 0' }}>
           <div className="rva-wrap">
             <div style={{ marginBottom: 24 }}>
