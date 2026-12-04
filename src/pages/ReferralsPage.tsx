@@ -10,6 +10,7 @@ import { formatCurrency, formatDate } from '../lib/format';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
+import PayoutBankCard from '../components/referrals/PayoutBankCard';
 
 export default function ReferralsPage() {
   const { user } = useAuth();
@@ -39,9 +40,11 @@ export default function ReferralsPage() {
     }
   }
 
+  const displayShareUrl = data?.shortReferralUrl || data?.referralUrl || '';
+
   function handleCopyUrl() {
-    if (!data?.referralUrl) return;
-    navigator.clipboard?.writeText(data.referralUrl);
+    if (!displayShareUrl) return;
+    navigator.clipboard?.writeText(displayShareUrl);
     setCopiedUrl(true);
     setTimeout(() => setCopiedUrl(false), 2200);
   }
@@ -54,11 +57,11 @@ export default function ReferralsPage() {
   }
 
   async function handleShare() {
-    if (!data?.referralUrl) return;
-    const text = `Manage your business finances, invoicing, and taxes with RovaFlow! Sign up with my referral link: ${data.referralUrl}`;
+    if (!displayShareUrl) return;
+    const text = `Manage your business finances, invoicing, and taxes with RovaFlow! Sign up with my referral link: ${displayShareUrl}`;
     if (navigator.share) {
       try {
-        await navigator.share({ title: 'Join RovaFlow', text, url: data.referralUrl });
+        await navigator.share({ title: 'Join RovaFlow', text, url: displayShareUrl });
         return;
       } catch {
         // user cancelled or fallback to WhatsApp
@@ -129,12 +132,12 @@ export default function ReferralsPage() {
               background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
             }}>
               <code style={{ fontSize: 13, color: 'var(--text-primary)', flex: 1, wordBreak: 'break-all' }}>
-                {loading ? 'Generating your unique referral link...' : (data?.referralUrl || 'Unavailable')}
+                {loading ? 'Generating your unique referral link...' : (displayShareUrl || 'Unavailable')}
               </code>
-              <Button variant="primary" icon={copiedUrl ? <Check size={14} /> : <Copy size={14} />} onClick={handleCopyUrl} disabled={!data?.referralUrl}>
+              <Button variant="primary" icon={copiedUrl ? <Check size={14} /> : <Copy size={14} />} onClick={handleCopyUrl} disabled={!displayShareUrl}>
                 {copiedUrl ? 'Copied!' : 'Copy Link'}
               </Button>
-              <Button variant="secondary" icon={<Share2 size={14} />} onClick={handleShare} disabled={!data?.referralUrl}>
+              <Button variant="secondary" icon={<Share2 size={14} />} onClick={handleShare} disabled={!displayShareUrl}>
                 Share
               </Button>
             </div>
@@ -161,6 +164,9 @@ export default function ReferralsPage() {
           </div>
         </div>
       </Card>
+
+      {/* Paystack Verified Payout Bank Account */}
+      <PayoutBankCard initialAccount={data?.payoutAccount} />
 
       {/* Overview KPI Grid (All 8 Required Metrics) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 14, marginBottom: 24 }}>
@@ -227,9 +233,13 @@ export default function ReferralsPage() {
                     <td style={{ padding: '12px 16px', fontWeight: 600 }}>{row.referredBusiness}</td>
                     <td style={{ padding: '12px 16px', color: 'var(--text-secondary)' }}>{formatDate(row.registrationDate)}</td>
                     <td style={{ padding: '12px 16px' }}>
-                      <Badge variant={row.paymentStatus === 'Verified' ? 'success' : row.paymentStatus === 'Under Review' ? 'warning' : row.paymentStatus === 'Reversed' || row.paymentStatus === 'Rejected' ? 'error' : 'default'}>
-                        {row.paymentStatus}
-                      </Badge>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                        <Badge variant={row.paymentStatus === 'Verified' ? 'success' : row.paymentStatus === 'Under Review' ? 'warning' : row.paymentStatus === 'Reversed' || row.paymentStatus === 'Rejected' ? 'error' : 'default'}>
+                          {row.paymentStatus}
+                        </Badge>
+                        {row.layer1Verified && <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--success)' }}>API ✓</span>}
+                        {row.layer2Verified && <span style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--success)' }}>Webhook ✓</span>}
+                      </div>
                     </td>
                     <td style={{ padding: '12px 16px' }}>
                       <Badge variant={row.rewardStatus === 'Paid' ? 'success' : row.rewardStatus === 'Approved' ? 'purple' : row.rewardStatus === 'Pending' ? 'warning' : row.rewardStatus === 'Reversed' || row.rewardStatus === 'Rejected' ? 'error' : 'default'}>

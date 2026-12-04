@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { clearAllCachedData } from '../../lib/queryClient';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function GmailCallbackPage() {
@@ -73,6 +74,8 @@ export default function GmailCallbackPage() {
         }
         if (data?.error) throw new Error(data.error);
 
+        // Clear cached dashboard/accounts data so the newly linked bank & synced balance appear immediately
+        clearAllCachedData();
         setStatus('success');
         setTimeout(() => {
           navigate('/app/dashboard');

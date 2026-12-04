@@ -83,6 +83,9 @@ const BudgetsPage = lazyWithRetry(() => import('./pages/accounting/BudgetsPage')
 const OpeningBalancesPage = lazyWithRetry(() => import('./pages/accounting/OpeningBalancesPage'));
 const ReferralsPage = lazyWithRetry(() => import('./pages/ReferralsPage'));
 const AdminReferralsPage = lazyWithRetry(() => import('./pages/admin/AdminReferralsPage'));
+const PartnerPortalPage = lazyWithRetry(() => import('./pages/partner/PartnerPortalPage'));
+const ReferralRedirectPage = lazyWithRetry(() => import('./pages/partner/ReferralRedirectPage'));
+import { isReferralSubdomain } from './lib/referralService';
 
 function RouteLoader() {
   return (
@@ -184,6 +187,27 @@ function BusinessRoute({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
+  const onReferralSubdomain = isReferralSubdomain();
+
+  if (onReferralSubdomain) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <BrowserRouter>
+          <AuthProvider>
+            <Suspense fallback={<RouteLoader />}>
+              <Routes>
+                <Route path="/" element={<PartnerPortalPage />} />
+                <Route path="/r/:code" element={<ReferralRedirectPage />} />
+                <Route path="/partner" element={<PartnerPortalPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+          </AuthProvider>
+        </BrowserRouter>
+      </QueryClientProvider>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
@@ -192,6 +216,8 @@ export default function App() {
             <Routes>
           {/* Public pages */}
           <Route path="/" element={<LandingPage />} />
+          <Route path="/partner" element={<PartnerPortalPage />} />
+          <Route path="/r/:code" element={<ReferralRedirectPage />} />
           <Route path="/features" element={<FeaturesPage />} />
           <Route path="/solutions" element={<SolutionsPage />} />
           <Route path="/pricing" element={<PricingPage />} />
