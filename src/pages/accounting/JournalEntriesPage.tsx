@@ -85,7 +85,8 @@ export default function JournalEntriesPage() {
             account_name: bankName,
             description: tx.description || rule.name,
             debit: amt,
-            credit: 0,          },
+            credit: 0,
+          },
           {
             id: `${entryId}_cr`,
             journal_entry_id: entryId,
@@ -93,7 +94,8 @@ export default function JournalEntriesPage() {
             account_name: rule.accountName,
             description: tx.description || rule.name,
             debit: 0,
-            credit: amt,          },
+            credit: amt,
+          },
         ];
       } else if (rule.direction === 'expense') {
         // Debit Category Account, Credit Bank/Cash
@@ -105,7 +107,8 @@ export default function JournalEntriesPage() {
             account_name: rule.accountName,
             description: tx.description || rule.name,
             debit: amt,
-            credit: 0,          },
+            credit: 0,
+          },
           {
             id: `${entryId}_cr`,
             journal_entry_id: entryId,
@@ -113,7 +116,8 @@ export default function JournalEntriesPage() {
             account_name: bankName,
             description: tx.description || rule.name,
             debit: 0,
-            credit: amt,          },
+            credit: amt,
+          },
         ];
       } else {
         // Transfer
@@ -125,7 +129,8 @@ export default function JournalEntriesPage() {
             account_name: rule.debitAccount,
             description: tx.description || 'Internal Transfer',
             debit: amt,
-            credit: 0,          },
+            credit: 0,
+          },
           {
             id: `${entryId}_cr`,
             journal_entry_id: entryId,
@@ -133,7 +138,8 @@ export default function JournalEntriesPage() {
             account_name: rule.creditAccount,
             description: tx.description || 'Internal Transfer',
             debit: 0,
-            credit: amt,          },
+            credit: amt,
+          },
         ];
       }
 
@@ -250,7 +256,7 @@ export default function JournalEntriesPage() {
       </div>
 
       {loading ? (
-        <div>{[1,2,3].map(i => <div key={i} className="skeleton" style={{ height: 56, marginBottom: 8 }} />)}</div>
+        <div>{[1, 2, 3].map(i => <div key={i} className="skeleton" style={{ height: 56, marginBottom: 8 }} />)}</div>
       ) : allEntries.length === 0 ? (
         <Card>
           <div style={{ textAlign: 'center', padding: '48px 20px' }}>

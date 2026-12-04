@@ -181,7 +181,19 @@ export default function DashboardPage() {
   const connectedBankAccounts = useMemo(() => {
     return accounts.filter((a: any) =>
       a.type !== 'cash' &&
-      Boolean(a.mono_account_id || a.is_synced || a.institution_id || a.account_number || a.bank_name)
+      a.is_active !== false &&
+      Boolean(
+        a.sync_source === 'email' ||
+        a.sync_source === 'mono' ||
+        a.sync_account_id ||
+        a.sync_status === 'active' ||
+        a.mono_account_id ||
+        a.is_synced ||
+        a.institution_id ||
+        a.account_number ||
+        a.bank_name ||
+        (a.type === 'bank' && a.institution)
+      )
     );
   }, [accounts]);
 
@@ -1254,6 +1266,70 @@ export default function DashboardPage() {
                   </div>
                 )}
               </div>
+
+              {/* Linked Bank Accounts Summary (when connected) */}
+              {connectedBankAccounts.length > 0 && (
+                <div
+                  style={{
+                    background: colors.cardBg,
+                    border: `1px solid ${colors.cardBorder}`,
+                    borderRadius: 16,
+                    padding: '16px 18px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontSize: 13, fontWeight: 700, color: colors.textPrimary }}>
+                      Connected Bank{connectedBankAccounts.length === 1 ? '' : 's'} ({connectedBankAccounts.length})
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => navigate('/app/payment')}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--accent-light)',
+                        fontSize: 11.5,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      Manage ↗
+                    </button>
+                  </div>
+                  {connectedBankAccounts.map((acc: any) => (
+                    <div
+                      key={acc.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                        padding: '10px 12px',
+                        borderRadius: 10,
+                        background: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                        border: `1px solid ${colors.cardBorder}`,
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 700, color: colors.textPrimary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                          {acc.name || acc.institution || acc.bank_name || 'Bank Account'}
+                        </div>
+                        <div style={{ fontSize: 11, color: colors.textMuted, marginTop: 2 }}>
+                          {acc.sync_source === 'email' ? 'Email Sync' : acc.mono_account_id ? 'Mono Sync' : 'Linked Bank'}
+                          {acc.sync_account_id ? ` · ••••${String(acc.sync_account_id).slice(-4)}` : ''}
+                        </div>
+                      </div>
+                      <div style={{ fontSize: 13.5, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif', flexShrink: 0 }}>
+                        {formatCurrency(Number(acc.balance) || 0)}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               {/* Connect Bank Account Clean Card */}
               <div 
