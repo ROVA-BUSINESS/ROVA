@@ -1286,7 +1286,7 @@ export default function DashboardPage() {
                     </span>
                     <button
                       type="button"
-                      onClick={() => navigate('/app/payment')}
+                      onClick={() => navigate('/app/settings?tab=accounts')}
                       style={{
                         background: 'none',
                         border: 'none',

@@ -1,7 +1,7 @@
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { subscribeToPush, getExistingPushSubscription, isPushSupported, triggerServerBackgroundTestPush, scheduleServiceWorkerBackgroundNotification } from '../lib/webPush.ts';
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
@@ -40,9 +40,12 @@ const NIGERIAN_STATES = [
   'Taraba', 'Yobe', 'Zamfara'
 ];
 
+const VALID_SETTINGS_TABS: Tab[] = ['basics', 'accounts', 'staff_permissions', 'notifications', 'appearance', 'security'];
+
 export default function SettingsPage() {
   const [waComingSoon, setWaComingSoon] = useState(false);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user, profile, updateProfile, signOut, isStaff, staffData } = useAuth();
   const canEditLockDate = !isStaff || (staffData as any)?.role?.toLowerCase() === 'accountant' || (staffData as any)?.role?.toLowerCase() === 'admin';
   const [lockDate, setLockDate] = useState('');
@@ -56,7 +59,17 @@ export default function SettingsPage() {
   const isDark = theme === 'dark';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const [activeTab, setActiveTab] = useState<Tab>('basics');
+  const initialTabParam = searchParams.get('tab') as Tab | null;
+  const [activeTab, setActiveTab] = useState<Tab>(
+    initialTabParam && VALID_SETTINGS_TABS.includes(initialTabParam) ? initialTabParam : 'basics'
+  );
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab') as Tab | null;
+    if (tabParam && VALID_SETTINGS_TABS.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [searchParams]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loadingAccounts, setLoadingAccounts] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);

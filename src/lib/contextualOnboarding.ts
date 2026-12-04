@@ -268,7 +268,7 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Performance Trends',
         description:
           'Compare inflows, outflows, net cash flow, and top spending categories across 3, 6, or 12 months.',
-        selectors: ['[data-tour="nav-reports"]', 'main h1'],
+        selectors: ['[data-tour="nav-reports"]', 'main h1', 'main h2', 'main button'],
         preferredPlacement: 'right',
       },
       {
@@ -276,6 +276,7 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Export CSV Reports',
         description:
           'Download monthly summaries, category breakdowns, expenses, bills, and budget reports in CSV format.',
+        selectors: ['main button', 'main h2', 'main h1'],
         isFinal: true,
       },
     ],
@@ -339,7 +340,7 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Ask About Your Finances',
         description:
           'Ask ROVA AI questions about your revenue, expenses, cash flow, or unpaid invoices in plain English.',
-        selectors: ['[data-tour="nav-assistant"]', '[data-tour="floating-assistant-btn"]'],
+        selectors: ['[data-tour="nav-assistant"]', '[data-tour="floating-assistant-btn"]', 'main h1', 'main textarea'],
         preferredPlacement: 'right',
       },
       {
@@ -347,6 +348,7 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Record Transactions by Chat',
         description:
           'Describe a sale, expense, or payment in plain language and let ROVA AI log and categorise it for you.',
+        selectors: ['main textarea', 'main input', 'main h1'],
         isFinal: true,
       },
     ],
@@ -370,7 +372,7 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Billing & Support',
         description:
           'Manage your subscription plan, view Paystack payment history, or contact RovaFlow support.',
-        selectors: ['[data-tour="nav-billing"]', '[data-tour="nav-support"]'],
+        selectors: ['[data-tour="nav-billing"]', '[data-tour="nav-support"]', 'main button', 'main h1'],
         preferredPlacement: 'right',
         isFinal: true,
       },

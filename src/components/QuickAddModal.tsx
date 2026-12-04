@@ -276,21 +276,44 @@ export default function QuickAddModal({ open, onClose }: Props) {
     }
 
     try {
-      const { data: txData, error: err } = await supabase.from('transactions').insert({
+      const validAccountId = form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null;
+      const notesText = [
+        `[Method: ${paymentMethod.toUpperCase()}]`,
+        isLoan ? `[Loan: ${loanDirection === 'received' ? 'Borrowed' : 'Lent'} | Due: ${loanReminderDate || 'Unspecified'} | Party: ${loanCounterparty || 'N/A'}]` : '',
+        `Performed by: ${actorText}`
+      ].filter(Boolean).join(' | ');
+
+      const basePayload: Record<string, any> = {
         user_id: currentUserId,
         description: form.description.trim() || (form.type === 'income' ? 'Quick Income' : 'Quick Expense'),
         amount: amt,
         type: form.type,
         date: form.date || new Date().toISOString().split('T')[0],
         category_id: resolvedCategoryId,
-        account_id: form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null,
+        account_id: validAccountId,
         classification_type: classification,
-        notes: [
-          `[Method: ${paymentMethod.toUpperCase()}]`,
-          isLoan ? `[Loan: ${loanDirection === 'received' ? 'Borrowed' : 'Lent'} | Due: ${loanReminderDate || 'Unspecified'} | Party: ${loanCounterparty || 'N/A'}]` : '',
-          `Performed by: ${actorText}`
-        ].filter(Boolean).join(' | '),
-      }).select('id');
+        notes: notesText,
+      };
+
+      let { data: txData, error: err } = await supabase.from('transactions').insert(basePayload).select('id');
+
+      if (err && (err.code === '42703' || err.code === 'PGRST204' || /classification_type/i.test(err.message || ''))) {
+        const { classification_type: _omit, ...payloadWithoutClass } = basePayload;
+        const retryRes = await supabase.from('transactions').insert(payloadWithoutClass).select('id');
+        txData = retryRes.data;
+        err = retryRes.error;
+      }
+
+      if (err && validAccountId && /deleted_at/i.test(err.message || '')) {
+        const accName = accounts.find(a => a.id === validAccountId)?.name;
+        const retryRes = await supabase.from('transactions').insert({
+          ...basePayload,
+          account_id: null,
+          notes: accName ? `${notesText} | Account: ${accName}` : notesText,
+        }).select('id');
+        txData = retryRes.data;
+        err = retryRes.error;
+      }
 
       if (err) {
         console.error('Error inserting transaction:', err);

@@ -155,6 +155,43 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
   const currentStep = activeTour ? activeTour.steps[stepIndex] || activeTour.steps[0] : null;
   const totalSteps = activeTour ? activeTour.steps.length : 0;
 
+  // Helper to scroll an element cleanly into view on both desktop and mobile (including nested scroll containers)
+  const scrollTargetIntoView = useCallback((el: HTMLElement, mobile: boolean) => {
+    const headerOffset = mobile ? 76 : 84;
+    const bottomOffset = mobile ? 210 : 120; // leave room for mobile popover + bottom nav
+    const rect = el.getBoundingClientRect();
+    const isOutOfView =
+      rect.top < headerOffset ||
+      rect.bottom > window.innerHeight - bottomOffset ||
+      rect.top > window.innerHeight - 100;
+
+    if (!isOutOfView) return;
+
+    // Find nearest scrollable ancestor if <main> or wrapper handles scrolling
+    let scrollParent: HTMLElement | null = el.parentElement;
+    while (scrollParent && scrollParent !== document.body && scrollParent !== document.documentElement) {
+      const style = window.getComputedStyle(scrollParent);
+      const overflowY = style.overflowY;
+      if ((overflowY === 'auto' || overflowY === 'scroll') && scrollParent.scrollHeight > scrollParent.clientHeight + 4) {
+        break;
+      }
+      scrollParent = scrollParent.parentElement;
+    }
+
+    if (scrollParent && scrollParent !== document.body && scrollParent !== document.documentElement) {
+      const parentRect = scrollParent.getBoundingClientRect();
+      const targetOffsetInParent = rect.top - parentRect.top + scrollParent.scrollTop;
+      const desiredTop = mobile ? Math.max(0, targetOffsetInParent - headerOffset) : Math.max(0, targetOffsetInParent - (scrollParent.clientHeight / 2 - rect.height / 2));
+      scrollParent.scrollTo({ top: desiredTop, behavior: 'smooth' });
+    } else {
+      const absTop = rect.top + window.scrollY;
+      const desiredTop = mobile
+        ? Math.max(0, absTop - headerOffset)
+        : Math.max(0, absTop - Math.max(headerOffset, (window.innerHeight - rect.height) / 2));
+      window.scrollTo({ top: desiredTop, behavior: 'smooth' });
+    }
+  }, []);
+
   // Measure target element for spotlight & anchor popover right next to it
   const measureTarget = useCallback((allowScroll = false) => {
     if (!activeFeature || !currentStep) {
@@ -177,7 +214,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
       for (const el of matches) {
         const r = el.getBoundingClientRect();
         const cs = window.getComputedStyle(el);
-        const visibleOnScreen =
+        const visibleInLayout =
           r.width > 0 &&
           r.height > 0 &&
           r.right > 0 &&
@@ -185,7 +222,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
           cs.display !== 'none' &&
           cs.visibility !== 'hidden' &&
           cs.opacity !== '0';
-        if (visibleOnScreen) {
+        if (visibleInLayout) {
           foundEl = el;
           break;
         }
@@ -198,34 +235,45 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
       return;
     }
 
-    const rect = foundEl.getBoundingClientRect();
-    if (allowScroll && (rect.top < 72 || rect.bottom > window.innerHeight - 90)) {
-      foundEl.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+    if (allowScroll) {
+      scrollTargetIntoView(foundEl, isMobile);
     }
 
     const updatedRect = foundEl.getBoundingClientRect();
-    const pad = 8;
+    const pad = isMobile ? 6 : 8;
+    const maxBottom = window.innerHeight - 6;
+    const rawTop = Math.max(6, Math.min(updatedRect.top - pad, maxBottom - 36));
+    const rawBottom = Math.min(maxBottom, Math.max(rawTop + 32, updatedRect.bottom + pad));
     setTargetRect({
-      top: Math.max(6, updatedRect.top - pad),
+      top: rawTop,
       left: Math.max(6, updatedRect.left - pad),
       width: Math.min(window.innerWidth - 12, updatedRect.width + pad * 2),
-      height: Math.min(window.innerHeight - 12, updatedRect.height + pad * 2),
+      height: Math.max(32, rawBottom - rawTop),
     });
-  }, [activeFeature, currentStep]);
+  }, [activeFeature, currentStep, isMobile, scrollTargetIntoView]);
 
   useEffect(() => {
     if (!activeFeature) return;
     measureTarget(true);
-    const t1 = window.setTimeout(() => measureTarget(false), 160);
-    const t2 = window.setTimeout(() => measureTarget(false), 380);
-    const t3 = window.setTimeout(() => measureTarget(false), 680);
+
+    // Track smooth scroll animation via rAF for ~800ms so mobile spotlight & card glide with the target
+    let rafId = 0;
+    const start = performance.now();
+    const tick = (now: number) => {
+      measureTarget(false);
+      if (now - start < 800) {
+        rafId = window.requestAnimationFrame(tick);
+      }
+    };
+    rafId = window.requestAnimationFrame(tick);
+
+    const t1 = window.setTimeout(() => measureTarget(false), 900);
     const onScrollOrResize = () => measureTarget(false);
     window.addEventListener('scroll', onScrollOrResize, true);
     window.addEventListener('resize', onScrollOrResize);
     return () => {
+      window.cancelAnimationFrame(rafId);
       window.clearTimeout(t1);
-      window.clearTimeout(t2);
-      window.clearTimeout(t3);
       window.removeEventListener('scroll', onScrollOrResize, true);
       window.removeEventListener('resize', onScrollOrResize);
     };

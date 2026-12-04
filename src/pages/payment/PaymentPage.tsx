@@ -24,6 +24,12 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase, type Account, type Category } from '../../lib/supabase';
+import {
+  fetchCachedAccounts,
+  fetchCachedCategories,
+  makeCacheScope,
+  queryClient,
+} from '../../lib/queryClient';
 import { formatCurrency, formatDate, formatTime } from '../../lib/format';
 import { downloadCSV } from '../../lib/export';
 import Card from '../../components/ui/Card';
@@ -195,79 +201,142 @@ export default function PaymentPage() {
   // Copied toast state
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  // ── Load Initial Data ──────────────────────────────────────────────────────
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
+
+  const paymentBundleKey = useMemo(
+    () => ['payments', cacheScope.businessOwnerId, cacheScope.viewerUserId, cacheScope.roleScope, 'bundle'] as const,
+    [cacheScope]
+  );
+
+  // ── Load Initial Data (Cached + Single Parallel Batch, Non-blocking Provider Status) ──
   useEffect(() => {
     if (effectiveUserId) {
-      loadAllData();
+      loadAllData(false);
     }
-  }, [effectiveUserId]);
+  }, [effectiveUserId, cacheScope]);
 
-  async function loadAllData() {
+  function applyBundleToState(bundle: {
+    configs: Record<PaymentProvider, PaymentProviderConfig | null>;
+    paymentLinks: PaymentLink[];
+    transactions: PaymentTransaction[];
+    totalTxCount: number;
+    accounts: Account[];
+    categories: Category[];
+    settlementAccounts: SettlementAccount[];
+    invoices: { id: string; invoice_number: string; client_name: string; total_amount: number; payment_status: string }[];
+  }) {
+    setConfigs(bundle.configs);
+    setPaymentLinks(bundle.paymentLinks);
+    setTransactions(bundle.transactions);
+    setTotalTxCount(bundle.totalTxCount);
+    setAccounts(bundle.accounts);
+    setCategories(bundle.categories);
+    setSettlementAccounts(bundle.settlementAccounts);
+    setInvoices(bundle.invoices);
+  }
+
+  async function loadAllData(forceRefresh = false) {
     if (!effectiveUserId) return;
-    setLoading(true);
+
+    // 1. Instant render from TanStack Query cache if available (0ms loading spinner on revisit)
+    const cachedBundle = queryClient.getQueryData<any>(paymentBundleKey);
+    if (cachedBundle && !forceRefresh) {
+      applyBundleToState(cachedBundle);
+      setLoading(false);
+    } else if (!cachedBundle) {
+      setLoading(true);
+    }
+
+    // 2. Non-blocking cached fetch for server-side provider status (never stalls page render)
+    const cachedServerStatus = queryClient.getQueryData<Record<string, { configured: boolean; status: string }>>(['payments', 'provider-server-status']);
+    if (cachedServerStatus) {
+      setProviderServerStatus(cachedServerStatus);
+    } else {
+      queryClient
+        .fetchQuery({
+          queryKey: ['payments', 'provider-server-status'] as const,
+          staleTime: 10 * 60 * 1000,
+          gcTime: 30 * 60 * 1000,
+          queryFn: async () => {
+            const statusRes = await fetch('/api/payment/providers/status');
+            if (!statusRes.ok) return {};
+            const statusData = await statusRes.json();
+            return statusData.success && statusData.providers ? statusData.providers : {};
+          },
+        })
+        .then((providers) => {
+          if (providers && Object.keys(providers).length > 0) {
+            setProviderServerStatus(providers);
+          }
+        })
+        .catch(() => {
+          // Server status endpoint unavailable — fall back to local config data
+        });
+    }
+
+    // 3. Single parallel batch for all Banking & Payments data (eliminates 3-stage waterfall)
     try {
-      const [configsData, linksData, txData, accsData, catsData] = await Promise.all([
-        getProviderConfigs(effectiveUserId),
-        getPaymentLinks(effectiveUserId),
-        getPaymentTransactions(effectiveUserId, { limit: 100 }),
-        supabase.from('accounts').select('*').eq('user_id', effectiveUserId).eq('is_active', true),
-        supabase.from('categories').select('*').or(`user_id.eq.${effectiveUserId},is_system.eq.true`),
-      ]);
+      if (forceRefresh) {
+        await queryClient.invalidateQueries({ queryKey: paymentBundleKey });
+      }
 
-      const configMap: Record<PaymentProvider, PaymentProviderConfig | null> = {
-        paystack: null,
-        kuda: null,
-        opay: null,
-        moniepoint: null,
-      };
+      const bundle = await queryClient.fetchQuery({
+        queryKey: paymentBundleKey,
+        staleTime: 2 * 60 * 1000,
+        gcTime: 15 * 60 * 1000,
+        queryFn: async () => {
+          const [configsData, linksData, txData, accsData, catsData, settlRes, invRes] = await Promise.all([
+            getProviderConfigs(effectiveUserId),
+            getPaymentLinks(effectiveUserId),
+            getPaymentTransactions(effectiveUserId, { limit: 100 }),
+            fetchCachedAccounts(cacheScope),
+            fetchCachedCategories(cacheScope),
+            getSettlementAccounts(effectiveUserId).catch(() => []),
+            Promise.resolve(
+              supabase
+                .from('invoices')
+                .select('id, invoice_number, client_name, total_amount, payment_status')
+                .eq('user_id', effectiveUserId)
+                .neq('payment_status', 'paid_in_full')
+                .order('created_at', { ascending: false })
+                .limit(20)
+            ).catch(() => ({ data: [] as any[] })),
+          ]);
 
-      configsData.forEach(c => {
-        if (c.provider in configMap) {
-          configMap[c.provider as PaymentProvider] = c;
-        }
+          const configMap: Record<PaymentProvider, PaymentProviderConfig | null> = {
+            paystack: null,
+            kuda: null,
+            opay: null,
+            moniepoint: null,
+          };
+          configsData.forEach(c => {
+            if (c.provider in configMap) {
+              configMap[c.provider as PaymentProvider] = c;
+            }
+          });
+
+          return {
+            configs: configMap,
+            paymentLinks: linksData,
+            transactions: txData.transactions,
+            totalTxCount: txData.totalCount,
+            accounts: (accsData || []).filter((a: any) => a.is_active !== false),
+            categories: catsData || [],
+            settlementAccounts: settlRes || [],
+            invoices: ((invRes as any)?.data as any) || [],
+          };
+        },
       });
 
-      setConfigs(configMap);
-
-      // Fetch server-side provider connection status (env-var-based)
-      try {
-        const statusRes = await fetch('/api/payment/providers/status');
-        if (statusRes.ok) {
-          const statusData = await statusRes.json();
-          if (statusData.success && statusData.providers) {
-            setProviderServerStatus(statusData.providers);
-          }
-        }
-      } catch {
-        // Server status endpoint not available — fall back to local config data
-      }
-
-      setPaymentLinks(linksData);
-      setTransactions(txData.transactions);
-      setTotalTxCount(txData.totalCount);
-      setAccounts(accsData.data || []);
-      setCategories(catsData.data || []);
-
-      // Load settlement bank accounts and open invoices
-      try {
-        const [settlRes, invRes] = await Promise.all([
-          getSettlementAccounts(effectiveUserId),
-          supabase
-            .from('invoices')
-            .select('id, invoice_number, client_name, total_amount, payment_status')
-            .eq('user_id', effectiveUserId)
-            .neq('payment_status', 'paid_in_full')
-            .order('created_at', { ascending: false })
-            .limit(20),
-        ]);
-        setSettlementAccounts(settlRes || []);
-        setInvoices((invRes.data as any) || []);
-      } catch (subLoadErr) {
-        console.warn('Settlement accounts or invoices secondary load warning:', subLoadErr);
-      }
+      applyBundleToState(bundle);
     } catch (err: any) {
       console.error('Error loading payment data:', err);
-      showNotice('error', 'Failed to load payment data. Please try again.');
+      if (!cachedBundle) {
+        showNotice('error', 'Failed to load payment data. Please try again.');
+      }
     } finally {
       setLoading(false);
     }
@@ -527,7 +596,7 @@ export default function PaymentPage() {
             );
 
             setShowDirectChargeModal(false);
-            await loadAllData();
+            await loadAllData(true);
           } catch (recErr: any) {
             console.error('Failed to log direct payment:', recErr);
             showNotice(
@@ -535,7 +604,7 @@ export default function PaymentPage() {
               `Payment confirmed (Ref: ${reference}). Proceeds settled directly into ${selectedAcct.bank_name}.`
             );
             setShowDirectChargeModal(false);
-            await loadAllData();
+            await loadAllData(true);
           } finally {
             setDirectChargeProcessing(false);
           }
@@ -560,7 +629,7 @@ export default function PaymentPage() {
       const result = await syncProviderTransactions(effectiveUserId, provider);
       if (result.success) {
         showNotice('success', result.message);
-        await loadAllData();
+        await loadAllData(true);
       } else {
         showNotice('info', result.message);
       }
@@ -685,7 +754,7 @@ export default function PaymentPage() {
         showNotice('success', `Import complete: ${importedCount} new transactions recorded, ${skippedCount} duplicates skipped.`);
       }
 
-      await loadAllData();
+      await loadAllData(true);
     } catch (err: any) {
       showNotice('error', err.message || 'Import failed.');
     } finally {

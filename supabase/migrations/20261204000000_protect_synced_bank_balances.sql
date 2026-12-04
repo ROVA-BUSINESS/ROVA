@@ -10,6 +10,9 @@
   connected bank balances.
 */
 
+ALTER TABLE public.transactions
+  ADD COLUMN IF NOT EXISTS deleted_at timestamptz;
+
 CREATE OR REPLACE FUNCTION public.update_account_balance_on_transaction()
 RETURNS TRIGGER
 LANGUAGE plpgsql
@@ -18,7 +21,7 @@ SET search_path = public
 AS $$
 BEGIN
   IF TG_OP = 'INSERT' THEN
-    IF NEW.account_id IS NOT NULL AND NEW.deleted_at IS NULL THEN
+    IF NEW.account_id IS NOT NULL AND (to_jsonb(NEW)->>'deleted_at') IS NULL THEN
       IF NEW.type = 'income' THEN
         UPDATE public.accounts
         SET balance = balance + NEW.amount
@@ -36,7 +39,7 @@ BEGIN
     RETURN NEW;
 
   ELSIF TG_OP = 'DELETE' THEN
-    IF OLD.account_id IS NOT NULL AND OLD.deleted_at IS NULL THEN
+    IF OLD.account_id IS NOT NULL AND (to_jsonb(OLD)->>'deleted_at') IS NULL THEN
       IF OLD.type = 'income' THEN
         UPDATE public.accounts
         SET balance = balance - OLD.amount
@@ -55,7 +58,7 @@ BEGIN
 
   ELSIF TG_OP = 'UPDATE' THEN
     -- Revert old active effect if previously active (manual/cash accounts only)
-    IF OLD.account_id IS NOT NULL AND OLD.deleted_at IS NULL THEN
+    IF OLD.account_id IS NOT NULL AND (to_jsonb(OLD)->>'deleted_at') IS NULL THEN
       IF OLD.type = 'income' THEN
         UPDATE public.accounts
         SET balance = balance - OLD.amount
@@ -71,7 +74,7 @@ BEGIN
       END IF;
     END IF;
     -- Apply new active effect if still active (manual/cash accounts only)
-    IF NEW.account_id IS NOT NULL AND NEW.deleted_at IS NULL THEN
+    IF NEW.account_id IS NOT NULL AND (to_jsonb(NEW)->>'deleted_at') IS NULL THEN
       IF NEW.type = 'income' THEN
         UPDATE public.accounts
         SET balance = balance + NEW.amount

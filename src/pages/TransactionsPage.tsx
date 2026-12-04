@@ -409,6 +409,13 @@ export default function TransactionsPage() {
     const queryTag = duplicateReason ? `[ROVA Sync Query Verified: ${duplicateReason === 'separate' ? 'Separate transaction' : 'Different account/split'}]` : '';
     const notesWithActor = [form.notes, methodTag, loanTag, queryTag, `Performed by: ${actorText}`].filter(Boolean).join(' | ');
 
+    const currentUserId = effectiveUserId || user?.id;
+    if (!currentUserId) {
+      setSaving(false);
+      setFormError('User session not found. Please refresh and log in again.');
+      return;
+    }
+
     const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     let resolvedCategoryId: string | null = null;
     if (form.category_id && UUID_RE.test(form.category_id)) {
@@ -417,23 +424,75 @@ export default function TransactionsPage() {
       const selectedCat = categories.find(c => c.id === form.category_id);
       if (selectedCat) {
         const realMatch = categories.find(c => UUID_RE.test(c.id) && c.name.toLowerCase() === selectedCat.name.toLowerCase());
-        resolvedCategoryId = realMatch?.id || null;
+        if (realMatch) {
+          resolvedCategoryId = realMatch.id;
+        } else {
+          const { data: existingCat } = await supabase
+            .from('categories')
+            .select('id')
+            .or(`user_id.eq.${currentUserId},is_system.eq.true`)
+            .ilike('name', selectedCat.name)
+            .limit(1)
+            .maybeSingle();
+          resolvedCategoryId = existingCat?.id || null;
+        }
       }
     }
 
-    const { data: insertedTx, error } = await supabase.from('transactions').insert({
-      user_id: effectiveUserId,
-      description: form.description,
+    const validAccountId = form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null;
+    const basePayload: Record<string, any> = {
+      user_id: currentUserId,
+      description: form.description.trim() || (form.type === 'income' ? 'Income' : 'Expense'),
       amount: Number(form.amount),
       type: form.type,
-      date: form.date,
+      date: form.date || new Date().toISOString().split('T')[0],
       category_id: resolvedCategoryId,
-      account_id: form.account_id && UUID_RE.test(form.account_id) ? form.account_id : null,
+      account_id: validAccountId,
       classification_type: classification,
       notes: notesWithActor,
-    }).select().single();
+    };
+
+    let { data: insertedTx, error } = await supabase
+      .from('transactions')
+      .insert(basePayload)
+      .select()
+      .single();
+
+    // Fallback 1: if classification_type column is not yet migrated in DB, retry without it
+    if (error && (error.code === '42703' || error.code === 'PGRST204' || /classification_type/i.test(error.message || ''))) {
+      const { classification_type: _omit, ...payloadWithoutClass } = basePayload;
+      const retryRes = await supabase
+        .from('transactions')
+        .insert(payloadWithoutClass)
+        .select()
+        .single();
+      insertedTx = retryRes.data;
+      error = retryRes.error;
+    }
+
+    // Fallback 2: if account balance trigger references unmigrated deleted_at column when account_id is set
+    if (error && validAccountId && /deleted_at/i.test(error.message || '')) {
+      const accName = accounts.find(a => a.id === validAccountId)?.name;
+      const fallbackPayload = {
+        ...basePayload,
+        account_id: null,
+        notes: accName ? `${notesWithActor} | Account: ${accName}` : notesWithActor,
+      };
+      const retryRes = await supabase
+        .from('transactions')
+        .insert(fallbackPayload)
+        .select()
+        .single();
+      insertedTx = retryRes.data;
+      error = retryRes.error;
+    }
+
     setSaving(false);
-    if (error) { setFormError('Failed to save transaction.'); return; }
+    if (error) {
+      console.error('Failed to save transaction:', error);
+      setFormError(`Failed to save transaction${error.message ? `: ${error.message}` : '.'}`);
+      return;
+    }
 
     if (effectiveUserId && insertedTx) {
       if (form.type === 'expense' && classification === 'asset_purchase') {
