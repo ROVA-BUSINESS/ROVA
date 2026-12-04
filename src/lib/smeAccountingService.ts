@@ -15,6 +15,7 @@ export interface CustomerRecord {
   tax_id?: string;
   payment_terms_days?: number;
   notes?: string;
+  status?: 'active' | 'vip' | 'inactive' | 'lead';
   is_active?: boolean;
   created_at?: string;
 }

@@ -455,11 +455,9 @@ export function invalidateOnTransactionMutation(
   void queryClient.invalidateQueries({ queryKey: queryKeys.prefix.accounts(ownerId) });
   void queryClient.invalidateQueries({ queryKey: queryKeys.prefix.statements(ownerId) });
   void queryClient.invalidateQueries({ queryKey: queryKeys.prefix.budgets(ownerId) });
+  void queryClient.invalidateQueries({ queryKey: queryKeys.prefix.invoices(ownerId) });
   if (options?.linkedInventory) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.prefix.inventory(ownerId) });
-  }
-  if (options?.linkedInvoice) {
-    void queryClient.invalidateQueries({ queryKey: queryKeys.prefix.invoices(ownerId) });
   }
 }
 
