@@ -6,6 +6,7 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { isDeveloperEmail } from '../config/developers';
 import { fetchReferralDashboard, type ReferralDashboardData } from '../lib/referralService';
+import { queryClient } from '../lib/queryClient';
 import { formatCurrency, formatDate } from '../lib/format';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
@@ -24,17 +25,34 @@ export default function ReferralsPage() {
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
-    void loadDashboard();
-  }, []);
+    void loadDashboard(false);
+  }, [user?.id]);
 
-  async function loadDashboard() {
-    setLoading(true);
+  async function loadDashboard(forceRefresh = true) {
+    const cacheKey = ['referrals', user?.id || 'me', 'dashboard'] as const;
+    const cached = queryClient.getQueryData<ReferralDashboardData>(cacheKey);
+    if (cached && !forceRefresh) {
+      setData(cached);
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
     setError('');
     try {
-      const res = await fetchReferralDashboard();
+      if (forceRefresh) {
+        await queryClient.invalidateQueries({ queryKey: cacheKey });
+      }
+      const res = await queryClient.fetchQuery({
+        queryKey: cacheKey,
+        staleTime: 2 * 60 * 1000,
+        gcTime: 15 * 60 * 1000,
+        queryFn: () => fetchReferralDashboard(),
+      });
       setData(res);
     } catch (err: any) {
-      setError(err?.message || 'Unable to load referral data right now.');
+      if (!cached) {
+        setError(err?.message || 'Unable to load referral data right now.');
+      }
     } finally {
       setLoading(false);
     }
@@ -90,7 +108,7 @@ export default function ReferralsPage() {
             <Gift size={22} color="var(--accent-light)" /> Refer &amp; Earn ₦1,000
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>
-            Invite Nigerian businesses to RovaFlow and earn ₦1,000 for every independently verified ₦3,000+ subscription.
+            Invite Nigerian businesses to RovaFlow and earn ₦1,000 for every independently verified ₦3,000 Basic or ₦15,000 Business subscription.
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>

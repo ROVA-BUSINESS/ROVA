@@ -5,6 +5,7 @@ import {
   X, Share2, AlertTriangle, ArrowLeftRight
 } from 'lucide-react';
 import { supabase, type Receipt, type InventoryItem, type Transaction } from '../lib/supabase';
+import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../lib/format';
 import { downloadCSV } from '../lib/export';
@@ -97,7 +98,7 @@ export default function ReceiptsPage() {
   ]);
 
   useEffect(() => {
-    if (effectiveUserId) loadData();
+    if (effectiveUserId) loadData(false);
   }, [effectiveUserId]);
 
   // Handle location state navigation (e.g. from Transactions page "Generate Receipt")
@@ -115,29 +116,59 @@ export default function ReceiptsPage() {
     }
   }, [location.state, effectiveUserId]);
 
-  async function loadData() {
+  async function loadData(forceRefresh = true) {
     if (!effectiveUserId) return;
-    setLoading(true);
+    const cacheKey = ['receipts', effectiveUserId, 'bundle'] as const;
+    const cached = queryClient.getQueryData<{
+      receipts: Receipt[];
+      incomeTransactions: Transaction[];
+      inventoryItems: InventoryItem[];
+    }>(cacheKey);
 
-    const [rcptData, txRes, invRes] = await Promise.all([
-      getReceipts(effectiveUserId),
-      supabase
-        .from('transactions')
-        .select('*')
-        .eq('user_id', effectiveUserId)
-        .eq('type', 'income')
-        .order('date', { ascending: false })
-        .limit(100),
-      supabase
-        .from('inventory_items')
-        .select('*')
-        .eq('user_id', effectiveUserId)
-        .eq('status', 'active'),
-    ]);
+    if (cached && !forceRefresh) {
+      setReceipts(cached.receipts);
+      setIncomeTransactions(cached.incomeTransactions);
+      setInventoryItems(cached.inventoryItems);
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
 
-    setReceipts(rcptData);
-    setIncomeTransactions(txRes.data || []);
-    setInventoryItems(invRes.data || []);
+    if (forceRefresh) {
+      await queryClient.invalidateQueries({ queryKey: cacheKey });
+    }
+
+    const bundle = await queryClient.fetchQuery({
+      queryKey: cacheKey,
+      staleTime: 60 * 1000,
+      gcTime: 10 * 60 * 1000,
+      queryFn: async () => {
+        const [rcptData, txRes, invRes] = await Promise.all([
+          getReceipts(effectiveUserId),
+          supabase
+            .from('transactions')
+            .select('*')
+            .eq('user_id', effectiveUserId)
+            .eq('type', 'income')
+            .order('date', { ascending: false })
+            .limit(100),
+          supabase
+            .from('inventory_items')
+            .select('*')
+            .eq('user_id', effectiveUserId)
+            .eq('status', 'active'),
+        ]);
+        return {
+          receipts: rcptData,
+          incomeTransactions: txRes.data || [],
+          inventoryItems: invRes.data || [],
+        };
+      },
+    });
+
+    setReceipts(bundle.receipts);
+    setIncomeTransactions(bundle.incomeTransactions);
+    setInventoryItems(bundle.inventoryItems);
     setLoading(false);
   }
 

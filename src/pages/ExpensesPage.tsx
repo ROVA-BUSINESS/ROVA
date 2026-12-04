@@ -4,6 +4,7 @@ import {
   Plus, Pencil, Trash2, TrendingDown, Search, Download, CreditCard, Clock, AlertTriangle, CheckCircle, Eye, Printer, Calendar, ArrowUpDown
 } from 'lucide-react';
 import { supabase, type Expense, type Account, type Bill, type ServiceAgreement } from '../lib/supabase';
+import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../lib/format';
 import { downloadCSV, printStatementHTML } from '../lib/export';
@@ -146,35 +147,70 @@ export default function ExpensesPage() {
   };
 
   useEffect(() => {
-    if (user) loadData();
+    if (user) loadData(false);
   }, [user?.id]);
 
-  async function loadData() {
-    setLoading(true);
+  async function loadData(forceRefresh = true) {
+    if (!user?.id) return;
+    const cacheKey = ['expenses', user.id, 'bundle'] as const;
+    const cached = queryClient.getQueryData<any>(cacheKey);
+
+    if (cached && !forceRefresh) {
+      setExpenses(cached.expenses);
+      setAccounts(cached.accounts);
+      setCategories(cached.categories);
+      setBills(cached.bills);
+      setAgreements(cached.agreements);
+      setPayments(cached.payments);
+      if (cached.accounts.length > 0) {
+        setForm(f => ({ ...f, account_id: f.account_id || cached.accounts[0].id }));
+        setPaymentForm(p => ({ ...p, account_id: p.account_id || cached.accounts[0].id }));
+      }
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
+
     try {
-      const [expRes, accRes, catRes, billsRes, agreementsRes, paymentsRes] = await Promise.all([
-        supabase.from('expenses').select('*, category:categories(*), account:accounts(*)').eq('user_id', user!.id).order('date', { ascending: false }),
-        supabase.from('accounts').select('*').eq('user_id', user!.id).eq('is_active', true),
-        supabase.from('categories').select('*').or(`user_id.eq.${user!.id},is_system.eq.true`),
-        supabase.from('bills').select('*, category:categories(*), agreement:service_agreements(*), bill_payments(*)').eq('user_id', user!.id).order('created_at', { ascending: false }),
-        supabase.from('service_agreements').select('*, worker:external_workers(*)').eq('user_id', user!.id).eq('status', 'active'),
-        supabase.from('bill_payments').select('*, bill:bills(*)').eq('user_id', user!.id).order('payment_date', { ascending: false })
-      ]);
+      if (forceRefresh) {
+        await queryClient.invalidateQueries({ queryKey: cacheKey });
+      }
+      const bundle = await queryClient.fetchQuery({
+        queryKey: cacheKey,
+        staleTime: 60 * 1000,
+        gcTime: 10 * 60 * 1000,
+        queryFn: async () => {
+          const [expRes, accRes, catRes, billsRes, agreementsRes, paymentsRes] = await Promise.all([
+            supabase.from('expenses').select('*, category:categories(*), account:accounts(*)').eq('user_id', user.id).order('date', { ascending: false }),
+            supabase.from('accounts').select('*').eq('user_id', user.id).eq('is_active', true),
+            supabase.from('categories').select('*').or(`user_id.eq.${user.id},is_system.eq.true`),
+            supabase.from('bills').select('*, category:categories(*), agreement:service_agreements(*), bill_payments(*)').eq('user_id', user.id).order('created_at', { ascending: false }),
+            supabase.from('service_agreements').select('*, worker:external_workers(*)').eq('user_id', user.id).eq('status', 'active'),
+            supabase.from('bill_payments').select('*, bill:bills(*)').eq('user_id', user.id).order('payment_date', { ascending: false })
+          ]);
+          const rawCats = catRes.data || [];
+          const cats = await ensureStandardAccountingCategories(supabase, user.id, rawCats);
+          return {
+            expenses: expRes.data || [],
+            accounts: accRes.data || [],
+            categories: cats,
+            bills: billsRes.data || [],
+            agreements: agreementsRes.data || [],
+            payments: paymentsRes.data || [],
+          };
+        },
+      });
 
-      const rawCats = catRes.data || [];
-      const cats = await ensureStandardAccountingCategories(supabase, user!.id, rawCats);
+      setExpenses(bundle.expenses);
+      setAccounts(bundle.accounts);
+      setCategories(bundle.categories);
+      setBills(bundle.bills);
+      setAgreements(bundle.agreements);
+      setPayments(bundle.payments);
 
-      setExpenses(expRes.data || []);
-      setAccounts(accRes.data || []);
-      setCategories(cats);
-      setBills(billsRes.data || []);
-      setAgreements(agreementsRes.data || []);
-      setPayments(paymentsRes.data || []);
-
-      // Defaults
-      if (accRes.data && accRes.data.length > 0) {
-        setForm(f => ({ ...f, account_id: accRes.data[0].id }));
-        setPaymentForm(p => ({ ...p, account_id: accRes.data[0].id }));
+      if (bundle.accounts.length > 0) {
+        setForm(f => ({ ...f, account_id: f.account_id || bundle.accounts[0].id }));
+        setPaymentForm(p => ({ ...p, account_id: p.account_id || bundle.accounts[0].id }));
       }
     } catch (err) {
       console.error(err);

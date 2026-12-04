@@ -3,6 +3,7 @@ import {
   Building2, Plus, Play, Trash2, Calendar, CheckCircle2, AlertCircle, Edit2, Table2, SlidersHorizontal
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { queryClient } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
 import {
@@ -67,17 +68,46 @@ export default function FixedAssetsPage() {
   const [disposing, setDisposing] = useState(false);
 
   useEffect(() => {
-    if (effectiveUserId) loadData();
+    if (effectiveUserId) loadData(false);
   }, [effectiveUserId]);
 
-  async function loadData() {
-    setLoading(true);
-    const [assetsRes, runsRes] = await Promise.all([
-      supabase.from('fixed_assets').select('*').eq('user_id', effectiveUserId).order('date_acquired', { ascending: false }),
-      supabase.from('fixed_asset_depreciation_runs').select('*').eq('user_id', effectiveUserId).order('period_month', { ascending: false }).limit(25),
-    ]);
-    setAssets((assetsRes.data as OperationalFixedAsset[]) || []);
-    setRuns((runsRes.data as DepreciationRunRecord[]) || []);
+  async function loadData(forceRefresh = true) {
+    if (!effectiveUserId) return;
+    const cacheKey = ['fixed-assets', effectiveUserId, 'bundle'] as const;
+    const cached = queryClient.getQueryData<{
+      assets: OperationalFixedAsset[];
+      runs: DepreciationRunRecord[];
+    }>(cacheKey);
+
+    if (cached && !forceRefresh) {
+      setAssets(cached.assets);
+      setRuns(cached.runs);
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
+
+    if (forceRefresh) {
+      await queryClient.invalidateQueries({ queryKey: cacheKey });
+    }
+
+    const bundle = await queryClient.fetchQuery({
+      queryKey: cacheKey,
+      staleTime: 90 * 1000,
+      gcTime: 15 * 60 * 1000,
+      queryFn: async () => {
+        const [assetsRes, runsRes] = await Promise.all([
+          supabase.from('fixed_assets').select('*').eq('user_id', effectiveUserId).order('date_acquired', { ascending: false }),
+          supabase.from('fixed_asset_depreciation_runs').select('*').eq('user_id', effectiveUserId).order('period_month', { ascending: false }).limit(25),
+        ]);
+        return {
+          assets: (assetsRes.data as OperationalFixedAsset[]) || [],
+          runs: (runsRes.data as DepreciationRunRecord[]) || [],
+        };
+      },
+    });
+    setAssets(bundle.assets);
+    setRuns(bundle.runs);
     setLoading(false);
   }
 

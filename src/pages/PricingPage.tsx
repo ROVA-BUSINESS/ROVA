@@ -1,389 +1,593 @@
 import { useState } from 'react';
-import { useTheme } from '../contexts/ThemeContext';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Check, X } from 'lucide-react';
-import Button from '../components/ui/Button';
+import { Check, Minus, ArrowRight } from 'lucide-react';
+
+type BillingMode = 'monthly' | 'daily';
+
+interface ComparisonRow {
+  label: string;
+  basic: string | boolean;
+  business: string | boolean;
+  enterprise: string | boolean;
+}
+
+interface ComparisonSection {
+  title: string;
+  rows: ComparisonRow[];
+}
+
+const COMPARISON_SECTIONS: ComparisonSection[] = [
+  {
+    title: 'Seats and usage',
+    rows: [
+      { label: 'User seats included', basic: '1 owner', business: 'Owner + staff seats', enterprise: 'Unlimited seats' },
+      { label: 'Role-based staff permissions & privacy controls', basic: false, business: true, enterprise: true },
+      { label: 'Billing flexibility', basic: '₦100/day or ₦3,000/mo', business: '₦500/day or ₦15,000/mo', enterprise: 'Custom annual / invoice' },
+      { label: 'Staff activity audit logs', basic: false, business: true, enterprise: true },
+    ],
+  },
+  {
+    title: 'Core bookkeeping & banking',
+    rows: [
+      { label: 'Income & expense recording (In / Out)', basic: true, business: true, enterprise: true },
+      { label: 'ROVA AI auto-categorisation & chat bookkeeping', basic: true, business: true, enterprise: true },
+      { label: 'Bank & Gmail alert auto-sync', basic: true, business: true, enterprise: true },
+      { label: 'CSV bank statement import', basic: true, business: true, enterprise: true },
+      { label: 'Budgets & recurring schedules', basic: true, business: true, enterprise: true },
+    ],
+  },
+  {
+    title: 'Invoicing, sales & payables',
+    rows: [
+      { label: 'Branded invoices & customer receipts (PDF / WhatsApp)', basic: true, business: true, enterprise: true },
+      { label: 'Paystack online payment links', basic: true, business: true, enterprise: true },
+      { label: 'Customer directory, statements & credit notes', basic: true, business: true, enterprise: true },
+      { label: 'Vendor bills & partial payment tracking', basic: true, business: true, enterprise: true },
+    ],
+  },
+  {
+    title: 'Accounting & financial statements',
+    rows: [
+      { label: 'Double-entry Journal, General Ledger & Trial Balance', basic: true, business: true, enterprise: true },
+      { label: 'Profit & Loss, Balance Sheet & Cash Flow statements', basic: true, business: true, enterprise: true },
+      { label: 'Chart of Accounts, Opening Balances & Fixed Assets', basic: true, business: true, enterprise: true },
+      { label: 'Accounting period lock', basic: true, business: true, enterprise: true },
+    ],
+  },
+  {
+    title: 'Operations, payroll & tax',
+    rows: [
+      { label: 'Inventory & stock control (adjustments & COGS)', basic: false, business: true, enterprise: true },
+      { label: 'Payroll runs, PAYE calculations & payslips', basic: false, business: true, enterprise: true },
+      { label: 'Team onboarding & access management', basic: false, business: true, enterprise: true },
+      { label: 'VAT, WHT, CIT & PIT tax compliance tools', basic: true, business: true, enterprise: true },
+      { label: 'Managed FIRS / NRS Tax Filing service', basic: '₦5,000 add-on', business: '₦5,000 add-on', enterprise: 'Dedicated advisor' },
+    ],
+  },
+];
+
+const FAQ = [
+  {
+    q: 'What is the difference between Basic and Business?',
+    a: 'ROVA Basic (₦100/day or ₦3,000/month) gives solo founders full bookkeeping, bank/email sync, invoicing, receipts, expenses, accounting statements, and tax tools. ROVA Business (₦500/day or ₦15,000/month) adds Inventory & Stock Control, Payroll & Payslips, Team Accounts with role-based permissions, and priority support.',
+  },
+  {
+    q: 'Can I switch between daily and monthly billing?',
+    a: 'Yes. Monthly plans are paid once for 30 days of full access with no automatic renewal. Daily plans renew automatically every day via Paystack until cancelled. You can switch or cancel anytime from Billing.',
+  },
+  {
+    q: 'Are invited staff charged separately?',
+    a: 'No. On the Business plan, invited staff members inherit the business owner subscription automatically and are never asked to pay.',
+  },
+  {
+    q: 'How does the optional Tax Filing service work?',
+    a: 'Tax Filing is a separate one-time add-on (₦5,000 per filing) that you can request anytime from your Billing page regardless of whether you are on Basic or Business.',
+  },
+  {
+    q: 'Is payment secure?',
+    a: 'Yes. All payments are processed securely by Paystack. RovaFlow never stores your card details.',
+  },
+];
+
+function renderCellValue(val: string | boolean, highlight = false) {
+  if (val === true) {
+    return (
+      <span
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          width: 22,
+          height: 22,
+          borderRadius: '50%',
+          background: highlight ? '#ede9fe' : '#f3f4f6',
+          color: highlight ? '#6d28d9' : '#111827',
+        }}
+        aria-label="Included"
+      >
+        <Check size={13} strokeWidth={2.6} />
+      </span>
+    );
+  }
+  if (val === false) {
+    return (
+      <span style={{ color: '#cbd5e1', display: 'inline-flex', alignItems: 'center' }} aria-label="Not included">
+        <Minus size={15} />
+      </span>
+    );
+  }
+  return <span style={{ fontSize: 13, fontWeight: 500, color: '#374151' }}>{val}</span>;
+}
 
 export default function PricingPage() {
-  const { theme } = useTheme();
-  const isLight = theme === 'light';
-  const [expandedBasic, setExpandedBasic] = useState(false);
-  const [expandedBusiness, setExpandedBusiness] = useState(false);
-
-  const BASIC_INCLUDES = [
-    'AI bookkeeping',
-    'Income and expense recording',
-    'P&L and financial reports',
-    'Receipts and invoices',
-    'Basic inventory',
-    'Bank connection / Mono',
-    'Financial records and ledger',
-    'Basic business insights',
-  ];
-
-  const BASIC_EXCLUDES = [
-    'WhatsApp ROVA',
-    'Payroll',
-    'Staff accounts and permissions',
-    'Advanced inventory',
-    'Tax filing',
-  ];
-
-  const BUSINESS_INCLUDES = [
-    'WhatsApp ROVA',
-    'Multiple staff accounts',
-    'Staff roles and permissions',
-    'Advanced inventory management',
-    'Payroll',
-    'Advanced reports and insights',
-    'Tax filing',
-    'Higher usage limits',
-    'Priority support',
-  ];
-
-  const FAQ = [
-    {
-      q: 'What is the difference between Basic and Business?',
-      a: 'ROVA Basic manages your finances (bookkeeping, invoices, reports, bank sync). ROVA Business manages your finances PLUS helps run the business (WhatsApp AI, payroll, staff accounts & permissions, tax filing).'
-    },
-    {
-      q: 'Can I switch between daily and monthly billing?',
-      a: 'Yes. Monthly plans are paid once for 30 days of full access with no automatic renewal. Daily plans renew automatically every day via Paystack until cancelled. You can change plans or cancel anytime from your Billing page.'
-    },
-    {
-      q: 'What is Tax Filing and why is it separate?',
-      a: 'Tax Filing is a professional one-time service where ROVA handles your FIRS submission on your behalf. It costs ₦5,000 per filing and can be purchased separately — regardless of your subscription plan — from your Billing page.'
-    },
-    {
-      q: 'Can I have ROVA + Tax Filing?',
-      a: 'Yes. They are independent products. You can subscribe to any ROVA plan and separately purchase a Tax Filing service (₦5,000 one-time). The tax filing fee does not recur — you only pay when you need another filing.'
-    },
-    {
-      q: 'Is payment secure?',
-      a: 'Yes. All payments are processed by Paystack, Nigeria\'s most trusted payment gateway. Your card details are never stored on our servers.'
-    },
-  ];
+  const [billingMode, setBillingMode] = useState<BillingMode>('monthly');
 
   return (
-    <>
+    <div className="tp-root">
       <style>{`
-        .prc-root {
+        .tp-root {
           min-height: 100vh;
-          background: ${isLight
-            ? 'radial-gradient(circle at 0% 0%, rgba(147,51,234,0.03) 0%, #f4f4f5 100%)'
-            : 'radial-gradient(circle at 0% 0%, rgba(147,51,234,0.05) 0%, #09090b 100%)'};
-          color: var(--text-primary);
-          font-family: 'Roboto', sans-serif;
+          background: #f8fafc;
+          color: #111827;
+          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
           overflow-x: hidden;
+        }
+        .tp-nav {
+          height: 68px;
+          background: #ffffff;
+          border-bottom: 1px solid #eef0f4;
+          position: sticky;
+          top: 0;
+          z-index: 100;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .tp-nav-inner {
+          width: 100%;
+          max-width: 1180px;
+          padding: 0 24px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .tp-nav-links {
+          display: flex;
+          align-items: center;
+          gap: 24px;
+        }
+        .tp-nav-link {
+          font-size: 14px;
+          font-weight: 500;
+          color: #4b5563;
+          text-decoration: none;
+          transition: color 0.15s;
+        }
+        .tp-nav-link:hover, .tp-nav-link.active {
+          color: #111827;
+          font-weight: 600;
+        }
+        .tp-hero-band {
+          background: linear-gradient(135deg, #060b16 0%, #0d162c 55%, #16183c 100%);
+          padding: 52px 20px 180px;
+        }
+        .tp-sheet-wrap {
+          max-width: 1160px;
+          margin: -145px auto 0;
+          padding: 0 20px 80px;
           position: relative;
-          padding-bottom: 100px;
+          z-index: 2;
         }
-        .prc-nav {
-          height: 70px;
-          background: ${isLight ? 'rgba(244,244,245,0.6)' : 'rgba(9,9,11,0.5)'};
-          backdrop-filter: blur(20px);
-          border-bottom: 1px solid ${isLight ? 'rgba(9,9,11,0.08)' : 'rgba(255,255,255,0.06)'};
-          position: sticky; top: 0; z-index: 100;
-          display: flex; align-items: center; justify-content: center;
+        .tp-sheet {
+          background: #ffffff;
+          border-radius: 16px;
+          border: 1px solid #e5e7eb;
+          box-shadow: 0 20px 50px rgba(15, 23, 42, 0.08);
+          overflow: hidden;
         }
-        .prc-nav-inner { width: 100%; max-width: 1200px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
-        .prc-nav-logo { height: 58px; cursor: pointer; }
-        .prc-nav-link { font-size: 14px; font-weight: 600; color: var(--text-secondary); text-decoration: none; transition: color 0.2s; }
-        .prc-nav-link:hover { color: var(--text-primary); }
-        .prc-container { max-width: 1100px; margin: 0 auto; padding: 60px 20px; position: relative; z-index: 1; }
-        .prc-header { text-align: center; max-width: 700px; margin: 0 auto 60px; }
-        .prc-badge { display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; background: rgba(147,51,234,0.1); border-radius: 100px; margin-bottom: 20px; border: 1px solid rgba(147,51,234,0.25); }
-        .prc-badge-text { font-size: 11px; font-weight: 800; color: var(--accent-light); text-transform: uppercase; letter-spacing: 2px; }
-        .prc-title { font-size: clamp(32px, 4vw, 52px); font-weight: 800; line-height: 1.15; margin-bottom: 20px; }
-        .prc-subtitle { font-size: clamp(15px, 1.8vw, 17px); color: var(--text-secondary); line-height: 1.6; }
-        .prc-distinction { background: ${isLight ? 'rgba(255,255,255,0.7)' : 'rgba(20,20,22,0.6)'}; backdrop-filter: blur(20px); border: 1px solid var(--bg-border); border-radius: var(--radius-xl); padding: 20px 28px; max-width: 720px; margin: 0 auto 40px; text-align: center; }
-        .prc-plans-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 24px; }
-        @media (max-width: 768px) { .prc-plans-grid { grid-template-columns: 1fr; } }
-        .prc-plan-card { background: ${isLight ? 'rgba(255,255,255,0.7)' : 'rgba(20,20,22,0.6)'}; backdrop-filter: blur(30px); border: 1px solid var(--bg-border); border-radius: var(--radius-xl); padding: 36px 32px; display: flex; flex-direction: column; gap: 0; position: relative; transition: all 0.25s ease; }
-        .prc-plan-card.featured { border: 2px solid var(--accent-primary); box-shadow: 0 20px 40px -10px rgba(147,51,234,0.2); }
-        .prc-plan-card-badge { position: absolute; top: -14px; right: 24px; background: linear-gradient(135deg, var(--accent-primary), #7c3aed); color: white; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; padding: 6px 14px; border-radius: var(--radius-full); box-shadow: 0 4px 12px rgba(147,51,234,0.3); }
-        .prc-freq-toggle { display: flex; gap: 8px; margin-bottom: 28px; background: ${isLight ? '#f4f4f5' : 'rgba(255,255,255,0.05)'}; border-radius: var(--radius-lg); padding: 4px; }
-        .prc-freq-btn { flex: 1; padding: 8px 12px; border-radius: calc(var(--radius-lg) - 2px); font-size: 13px; font-weight: 600; cursor: pointer; border: none; transition: all 0.15s; background: transparent; color: var(--text-muted); }
-        .prc-freq-btn.active { background: ${isLight ? 'white' : '#27272a'}; color: var(--text-primary); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-        .prc-feature-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; margin: 24px 0; flex: 1; }
-        .prc-table-container { background: ${isLight ? 'rgba(255,255,255,0.7)' : 'rgba(20,20,22,0.6)'}; backdrop-filter: blur(30px); border: 1px solid var(--bg-border); border-radius: var(--radius-xl); overflow: hidden; margin-bottom: 80px; }
-        .prc-table { width: 100%; border-collapse: collapse; text-align: left; }
-        .prc-th { padding: 20px 24px; font-size: 14px; font-weight: 700; border-bottom: 1px solid var(--bg-border); color: var(--text-primary); }
-        .prc-td { padding: 15px 24px; font-size: 13px; border-bottom: 1px solid var(--bg-border); color: var(--text-secondary); }
-        .prc-tr:last-child .prc-td { border-bottom: none; }
-        .prc-tax-card { background: ${isLight ? 'rgba(255,255,255,0.7)' : 'rgba(20,20,22,0.6)'}; backdrop-filter: blur(30px); border: 1px solid var(--bg-border); border-radius: var(--radius-xl); padding: 40px 36px; text-align: center; margin-bottom: 80px; }
-        .prc-faq { max-width: 800px; margin: 0 auto; }
-        .prc-faq-title { font-size: 26px; font-weight: 800; text-align: center; margin-bottom: 36px; }
-        .prc-faq-item { border-bottom: 1px solid var(--bg-border); padding: 18px 0; }
-        .prc-faq-q { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
-        .prc-faq-a { color: var(--text-secondary); font-size: 13px; line-height: 1.7; }
-        .prc-section-title { font-size: 28px; font-weight: 800; text-align: center; margin-bottom: 12px; }
-        .prc-section-sub { text-align: center; color: var(--text-secondary); font-size: 15px; line-height: 1.6; max-width: 560px; margin: 0 auto 40px; }
+        .tp-scroll-x {
+          width: 100%;
+          overflow-x: auto;
+          -webkit-overflow-scrolling: touch;
+        }
+        .tp-grid-head {
+          display: grid;
+          grid-template-columns: 1.35fr 1fr 1fr 1fr;
+          min-width: 780px;
+          border-bottom: 1px solid #eef0f4;
+        }
+        .tp-col-intro {
+          padding: 36px 28px;
+          border-right: 1px solid #f1f3f7;
+          display: flex;
+          flex-direction: column;
+          justify-content: space-between;
+          gap: 20px;
+        }
+        .tp-serif {
+          font-family: Georgia, 'Times New Roman', Cambria, serif;
+          font-weight: 400;
+          letter-spacing: -0.02em;
+        }
+        .tp-col-plan {
+          padding: 36px 24px;
+          border-right: 1px solid #f1f3f7;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          text-align: center;
+        }
+        .tp-col-plan:last-child {
+          border-right: none;
+        }
+        .tp-pill {
+          display: inline-block;
+          padding: 4px 14px;
+          border-radius: 999px;
+          font-size: 12.5px;
+          font-weight: 600;
+          margin-bottom: 18px;
+        }
+        .tp-pill-purple {
+          background: #ede9fe;
+          color: #6d28d9;
+        }
+        .tp-pill-neutral {
+          background: #f3f4f6;
+          color: #374151;
+        }
+        .tp-price {
+          font-family: Georgia, 'Times New Roman', Cambria, serif;
+          font-size: 40px;
+          line-height: 1.05;
+          font-weight: 400;
+          color: #111827;
+          margin-bottom: 10px;
+        }
+        .tp-caption {
+          font-size: 12.5px;
+          line-height: 1.5;
+          color: #6b7280;
+          min-height: 40px;
+          margin-bottom: 20px;
+          max-width: 190px;
+        }
+        .tp-btn-primary {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          max-width: 210px;
+          height: 44px;
+          border-radius: 8px;
+          background: #6d28d9;
+          color: #ffffff;
+          font-size: 14px;
+          font-weight: 600;
+          text-decoration: none;
+          border: none;
+          cursor: pointer;
+          transition: background 0.15s;
+          margin-bottom: 22px;
+        }
+        .tp-btn-primary:hover {
+          background: #5b21b6;
+        }
+        .tp-btn-outline {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          max-width: 210px;
+          height: 44px;
+          border-radius: 8px;
+          background: #ffffff;
+          color: #111827;
+          font-size: 14px;
+          font-weight: 600;
+          text-decoration: none;
+          border: 1px solid #d1d5db;
+          cursor: pointer;
+          transition: background 0.15s, border-color 0.15s;
+          margin-bottom: 22px;
+        }
+        .tp-btn-outline:hover {
+          background: #f9fafb;
+          border-color: #9ca3af;
+        }
+        .tp-plan-blurb {
+          font-size: 13px;
+          line-height: 1.55;
+          color: #6b7280;
+          max-width: 210px;
+          margin: 0;
+        }
+        .tp-toggle {
+          display: inline-flex;
+          background: #f3f4f6;
+          padding: 3px;
+          border-radius: 8px;
+          border: 1px solid #e5e7eb;
+          width: fit-content;
+        }
+        .tp-toggle-btn {
+          border: none;
+          background: transparent;
+          color: #4b5563;
+          font-size: 12.5px;
+          font-weight: 600;
+          padding: 6px 12px;
+          border-radius: 6px;
+          cursor: pointer;
+          transition: all 0.15s;
+        }
+        .tp-toggle-btn.active {
+          background: #ffffff;
+          color: #111827;
+          box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+        }
+        .tp-section-row {
+          padding: 16px 28px;
+          background: #fafafa;
+          border-bottom: 1px solid #eef0f4;
+          font-size: 14px;
+          font-weight: 700;
+          color: #111827;
+          min-width: 780px;
+        }
+        .tp-feature-row {
+          display: grid;
+          grid-template-columns: 1.35fr 1fr 1fr 1fr;
+          min-width: 780px;
+          border-bottom: 1px solid #f1f3f7;
+          align-items: center;
+        }
+        .tp-feature-row:last-child {
+          border-bottom: none;
+        }
+        .tp-feature-label {
+          padding: 15px 28px;
+          font-size: 13.5px;
+          color: #374151;
+          border-right: 1px solid #f1f3f7;
+        }
+        .tp-feature-cell {
+          padding: 15px 16px;
+          text-align: center;
+          border-right: 1px solid #f1f3f7;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+        }
+        .tp-feature-cell:last-child {
+          border-right: none;
+        }
+        .tp-addon-banner {
+          margin-top: 32px;
+          background: #ffffff;
+          border: 1px solid #e5e7eb;
+          border-radius: 14px;
+          padding: 28px 32px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 24px;
+          flex-wrap: wrap;
+        }
+        .tp-faq-wrap {
+          margin-top: 56px;
+          max-width: 820px;
+          margin-left: auto;
+          margin-right: auto;
+        }
+        .tp-faq-item {
+          padding: 20px 0;
+          border-bottom: 1px solid #e5e7eb;
+        }
+        @media (max-width: 768px) {
+          .tp-nav-links { gap: 14px; }
+          .tp-hide-mobile { display: none; }
+          .tp-hero-band { padding: 36px 16px 150px; }
+          .tp-sheet-wrap { margin-top: -125px; padding: 0 12px 60px; }
+        }
       `}</style>
 
-      <div className="prc-root">
-        {/* Glow */}
-        <div style={{ position: 'absolute', top: '10%', left: '-10%', width: 400, height: 400, background: 'rgba(147,51,234,0.08)', filter: 'blur(120px)', borderRadius: '50%', zIndex: 0, pointerEvents: 'none' }} />
-        <div style={{ position: 'absolute', top: '50%', right: '-10%', width: 350, height: 350, background: 'rgba(59,130,246,0.06)', filter: 'blur(120px)', borderRadius: '50%', zIndex: 0, pointerEvents: 'none' }} />
-
-        {/* Nav */}
-        <nav className="prc-nav">
-          <div className="prc-nav-inner">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-              <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, color: 'var(--text-secondary)', textDecoration: 'none', fontSize: 14, fontWeight: 600, padding: '8px 16px', borderRadius: 8, background: 'rgba(255,255,255,0.04)', border: '1px solid var(--bg-border)', transition: 'all 0.2s' }}
-                onMouseEnter={e => e.currentTarget.style.background = 'rgba(255,255,255,0.08)'}
-                onMouseLeave={e => e.currentTarget.style.background = 'rgba(255,255,255,0.04)'}>
-                <ArrowLeft size={16} /> Back
-              </Link>
-              <Link to="/"><img src={isLight ? "/rova-light.png" : "/rova.png"} alt="ROVA Logo" className="prc-nav-logo" /></Link>
-            </div>
-            <div style={{ display: 'flex', gap: 24 }}>
-              <Link to="/features" className="prc-nav-link">Features</Link>
-              <Link to="/solutions" className="prc-nav-link">Solutions</Link>
-              <Link to="/pricing" className="prc-nav-link" style={{ color: 'var(--text-primary)' }}>Pricing</Link>
-              <Link to="/company" className="prc-nav-link">Company</Link>
-            </div>
-            <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-              <Link to="/login" style={{ textDecoration: 'none', color: 'var(--text-primary)', fontSize: 14, fontWeight: 600 }}>Login</Link>
-              <Link to="/signup" style={{ background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)', color: '#fff', padding: '8px 16px', borderRadius: 'var(--radius-md)', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>Get Started</Link>
-            </div>
+      {/* Top White Navigation Bar */}
+      <nav className="tp-nav">
+        <div className="tp-nav-inner">
+          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+            <img src="/rova.png" alt="RovaFlow" style={{ height: 34, width: 'auto' }} />
+            <span style={{ fontSize: 18, fontWeight: 800, color: '#111827', letterSpacing: '-0.03em' }}>rovaflow</span>
+          </Link>
+          <div className="tp-nav-links">
+            <Link to="/features" className="tp-nav-link tp-hide-mobile">Features</Link>
+            <Link to="/solutions" className="tp-nav-link tp-hide-mobile">Solutions</Link>
+            <Link to="/pricing" className="tp-nav-link active">Pricing</Link>
+            <Link to="/blog" className="tp-nav-link tp-hide-mobile">Blog</Link>
+            <Link to="/login" className="tp-nav-link">Sign in</Link>
+            <Link
+              to="/signup"
+              style={{
+                padding: '8px 16px',
+                borderRadius: 8,
+                background: '#111827',
+                color: '#ffffff',
+                fontSize: 13.5,
+                fontWeight: 600,
+                textDecoration: 'none',
+              }}
+            >
+              Get started
+            </Link>
           </div>
-        </nav>
+        </div>
+      </nav>
 
-        <div className="prc-container">
-          {/* Header */}
-          <header className="prc-header">
-            <div className="prc-badge"><span className="prc-badge-text">Simple Pricing</span></div>
-            <h1 className="prc-title">
-              Two products.{' '}
-              <span style={{ background: 'linear-gradient(135deg, #a855f7, #3b82f6)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>Crystal clear pricing.</span>
-            </h1>
-            <p className="prc-subtitle">
-              ROVA Basic manages your finances. ROVA Business runs your entire operation.
-              Tax Filing is a separate one-time professional service — ₦5,000 per filing.
-            </p>
-          </header>
+      {/* Dark Navy Gradient Top Band */}
+      <div className="tp-hero-band" />
 
-          {/* Distinction Banner */}
-          <div className="prc-distinction">
-            <div style={{ fontSize: 11, fontWeight: 800, textTransform: 'uppercase', letterSpacing: 1, color: 'var(--text-muted)', marginBottom: 4 }}>
-              Plan Distinction
-            </div>
-            <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.6 }}>
-              <strong>Basic:</strong> ROVA manages your finances.<br />
-              <strong>Business:</strong> ROVA manages your finances + helps run the business.
-            </div>
-          </div>
-
-          {/* Plan Cards */}
-          <section style={{ marginBottom: 80 }}>
-            <div className="prc-plans-grid">
-              {/* Basic */}
-              <div className="prc-plan-card">
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', letterSpacing: 1, marginBottom: 6 }}>ROVA Basic</div>
-                  <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Financial Records</h2>
-                  <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                    For small business owners who mainly want ROVA to handle their financial records.
+      {/* Elevated White Comparison Sheet */}
+      <div className="tp-sheet-wrap">
+        <div className="tp-sheet">
+          <div className="tp-scroll-x">
+            {/* Header Row: Compare plans + 3 Plan Columns */}
+            <div className="tp-grid-head">
+              {/* Left Intro Column */}
+              <div className="tp-col-intro">
+                <div>
+                  <h1 className="tp-serif" style={{ fontSize: 32, margin: '0 0 12px', color: '#111827', lineHeight: 1.15 }}>
+                    Compare plans
+                  </h1>
+                  <p style={{ fontSize: 14, lineHeight: 1.6, color: '#6b7280', margin: 0 }}>
+                    Start from ₦100 daily. Upgrade anytime when your team needs payroll, inventory, and staff roles.
                   </p>
                 </div>
-                <div style={{ display: 'flex', gap: 16, margin: '24px 0', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                  <div>
-                    <div style={{ fontSize: 36, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif', lineHeight: 1 }}>₦100</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>per day (recurring)</div>
+
+                <div>
+                  <div style={{ fontSize: 11.5, fontWeight: 600, color: '#6b7280', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                    Billing cycle
                   </div>
-                  <div style={{ paddingBottom: 4, color: 'var(--text-disabled)' }}>or</div>
-                  <div>
-                    <div style={{ fontSize: 24, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif', color: 'var(--accent-light)', lineHeight: 1 }}>₦3,000</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>per month (one-time)</div>
-                  </div>
-                </div>
-                <Link to="/signup" style={{ textDecoration: 'none' }}>
-                  <Button variant="secondary" style={{ width: '100%', justifyContent: 'center', padding: '12px 0' }}>Get Started — Basic</Button>
-                </Link>
-                <hr style={{ border: 'none', borderTop: '1px solid var(--bg-border)', margin: '24px 0' }} />
-                
-                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: '#10b981', marginBottom: 8 }}>
-                  Includes:
-                </div>
-                <ul className="prc-feature-list" style={{ margin: 0 }}>
-                  {BASIC_INCLUDES.slice(0, 4).map((f, i) => (
-                    <li key={i} style={{ display: 'flex', gap: 10, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', alignItems: 'flex-start' }}>
-                      <Check size={15} style={{ color: '#10b981', flexShrink: 0, marginTop: 1 }} />
-                      {f}
-                    </li>
-                  ))}
-                  {expandedBasic && (
-                    <>
-                      {BASIC_INCLUDES.slice(4).map((f, i) => (
-                        <li key={`inc_${i}`} style={{ display: 'flex', gap: 10, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', alignItems: 'flex-start' }}>
-                          <Check size={15} style={{ color: '#10b981', flexShrink: 0, marginTop: 1 }} />
-                          {f}
-                        </li>
-                      ))}
-                      <li style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: 'var(--text-muted)', marginTop: 12, marginBottom: 4 }}>
-                        Does not include:
-                      </li>
-                      {BASIC_EXCLUDES.map((f, i) => (
-                        <li key={`exc_${i}`} style={{ display: 'flex', gap: 10, fontSize: 13, fontWeight: 400, color: 'var(--text-disabled)', alignItems: 'flex-start' }}>
-                          <X size={15} style={{ color: 'var(--text-disabled)', flexShrink: 0, marginTop: 1, opacity: 0.5 }} />
-                          {f}
-                        </li>
-                      ))}
-                    </>
-                  )}
-                  <li style={{ marginTop: 10 }}>
+                  <div className="tp-toggle" role="tablist" aria-label="Billing interval">
                     <button
-                      onClick={() => setExpandedBasic(!expandedBasic)}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-primary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'underline' }}
+                      type="button"
+                      className={`tp-toggle-btn ${billingMode === 'monthly' ? 'active' : ''}`}
+                      onClick={() => setBillingMode('monthly')}
                     >
-                      {expandedBasic ? '▲ Show less' : '▼ + More features'}
+                      Monthly
                     </button>
-                  </li>
-                </ul>
+                    <button
+                      type="button"
+                      className={`tp-toggle-btn ${billingMode === 'daily' ? 'active' : ''}`}
+                      onClick={() => setBillingMode('daily')}
+                    >
+                      Daily
+                    </button>
+                  </div>
+                </div>
               </div>
 
-              {/* Business */}
-              <div className="prc-plan-card featured">
-                <span className="prc-plan-card-badge">Most Popular</span>
-                <div style={{ marginBottom: 8 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-light)', letterSpacing: 1, marginBottom: 6 }}>ROVA Business</div>
-                  <h2 style={{ fontSize: 22, fontWeight: 800, marginBottom: 4 }}>Full Business Operations</h2>
-                  <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                    For businesses that are growing and need ROVA to manage more of the business operations.
-                  </p>
+              {/* Column 2: Basic (Featured) */}
+              <div className="tp-col-plan">
+                <span className="tp-pill tp-pill-purple">Basic</span>
+                <div className="tp-price">
+                  {billingMode === 'monthly' ? '₦3,000' : '₦100'}
                 </div>
-                <div style={{ display: 'flex', gap: 16, margin: '24px 0', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                  <div>
-                    <div style={{ fontSize: 36, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif', lineHeight: 1, background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-light))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>₦500</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>per day (recurring)</div>
-                  </div>
-                  <div style={{ paddingBottom: 4, color: 'var(--text-disabled)' }}>or</div>
-                  <div>
-                    <div style={{ fontSize: 24, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif', color: 'var(--accent-light)', lineHeight: 1 }}>₦15,000</div>
-                    <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>per month (one-time)</div>
-                  </div>
+                <div className="tp-caption">
+                  {billingMode === 'monthly'
+                    ? 'per month · ₦100 daily equivalent. One-time 30-day access.'
+                    : 'per day · Billed daily via Paystack. Cancel anytime.'}
                 </div>
-                <Link to="/signup" style={{ textDecoration: 'none' }}>
-                  <Button variant="primary" style={{ width: '100%', justifyContent: 'center', padding: '12px 0', background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)' }}>Get Started — Business</Button>
+                <Link to="/signup" className="tp-btn-primary">
+                  Get started
                 </Link>
-                <hr style={{ border: 'none', borderTop: '1px solid var(--bg-border)', margin: '24px 0' }} />
-                
-                <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: 0.5, color: '#10b981', marginBottom: 8 }}>
-                  Includes everything in Basic, plus:
+                <p className="tp-plan-blurb">
+                  Solo founders &amp; small businesses tracking daily cash flow, invoices, and statements.
+                </p>
+              </div>
+
+              {/* Column 3: Business */}
+              <div className="tp-col-plan">
+                <span className="tp-pill tp-pill-neutral">Business</span>
+                <div className="tp-price">
+                  {billingMode === 'monthly' ? '₦15,000' : '₦500'}
                 </div>
-                <ul className="prc-feature-list" style={{ margin: 0 }}>
-                  {BUSINESS_INCLUDES.slice(0, 3).map((f, i) => (
-                    <li key={i} style={{ display: 'flex', gap: 10, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', alignItems: 'flex-start' }}>
-                      <Check size={15} style={{ color: '#10b981', flexShrink: 0, marginTop: 1 }} />
-                      {f}
-                    </li>
-                  ))}
-                  {expandedBusiness && (
-                    BUSINESS_INCLUDES.slice(3).map((f, i) => (
-                      <li key={`biz_${i}`} style={{ display: 'flex', gap: 10, fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', alignItems: 'flex-start' }}>
-                        <Check size={15} style={{ color: '#10b981', flexShrink: 0, marginTop: 1 }} />
-                        {f}
-                      </li>
-                    ))
-                  )}
-                  <li style={{ marginTop: 10 }}>
-                    <button
-                      onClick={() => setExpandedBusiness(!expandedBusiness)}
-                      style={{ background: 'none', border: 'none', color: 'var(--text-primary)', fontSize: 13, fontWeight: 700, cursor: 'pointer', padding: 0, display: 'inline-flex', alignItems: 'center', gap: 4, textDecoration: 'underline' }}
-                    >
-                      {expandedBusiness ? '▲ Show less' : '▼ + More features'}
-                    </button>
-                  </li>
-                </ul>
+                <div className="tp-caption">
+                  {billingMode === 'monthly'
+                    ? 'per month · ₦500 daily equivalent. Includes staff seats.'
+                    : 'per day · Billed daily via Paystack. Cancel anytime.'}
+                </div>
+                <Link to="/signup" className="tp-btn-outline">
+                  Get started
+                </Link>
+                <p className="tp-plan-blurb">
+                  Growing SMEs &amp; teams running inventory, payroll, and multi-staff permissions.
+                </p>
+              </div>
+
+              {/* Column 4: Enterprise */}
+              <div className="tp-col-plan">
+                <span className="tp-pill tp-pill-neutral">Enterprise</span>
+                <div className="tp-price">Custom</div>
+                <div className="tp-caption">
+                  Volume, multi-branch entities and support tailored to you.
+                </div>
+                <a href="mailto:support@rovabusiness.com?subject=RovaFlow%20Enterprise%20Inquiry" className="tp-btn-outline">
+                  Talk to sales
+                </a>
+                <p className="tp-plan-blurb">
+                  Custom onboarding, dedicated account manager, and support for larger teams.
+                </p>
               </div>
             </div>
 
-            <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--text-muted)' }}>
-              All payments processed securely by <strong>Paystack</strong> · Cancel anytime · No hidden fees
-            </p>
-          </section>
-
-          {/* Tax Filing Service Card */}
-          <section style={{ marginBottom: 80 }}>
-            <h2 className="prc-section-title">Tax Filing — Separate Service</h2>
-            <p className="prc-section-sub">
-              A standalone professional service. ROVA files your taxes with FIRS on your behalf. Independent of your subscription plan.
-            </p>
-            <div className="prc-tax-card">
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
-                <div style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(16,185,129,0.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <span style={{ fontSize: 24 }}>📋</span>
-                </div>
-              </div>
-              <h3 style={{ fontSize: 26, fontWeight: 800, marginBottom: 8 }}>₦5,000</h3>
-              <p style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>Per Tax Filing · One-time Payment</p>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.65, maxWidth: 500, margin: '0 auto 28px' }}>
-                VAT returns, PAYE, Company Income Tax (CIT), or Annual Filing.
-                ROVA handles the full submission to FIRS. You only pay when you need a filing — it never auto-renews.
-              </p>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', justifyContent: 'center', marginBottom: 28 }}>
-                {['VAT Return', 'PAYE / PIT', 'Company Income Tax', 'Annual Filing'].map(t => (
-                  <span key={t} style={{ padding: '6px 14px', background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.25)', borderRadius: 100, fontSize: 12, fontWeight: 600, color: '#10b981' }}>{t}</span>
+            {/* Grouped Feature Comparison Sections */}
+            {COMPARISON_SECTIONS.map((section) => (
+              <div key={section.title}>
+                <div className="tp-section-row">{section.title}</div>
+                {section.rows.map((row) => (
+                  <div key={row.label} className="tp-feature-row">
+                    <div className="tp-feature-label">{row.label}</div>
+                    <div className="tp-feature-cell">{renderCellValue(row.basic, true)}</div>
+                    <div className="tp-feature-cell">{renderCellValue(row.business, false)}</div>
+                    <div className="tp-feature-cell">{renderCellValue(row.enterprise, false)}</div>
+                  </div>
                 ))}
               </div>
-              <Link to="/login" style={{ textDecoration: 'none' }}>
-                <Button variant="primary" style={{ padding: '12px 32px', background: 'linear-gradient(135deg, #059669, #10b981)', border: 'none' }}>
-                  Purchase Tax Filing: ₦5,000
-                </Button>
-              </Link>
-            </div>
-          </section>
-
-          {/* Feature Comparison Table */}
-          <section style={{ marginBottom: 80 }}>
-            <h2 className="prc-section-title">Compare Plans</h2>
-            <p className="prc-section-sub">See exactly what each plan includes.</p>
-            <div className="prc-table-container">
-              <table className="prc-table">
-                <thead>
-                  <tr style={{ background: isLight ? '#f9f9fb' : 'rgba(255,255,255,0.02)' }}>
-                    <th className="prc-th" style={{ width: '50%' }}>Feature</th>
-                    <th className="prc-th" style={{ width: '25%' }}>Basic</th>
-                    <th className="prc-th" style={{ width: '25%', color: 'var(--accent-light)' }}>Business</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {BASIC_INCLUDES.map((f, i) => (
-                    <tr key={`inc_${i}`} className="prc-tr">
-                      <td className="prc-td" style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{f}</td>
-                      <td className="prc-td"><Check size={16} style={{ color: '#10b981' }} /></td>
-                      <td className="prc-td"><Check size={16} style={{ color: '#10b981' }} /></td>
-                    </tr>
-                  ))}
-                  {BUSINESS_INCLUDES.map((f, i) => (
-                    <tr key={`biz_${i}`} className="prc-tr">
-                      <td className="prc-td" style={{ fontWeight: 500, color: 'var(--text-primary)' }}>{f}</td>
-                      <td className="prc-td"><X size={16} style={{ color: 'var(--text-disabled)', opacity: 0.4 }} /></td>
-                      <td className="prc-td"><Check size={16} style={{ color: '#10b981' }} /></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          {/* FAQ */}
-          <section className="prc-faq">
-            <h2 className="prc-faq-title">Frequently Asked Questions</h2>
-            {FAQ.map((item, i) => (
-              <div key={i} className="prc-faq-item">
-                <h3 className="prc-faq-q">{item.q}</h3>
-                <p className="prc-faq-a">{item.a}</p>
-              </div>
             ))}
-          </section>
+          </div>
+        </div>
 
-          <footer style={{ marginTop: 60, paddingTop: 28, borderTop: '1px solid var(--bg-border)', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13 }}>© 2026 ROVA SOFTWARE LIMITED. All rights reserved.</p>
-          </footer>
+        {/* Optional Managed Tax Filing Add-On */}
+        <div className="tp-addon-banner">
+          <div style={{ maxWidth: 640 }}>
+            <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6d28d9', marginBottom: 6 }}>
+              Optional Add-On · Available on Any Plan
+            </div>
+            <h2 className="tp-serif" style={{ fontSize: 24, margin: '0 0 8px', color: '#111827' }}>
+              Managed Tax Filing — ₦5,000 one-time per filing
+            </h2>
+            <p style={{ fontSize: 14, color: '#6b7280', margin: 0, lineHeight: 1.6 }}>
+              Need help submitting your FIRS / NRS returns? Request our managed tax filing service anytime directly from your Billing page without changing your plan.
+            </p>
+          </div>
+          <Link
+            to="/signup"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 8,
+              padding: '12px 22px',
+              borderRadius: 8,
+              background: '#111827',
+              color: '#ffffff',
+              fontSize: 14,
+              fontWeight: 600,
+              textDecoration: 'none',
+              flexShrink: 0,
+            }}
+          >
+            Start with RovaFlow <ArrowRight size={15} />
+          </Link>
+        </div>
+
+        {/* FAQ Section */}
+        <div className="tp-faq-wrap">
+          <h2 className="tp-serif" style={{ fontSize: 28, textAlign: 'center', margin: '0 0 28px', color: '#111827' }}>
+            Frequently asked questions
+          </h2>
+          {FAQ.map((item) => (
+            <div key={item.q} className="tp-faq-item">
+              <div style={{ fontSize: 15.5, fontWeight: 700, color: '#111827', marginBottom: 6 }}>
+                {item.q}
+              </div>
+              <div style={{ fontSize: 14, color: '#4b5563', lineHeight: 1.65 }}>
+                {item.a}
+              </div>
+            </div>
+          ))}
         </div>
       </div>
-    </>
+    </div>
   );
 }

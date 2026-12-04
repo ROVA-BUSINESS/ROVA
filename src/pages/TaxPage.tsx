@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
+import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { formatCurrency, formatDate } from '../lib/format';
@@ -145,25 +146,60 @@ export default function TaxPage() {
   });
 
   useEffect(() => {
-    if (user?.id) loadData();
+    if (user?.id) loadData(false);
   }, [user?.id]);
 
-  async function loadData() {
-    setLoading(true);
-    const [taxRes, txRes, invRes, empRes, faRes, whtRes] = await Promise.all([
-      supabase.from('tax_records').select('*').eq('user_id', user!.id).order('created_at', { ascending: false }),
-      supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user!.id),
-      supabase.from('invoices').select('*').eq('user_id', user!.id),
-      supabase.from('employees').select('*').eq('user_id', user!.id),
-      supabase.from('fixed_assets').select('*').eq('user_id', user!.id),
-      supabase.from('wht_credit_notes').select('*').eq('user_id', user!.id),
-    ]);
-    setRecords(taxRes.data || []);
-    setTransactions(txRes.data || []);
-    setInvoices(invRes.data || []);
-    setEmployees(empRes.data || []);
-    setFixedAssets(faRes.data || []);
-    setWhtNotes(whtRes.data || []);
+  async function loadData(forceRefresh = true) {
+    if (!user?.id) return;
+    const cacheKey = ['tax', user.id, 'bundle'] as const;
+    const cached = queryClient.getQueryData<any>(cacheKey);
+
+    if (cached && !forceRefresh) {
+      setRecords(cached.records);
+      setTransactions(cached.transactions);
+      setInvoices(cached.invoices);
+      setEmployees(cached.employees);
+      setFixedAssets(cached.fixedAssets);
+      setWhtNotes(cached.whtNotes);
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
+
+    if (forceRefresh) {
+      await queryClient.invalidateQueries({ queryKey: cacheKey });
+    }
+
+    const bundle = await queryClient.fetchQuery({
+      queryKey: cacheKey,
+      staleTime: 90 * 1000,
+      gcTime: 15 * 60 * 1000,
+      queryFn: async () => {
+        const [taxRes, txRes, invRes, empRes, faRes, whtRes] = await Promise.all([
+          supabase.from('tax_records').select('*').eq('user_id', user.id).order('created_at', { ascending: false }),
+          supabase.from('transactions').select('*, category:categories(*)').eq('user_id', user.id),
+          supabase.from('invoices').select('*').eq('user_id', user.id),
+          supabase.from('employees').select('*').eq('user_id', user.id),
+          supabase.from('fixed_assets').select('*').eq('user_id', user.id),
+          supabase.from('wht_credit_notes').select('*').eq('user_id', user.id),
+        ]);
+        return {
+          records: taxRes.data || [],
+          transactions: txRes.data || [],
+          invoices: invRes.data || [],
+          employees: empRes.data || [],
+          fixedAssets: faRes.data || [],
+          whtNotes: whtRes.data || [],
+        };
+      },
+    });
+
+    setRecords(bundle.records);
+    setTransactions(bundle.transactions);
+    setInvoices(bundle.invoices);
+    setEmployees(bundle.employees);
+    setFixedAssets(bundle.fixedAssets);
+    setWhtNotes(bundle.whtNotes);
     setLoading(false);
   }
 

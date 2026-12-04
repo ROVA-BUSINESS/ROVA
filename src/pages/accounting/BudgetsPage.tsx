@@ -8,6 +8,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
 import { supabase, type Category, type Transaction } from '../../lib/supabase';
+import { queryClient } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
 import { downloadCSV } from '../../lib/export';
@@ -90,59 +91,93 @@ export default function BudgetsPage() {
     setTimeout(() => setToast(null), 3500);
   }
 
-  async function loadAll(checkAlerts = false) {
+  async function loadAll(checkAlerts = false, forceRefresh = true) {
     if (!user?.id) return;
+    const cacheKey = ['budgets', user.id, 'bundle'] as const;
+    const cached = queryClient.getQueryData<{
+      budgets: BudgetRecord[];
+      transactions: Transaction[];
+      bills: any[];
+      invoices: any[];
+      categories: Category[];
+    }>(cacheKey);
+
+    if (cached && !forceRefresh) {
+      setBudgets(cached.budgets);
+      setTransactions(cached.transactions);
+      setBills(cached.bills);
+      setInvoices(cached.invoices);
+      setCategories(cached.categories);
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
+
     try {
-      const [budgetsRes, txRes, billsRes, invRes, catRes] = await Promise.all([
-        supabase
-          .from('budgets')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('is_active', true)
-          .order('start_date', { ascending: false })
-          .order('created_at', { ascending: false }),
-        supabase
-          .from('transactions')
-          .select('*, category:categories(*)')
-          .eq('user_id', user.id)
-          .order('date', { ascending: false }),
-        supabase
-          .from('bills')
-          .select('*, category:categories(*)')
-          .eq('user_id', user.id),
-        supabase
-          .from('invoices')
-          .select('*')
-          .eq('user_id', user.id),
-        supabase
-          .from('categories')
-          .select('*')
-          .eq('user_id', user.id)
-          .order('name', { ascending: true }),
-      ]);
+      if (forceRefresh) {
+        await queryClient.invalidateQueries({ queryKey: cacheKey });
+      }
+      const bundle = await queryClient.fetchQuery({
+        queryKey: cacheKey,
+        staleTime: 60 * 1000,
+        gcTime: 10 * 60 * 1000,
+        queryFn: async () => {
+          const [budgetsRes, txRes, billsRes, invRes, catRes] = await Promise.all([
+            supabase
+              .from('budgets')
+              .select('*')
+              .eq('user_id', user.id)
+              .eq('is_active', true)
+              .order('start_date', { ascending: false })
+              .order('created_at', { ascending: false }),
+            supabase
+              .from('transactions')
+              .select('*, category:categories(*)')
+              .eq('user_id', user.id)
+              .order('date', { ascending: false }),
+            supabase
+              .from('bills')
+              .select('*, category:categories(*)')
+              .eq('user_id', user.id),
+            supabase
+              .from('invoices')
+              .select('*')
+              .eq('user_id', user.id),
+            supabase
+              .from('categories')
+              .select('*')
+              .eq('user_id', user.id)
+              .order('name', { ascending: true }),
+          ]);
 
-      const loadedBudgets = ((budgetsRes.data || []) as any[]).map((b) => ({
-        ...b,
-        amount: Number(b.amount || 0),
-        period: (b.period === 'annual' ? 'annual' : 'monthly') as BudgetPeriodType,
-        budget_type: (b.budget_type === 'revenue' ? 'revenue' : 'expense') as BudgetType,
-        accounting_basis: (b.accounting_basis === 'accrual' ? 'accrual' : 'cash') as BudgetAccountingBasis,
-        end_date: b.end_date || computePeriodEndDate(b.start_date, b.period === 'annual' ? 'annual' : 'monthly'),
-        alerts_enabled: b.alerts_enabled !== false,
-      })) as BudgetRecord[];
+          const loadedBudgets = ((budgetsRes.data || []) as any[]).map((b) => ({
+            ...b,
+            amount: Number(b.amount || 0),
+            period: (b.period === 'annual' ? 'annual' : 'monthly') as BudgetPeriodType,
+            budget_type: (b.budget_type === 'revenue' ? 'revenue' : 'expense') as BudgetType,
+            accounting_basis: (b.accounting_basis === 'accrual' ? 'accrual' : 'cash') as BudgetAccountingBasis,
+            end_date: b.end_date || computePeriodEndDate(b.start_date, b.period === 'annual' ? 'annual' : 'monthly'),
+            alerts_enabled: b.alerts_enabled !== false,
+          })) as BudgetRecord[];
 
-      const loadedTxs = (txRes.data || []) as Transaction[];
-      const loadedBills = billsRes.data || [];
-      const loadedInvs = invRes.data || [];
+          return {
+            budgets: loadedBudgets,
+            transactions: (txRes.data || []) as Transaction[],
+            bills: billsRes.data || [],
+            invoices: invRes.data || [],
+            categories: (catRes.data || []) as Category[],
+          };
+        },
+      });
 
-      setBudgets(loadedBudgets);
-      setTransactions(loadedTxs);
-      setBills(loadedBills);
-      setInvoices(loadedInvs);
-      setCategories((catRes.data || []) as Category[]);
+      setBudgets(bundle.budgets);
+      setTransactions(bundle.transactions);
+      setBills(bundle.bills);
+      setInvoices(bundle.invoices);
+      setCategories(bundle.categories);
 
-      if (checkAlerts && loadedBudgets.length > 0) {
-        const { items } = computeBudgetPerformance(loadedBudgets, loadedTxs, loadedBills, loadedInvs);
+      if (checkAlerts && bundle.budgets.length > 0) {
+        const { items } = computeBudgetPerformance(bundle.budgets, bundle.transactions, bundle.bills, bundle.invoices);
         await evaluateAndDispatchBudgetAlerts(user.id, items);
       }
     } catch (err) {
@@ -154,7 +189,7 @@ export default function BudgetsPage() {
 
   useEffect(() => {
     if (!user?.id) return;
-    loadAll(true);
+    loadAll(true, false);
 
     // Debounced realtime sync to avoid refetch storms when multiple rows change at once
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;

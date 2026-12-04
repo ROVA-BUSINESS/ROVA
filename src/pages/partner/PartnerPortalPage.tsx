@@ -234,7 +234,7 @@ export default function PartnerPortalPage() {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {[
                   { title: '1. Create a Free Partner Profile (30 seconds)', desc: 'Get your unique ROVA-XXXXXX code and shareable link instantly.' },
-                  { title: '2. Paystack Dual-Layer Verification', desc: 'When your referral subscribes (₦3,000+), Paystack API + Webhook verify the payment automatically.' },
+                  { title: '2. Paystack Dual-Layer Verification', desc: 'When your referral subscribes to the ₦3,000 Basic or ₦15,000 Business plan, Paystack API + Webhook verify the payment automatically for the same ₦1,000 reward.' },
                   { title: '3. Verified Nigerian Bank Payouts', desc: 'Verify your Nigerian bank account via Paystack and receive your ₦1,000 rewards directly.' },
                 ].map((step) => (
                   <div key={step.title} style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>

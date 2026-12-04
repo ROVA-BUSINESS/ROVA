@@ -3,6 +3,7 @@ import {
   Repeat, Plus, Play, Pause, Trash2, Bell, Check, Clock
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
+import { queryClient } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
 import {
@@ -64,25 +65,59 @@ export default function RecurringSchedulesPage() {
   const [ruleSaved, setRuleSaved] = useState(false);
 
   useEffect(() => {
-    if (effectiveUserId) loadData();
+    if (effectiveUserId) loadData(false);
   }, [effectiveUserId]);
 
-  async function loadData() {
-    setLoading(true);
-    const [schedRes, ruleRes, logsRes] = await Promise.all([
-      supabase.from('recurring_schedules').select('*').eq('user_id', effectiveUserId).order('next_run_date', { ascending: true }),
-      supabase.from('invoice_reminder_rules').select('*').eq('user_id', effectiveUserId).maybeSingle(),
-      supabase.from('reminder_logs').select('*').eq('user_id', effectiveUserId).order('sent_at', { ascending: false }).limit(30),
-    ]);
+  async function loadData(forceRefresh = true) {
+    if (!effectiveUserId) return;
+    const cacheKey = ['recurring-schedules', effectiveUserId, 'bundle'] as const;
+    const cached = queryClient.getQueryData<{
+      schedules: RecurringScheduleRecord[];
+      reminderLogs: ReminderLogRecord[];
+      rule: InvoiceReminderRuleRecord | null;
+    }>(cacheKey);
 
-    setSchedules((schedRes.data as RecurringScheduleRecord[]) || []);
-    setReminderLogs((logsRes.data as ReminderLogRecord[]) || []);
+    if (cached && !forceRefresh) {
+      setSchedules(cached.schedules);
+      setReminderLogs(cached.reminderLogs);
+      if (cached.rule) {
+        setRule(cached.rule);
+        setDaysBeforeText((cached.rule.days_before_due || []).join(', '));
+        setDaysAfterText((cached.rule.days_after_due || []).join(', '));
+      }
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
 
-    if (ruleRes.data) {
-      const r = ruleRes.data as InvoiceReminderRuleRecord;
-      setRule(r);
-      setDaysBeforeText((r.days_before_due || []).join(', '));
-      setDaysAfterText((r.days_after_due || []).join(', '));
+    if (forceRefresh) {
+      await queryClient.invalidateQueries({ queryKey: cacheKey });
+    }
+
+    const bundle = await queryClient.fetchQuery({
+      queryKey: cacheKey,
+      staleTime: 90 * 1000,
+      gcTime: 15 * 60 * 1000,
+      queryFn: async () => {
+        const [schedRes, ruleRes, logsRes] = await Promise.all([
+          supabase.from('recurring_schedules').select('*').eq('user_id', effectiveUserId).order('next_run_date', { ascending: true }),
+          supabase.from('invoice_reminder_rules').select('*').eq('user_id', effectiveUserId).maybeSingle(),
+          supabase.from('reminder_logs').select('*').eq('user_id', effectiveUserId).order('sent_at', { ascending: false }).limit(30),
+        ]);
+        return {
+          schedules: (schedRes.data as RecurringScheduleRecord[]) || [],
+          reminderLogs: (logsRes.data as ReminderLogRecord[]) || [],
+          rule: (ruleRes.data as InvoiceReminderRuleRecord | null) || null,
+        };
+      },
+    });
+
+    setSchedules(bundle.schedules);
+    setReminderLogs(bundle.reminderLogs);
+    if (bundle.rule) {
+      setRule(bundle.rule);
+      setDaysBeforeText((bundle.rule.days_before_due || []).join(', '));
+      setDaysAfterText((bundle.rule.days_after_due || []).join(', '));
     }
     setLoading(false);
   }

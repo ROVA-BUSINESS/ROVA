@@ -46,8 +46,9 @@ export default function AppLayout() {
   ];
 
   const mobileAppTiles = [
+    { label: 'Invoices', path: '/app/invoices', icon: FileText, color: '#8b5cf6', staffOk: true },
+    { label: 'Receipts', path: '/app/receipts', icon: Receipt, color: '#0ea5e9', staffOk: true },
     { label: 'Banking', path: '/app/payment', icon: Landmark, color: '#10b981', staffOk: true },
-    { label: 'Receipts', path: '/app/receipts', icon: FileText, color: '#0ea5e9', staffOk: true },
     { label: 'Customers', path: '/app/customers', icon: Users, color: '#6366f1', staffOk: true },
     { label: 'Credit Notes', path: '/app/credit-notes', icon: FileMinus, color: '#f59e0b', staffOk: true },
     { label: 'Expenses', path: '/app/expenses', icon: Wallet, color: '#f43f5e', staffOk: true },

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Plus, Pencil, Trash2, Layers } from 'lucide-react';
 import { supabase, type ChartOfAccount } from '../../lib/supabase';
+import { queryClient } from '../../lib/queryClient';
 import {
   STANDARD_NIGERIA_COA,
   CORE_ACCOUNT_CLASSES,
@@ -45,13 +46,32 @@ export default function ChartOfAccountsPage() {
   const [form, setForm] = useState({ code: '', name: '', account_type: 'asset' as ChartOfAccount['account_type'], normal_balance: 'debit' as 'debit' | 'credit', description: '' });
 
   useEffect(() => {
-    if (user) loadAccounts();
+    if (user) loadAccounts(false);
   }, [user?.id]);
 
-  async function loadAccounts() {
-    setLoading(true);
-    const { data } = await supabase.from('chart_of_accounts').select('*').eq('user_id', user!.id).order('code', { ascending: true });
-    setAccounts(data || []);
+  async function loadAccounts(forceRefresh = true) {
+    if (!user?.id) return;
+    const cacheKey = ['coa', user.id, 'list'] as const;
+    const cached = queryClient.getQueryData<ChartOfAccount[]>(cacheKey);
+    if (cached && !forceRefresh) {
+      setAccounts(cached);
+      setLoading(false);
+    } else if (!cached) {
+      setLoading(true);
+    }
+    if (forceRefresh) {
+      await queryClient.invalidateQueries({ queryKey: cacheKey });
+    }
+    const list = await queryClient.fetchQuery({
+      queryKey: cacheKey,
+      staleTime: 3 * 60 * 1000,
+      gcTime: 15 * 60 * 1000,
+      queryFn: async () => {
+        const { data } = await supabase.from('chart_of_accounts').select('*').eq('user_id', user.id).order('code', { ascending: true });
+        return data || [];
+      },
+    });
+    setAccounts(list);
     setLoading(false);
   }
 
