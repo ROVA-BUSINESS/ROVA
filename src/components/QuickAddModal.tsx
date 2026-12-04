@@ -69,7 +69,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cash'>('transfer');
+  const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cash'>('cash');
   const [openInvoices, setOpenInvoices] = useState<Invoice[]>([]);
   const [linkedInvoiceId, setLinkedInvoiceId] = useState('');
   const [openBills, setOpenBills] = useState<OpenBillSummary[]>([]);
@@ -135,7 +135,7 @@ export default function QuickAddModal({ open, onClose }: Props) {
         depreciation_method: 'straight_line',
         annual_rate_pct: 33.33,
       });
-      setPaymentMethod('transfer');
+      setPaymentMethod('cash');
       setIsLoan(false);
       setLoanDirection('received');
       setLoanReminderDate('');

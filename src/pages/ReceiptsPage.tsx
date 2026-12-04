@@ -77,7 +77,7 @@ export default function ReceiptsPage() {
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('Bank Transfer');
+  const [paymentMethod, setPaymentMethod] = useState('Cash');
   const [customPaymentMethod, setCustomPaymentMethod] = useState('');
   const [paymentReference, setPaymentReference] = useState('');
   const [description, setDescription] = useState('');
@@ -398,7 +398,7 @@ export default function ReceiptsPage() {
     setCustomerName('');
     setCustomerPhone('');
     setCustomerEmail('');
-    setPaymentMethod('Bank Transfer');
+    setPaymentMethod('Cash');
     setCustomPaymentMethod('');
     setPaymentReference('');
     setDescription('');

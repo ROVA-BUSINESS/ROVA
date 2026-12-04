@@ -282,7 +282,7 @@ export default function TransactionsPage() {
   });
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cash'>('transfer');
+  const [paymentMethod, setPaymentMethod] = useState<'transfer' | 'cash'>('cash');
   const [isLoan, setIsLoan] = useState(false);
   const [loanDirection, setLoanDirection] = useState<'received' | 'given'>('received');
   const [loanReminderDate, setLoanReminderDate] = useState('');

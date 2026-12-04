@@ -84,7 +84,7 @@ export default function ExpensesPage() {
     category: 'Rent',
     custom_category: '',
     amount: '',
-    payment_method: 'Bank Transfer',
+    payment_method: 'Cash',
     account_id: '',
     description: '',
     attachment_url: ''
@@ -126,7 +126,7 @@ export default function ExpensesPage() {
   const [paymentForm, setPaymentForm] = useState({
     amount: '',
     payment_date: new Date().toISOString().split('T')[0],
-    payment_method: 'Bank Transfer',
+    payment_method: 'Cash',
     account_id: '',
     reference_number: '',
     notes: ''
@@ -228,7 +228,7 @@ export default function ExpensesPage() {
       category: 'Rent',
       custom_category: '',
       amount: '',
-      payment_method: 'Bank Transfer',
+      payment_method: 'Cash',
       account_id: accounts[0]?.id || '',
       description: '',
       attachment_url: ''
@@ -567,7 +567,7 @@ export default function ExpensesPage() {
     setPaymentForm({
       amount: String(outstanding),
       payment_date: new Date().toISOString().split('T')[0],
-      payment_method: 'Bank Transfer',
+      payment_method: 'Cash',
       account_id: accounts[0]?.id || '',
       reference_number: '',
       notes: ''
