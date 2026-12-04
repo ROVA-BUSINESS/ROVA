@@ -2,7 +2,11 @@ import WhatsAppIcon from '../ui/WhatsAppIcon';
 import { registerServiceWorker, subscribeToPush, isPushSupported, syncReminderScheduleToDatabase } from '../../lib/webPush.ts';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { Bell, Search, ArrowLeft, Sun, Moon, Home, ArrowLeftRight, Receipt, Package, LayoutGrid, Clock, X } from 'lucide-react';
+import {
+  Bell, Search, ArrowLeft, Sun, Moon, Home, ArrowLeftRight, Receipt, Package, LayoutGrid, Clock, X,
+  Landmark, FileText, Users, FileMinus, Wallet, Repeat, BookOpen, BarChart3, Sparkles, Calculator,
+  Briefcase, UserPlus, StickyNote, Gift, CreditCard, LifeBuoy, Settings as SettingsIcon,
+} from 'lucide-react';
 import Sidebar from './Sidebar';
 import { useMobile } from '../../hooks/useMobile';
 import { useTheme } from '../../contexts/ThemeContext';
@@ -27,6 +31,7 @@ export default function AppLayout() {
   const isMobile = useMobile();
   const [unreadCount, setUnreadCount] = useState(0);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [isMoreGridOpen, setIsMoreGridOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [reminderBanner, setReminderBanner] = useState<{ title: string; body: string } | null>(null);
 
@@ -37,8 +42,29 @@ export default function AppLayout() {
     { label: 'Transactions', path: '/app/transactions', icon: ArrowLeftRight, match: (p: string) => p.startsWith('/app/transactions') },
     { label: 'Invoice', path: '/app/invoices', icon: Receipt, match: (p: string) => p.startsWith('/app/invoices') || p.startsWith('/app/receipts') },
     { label: 'Inventory', path: '/app/inventory', icon: Package, match: (p: string) => p.startsWith('/app/inventory') },
-    { label: 'More', isAction: true, icon: LayoutGrid, onClick: () => setIsSidebarOpen(true), match: () => isSidebarOpen },
+    { label: 'More', isAction: true, icon: LayoutGrid, onClick: () => setIsMoreGridOpen((v) => !v), match: () => isMoreGridOpen },
   ];
+
+  const mobileAppTiles = [
+    { label: 'Banking', path: '/app/payment', icon: Landmark, color: '#10b981', staffOk: true },
+    { label: 'Receipts', path: '/app/receipts', icon: FileText, color: '#0ea5e9', staffOk: true },
+    { label: 'Customers', path: '/app/customers', icon: Users, color: '#6366f1', staffOk: true },
+    { label: 'Credit Notes', path: '/app/credit-notes', icon: FileMinus, color: '#f59e0b', staffOk: true },
+    { label: 'Expenses', path: '/app/expenses', icon: Wallet, color: '#f43f5e', staffOk: true },
+    { label: 'Recurring', path: '/app/recurring', icon: Repeat, color: '#8b5cf6', staffOk: false },
+    { label: 'Accounting Hub', path: '/app/accounting', icon: BookOpen, color: '#7c3aed', staffOk: false },
+    { label: 'Reports', path: '/app/reports', icon: BarChart3, color: '#14b8a6', staffOk: false },
+    { label: 'ROVA AI', path: '/app/assistant', icon: Sparkles, color: '#a855f7', staffOk: true },
+    { label: 'Tax', path: '/app/tax', icon: Calculator, color: '#ef4444', staffOk: false },
+    { label: 'Payroll', path: '/app/payroll', icon: Briefcase, color: '#3b82f6', staffOk: false },
+    { label: 'Team', path: '/app/team', icon: UserPlus, color: '#06b6d4', staffOk: false },
+    { label: 'Notes', path: '/app/notes', icon: StickyNote, color: '#eab308', staffOk: false },
+    { label: 'Alerts', path: '/app/notifications', icon: Bell, color: '#ec4899', staffOk: false },
+    { label: 'Refer & Earn', path: '/app/referrals', icon: Gift, color: '#22c55e', staffOk: false },
+    { label: 'Billing', path: '/app/billing', icon: CreditCard, color: '#6366f1', staffOk: false },
+    { label: 'Support', path: '/app/support', icon: LifeBuoy, color: '#0ea5e9', staffOk: true },
+    { label: 'Settings', path: '/app/settings', icon: SettingsIcon, color: '#64748b', staffOk: true },
+  ].filter((t) => !isStaff || t.staffOk);
 
   const displayName = profile?.full_name || profile?.business_name || user?.email?.split('@')[0] || 'User';
   const getInitials = (name: string) => {
@@ -518,6 +544,132 @@ export default function AppLayout() {
           <Outlet />
         </main>
       </div>
+
+      {/* Mobile Phone-Style App Launcher Grid ("More") */}
+      {isMobile && isMoreGridOpen && (
+        <div
+          onClick={() => setIsMoreGridOpen(false)}
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 45,
+            background: 'rgba(0, 0, 0, 0.65)',
+            backdropFilter: 'blur(6px)',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            animation: 'fadeIn 0.18s ease',
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              width: '100%',
+              maxHeight: '82vh',
+              overflowY: 'auto',
+              background: theme === 'light' ? '#ffffff' : '#141418',
+              borderTopLeftRadius: 24,
+              borderTopRightRadius: 24,
+              borderTop: '1px solid var(--bg-border)',
+              padding: '14px 18px calc(24px + env(safe-area-inset-bottom, 0px))',
+              boxShadow: '0 -12px 40px rgba(0, 0, 0, 0.45)',
+            }}
+          >
+            <div style={{ width: 40, height: 4, borderRadius: 99, background: 'var(--bg-border)', margin: '0 auto 14px' }} />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+              <div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>All RovaFlow Apps</div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Tap any feature to open</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsMoreGridOpen(false)}
+                style={{
+                  width: 32,
+                  height: 32,
+                  borderRadius: '50%',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--bg-border)',
+                  color: 'var(--text-secondary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                gap: '16px 10px',
+              }}
+            >
+              {mobileAppTiles.map((app) => {
+                const Icon = app.icon;
+                const isCurrent = location.pathname.startsWith(app.path);
+                return (
+                  <button
+                    key={app.path}
+                    type="button"
+                    onClick={() => {
+                      setIsMoreGridOpen(false);
+                      navigate(app.path);
+                    }}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 7,
+                      background: 'transparent',
+                      border: 'none',
+                      padding: '4px 2px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 54,
+                        height: 54,
+                        borderRadius: 16,
+                        background: `${app.color}1c`,
+                        border: `1.5px solid ${isCurrent ? app.color : `${app.color}38`}`,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: app.color,
+                        boxShadow: isCurrent ? `0 0 0 3px ${app.color}26` : '0 4px 12px rgba(0,0,0,0.12)',
+                      }}
+                    >
+                      <Icon size={23} strokeWidth={2} />
+                    </div>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: isCurrent ? 700 : 500,
+                        color: isCurrent ? 'var(--text-primary)' : 'var(--text-secondary)',
+                        textAlign: 'center',
+                        lineHeight: 1.2,
+                        maxWidth: '100%',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                      }}
+                    >
+                      {app.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Mobile Bottom Navigation Bar */}
       {isMobile && (

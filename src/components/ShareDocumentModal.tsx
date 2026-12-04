@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { 
-  Mail, MessageSquare, Copy, Check, Download, Share2, 
+  Mail, MessageSquare, Download, Share2, 
   Send as TelegramIcon, Globe 
 } from 'lucide-react';
 import Modal from './ui/Modal';
 import Button from './ui/Button';
+import WhatsAppIcon from './ui/WhatsAppIcon';
 import { formatCurrency, formatDate } from '../lib/format';
 
 export interface ShareDocumentData {
@@ -39,7 +40,6 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
 
   const [phone, setPhone] = useState(data.recipientPhone || '');
   const [email, setEmail] = useState(data.recipientEmail || '');
-  const [copied, setCopied] = useState(false);
   const [pdfBusy, setPdfBusy] = useState(false);
   const [pdfNotice, setPdfNotice] = useState<string | null>(null);
 
@@ -144,21 +144,6 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
     window.open(url, '_blank');
   };
 
-  const handleGmailWeb = async () => {
-    const file = await getPdfFileOrDownloadFallback();
-    if (file) {
-      downloadFileObject(file);
-      setPdfNotice(`Downloaded ${file.name} — attach this PDF file in Gmail before sending.`);
-    }
-    const encodedSubject = encodeURIComponent(emailSubject);
-    const encodedBody = encodeURIComponent(
-      `Hello ${data.recipientName || 'there'},\n\nPlease find attached ${docTitle} ${data.documentNumber} (PDF) from ${data.businessName || 'us'}.\n\nAmount: ${formatCurrency(data.amount)}`
-    );
-    const toParam = email ? encodeURIComponent(email) : '';
-    const url = `https://mail.google.com/mail/?view=cm&fs=1&to=${toParam}&su=${encodedSubject}&body=${encodedBody}`;
-    window.open(url, '_blank');
-  };
-
   const handleDefaultEmail = async () => {
     const file = await getPdfFileOrDownloadFallback();
     if (file) {
@@ -185,23 +170,6 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
     window.open(url, '_blank');
   };
 
-  const handleCopy = async () => {
-    try {
-      await navigator.clipboard.writeText(shareText);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    } catch {
-      const ta = document.createElement('textarea');
-      ta.value = shareText;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      document.body.removeChild(ta);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
-    }
-  };
-
   const handleDeviceShare = async () => {
     const file = await getPdfFileOrDownloadFallback();
     if (file && typeof navigator !== 'undefined' && navigator.canShare?.({ files: [file] })) {
@@ -222,8 +190,9 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
     }
     if (data.onDownloadPDF) {
       data.onDownloadPDF();
-    } else {
-      handleCopy();
+    } else if (typeof navigator !== 'undefined' && navigator.clipboard) {
+      navigator.clipboard.writeText(shareText).catch(() => {});
+      setPdfNotice('Summary copied to clipboard.');
     }
   };
 
@@ -271,16 +240,18 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
         </div>
 
         {/* Contact fields for recipient */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
             <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>WhatsApp / Phone</label>
             <input
               type="tel"
-              placeholder="e.g. 08012345678"
+              placeholder="Enter phone number"
               value={phone}
               onChange={e => setPhone(e.target.value)}
               style={{
-                padding: '8px 12px',
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '9px 12px',
                 background: 'var(--bg-base)',
                 border: '1px solid var(--bg-border)',
                 borderRadius: 'var(--radius-md)',
@@ -290,7 +261,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               }}
             />
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, minWidth: 0 }}>
             <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)' }}>Recipient Email</label>
             <input
               type="email"
@@ -298,7 +269,9 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               value={email}
               onChange={e => setEmail(e.target.value)}
               style={{
-                padding: '8px 12px',
+                width: '100%',
+                boxSizing: 'border-box',
+                padding: '9px 12px',
                 background: 'var(--bg-base)',
                 border: '1px solid var(--bg-border)',
                 borderRadius: 'var(--radius-md)',
@@ -316,7 +289,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
             Choose Medium
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 10 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
             {/* WhatsApp */}
             <button
               type="button"
@@ -324,6 +297,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '11px 12px',
                 background: 'linear-gradient(135deg, rgba(37, 211, 102, 0.15), rgba(18, 140, 62, 0.15))',
@@ -344,7 +318,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
                 (e.currentTarget as HTMLElement).style.borderColor = 'rgba(37, 211, 102, 0.4)';
               }}
             >
-              <img src="/whatsapp-logo.png" alt="WhatsApp" style={{ width: 18, height: 18, objectFit: 'contain' }} />
+              <WhatsAppIcon size={17} />
               <span>WhatsApp</span>
             </button>
 
@@ -355,6 +329,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '11px 12px',
                 background: 'rgba(34, 158, 217, 0.12)',
@@ -379,37 +354,6 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               <span>Telegram</span>
             </button>
 
-            {/* Gmail Web */}
-            <button
-              type="button"
-              onClick={handleGmailWeb}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 8,
-                padding: '11px 12px',
-                background: 'rgba(234, 67, 53, 0.12)',
-                border: '1px solid rgba(234, 67, 53, 0.35)',
-                borderRadius: 'var(--radius-md)',
-                color: '#EA4335',
-                cursor: 'pointer',
-                fontWeight: 700,
-                fontSize: 12.5,
-                transition: 'all 0.15s ease',
-              }}
-              onMouseEnter={e => {
-                (e.currentTarget as HTMLElement).style.background = 'rgba(234, 67, 53, 0.22)';
-                (e.currentTarget as HTMLElement).style.borderColor = '#EA4335';
-              }}
-              onMouseLeave={e => {
-                (e.currentTarget as HTMLElement).style.background = 'rgba(234, 67, 53, 0.12)';
-                (e.currentTarget as HTMLElement).style.borderColor = 'rgba(234, 67, 53, 0.35)';
-              }}
-            >
-              <Mail size={17} color="#EA4335" />
-              <span>Gmail Web</span>
-            </button>
-
             {/* Email App */}
             <button
               type="button"
@@ -417,6 +361,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '11px 12px',
                 background: 'rgba(59, 130, 246, 0.12)',
@@ -448,6 +393,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '11px 12px',
                 background: 'rgba(234, 179, 8, 0.12)',
@@ -479,6 +425,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '11px 12px',
                 background: 'rgba(255, 255, 255, 0.06)',
@@ -508,6 +455,7 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
               style={{
                 display: 'flex',
                 alignItems: 'center',
+                justifyContent: 'center',
                 gap: 8,
                 padding: '11px 12px',
                 background: 'rgba(168, 85, 247, 0.12)',
@@ -534,52 +482,11 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
           </div>
         </div>
 
-        {/* Copy Text Preview Box */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>Message Preview</span>
-            <button
-              type="button"
-              onClick={handleCopy}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 5,
-                background: copied ? 'var(--success-dim)' : 'transparent',
-                color: copied ? 'var(--success)' : 'var(--accent-light)',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: 12,
-                fontWeight: 600,
-                padding: '3px 8px',
-                borderRadius: 'var(--radius-sm)',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              {copied ? <Check size={13} /> : <Copy size={13} />}
-              <span>{copied ? 'Copied to Clipboard!' : 'Copy Summary'}</span>
-            </button>
+        {pdfNotice && (
+          <div style={{ padding: '9px 12px', borderRadius: 'var(--radius-md)', background: 'var(--accent-dim)', color: 'var(--accent-light)', fontSize: 12, fontWeight: 600 }}>
+            {pdfNotice}
           </div>
-          <textarea
-            readOnly
-            value={shareText}
-            rows={5}
-            style={{
-              width: '100%',
-              boxSizing: 'border-box',
-              padding: '10px 12px',
-              background: 'var(--bg-base)',
-              border: '1px solid var(--bg-border)',
-              borderRadius: 'var(--radius-md)',
-              color: 'var(--text-muted)',
-              fontSize: 12,
-              lineHeight: 1.5,
-              resize: 'none',
-              outline: 'none',
-              fontFamily: 'monospace',
-            }}
-          />
-        </div>
+        )}
 
         {/* Action Buttons Row */}
         <div
@@ -587,20 +494,15 @@ export default function ShareDocumentModal({ open, onClose, data }: Props) {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'flex-end',
-            gap: 10,
+            flexWrap: 'wrap',
+            gap: 8,
             borderTop: '1px solid var(--bg-border)',
             paddingTop: 12,
           }}
         >
-          {pdfNotice && (
-            <div style={{ padding: '8px 12px', borderRadius: 'var(--radius-md)', background: 'var(--accent-dim)', color: 'var(--accent-light)', fontSize: 12, fontWeight: 600 }}>
-              {pdfNotice}
-            </div>
-          )}
-
           {data.onGeneratePdfFile && (
             <Button variant="primary" loading={pdfBusy} icon={<Share2 size={14} />} onClick={handleDeviceShare}>
-              Share PDF Document
+              Share PDF
             </Button>
           )}
           {data.onDownloadPDF && (

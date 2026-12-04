@@ -304,6 +304,7 @@ export default function ReceiptsPage() {
     return generateReceiptPdfFile({
       ...receipt,
       businessName: profile?.business_name || profile?.full_name || 'ROVA Business',
+      businessLogoUrl: profile?.logo_url || null,
       businessPhone: profile?.phone || undefined,
       businessAddress: profile?.address || undefined,
       items: rItems,
@@ -739,6 +740,56 @@ export default function ReceiptsPage() {
                     </div>
                   </div>
                 </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    gap: 8,
+                    justifyContent: 'flex-end',
+                    flexWrap: 'wrap',
+                    borderTop: '1px dashed var(--bg-border)',
+                    paddingTop: 10,
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleShare(r)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      padding: '6px 12px',
+                      borderRadius: 'var(--radius-sm)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: '#25D366',
+                      background: 'rgba(37, 211, 102, 0.14)',
+                      border: '1px solid rgba(37, 211, 102, 0.35)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Share2 size={12} /> Share
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => downloadReceiptPDF(r, profile)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 5,
+                      padding: '6px 10px',
+                      borderRadius: 'var(--radius-sm)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      color: 'var(--accent-light)',
+                      background: 'var(--accent-dim)',
+                      border: '1px solid var(--accent-border)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Download size={12} /> PDF
+                  </button>
+                </div>
               </div>
             ))}
           </div>
@@ -889,6 +940,20 @@ export default function ReceiptsPage() {
                           <Download size={14} />
                         </button>
                         <button
+                          onClick={() => handleShare(r)}
+                          title="Share Receipt"
+                          style={{
+                            padding: 6,
+                            borderRadius: 'var(--radius-sm)',
+                            color: '#25D366',
+                            background: 'rgba(37, 211, 102, 0.14)',
+                            border: 'none',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          <Share2 size={14} />
+                        </button>
+                        <button
                           onClick={() => handleSendWhatsApp(r)}
                           title="Send to Customer via WhatsApp"
                           style={{
@@ -949,15 +1014,24 @@ export default function ReceiptsPage() {
               justifyContent: 'space-between',
             }}
           >
-            <div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
-                Issuing Business Profile
-              </div>
-              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
-                {profile?.business_name || profile?.full_name || 'ROVA Business'}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 1 }}>
-                {profile?.phone || user?.email}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              {profile?.logo_url && (
+                <img
+                  src={profile.logo_url}
+                  alt={profile?.business_name || 'Logo'}
+                  style={{ width: 38, height: 38, borderRadius: 8, objectFit: 'cover', border: '1px solid var(--bg-border)', flexShrink: 0 }}
+                />
+              )}
+              <div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 600 }}>
+                  Issuing Business Profile
+                </div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', marginTop: 2 }}>
+                  {profile?.business_name || profile?.full_name || 'ROVA Business'}
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 1 }}>
+                  {profile?.phone || user?.email}
+                </div>
               </div>
             </div>
             <Badge variant="purple">ROVA Auto-Populated</Badge>

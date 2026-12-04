@@ -38,6 +38,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
         style={{
           width: '100%',
           maxWidth: sizeMap[size],
+          boxSizing: 'border-box',
           background: 'var(--bg-elevated)',
           border: '1px solid var(--bg-border)',
           borderRadius: 'var(--radius-xl)',
@@ -45,21 +46,23 @@ export default function Modal({ open, onClose, title, children, footer, size = '
           display: 'flex',
           flexDirection: 'column',
           maxHeight: '90vh',
+          overflow: 'hidden',
           animation: 'fadeIn 0.2s ease',
         }}
       >
         <div style={{
           display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          padding: '18px 20px',
+          padding: '16px 18px',
           borderBottom: '1px solid var(--bg-border)',
         }}>
-          <h3 style={{ fontSize: 16, fontWeight: 600 }}>{title}</h3>
+          <h3 style={{ fontSize: 16, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', paddingRight: 8 }}>{title}</h3>
           <button
             onClick={onClose}
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               width: 28, height: 28, borderRadius: 'var(--radius-sm)',
               color: 'var(--text-muted)', transition: 'all 0.15s ease',
+              flexShrink: 0,
             }}
             onMouseEnter={e => {
               (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)';
@@ -73,7 +76,7 @@ export default function Modal({ open, onClose, title, children, footer, size = '
             <X size={15} />
           </button>
         </div>
-        <div style={{ padding: 20, overflowY: 'auto', flex: 1 }}>
+        <div style={{ padding: 18, overflowY: 'auto', overflowX: 'hidden', flex: 1, minWidth: 0 }}>
           {children}
         </div>
         {footer && (

@@ -2516,7 +2516,7 @@ export default function PaymentPage() {
                 <label style={{ display: 'block', fontSize: 11, color: 'var(--text-secondary)', marginBottom: 4 }}>Customer Phone</label>
                 <input
                   type="tel"
-                  placeholder="e.g. 08012345678"
+                  placeholder="Enter phone number"
                   value={linkCustomerPhone}
                   onChange={e => setLinkCustomerPhone(e.target.value)}
                   style={{

@@ -35,7 +35,7 @@ const statusVariant: Record<InvoiceStatus, 'default' | 'success' | 'warning' | '
   cancelled: 'error',
 };
 
-function downloadInvoicePDF(inv: Invoice, businessName: string) {
+function downloadInvoicePDF(inv: Invoice, businessName: string, businessLogoUrl?: string | null) {
   const items = inv.items || [];
   const itemRows = items.map(item => `
     <tr>
@@ -95,9 +95,12 @@ function downloadInvoicePDF(inv: Invoice, businessName: string) {
 <body>
   <div class="page">
     <div class="header">
-      <div class="brand">
-        <div class="brand-name">${businessName || 'ROVA Business'}</div>
-        <div class="brand-sub">Official Tax / Commercial Invoice</div>
+      <div class="brand" style="flex-direction: row; align-items: center; gap: 12px;">
+        ${businessLogoUrl ? `<img src="${businessLogoUrl}" alt="" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #e5e7eb;" />` : ''}
+        <div>
+          <div class="brand-name">${businessName || 'ROVA Business'}</div>
+          <div class="brand-sub">Official Tax / Commercial Invoice</div>
+        </div>
       </div>
       <div class="invoice-meta">
         <div class="invoice-number">${inv.invoice_number}</div>
@@ -188,7 +191,6 @@ export default function InvoicesPage() {
   const [viewInvoice, setViewInvoice] = useState<Invoice | null>(null);
   const [viewInvoicePayments, setViewInvoicePayments] = useState<InvoicePayment[]>([]);
   const [shareData, setShareData] = useState<ShareDocumentData | null>(null);
-  const [copiedLink, setCopiedLink] = useState(false);
   const [saving, setSaving] = useState(false);
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
@@ -364,7 +366,7 @@ export default function InvoicesPage() {
       status: inv.status,
       businessName,
       notes: inv.notes,
-      onDownloadPDF: () => downloadInvoicePDF(inv, businessName),
+      onDownloadPDF: () => downloadInvoicePDF(inv, businessName, businessLogoUrl),
       onGeneratePdfFile: async () => {
         let invItems = (inv.items || []).map((it) => ({
           description: it.description,
@@ -387,6 +389,7 @@ export default function InvoicesPage() {
         return generateInvoicePdfFile({
           ...inv,
           businessName: businessName || 'ROVA Business',
+          businessLogoUrl,
           items: invItems,
         });
       },
@@ -743,6 +746,7 @@ export default function InvoicesPage() {
   const overdueTotal = invoices.filter(i => i.status === 'overdue').reduce((s, i) => s + i.total, 0);
 
   const businessName = profile?.business_name || profile?.full_name || '';
+  const businessLogoUrl = profile?.logo_url || null;
 
   return (
     <div className="mobile-p-4" style={{ padding: 24, maxWidth: 1000, animation: 'fadeIn 0.3s ease' }}>
@@ -881,6 +885,12 @@ export default function InvoicesPage() {
                   </div>
                 </div>
                 <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap', borderTop: '1px dashed var(--bg-border)', paddingTop: 12 }} onClick={e => e.stopPropagation()}>
+                  <button
+                    onClick={() => openShareInvoice(inv)}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 600, color: '#25D366', background: 'rgba(37, 211, 102, 0.14)', border: '1px solid rgba(37, 211, 102, 0.35)' }}
+                  >
+                    <Share2 size={12} /> Share
+                  </button>
                   <button
                     onClick={() => openEditInvoice(inv)}
                     style={{ padding: '6px 10px', borderRadius: 'var(--radius-sm)', fontSize: 12, fontWeight: 500, color: 'var(--accent-light)', background: 'var(--accent-dim)' }}
@@ -1458,15 +1468,24 @@ export default function InvoicesPage() {
 
       {viewInvoice && (
         <Modal open={!!viewInvoice} onClose={() => setViewInvoice(null)} title={`Invoice ${viewInvoice.invoice_number}`} size="md">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
-              <div>
-                <div style={{ fontSize: 16, fontWeight: 900, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '-0.2px', marginBottom: 4 }}>{businessName || 'ROVA Business'}</div>
-                <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text-secondary)' }}>Bill To: {viewInvoice.client_name}</div>
-                {viewInvoice.client_email && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{viewInvoice.client_email}</div>}
-                {viewInvoice.client_address && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>{viewInvoice.client_address}</div>}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%', minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                {businessLogoUrl && (
+                  <img
+                    src={businessLogoUrl}
+                    alt={businessName || 'Business Logo'}
+                    style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover', border: '1px solid var(--bg-border)', flexShrink: 0 }}
+                  />
+                )}
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontSize: 15.5, fontWeight: 900, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '-0.2px', marginBottom: 3, wordBreak: 'break-word' }}>{businessName || 'ROVA Business'}</div>
+                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Bill To: {viewInvoice.client_name}</div>
+                  {viewInvoice.client_email && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, wordBreak: 'break-all' }}>{viewInvoice.client_email}</div>}
+                  {viewInvoice.client_address && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>{viewInvoice.client_address}</div>}
+                </div>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
                 <Badge variant={statusVariant[viewInvoice.status]}>{viewInvoice.status}</Badge>
                 <button
                   onClick={() => openEditInvoice(viewInvoice)}
@@ -1507,7 +1526,7 @@ export default function InvoicesPage() {
                   <Share2 size={13} /> Share
                 </button>
                 <button
-                  onClick={() => downloadInvoicePDF(viewInvoice, businessName)}
+                  onClick={() => downloadInvoicePDF(viewInvoice, businessName, businessLogoUrl)}
                   title="Download PDF"
                   style={{
                     display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px',
@@ -1529,25 +1548,27 @@ export default function InvoicesPage() {
             </div>
 
             {viewInvoice.items && viewInvoice.items.length > 0 && (
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: 'var(--bg-elevated)' }}>
-                    {['Description', 'Qty', 'Price', 'Amount'].map(h => (
-                      <th key={h} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600 }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {viewInvoice.items.map(item => (
-                    <tr key={item.id} style={{ borderTop: '1px solid var(--bg-border)' }}>
-                      <td style={{ padding: '8px 12px', fontSize: 13 }}>{item.description}</td>
-                      <td style={{ padding: '8px 12px', fontSize: 13 }}>{item.quantity}</td>
-                      <td style={{ padding: '8px 12px', fontSize: 13 }}>{formatCurrency(item.unit_price)}</td>
-                      <td style={{ padding: '8px 12px', fontSize: 13, fontWeight: 600 }}>{formatCurrency(item.amount)}</td>
+              <div style={{ width: '100%', overflowX: 'auto' }}>
+                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                  <thead>
+                    <tr style={{ background: 'var(--bg-elevated)' }}>
+                      {['Description', 'Qty', 'Price', 'Amount'].map(h => (
+                        <th key={h} style={{ padding: '8px 10px', textAlign: 'left', fontSize: 11, color: 'var(--text-muted)', fontWeight: 600, whiteSpace: 'nowrap' }}>{h}</th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {viewInvoice.items.map(item => (
+                      <tr key={item.id} style={{ borderTop: '1px solid var(--bg-border)' }}>
+                        <td style={{ padding: '8px 10px', fontSize: 13 }}>{item.description}</td>
+                        <td style={{ padding: '8px 10px', fontSize: 13 }}>{item.quantity}</td>
+                        <td style={{ padding: '8px 10px', fontSize: 13, whiteSpace: 'nowrap' }}>{formatCurrency(item.unit_price)}</td>
+                        <td style={{ padding: '8px 10px', fontSize: 13, fontWeight: 600, whiteSpace: 'nowrap' }}>{formatCurrency(item.amount)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             )}
 
             <div style={{ padding: '12px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-md)' }}>
@@ -1597,81 +1618,35 @@ export default function InvoicesPage() {
               </div>
             </div>
 
-            {/* Customer Online Payment Link Box */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '12px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--bg-border)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Customer Online Payment Link</span>
-                <span style={{ fontSize: 11, color: 'var(--accent-light)', fontWeight: 600 }}>
-                  {viewInvoice.allow_partial_payments ? '💳 Pay in Instalments' : '💳 Pay Full'}
-                </span>
-              </div>
-              {(() => {
-                const activePaymentUrl = viewInvoice.payment_link_url || `${window.location.origin}/pay/invoice/${viewInvoice.id}`;
-                const isCustomBankingLink = Boolean(viewInvoice.payment_link_url);
-
-                return (
-                  <>
-                    <div style={{ display: 'flex', gap: 6 }}>
-                      <input
-                        type="text"
-                        readOnly
-                        value={activePaymentUrl}
-                        style={{
-                          flex: 1, padding: '6px 10px', background: 'var(--bg-base)', border: '1px solid var(--bg-border)',
-                          borderRadius: 'var(--radius-sm)', fontSize: 11, color: 'var(--text-secondary)', outline: 'none'
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(activePaymentUrl);
-                          setCopiedLink(true);
-                          setTimeout(() => setCopiedLink(false), 2000);
-                        }}
-                        style={{
-                          padding: '6px 12px', background: 'var(--accent-dim)', color: 'var(--accent-light)',
-                          border: '1px solid var(--accent-border)', borderRadius: 'var(--radius-sm)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
-                        }}
-                      >
-                        {copiedLink ? 'Copied!' : 'Copy Link'}
-                      </button>
-                      <a
-                        href={activePaymentUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        style={{
-                          padding: '6px 12px', background: 'var(--bg-base)', color: 'var(--text-primary)',
-                          border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-sm)', fontSize: 11, fontWeight: 600, textDecoration: 'none', display: 'flex', alignItems: 'center'
-                        }}
-                      >
-                        Open
-                      </a>
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 4 }}>
-                      <span style={{ fontSize: 11, color: isCustomBankingLink ? 'var(--success)' : 'var(--text-muted)' }}>
-                        {isCustomBankingLink ? '✓ Using Banking & Payments Link' : 'Default Invoice Link'}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigate('/app/payment?tab=links', {
-                            state: {
-                              openCreateLink: true,
-                              invoice: viewInvoice,
-                            }
-                          });
-                        }}
-                        style={{
-                          background: 'none', border: 'none', color: 'var(--accent-light)', fontSize: 11, fontWeight: 600, cursor: 'pointer', padding: 0
-                        }}
-                      >
-                        🔗 {isCustomBankingLink ? 'Change in Banking & Payments →' : 'Create Banking & Payment Link →'}
-                      </button>
-                    </div>
-                  </>
-                );
-              })()}
-            </div>
+            {/* Customer Payment Link Action Button */}
+            <button
+              type="button"
+              onClick={() => {
+                navigate('/app/payment?tab=links', {
+                  state: {
+                    openCreateLink: true,
+                    invoice: viewInvoice,
+                  },
+                });
+              }}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                padding: '10px 14px',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--accent-dim)',
+                color: 'var(--accent-light)',
+                border: '1px solid var(--accent-border)',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              Customer Payment Link →
+            </button>
 
             {/* Payment History Section */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

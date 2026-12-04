@@ -3,6 +3,7 @@ import { Plus, Pencil, Trash2, Package, TriangleAlert as AlertTriangle, Trending
 import { useNavigate } from 'react-router-dom';
 import { supabase, type InventoryItem, type Supplier } from '../../lib/supabase';
 import { getNextSku } from '../../lib/inventoryService';
+import { invalidateOnTransactionMutation } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
 import Card from '../../components/ui/Card';
@@ -51,8 +52,8 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
   const [movement, setMovement] = useState<StockMovement>({ itemId: '', type: 'purchase', quantity: '', unit_cost: '', notes: '', date: new Date().toISOString().split('T')[0] });
   const [adjustmentType, setAdjustmentType] = useState<'add' | 'remove'>('add');
   const [adjustmentReason, setAdjustmentReason] = useState<
-    'counting_error' | 'unrecorded_sale' | 'internal_use' | 'expired' | 'damaged' | 'stolen' | 'missing' | 'other'
-  >('counting_error');
+    'purchase_restock' | 'counting_error' | 'unrecorded_sale' | 'internal_use' | 'expired' | 'damaged' | 'stolen' | 'missing' | 'other'
+  >('purchase_restock');
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
 
@@ -344,7 +345,8 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     const newStock = Math.max(0, item.current_stock + qtyChange);
 
     const reasonLabelMap = {
-      counting_error: 'Counting/Entry Error',
+      purchase_restock: 'Purchase / Restock',
+      counting_error: 'Found Stock / Count Correction',
       unrecorded_sale: 'Sold but Not Recorded',
       internal_use: 'Internal Use',
       expired: 'Expired',
@@ -354,17 +356,19 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       other: 'Other',
     } as const;
 
+    const isAddAdj = movement.type === 'adjustment' && adjustmentType === 'add';
+    const isRestockAdj = isAddAdj && adjustmentReason === 'purchase_restock';
     const isRemovalAdj = movement.type === 'adjustment' && adjustmentType === 'remove';
     const isWriteOffReason =
       isRemovalAdj && ['expired', 'damaged', 'stolen', 'missing', 'internal_use', 'other'].includes(adjustmentReason);
     const isUnrecordedSale = isRemovalAdj && adjustmentReason === 'unrecorded_sale';
 
-    const effectiveUnitCost = movement.type === 'purchase' ? unitCost : (Number(item.cost_price) || 0);
+    const effectiveUnitCost = movement.type === 'purchase' || (isRestockAdj && unitCost > 0) ? (unitCost || Number(item.cost_price) || 0) : (Number(item.cost_price) || 0);
     const totalCostVal = qty * effectiveUnitCost;
     const totalSaleVal = qty * (Number(item.selling_price) || 0);
     const staffStamp = isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '';
 
-    const effectiveMovementType = isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type;
+    const effectiveMovementType = isRestockAdj ? 'purchase' : isUnrecordedSale ? 'sale' : isWriteOffReason ? 'write_off' : movement.type;
     const movementNotes =
       (movement.notes || (
         movement.type === 'adjustment'
@@ -449,6 +453,20 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       }
     }
 
+    // Fetch categories once to auto-classify adjustment transactions by selected reason
+    const { data: allCats } = await supabase
+      .from('categories')
+      .select('id, name, type')
+      .or(`user_id.eq.${effectiveUserId},user_id.is.null`);
+    const findCatId = (keywords: string[], preferredType: 'income' | 'expense') => {
+      const list = allCats || [];
+      const sameType = list.filter((c: any) => c.type === preferredType);
+      const match =
+        sameType.find((c: any) => keywords.some(k => String(c.name || '').toLowerCase().includes(k))) ||
+        list.find((c: any) => keywords.some(k => String(c.name || '').toLowerCase().includes(k)));
+      return match?.id || null;
+    };
+
     if (movement.type === 'purchase') {
       const supName = item.supplier_id
         ? (suppliers.find(s => s.id === item.supplier_id)?.name || purchaseVendor)
@@ -462,13 +480,30 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         vendorName: supName || 'Inventory Supplier',
         staffStamp,
       });
+    } else if (isRestockAdj && totalCostVal > 0) {
+      // Stock In with Purchase / Restock reason -> auto-classified Inventory Purchase expense
+      const invPurchaseCatId = findCatId(['inventory purchase', 'purchases', 'direct costs'], 'expense');
+      await supabase.from('transactions').insert({
+        user_id: effectiveUserId,
+        amount: totalCostVal,
+        type: 'expense',
+        category_id: invPurchaseCatId,
+        description: `Inventory Restock — ${item.name} (${qty} ${item.unit || 'units'})`,
+        date: movement.date,
+        notes: (movement.notes
+          ? `Inventory Stock-In (Purchase / Restock) | ${movement.notes}`
+          : 'Inventory Stock-In (Purchase / Restock)') + staffStamp,
+      });
     } else if (isUnrecordedSale) {
-      // Sold but Not Recorded: post Sales Revenue (at selling price) + COGS (at cost price)
+      // Sold but Not Recorded: auto-classified Sales Revenue + COGS
+      const salesCatId = findCatId(['sales / service revenue', 'sales', 'revenue'], 'income');
+      const cogsCatId = findCatId(['direct costs', 'cost of sales', 'cogs'], 'expense');
       if (totalSaleVal > 0) {
         await supabase.from('transactions').insert({
           user_id: effectiveUserId,
           amount: totalSaleVal,
           type: 'income',
+          category_id: salesCatId,
           description: `Unrecorded Sale Adjustment — ${item.name} (${qty} ${item.unit})`,
           date: movement.date,
           notes: `${movement.notes || 'Inventory adjustment: Sold but Not Recorded'}${staffStamp}`,
@@ -479,13 +514,14 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           user_id: effectiveUserId,
           amount: totalCostVal,
           type: 'expense',
+          category_id: cogsCatId,
           description: `COGS (Unrecorded Sale) — ${item.name} (${qty} ${item.unit})`,
           date: movement.date,
           notes: `${movement.notes || 'Cost of goods sold from unrecorded sale adjustment'}${staffStamp}`,
         });
       }
     } else if (isWriteOffReason && totalCostVal > 0) {
-      // Automatic accounting treatment at cost for Internal Use, Expired, Damaged, Stolen, Missing/Unexplained, or Other
+      // Automatic accounting treatment & category classification by reason
       const prefix =
         adjustmentReason === 'internal_use'
           ? 'Internal Use / Supplies Expense'
@@ -493,10 +529,16 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
             ? `Inventory Loss / Shrinkage (${reasonLabelMap[adjustmentReason]})`
             : `Inventory Write-Off (${reasonLabelMap[adjustmentReason]})`;
 
+      const writeOffCatId =
+        adjustmentReason === 'internal_use'
+          ? findCatId(['office supplies', 'supplies', 'miscellaneous'], 'expense')
+          : findCatId(['miscellaneous', 'direct costs', 'inventory'], 'expense');
+
       await supabase.from('transactions').insert({
         user_id: effectiveUserId,
         amount: totalCostVal,
         type: 'expense',
+        category_id: writeOffCatId,
         description: `${prefix} — ${item.name} (${qty} ${item.unit})`,
         date: movement.date,
         notes: (movement.notes
@@ -504,6 +546,8 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           : `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]})`) + staffStamp,
       });
     }
+
+    invalidateOnTransactionMutation(effectiveUserId);
 
     if (isStaff && user && effectiveUserId) {
       const moveDesc = movement.type === 'adjustment'
@@ -847,7 +891,10 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                 <button
                   key={mode}
                   type="button"
-                  onClick={() => setAdjustmentType(mode)}
+                  onClick={() => {
+                    setAdjustmentType(mode);
+                    setAdjustmentReason(mode === 'add' ? 'purchase_restock' : 'unrecorded_sale');
+                  }}
                   style={{
                     flex: 1, padding: '8px', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 500,
                     background: adjustmentType === mode ? 'var(--bg-border)' : 'var(--bg-elevated)',
@@ -856,7 +903,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                     cursor: 'pointer',
                   }}
                 >
-                  {mode === 'add' ? '➕ Add Stock' : '➖ Remove Stock'}
+                  {mode === 'add' ? '➕ Stock In (Add)' : '➖ Stock Out (Remove)'}
                 </button>
               ))}
             </div>
@@ -869,15 +916,34 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                 onChange={e => setAdjustmentReason(e.target.value as any)}
                 style={{ padding: '8px 12px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)', color: 'var(--text-primary)', fontSize: 13, outline: 'none' }}
               >
-                <option value="counting_error">Counting/Entry Error</option>
-                <option value="unrecorded_sale">Sold but Not Recorded</option>
-                <option value="internal_use">Internal Use</option>
-                <option value="expired">Expired</option>
-                <option value="damaged">Damaged</option>
-                <option value="stolen">Stolen</option>
-                <option value="missing">Missing/Unexplained</option>
-                <option value="other">Other</option>
+                {adjustmentType === 'add' ? (
+                  <>
+                    <option value="purchase_restock">Purchase / Restock (Posts Expense)</option>
+                    <option value="counting_error">Found Stock / Count Correction (Stock Only)</option>
+                    <option value="other">Other Addition (Stock Only)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="unrecorded_sale">Sold but Not Recorded (Posts Sale & COGS)</option>
+                    <option value="damaged">Damaged (Posts Write-Off)</option>
+                    <option value="expired">Expired (Posts Write-Off)</option>
+                    <option value="stolen">Stolen (Posts Loss / Shrinkage)</option>
+                    <option value="missing">Missing / Unexplained (Posts Loss)</option>
+                    <option value="internal_use">Internal Use (Posts Supplies Expense)</option>
+                    <option value="counting_error">Counting / Entry Error (Stock Only)</option>
+                    <option value="other">Other Write-Off</option>
+                  </>
+                )}
               </select>
+            </div>
+          )}
+          {movement.type === 'adjustment' && adjustmentType === 'add' && selectedItem && (
+            <div style={{ padding: '10px 14px', borderRadius: 'var(--radius-md)', background: adjustmentReason === 'purchase_restock' ? 'var(--success-dim)' : 'var(--info-dim)', border: `1px solid ${adjustmentReason === 'purchase_restock' ? 'rgba(34,197,94,0.25)' : 'rgba(59,130,246,0.25)'}`, fontSize: 12, color: 'var(--text-primary)' }}>
+              {adjustmentReason === 'purchase_restock' ? (
+                <>Automatically posts an <strong>Inventory Purchase</strong> expense of <strong>{formatCurrency(Number(movement.quantity || 0) * (Number(movement.unit_cost) || selectedItem.cost_price))}</strong> to Transactions.</>
+              ) : (
+                <>Stock quantity will be increased without creating an expense transaction.</>
+              )}
             </div>
           )}
           {movement.type === 'adjustment' && adjustmentType === 'remove' && selectedItem && (

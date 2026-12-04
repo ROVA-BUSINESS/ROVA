@@ -32,8 +32,8 @@ export async function createInvoice(input: CreateInvoiceInput) {
   const discountAmount = subtotal * (discountRate / 100);
   const taxAmount = (subtotal - discountAmount) * (taxRate / 100);
   const total = subtotal - discountAmount + taxAmount;
-  // Sequential chronological invoice number per user (INV-0001, INV-0002, ...)
-  let invoiceNumber = 'INV-0001';
+  // Sequential chronological invoice number per user starting from INV-001 (ignoring legacy 5-6+ digit random IDs)
+  let invoiceNumber = 'INV-001';
   try {
     const { data: existingInvs } = await supabase
       .from('invoices')
@@ -41,24 +41,34 @@ export async function createInvoice(input: CreateInvoiceInput) {
       .eq('user_id', input.userId);
 
     let maxInvNum = 0;
+    const usedNumbers = new Set<string>();
     if (existingInvs && existingInvs.length > 0) {
       for (const inv of existingInvs) {
         if (!inv.invoice_number) continue;
-        const match = inv.invoice_number.match(/INV-(\d+)/i);
+        usedNumbers.add(inv.invoice_number.toUpperCase());
+        const match = inv.invoice_number.match(/^INV-(\d+)$/i);
         if (match) {
           const n = parseInt(match[1], 10);
-          if (n > maxInvNum) maxInvNum = n;
+          // Ignore legacy random timestamp/6-digit numbers like INV-949151
+          if (n > 0 && n < 10000 && n > maxInvNum) {
+            maxInvNum = n;
+          }
         }
       }
-      if (maxInvNum === 0) maxInvNum = existingInvs.length;
     }
-    invoiceNumber = `INV-${String(maxInvNum + 1).padStart(4, '0')}`;
+    let nextNum = maxInvNum + 1;
+    let candidate = `INV-${String(nextNum).padStart(3, '0')}`;
+    while (usedNumbers.has(candidate.toUpperCase())) {
+      nextNum += 1;
+      candidate = `INV-${String(nextNum).padStart(3, '0')}`;
+    }
+    invoiceNumber = candidate;
   } catch (err) {
     const { count: invCount } = await supabase
       .from('invoices')
       .select('*', { count: 'exact', head: true })
       .eq('user_id', input.userId);
-    const nextInvNum = ((invCount ?? 0) + 1).toString().padStart(4, '0');
+    const nextInvNum = ((invCount ?? 0) + 1).toString().padStart(3, '0');
     invoiceNumber = `INV-${nextInvNum}`;
   }
 

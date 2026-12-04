@@ -297,7 +297,7 @@ export default function EmployeesTab({ employees, onRefresh }: Props) {
             <Input label="Work Email" type="email" placeholder="john@company.com" value={form.email} onChange={f('email')} />
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 10 }}>
-            <Input label="Phone Number" placeholder="+234 801 234 5678" value={form.phone} onChange={f('phone')} />
+            <Input label="Phone Number" placeholder="Enter phone number" value={form.phone} onChange={f('phone')} />
             <Input label="Job Title / Role" placeholder="e.g. Account Manager" value={form.role} onChange={f('role')} />
             <Input label="Department" placeholder="e.g. Finance" value={form.department} onChange={f('department')} />
           </div>

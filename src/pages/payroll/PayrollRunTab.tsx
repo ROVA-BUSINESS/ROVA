@@ -11,6 +11,7 @@ import {
   Info
 } from 'lucide-react';
 import { supabase, type Employee, type PayrollRun, type Payslip } from '../../lib/supabase';
+import { invalidateOnTransactionMutation } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
 import Card from '../../components/ui/Card';
@@ -104,23 +105,33 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
       if (!error && run) {
         const payslipRows: Record<string, unknown>[] = [];
 
-        // Find or create 'Salaries & Wages' category
-        const { data: catData } = await supabase.from('categories').select('id').eq('name', 'Salaries & Wages').maybeSingle();
+        // Find 'Salaries & Wages' or 'Payroll' category safely (limit 1 avoids maybeSingle multi-row error)
+        const { data: catRows } = await supabase
+          .from('categories')
+          .select('id, name')
+          .or(`user_id.eq.${user!.id},user_id.is.null`)
+          .in('name', ['Salaries & Wages', 'Payroll'])
+          .limit(2);
+        const salaryCatId =
+          catRows?.find((c: any) => c.name === 'Salaries & Wages')?.id ||
+          catRows?.[0]?.id ||
+          null;
 
-        // 2. Automated Accounting: Batch-insert all Gross Salary Expense transactions in 1 query (eliminates N+1 loop)
+        // 2. Automated Accounting: Batch-insert all Gross Salary Expense transactions in 1 query
         const txRows = previewCalcs.map((calc) => ({
           user_id: user!.id,
           amount: calc.gross,
           type: 'expense',
           description: `Salary Expense — ${calc.emp.full_name} (${period.label})`,
           date: period.end,
-          category_id: catData?.id || null,
+          category_id: salaryCatId,
           notes: `[Payroll: ${period.label}] Gross: ${formatCurrency(calc.gross)} | PAYE: ${formatCurrency(calc.paye)} | Pension: ${formatCurrency(calc.pension)} | Net Payable: ${formatCurrency(calc.netPay)}`,
         }));
 
-        const { data: insertedTxs } = txRows.length > 0
+        const { data: insertedTxs, error: txErr } = txRows.length > 0
           ? await supabase.from('transactions').insert(txRows).select('id')
-          : { data: [] as { id: string }[] };
+          : { data: [] as { id: string }[], error: null };
+        if (txErr) console.error('Failed to insert payroll transactions:', txErr);
 
         previewCalcs.forEach((calc, idx) => {
           payslipRows.push({
@@ -136,8 +147,9 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
           });
         });
 
-        // 3. Insert individual payslips
+        // 3. Insert individual payslips & immediately invalidate Transactions/Accounting caches
         await supabase.from('payslips').insert(payslipRows);
+        invalidateOnTransactionMutation(user!.id);
         setShowModal(false);
         setPeriod({ label: '', start: '', end: '', notes: '' });
         onRefresh();
@@ -160,6 +172,35 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
         notes: updatedNotes,
       }).eq('id', run.id);
 
+      // Ensure transactions exist for this payroll run (backfill if earlier run failed to insert)
+      const { data: existingSlips } = await supabase
+        .from('payslips')
+        .select('id, gross_salary, transaction_id')
+        .eq('payroll_run_id', run.id);
+      const hasLinkedTx = (existingSlips || []).some((s: any) => Boolean(s.transaction_id));
+      if (!hasLinkedTx && Number(run.total_gross) > 0 && user?.id) {
+        const { data: catRows } = await supabase
+          .from('categories')
+          .select('id, name')
+          .or(`user_id.eq.${user.id},user_id.is.null`)
+          .in('name', ['Salaries & Wages', 'Payroll'])
+          .limit(2);
+        const salaryCatId =
+          catRows?.find((c: any) => c.name === 'Salaries & Wages')?.id ||
+          catRows?.[0]?.id ||
+          null;
+        await supabase.from('transactions').insert({
+          user_id: user.id,
+          amount: Number(run.total_gross),
+          type: 'expense',
+          category_id: salaryCatId,
+          description: `Payroll Disbursement — ${run.period_label} (${run.employee_count} staff)`,
+          date: run.period_end || new Date().toISOString().split('T')[0],
+          notes: `[Payroll: ${run.period_label}] Gross: ${formatCurrency(run.total_gross)} | Net: ${formatCurrency(run.total_net)}`,
+        });
+      }
+
+      invalidateOnTransactionMutation(user?.id);
       onRefresh();
     } catch (err) {
       console.error('Failed to mark payroll paid:', err);

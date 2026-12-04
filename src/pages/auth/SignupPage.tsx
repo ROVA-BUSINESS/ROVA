@@ -154,7 +154,7 @@ export default function SignupPage() {
             <Input
               label="Business Phone Number"
               type="tel"
-              placeholder="e.g. 08012345678"
+              placeholder="Enter phone number"
               value={phone}
               onChange={e => setPhone(e.target.value.replace(/\D/g, ''))}
               prefix={<Phone size={14} />}

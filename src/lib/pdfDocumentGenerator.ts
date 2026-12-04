@@ -8,6 +8,7 @@ export interface PdfLineItem {
 export interface PdfInvoiceInput {
   invoice_number: string;
   businessName: string;
+  businessLogoUrl?: string | null;
   client_name: string;
   client_email?: string | null;
   client_address?: string | null;
@@ -29,6 +30,7 @@ export interface PdfInvoiceInput {
 export interface PdfReceiptInput {
   receipt_number: string;
   businessName: string;
+  businessLogoUrl?: string | null;
   businessPhone?: string | null;
   businessAddress?: string | null;
   customer_name: string;
@@ -180,6 +182,17 @@ async function canvasToPdfFile(canvas: HTMLCanvasElement, filename: string): Pro
   return new File([pdfCopy], filename, { type: 'application/pdf' });
 }
 
+async function loadImageSafe(url?: string | null): Promise<HTMLImageElement | null> {
+  if (!url) return null;
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+
 export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File> {
   const W = 1240;
   const H = 1754;
@@ -197,19 +210,33 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
   ctx.fillStyle = '#6d28d9';
   ctx.fillRect(0, 0, W, 14);
 
-  // Bold User Business Name (Top Left)
+  // Optional Business Logo + Bold User Business Name (Top Left)
+  const logoImg = await loadImageSafe(inv.businessLogoUrl);
+  let textStartX = M;
+  if (logoImg) {
+    const logoSize = 72;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect?.(M, 46, logoSize, logoSize, 12);
+    if (!ctx.roundRect) ctx.rect(M, 46, logoSize, logoSize);
+    ctx.clip();
+    ctx.drawImage(logoImg, M, 46, logoSize, logoSize);
+    ctx.restore();
+    textStartX = M + logoSize + 20;
+  }
+
   const bizName = (inv.businessName || 'ROVA Business').trim();
   ctx.fillStyle = '#111827';
   ctx.font = `900 38px ${FONT_STACK}`;
-  const bizLines = wrapLines(ctx, bizName.toUpperCase(), 640);
+  const bizLines = wrapLines(ctx, bizName.toUpperCase(), logoImg ? 540 : 640);
   let y = 84;
   for (const line of bizLines.slice(0, 2)) {
-    ctx.fillText(line, M, y);
+    ctx.fillText(line, textStartX, y);
     y += 44;
   }
   ctx.fillStyle = '#6d28d9';
   ctx.font = `700 16px ${FONT_STACK}`;
-  ctx.fillText('OFFICIAL TAX / COMMERCIAL INVOICE', M, y + 6);
+  ctx.fillText('OFFICIAL TAX / COMMERCIAL INVOICE', textStartX, y + 6);
 
   // Invoice Meta (Top Right)
   ctx.textAlign = 'right';
@@ -420,25 +447,39 @@ export async function generateReceiptPdfFile(receipt: PdfReceiptInput): Promise<
   ctx.fillStyle = '#6d28d9';
   ctx.fillRect(0, 0, W, 14);
 
-  // Bold Business Name (Top Left)
+  // Optional Business Logo + Bold Business Name (Top Left)
+  const logoImg = await loadImageSafe(receipt.businessLogoUrl);
+  let textStartX = M;
+  if (logoImg) {
+    const logoSize = 72;
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect?.(M, 46, logoSize, logoSize, 12);
+    if (!ctx.roundRect) ctx.rect(M, 46, logoSize, logoSize);
+    ctx.clip();
+    ctx.drawImage(logoImg, M, 46, logoSize, logoSize);
+    ctx.restore();
+    textStartX = M + logoSize + 20;
+  }
+
   const bizName = (receipt.businessName || 'ROVA Business').trim();
   ctx.fillStyle = '#111827';
   ctx.font = `900 38px ${FONT_STACK}`;
-  const bizLines = wrapLines(ctx, bizName.toUpperCase(), 640);
+  const bizLines = wrapLines(ctx, bizName.toUpperCase(), logoImg ? 540 : 640);
   let y = 84;
   for (const line of bizLines.slice(0, 2)) {
-    ctx.fillText(line, M, y);
+    ctx.fillText(line, textStartX, y);
     y += 44;
   }
 
   ctx.fillStyle = '#4b5563';
   ctx.font = `500 16px ${FONT_STACK}`;
   if (receipt.businessPhone) {
-    ctx.fillText(`Tel: ${receipt.businessPhone}`, M, y + 4);
+    ctx.fillText(`Tel: ${receipt.businessPhone}`, textStartX, y + 4);
     y += 24;
   }
   if (receipt.businessAddress) {
-    ctx.fillText(receipt.businessAddress, M, y + 4);
+    ctx.fillText(receipt.businessAddress, textStartX, y + 4);
     y += 24;
   }
 

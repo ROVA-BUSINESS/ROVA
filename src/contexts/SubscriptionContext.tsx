@@ -45,14 +45,15 @@ export function useSubscription() {
 }
 
 export function SubscriptionProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, isStaff, staffData } = useAuth();
+  const effectiveOwnerId = isStaff && staffData?.owner_id ? staffData.owner_id : user?.id;
   const [subscription, setSubscription] = useState<RovaSubscription | null>(null);
   const [servicePayments, setServicePayments] = useState<RovaServicePayment[]>([]);
   const [paymentHistory, setPaymentHistory] = useState<RovaPaymentHistory[]>([]);
   const [loading, setLoading] = useState(true);
 
   async function load() {
-    if (!user) {
+    if (!user || !effectiveOwnerId) {
       setSubscription(null);
       setServicePayments([]);
       setPaymentHistory([]);
@@ -65,19 +66,19 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       supabase
         .from('rova_subscriptions')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', effectiveOwnerId)
         .eq('status', 'active')
         .order('created_at', { ascending: false })
         .limit(1),
       supabase
         .from('rova_service_payments')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', effectiveOwnerId)
         .order('created_at', { ascending: false }),
       supabase
         .from('rova_payment_history')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', effectiveOwnerId)
         .order('created_at', { ascending: false }),
     ]);
 
@@ -201,9 +202,11 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     load();
-  }, [user?.id]);
+  }, [user?.id, effectiveOwnerId, isStaff]);
 
   const isDeveloper = isDeveloperEmail(user?.email) || isDeveloperBypassCode(subscription?.payment_reference);
+  // Invited staff belong to an owner's workspace and must never be asked to pay individually
+  const isStaffCovered = Boolean(isStaff && staffData?.owner_id);
 
   // Expiration check: Has current access expired?
   let isExpired = false;
@@ -218,11 +221,13 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  // Active status strictly requires valid non-expired access
-  const isActive = isDeveloper || (subscription?.status === 'active' && !isExpired);
-  const planKey = (isDeveloper && !subscription?.plan ? 'business_monthly' : subscription?.plan ?? null) as PlanKey | null;
+  // Active status strictly requires valid non-expired access (staff inherit owner access even if RLS hides owner's sub row)
+  const isActive = isDeveloper || (isStaffCovered && !isExpired) || (subscription?.status === 'active' && !isExpired);
+  const planKey = (
+    (isDeveloper || isStaffCovered) && !subscription?.plan ? 'business_monthly' : subscription?.plan ?? null
+  ) as PlanKey | null;
   const isBasic = isActive && (planKey === 'basic_daily' || planKey === 'basic_monthly');
-  const isBusiness = isDeveloper || (isActive && (planKey === 'business_daily' || planKey === 'business_monthly'));
+  const isBusiness = isDeveloper || (isStaffCovered && !isExpired) || (isActive && (planKey === 'business_daily' || planKey === 'business_monthly'));
 
   return (
     <SubscriptionContext.Provider
