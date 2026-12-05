@@ -129,7 +129,7 @@ export default function PricingPage() {
           min-height: 100vh;
           background: #f8fafc;
           color: #111827;
-          font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+          font-family: 'Inter', 'Geist', sans-serif;
           overflow-x: hidden;
         }
         .tp-nav {
@@ -206,9 +206,9 @@ export default function PricingPage() {
           gap: 20px;
         }
         .tp-serif {
-          font-family: Georgia, 'Times New Roman', Cambria, serif;
-          font-weight: 400;
-          letter-spacing: -0.02em;
+          font-family: 'Geist', 'Inter', sans-serif;
+          font-weight: 700;
+          letter-spacing: -0.03em;
         }
         .tp-col-plan {
           padding: 36px 24px;
@@ -238,10 +238,11 @@ export default function PricingPage() {
           color: #374151;
         }
         .tp-price {
-          font-family: Georgia, 'Times New Roman', Cambria, serif;
-          font-size: 40px;
+          font-family: 'Space Grotesk', 'Geist', 'Inter', sans-serif;
+          font-size: 38px;
           line-height: 1.05;
-          font-weight: 400;
+          font-weight: 700;
+          letter-spacing: -0.03em;
           color: #111827;
           margin-bottom: 10px;
         }
@@ -331,8 +332,10 @@ export default function PricingPage() {
           padding: 16px 28px;
           background: #fafafa;
           border-bottom: 1px solid #eef0f4;
+          font-family: 'Geist', 'Inter', sans-serif;
           font-size: 14px;
-          font-weight: 700;
+          font-weight: 600;
+          letter-spacing: -0.01em;
           color: #111827;
           min-width: 780px;
         }
@@ -348,7 +351,9 @@ export default function PricingPage() {
         }
         .tp-feature-label {
           padding: 15px 28px;
+          font-family: 'Inter', 'Geist', sans-serif;
           font-size: 13.5px;
+          font-weight: 400;
           color: #374151;
           border-right: 1px solid #f1f3f7;
         }
