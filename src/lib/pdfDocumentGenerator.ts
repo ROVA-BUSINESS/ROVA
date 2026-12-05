@@ -24,6 +24,9 @@ export interface PdfInvoiceInput {
   amount_paid?: number;
   notes?: string | null;
   payment_link_url?: string | null;
+  bankName?: string | null;
+  accountName?: string | null;
+  accountNumber?: string | null;
   items?: PdfLineItem[];
 }
 
@@ -206,9 +209,9 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
 
-  // Top accent bar
-  ctx.fillStyle = '#6d28d9';
-  ctx.fillRect(0, 0, W, 14);
+  // Top accent bar (crisp black)
+  ctx.fillStyle = '#000000';
+  ctx.fillRect(0, 0, W, 12);
 
   // Optional Business Logo + Bold User Business Name (Top Left)
   const logoImg = await loadImageSafe(inv.businessLogoUrl);
@@ -225,8 +228,8 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
     textStartX = M + logoSize + 20;
   }
 
-  const bizName = (inv.businessName || 'ROVA Business').trim();
-  ctx.fillStyle = '#111827';
+  const bizName = (inv.businessName || 'Business Name').trim();
+  ctx.fillStyle = '#000000';
   ctx.font = `900 38px ${FONT_STACK}`;
   const bizLines = wrapLines(ctx, bizName.toUpperCase(), logoImg ? 540 : 640);
   let y = 84;
@@ -234,58 +237,54 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
     ctx.fillText(line, textStartX, y);
     y += 44;
   }
-  ctx.fillStyle = '#6d28d9';
-  ctx.font = `700 16px ${FONT_STACK}`;
-  ctx.fillText('OFFICIAL TAX / COMMERCIAL INVOICE', textStartX, y + 6);
+  ctx.fillStyle = '#000000';
+  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('OFFICIAL INVOICE', textStartX, y + 6);
 
   // Invoice Meta (Top Right)
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#6b7280';
+  ctx.fillStyle = '#000000';
   ctx.font = `700 16px ${FONT_STACK}`;
   ctx.fillText('INVOICE', W - M, 76);
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = '#000000';
   ctx.font = `800 34px ${FONT_STACK}`;
   ctx.fillText(inv.invoice_number, W - M, 118);
 
   const statusText = (inv.status || 'unpaid').replace('_', ' ').toUpperCase();
-  const statusBg =
-    inv.status === 'paid' ? '#dcfce7' : inv.status === 'overdue' ? '#fee2e2' : '#fef3c7';
-  const statusFg =
-    inv.status === 'paid' ? '#15803d' : inv.status === 'overdue' ? '#b91c1c' : '#b45309';
-  ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.font = `700 14px ${FONT_STACK}`;
   const badgeW = Math.max(106, ctx.measureText(statusText).width + 32);
-  drawRoundedRect(ctx, W - M - badgeW, 134, badgeW, 34, 17, statusBg);
-  ctx.fillStyle = statusFg;
+  drawRoundedRect(ctx, W - M - badgeW, 134, badgeW, 34, 17, '#f4f4f5', '#000000');
+  ctx.fillStyle = '#000000';
   ctx.textAlign = 'center';
   ctx.fillText(statusText, W - M - badgeW / 2, 156);
   ctx.textAlign = 'left';
 
   // Divider
   y = Math.max(y + 42, 198);
-  ctx.strokeStyle = '#e5e7eb';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(M, y);
   ctx.lineTo(W - M, y);
   ctx.stroke();
 
   // Parties & Dates
-  y += 44;
-  ctx.fillStyle = '#9ca3af';
-  ctx.font = `700 15px ${FONT_STACK}`;
+  y += 42;
+  ctx.fillStyle = '#000000';
+  ctx.font = `700 14px ${FONT_STACK}`;
   ctx.fillText('BILL TO', M, y);
   ctx.fillText('ISSUE DATE', 680, y);
   ctx.fillText('DUE DATE', 920, y);
 
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = '#000000';
   ctx.font = `800 24px ${FONT_STACK}`;
   ctx.fillText(inv.client_name || 'Customer', M, y + 36);
-  ctx.font = `600 20px ${FONT_STACK}`;
+  ctx.font = `600 19px ${FONT_STACK}`;
   ctx.fillText(fmtDateLabel(inv.issue_date), 680, y + 34);
   ctx.fillText(fmtDateLabel(inv.due_date), 920, y + 34);
 
   let clientInfoY = y + 66;
-  ctx.fillStyle = '#4b5563';
+  ctx.fillStyle = '#000000';
   ctx.font = `400 17px ${FONT_STACK}`;
   if (inv.client_email) {
     ctx.fillText(inv.client_email, M, clientInfoY);
@@ -300,8 +299,8 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
 
   // Table Header
   y = Math.max(clientInfoY + 26, y + 112);
-  drawRoundedRect(ctx, M, y, W - M * 2, 48, 8, '#f5f3ff');
-  ctx.fillStyle = '#4c1d95';
+  drawRoundedRect(ctx, M, y, W - M * 2, 48, 6, '#f4f4f5', '#d4d4d8');
+  ctx.fillStyle = '#000000';
   ctx.font = `700 15px ${FONT_STACK}`;
   ctx.fillText('DESCRIPTION', M + 18, y + 30);
   ctx.textAlign = 'right';
@@ -318,48 +317,48 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
   const maxRows = 12;
   const visibleItems = lineItems.slice(0, maxRows);
   for (const item of visibleItems) {
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = '#000000';
     ctx.font = `600 18px ${FONT_STACK}`;
     const desc = wrapLines(ctx, item.description || 'Item', 540)[0] || 'Item';
     ctx.fillText(desc, M + 18, y);
 
     ctx.textAlign = 'right';
-    ctx.fillStyle = '#374151';
+    ctx.fillStyle = '#000000';
     ctx.font = `500 18px ${FONT_STACK}`;
     ctx.fillText(String(item.quantity), 760, y);
     ctx.fillText(fmtNaira(item.unit_price), 940, y);
-    ctx.fillStyle = '#111827';
+    ctx.fillStyle = '#000000';
     ctx.font = `700 18px ${FONT_STACK}`;
     ctx.fillText(fmtNaira(item.amount), W - M - 18, y);
     ctx.textAlign = 'left';
 
-    ctx.strokeStyle = '#f3f4f6';
+    ctx.strokeStyle = '#e5e7eb';
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(M, y + 20);
     ctx.lineTo(W - M, y + 20);
     ctx.stroke();
-    y += 54;
+    y += 52;
   }
 
   if (lineItems.length > maxRows) {
-    ctx.fillStyle = '#6b7280';
+    ctx.fillStyle = '#000000';
     ctx.font = `italic 16px ${FONT_STACK}`;
     ctx.fillText(`+ ${lineItems.length - maxRows} more line item(s)`, M + 18, y);
-    y += 40;
+    y += 38;
   }
 
-  // Totals Block (Right Aligned)
-  y = Math.max(y + 26, 980);
-  const totX = 690;
+  // Totals Block (Right Aligned — Pure Black Text, All Rows Visible)
+  y = Math.max(y + 24, 900);
+  const totX = 680;
   const totW = W - M - totX;
 
-  const drawTotalRow = (label: string, value: string, color = '#374151', bold = false) => {
-    ctx.fillStyle = '#6b7280';
-    ctx.font = `${bold ? '700' : '500'} 18px ${FONT_STACK}`;
+  const drawTotalRow = (label: string, value: string, bold = false) => {
+    ctx.fillStyle = '#000000';
+    ctx.font = `${bold ? '800' : '500'} 19px ${FONT_STACK}`;
     ctx.textAlign = 'left';
     ctx.fillText(label, totX, y);
-    ctx.fillStyle = color;
+    ctx.fillStyle = '#000000';
     ctx.font = `${bold ? '800' : '600'} 19px ${FONT_STACK}`;
     ctx.textAlign = 'right';
     ctx.fillText(value, W - M, y);
@@ -367,65 +366,74 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
     y += 36;
   };
 
-  drawTotalRow('Subtotal', fmtNaira(inv.subtotal || inv.total));
-  if ((inv.discount_amount || 0) > 0) {
-    drawTotalRow(`Discount (${inv.discount_rate || 0}%)`, `-${fmtNaira(inv.discount_amount || 0)}`, '#15803d');
-  }
-  if ((inv.tax_amount || 0) > 0) {
-    drawTotalRow(`VAT / Tax (${inv.tax_rate || 0}%)`, fmtNaira(inv.tax_amount || 0));
-  }
+  const subtotalVal = Number(inv.subtotal ?? inv.total) || 0;
+  const discountVal = Number(inv.discount_amount) || 0;
+  const vatVal = Number(inv.tax_amount) || 0;
+  const totalVal = Number(inv.total) || 0;
+  const paidVal = Number(inv.amount_paid) || 0;
+  const balanceVal = Math.max(0, totalVal - paidVal);
 
-  ctx.strokeStyle = '#111827';
-  ctx.lineWidth = 2.5;
+  drawTotalRow('Subtotal', fmtNaira(subtotalVal));
+  drawTotalRow('Discount', discountVal > 0 ? `-${fmtNaira(discountVal)}` : fmtNaira(0));
+  drawTotalRow('VAT', fmtNaira(vatVal));
+
+  ctx.strokeStyle = '#000000';
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(totX, y - 10);
   ctx.lineTo(totX + totW, y - 10);
   ctx.stroke();
-  y += 22;
+  y += 20;
 
-  ctx.fillStyle = '#111827';
-  ctx.font = `800 22px ${FONT_STACK}`;
+  ctx.fillStyle = '#000000';
+  ctx.font = `900 23px ${FONT_STACK}`;
   ctx.fillText('TOTAL', totX, y);
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#6d28d9';
-  ctx.font = `900 28px ${FONT_STACK}`;
-  ctx.fillText(fmtNaira(inv.total), W - M, y);
+  ctx.fillStyle = '#000000';
+  ctx.font = `900 25px ${FONT_STACK}`;
+  ctx.fillText(fmtNaira(totalVal), W - M, y);
   ctx.textAlign = 'left';
-  y += 42;
+  y += 40;
 
-  const paid = inv.amount_paid || 0;
-  const balance = Math.max(0, (inv.total || 0) - paid);
-  if (paid > 0) {
-    drawTotalRow('Amount Paid', fmtNaira(paid), '#15803d');
-    drawTotalRow('Balance Due', fmtNaira(balance), balance > 0 ? '#dc2626' : '#15803d', true);
-  }
+  drawTotalRow('Amount paid', fmtNaira(paidVal));
+  drawTotalRow('Balance due', fmtNaira(balanceVal), true);
+
+  // Payment Details Block (Pure Black Text)
+  y = Math.max(y + 24, 1260);
+  drawRoundedRect(ctx, M, y, W - M * 2, 148, 8, '#fafafa', '#d4d4d8');
+  ctx.fillStyle = '#000000';
+  ctx.font = `800 18px ${FONT_STACK}`;
+  ctx.fillText('Payment Details', M + 24, y + 36);
+  ctx.font = `500 17px ${FONT_STACK}`;
+  ctx.fillText(`Bank: ${inv.bankName || 'Example Bank'}`, M + 24, y + 70);
+  ctx.fillText(`Account Name: ${inv.accountName || bizName}`, M + 24, y + 100);
+  ctx.fillText(`Account Number: ${inv.accountNumber || '0000000000'}`, M + 24, y + 130);
+  y += 168;
 
   if (inv.notes) {
-    y += 24;
-    drawRoundedRect(ctx, M, y, W - M * 2, 110, 10, '#f9fafb', '#e5e7eb');
-    ctx.fillStyle = '#6b7280';
+    drawRoundedRect(ctx, M, y, W - M * 2, 92, 8, '#fafafa', '#d4d4d8');
+    ctx.fillStyle = '#000000';
     ctx.font = `700 14px ${FONT_STACK}`;
-    ctx.fillText('NOTES', M + 20, y + 30);
-    ctx.fillStyle = '#374151';
+    ctx.fillText('NOTES', M + 20, y + 28);
     ctx.font = `400 16px ${FONT_STACK}`;
-    let ny = y + 58;
+    let ny = y + 54;
     for (const nl of wrapLines(ctx, inv.notes, W - M * 2 - 40).slice(0, 2)) {
       ctx.fillText(nl, M + 20, ny);
-      ny += 24;
+      ny += 22;
     }
   }
 
   // Footer
-  ctx.strokeStyle = '#e5e7eb';
+  ctx.strokeStyle = '#d4d4d8';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(M, H - 96);
   ctx.lineTo(W - M, H - 96);
   ctx.stroke();
-  ctx.fillStyle = '#6b7280';
-  ctx.font = `500 15px ${FONT_STACK}`;
+  ctx.fillStyle = '#000000';
+  ctx.font = `700 18px ${FONT_STACK}`;
   ctx.textAlign = 'center';
-  ctx.fillText(`${bizName} · Generated via ROVA`, W / 2, H - 56);
+  ctx.fillText('Thank you for your business!', W / 2, H - 54);
   ctx.textAlign = 'left';
 
   return canvasToPdfFile(canvas, `invoice-${inv.invoice_number}.pdf`);

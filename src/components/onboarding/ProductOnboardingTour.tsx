@@ -134,8 +134,10 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
 
     const timer = window.setTimeout(() => {
       if (isUserActivelyBusy()) return;
+      const tourDef = FEATURE_TOURS[routeFeature];
+      const matchingStepIdx = tourDef?.steps.findIndex((s) => s.route && location.pathname.startsWith(s.route)) ?? -1;
       setActiveFeature(routeFeature);
-      setStepIndex(0);
+      setStepIndex(matchingStepIdx >= 0 ? matchingStepIdx : 0);
     }, 650);
 
     return () => window.clearTimeout(timer);
@@ -277,7 +279,15 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
       window.removeEventListener('scroll', onScrollOrResize, true);
       window.removeEventListener('resize', onScrollOrResize);
     };
-  }, [activeFeature, stepIndex, measureTarget]);
+  }, [activeFeature, stepIndex, location.pathname, measureTarget]);
+
+  // Ensure current step's target route is active for multi-page tours (e.g. Invoices -> Receipts -> Customers -> Credit Notes)
+  useEffect(() => {
+    if (!activeFeature || !currentStep?.route) return;
+    if (!location.pathname.startsWith(currentStep.route)) {
+      navigate(currentStep.route);
+    }
+  }, [activeFeature, currentStep, location.pathname, navigate]);
 
   const finishOrSkip = useCallback(
     async (status: 'completed' | 'skipped') => {

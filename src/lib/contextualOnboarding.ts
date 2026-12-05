@@ -42,6 +42,8 @@ export interface OnboardingStepDef {
   id: string;
   title: string;
   description: string;
+  /** Optional route to navigate to when entering this step (for multi-page tours) */
+  route?: string;
   /** Optional ordered fallback CSS selectors for spotlighting; omitted = centered modal */
   selectors?: string[];
   preferredPlacement?: 'right' | 'bottom' | 'top' | 'left';
@@ -122,9 +124,9 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
       },
       {
         id: 'tx_manage',
-        title: 'Filter, Edit & Verify',
+        title: 'Verify, Filter & Export',
         description:
-          'Search, filter by In/Out, edit categories inline, or export your transaction ledger to CSV.',
+          'Click the checkmark icon on any transaction to mark it as verified. You can also search, filter by In/Out, edit categories inline, or export to CSV.',
         selectors: ['[data-tour="transactions-list"]', '[data-tour="transactions-filters"]'],
         preferredPlacement: 'top',
         isFinal: true,
@@ -138,27 +140,27 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
     route: '/app/payment',
     steps: [
       {
-        id: 'bank_email',
-        title: 'Sync Bank Alerts & Accounts',
+        id: 'bank_links',
+        title: 'Payment Links',
         description:
-          'Connect your bank or Gmail bank alerts to capture debit and credit alerts automatically.',
-        selectors: ['main [role="tablist"]', '[data-tour="nav-payment"]', 'main h1'],
+          'Create Paystack payment links so customers can pay you online and track settlements automatically.',
+        selectors: ['main [role="tablist"]', 'main h1', 'main button'],
+        preferredPlacement: 'bottom',
+      },
+      {
+        id: 'bank_my_banking',
+        title: 'My Banking',
+        description:
+          'View your connected bank accounts, live balances, and synced debit and credit alerts in one place.',
+        selectors: ['main [role="tablist"]', 'main h2', 'main h1'],
         preferredPlacement: 'bottom',
       },
       {
         id: 'bank_import',
-        title: 'Import Bank Statements',
+        title: 'Import Statement',
         description:
-          'Upload a CSV bank statement anytime to import past transactions without manual entry.',
+          'Upload a CSV bank statement anytime to import past transactions into your books without manual entry.',
         selectors: ['main button', 'main h1'],
-        preferredPlacement: 'bottom',
-      },
-      {
-        id: 'bank_links',
-        title: 'Paystack Payment Links',
-        description:
-          'Create payment links for customers to pay online and manage your settlement bank account.',
-        selectors: ['main h2', '[data-tour="nav-payment"]'],
         preferredPlacement: 'bottom',
         isFinal: true,
       },
@@ -167,32 +169,62 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
 
   invoicing: {
     key: 'invoicing',
-    label: 'Invoicing, Sales & Receivables',
+    label: 'Invoices, Receipts, Customers & Credit Notes',
     route: '/app/invoices',
     steps: [
       {
         id: 'inv_create',
-        title: 'Create Invoices',
+        title: 'Create Invoice',
         description:
-          'Add your customer, line items, discounts, and VAT to generate and share professional invoices.',
-        selectors: ['[data-tour="new-invoice-btn"]', '[data-tour="invoices-header"]'],
+          'Click New Invoice to add your customer, products or services, discount, and VAT.',
+        route: '/app/invoices',
+        selectors: ['[data-tour="new-invoice-btn"]', '[data-tour="invoices-header"]', 'main h1'],
         preferredPlacement: 'bottom',
       },
       {
-        id: 'inv_payments',
-        title: 'Track Payments & Receipts',
+        id: 'inv_share',
+        title: 'Share Invoice',
         description:
-          'Record full or partial payments to update unpaid balances and issue customer receipts automatically.',
-        selectors: ['[data-tour="invoices-summary"]', '[data-tour="invoices-list"]'],
-        preferredPlacement: 'bottom',
-      },
-      {
-        id: 'inv_customers',
-        title: 'Statements & Credit Notes',
-        description:
-          'Generate Customer Statements of Account, issue Credit Notes for returns, or automate recurring invoices.',
-        selectors: ['[data-tour="invoices-list"]', 'main h1'],
+          'Tap the Share button on any invoice to send the PDF directly to your customer via WhatsApp, Email, or SMS.',
+        route: '/app/invoices',
+        selectors: ['[data-tour="invoices-list"]', '[data-tour="invoices-summary"]', 'main h1'],
         preferredPlacement: 'top',
+      },
+      {
+        id: 'rcpt_create',
+        title: 'Create Receipt',
+        description:
+          'Generate official payment receipts for customer sales or recorded income transactions in seconds.',
+        route: '/app/receipts',
+        selectors: ['main button', 'main h1'],
+        preferredPlacement: 'bottom',
+      },
+      {
+        id: 'rcpt_share',
+        title: 'Share Receipt',
+        description:
+          'Use the Share button on any receipt to send a clean PDF receipt to your customer immediately.',
+        route: '/app/receipts',
+        selectors: ['main table', 'main h2', 'main h1'],
+        preferredPlacement: 'top',
+      },
+      {
+        id: 'cust_add',
+        title: 'Add Customers',
+        description:
+          'Add your customers here to save their contact details, track balances, and view their complete purchase history.',
+        route: '/app/customers',
+        selectors: ['main button', 'main h1'],
+        preferredPlacement: 'bottom',
+      },
+      {
+        id: 'cn_issue',
+        title: 'Issue a Credit Note',
+        description:
+          'Issue a credit note whenever you need to record a customer refund, return, or invoice adjustment.',
+        route: '/app/credit-notes',
+        selectors: ['main button', 'main h1'],
+        preferredPlacement: 'bottom',
         isFinal: true,
       },
     ],

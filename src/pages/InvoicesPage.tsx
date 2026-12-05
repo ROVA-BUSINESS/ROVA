@@ -14,6 +14,7 @@ import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
 import { createInvoice, updateInvoice, getInvoicePayments, recordInvoicePayment } from '../lib/invoiceService';
 import { generateInvoicePdfFile } from '../lib/pdfDocumentGenerator';
+import { getSettlementAccounts } from '../lib/paymentService';
 import {
   CACHE_TTL,
   fetchCachedActiveInventory,
@@ -35,7 +36,18 @@ const statusVariant: Record<InvoiceStatus, 'default' | 'success' | 'warning' | '
   cancelled: 'error',
 };
 
-function downloadInvoicePDF(inv: Invoice, businessName: string, businessLogoUrl?: string | null) {
+interface InvoiceBankDetails {
+  bankName?: string;
+  accountName?: string;
+  accountNumber?: string;
+}
+
+function downloadInvoicePDF(
+  inv: Invoice,
+  businessName: string,
+  businessLogoUrl?: string | null,
+  bankDetails?: InvoiceBankDetails
+) {
   const items = inv.items || [];
   const itemRows = items.map(item => `
     <tr>
@@ -46,9 +58,17 @@ function downloadInvoicePDF(inv: Invoice, businessName: string, businessLogoUrl?
     </tr>
   `).join('');
 
-  const statusColor: Record<InvoiceStatus, string> = {
-    draft: '#6b7280', sent: '#3b82f6', unpaid: '#f59e0b', partially_paid: '#8b5cf6', paid: '#22c55e', overdue: '#ef4444', cancelled: '#ef4444',
-  };
+  const subtotalVal = Number(inv.subtotal ?? inv.total) || 0;
+  const discountVal = Number(inv.discount_amount) || 0;
+  const vatVal = Number(inv.tax_amount) || 0;
+  const totalVal = Number(inv.total) || 0;
+  const paidVal = Number(inv.amount_paid) || 0;
+  const balanceVal = Math.max(0, totalVal - paidVal);
+
+  const displayBiz = businessName || 'Business Name';
+  const displayBank = bankDetails?.bankName || 'Example Bank';
+  const displayAccName = bankDetails?.accountName || displayBiz;
+  const displayAccNumber = bankDetails?.accountNumber || '0000000000';
 
   const html = `<!DOCTYPE html>
 <html>
@@ -56,50 +76,53 @@ function downloadInvoicePDF(inv: Invoice, businessName: string, businessLogoUrl?
   <meta charset="utf-8" />
   <title>Invoice ${inv.invoice_number}</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #1a1a1a; background: white; font-size: 13px; line-height: 1.5; }
+    * { margin: 0; padding: 0; box-sizing: border-box; color: #000000; }
+    body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #000000; background: #ffffff; font-size: 13px; line-height: 1.5; }
     .page { max-width: 800px; margin: 0 auto; padding: 48px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px; }
-    .brand { display: flex; flex-direction: column; gap: 4px; }
-    .brand-name { font-size: 28px; font-weight: 900; color: #111827; letter-spacing: -0.6px; text-transform: uppercase; line-height: 1.1; }
-    .brand-sub { font-size: 11px; font-weight: 700; color: #7c3aed; letter-spacing: 0.8px; text-transform: uppercase; margin-top: 2px; }
+    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+    .brand { display: flex; flex-direction: row; align-items: center; gap: 12px; }
+    .brand-name { font-size: 26px; font-weight: 900; color: #000000; letter-spacing: -0.5px; text-transform: uppercase; line-height: 1.1; }
+    .brand-sub { font-size: 11px; font-weight: 700; color: #000000; letter-spacing: 0.8px; text-transform: uppercase; margin-top: 2px; }
     .invoice-meta { text-align: right; }
-    .invoice-number { font-size: 22px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
-    .status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; background: ${statusColor[inv.status]}22; color: ${statusColor[inv.status]}; }
-    .divider { border: none; border-top: 1px solid #e5e7eb; margin: 28px 0; }
-    .parties { display: flex; justify-content: space-between; margin-bottom: 32px; }
-    .party h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin-bottom: 8px; }
-    .party p { font-size: 13px; color: #374151; margin-bottom: 2px; }
-    .party .name { font-size: 15px; font-weight: 700; color: #1a1a1a; margin-bottom: 4px; }
-    .dates { display: flex; gap: 40px; margin-bottom: 32px; }
-    .date-item h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin-bottom: 4px; }
-    .date-item p { font-size: 13px; font-weight: 600; color: #374151; }
+    .invoice-number { font-size: 22px; font-weight: 800; color: #000000; margin-bottom: 4px; }
+    .status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #000000; background: #f4f4f5; color: #000000; }
+    .divider { border: none; border-top: 1.5px solid #000000; margin: 24px 0; }
+    .parties { display: flex; justify-content: space-between; margin-bottom: 24px; }
+    .party h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000000; margin-bottom: 6px; }
+    .party p { font-size: 13px; color: #000000; margin-bottom: 2px; }
+    .party .name { font-size: 15px; font-weight: 700; color: #000000; margin-bottom: 4px; }
+    .dates { display: flex; gap: 40px; margin-bottom: 28px; }
+    .date-item h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000000; margin-bottom: 4px; }
+    .date-item p { font-size: 13px; font-weight: 600; color: #000000; }
     table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-    thead tr { background: #f9fafb; }
-    th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #6b7280; border-bottom: 2px solid #e5e7eb; }
-    td { padding: 12px 14px; border-bottom: 1px solid #f3f4f6; }
-    .item-desc { color: #1a1a1a; font-weight: 500; }
-    .item-num { text-align: right; color: #374151; }
-    .total-cell { font-weight: 600; color: #1a1a1a; }
-    .totals { margin-left: auto; width: 260px; }
-    .totals-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13px; color: #6b7280; }
-    .totals-row.grand { font-size: 16px; font-weight: 800; color: #1a1a1a; border-top: 2px solid #e5e7eb; padding-top: 12px; margin-top: 4px; }
-    .totals-row.grand span:last-child { color: #7c3aed; }
-    .notes { margin-top: 32px; padding: 16px; background: #f9fafb; border-radius: 8px; border-left: 3px solid #7c3aed; }
-    .notes h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #9ca3af; margin-bottom: 6px; }
-    .notes p { font-size: 12px; color: #6b7280; line-height: 1.6; }
-    .footer { margin-top: 48px; text-align: center; font-size: 11px; color: #d1d5db; border-top: 1px solid #f3f4f6; padding-top: 20px; }
+    thead tr { background: #f4f4f5; }
+    th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #000000; border-bottom: 2px solid #000000; }
+    td { padding: 12px 14px; border-bottom: 1px solid #d4d4d8; color: #000000; }
+    .item-desc { color: #000000; font-weight: 600; }
+    .item-num { text-align: right; color: #000000; }
+    .total-cell { font-weight: 700; color: #000000; }
+    .totals { margin-left: auto; width: 280px; }
+    .totals-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13.5px; color: #000000; }
+    .totals-row.grand { font-size: 16px; font-weight: 900; color: #000000; border-top: 2px solid #000000; padding-top: 10px; margin-top: 6px; }
+    .totals-row.balance { font-weight: 800; color: #000000; }
+    .payment-details { margin-top: 28px; padding: 16px 18px; background: #fafafa; border: 1px solid #d4d4d8; border-radius: 8px; }
+    .payment-details h4 { font-size: 13px; font-weight: 800; color: #000000; margin-bottom: 8px; }
+    .payment-details p { font-size: 13px; color: #000000; margin-bottom: 3px; }
+    .notes { margin-top: 18px; padding: 14px 16px; background: #fafafa; border-radius: 8px; border: 1px solid #d4d4d8; }
+    .notes h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000000; margin-bottom: 6px; }
+    .notes p { font-size: 12.5px; color: #000000; line-height: 1.6; }
+    .footer { margin-top: 40px; text-align: center; font-size: 13px; font-weight: 700; color: #000000; border-top: 1px solid #d4d4d8; padding-top: 18px; }
     @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
   </style>
 </head>
 <body>
   <div class="page">
     <div class="header">
-      <div class="brand" style="flex-direction: row; align-items: center; gap: 12px;">
-        ${businessLogoUrl ? `<img src="${businessLogoUrl}" alt="" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #e5e7eb;" />` : ''}
+      <div class="brand">
+        ${businessLogoUrl ? `<img src="${businessLogoUrl}" alt="" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #d4d4d8;" />` : ''}
         <div>
-          <div class="brand-name">${businessName || 'ROVA Business'}</div>
-          <div class="brand-sub">Official Tax / Commercial Invoice</div>
+          <div class="brand-name">${displayBiz}</div>
+          <div class="brand-sub">Official Invoice</div>
         </div>
       </div>
       <div class="invoice-meta">
@@ -140,19 +163,24 @@ function downloadInvoicePDF(inv: Invoice, businessName: string, businessLogoUrl?
         </tr>
       </thead>
       <tbody>
-        ${itemRows || `<tr><td colspan="4" style="text-align:center;color:#9ca3af;padding:20px">No line items</td></tr>`}
+        ${itemRows || `<tr><td colspan="4" style="text-align:center;color:#000000;padding:20px">No line items</td></tr>`}
       </tbody>
     </table>
 
     <div class="totals">
-      <div class="totals-row"><span>Subtotal</span><span>${formatCurrency(inv.subtotal)}</span></div>
-      ${inv.discount_rate ? `<div class="totals-row" style="color:#16a34a"><span>Discount (${inv.discount_rate}%)</span><span>-${formatCurrency(inv.discount_amount || 0)}</span></div>` : ''}
-      <div class="totals-row"><span>Tax (${inv.tax_rate}%)</span><span>${formatCurrency(inv.tax_amount)}</span></div>
-      <div class="totals-row grand"><span>Total</span><span>${formatCurrency(inv.total)}</span></div>
-      ${inv.amount_paid ? `
-      <div class="totals-row" style="color:#16a34a;margin-top:4px"><span>Amount Paid</span><span>${formatCurrency(inv.amount_paid)}</span></div>
-      <div class="totals-row" style="color:#ea580c;font-weight:600"><span>Balance Due</span><span>${formatCurrency(inv.total - inv.amount_paid)}</span></div>
-      ` : ''}
+      <div class="totals-row"><span>Subtotal</span><span>${formatCurrency(subtotalVal)}</span></div>
+      <div class="totals-row"><span>Discount</span><span>${discountVal > 0 ? '-' + formatCurrency(discountVal) : formatCurrency(0)}</span></div>
+      <div class="totals-row"><span>VAT</span><span>${formatCurrency(vatVal)}</span></div>
+      <div class="totals-row grand"><span>TOTAL</span><span>${formatCurrency(totalVal)}</span></div>
+      <div class="totals-row"><span>Amount paid</span><span>${formatCurrency(paidVal)}</span></div>
+      <div class="totals-row balance"><span>Balance due</span><span>${formatCurrency(balanceVal)}</span></div>
+    </div>
+
+    <div class="payment-details">
+      <h4>Payment Details</h4>
+      <p><strong>Bank:</strong> ${displayBank}</p>
+      <p><strong>Account Name:</strong> ${displayAccName}</p>
+      <p><strong>Account Number:</strong> ${displayAccNumber}</p>
     </div>
 
     ${inv.notes ? `
@@ -161,7 +189,7 @@ function downloadInvoicePDF(inv: Invoice, businessName: string, businessLogoUrl?
       <p>${inv.notes}</p>
     </div>` : ''}
 
-    <div class="footer">${businessName || 'ROVA'} · Generated by ROVA · rova.finance</div>
+    <div class="footer">Thank you for your business!</div>
   </div>
 </body>
 </html>`;
@@ -201,6 +229,7 @@ export default function InvoicesPage() {
   const getDefaultDueDate = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>([]);
+  const [bankDetails, setBankDetails] = useState<InvoiceBankDetails>({});
   const [showCustomerDropdown, setShowCustomerDropdown] = useState(false);
   const [form, setForm] = useState({
     client_name: '', client_email: '', client_address: '',
@@ -221,7 +250,21 @@ export default function InvoicesPage() {
   );
 
   useEffect(() => {
-    if (effectiveUserId) loadInvoices();
+    if (effectiveUserId) {
+      loadInvoices();
+      getSettlementAccounts(effectiveUserId)
+        .then((accts) => {
+          const primary = accts.find((a: any) => a.is_primary || a.is_default) || accts[0];
+          if (primary) {
+            setBankDetails({
+              bankName: primary.bank_name,
+              accountName: primary.account_name,
+              accountNumber: primary.account_number,
+            });
+          }
+        })
+        .catch(() => {});
+    }
   }, [effectiveUserId, user?.id, isStaff]);
 
   useEffect(() => {
@@ -366,7 +409,7 @@ export default function InvoicesPage() {
       status: inv.status,
       businessName,
       notes: inv.notes,
-      onDownloadPDF: () => downloadInvoicePDF(inv, businessName, businessLogoUrl),
+      onDownloadPDF: () => downloadInvoicePDF(inv, businessName, businessLogoUrl, bankDetails),
       onGeneratePdfFile: async () => {
         let invItems = (inv.items || []).map((it) => ({
           description: it.description,
@@ -388,8 +431,11 @@ export default function InvoicesPage() {
         }
         return generateInvoicePdfFile({
           ...inv,
-          businessName: businessName || 'ROVA Business',
+          businessName: businessName || 'Business Name',
           businessLogoUrl,
+          bankName: bankDetails.bankName,
+          accountName: bankDetails.accountName,
+          accountNumber: bankDetails.accountNumber,
           items: invItems,
         });
       },
@@ -1526,7 +1572,7 @@ export default function InvoicesPage() {
                   <Share2 size={13} /> Share
                 </button>
                 <button
-                  onClick={() => downloadInvoicePDF(viewInvoice, businessName, businessLogoUrl)}
+                  onClick={() => downloadInvoicePDF(viewInvoice, businessName, businessLogoUrl, bankDetails)}
                   title="Download PDF"
                   style={{
                     display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px',
