@@ -20,7 +20,7 @@ const NIGERIAN_BANKS = [
   { name: 'First Bank of Nigeria', sender: 'FirstAlert@firstbanknigeria.com' },
   { name: 'Opay',                  sender: 'no-reply@opay-nigeria.com' },
   { name: 'Moniepoint',            sender: 'no-reply@moniepoint.com' },
-  { name: 'Palmpay',               sender: 'no-reply@palmpay.com' },
+  { name: 'Palmpay',               sender: 'palmpay.com, palmpay-inc.com' },
   { name: 'FCMB (First City Monument Bank)', sender: 'ebusiness@fcmb.com' },
 
   // --- Domain-only match entries ---
