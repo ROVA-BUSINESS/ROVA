@@ -41,10 +41,79 @@ const NIGERIAN_BANKS = [
   { name: 'Standard Chartered Bank',      sender: 'sc.com' },
 ];
 
+interface BankEmailGuideSection {
+  heading?: string;
+  steps: string[];
+}
+
+interface BankEmailGuide {
+  title: string;
+  sections: BankEmailGuideSection[];
+}
+
+const BANK_EMAIL_GUIDES: Record<string, BankEmailGuide> = {
+  palmpay: {
+    title: 'PalmPay — Email Notification',
+    sections: [
+      {
+        steps: [
+          'Open PalmPay > Tap Me at bottom right',
+          'Tap your Profile Picture / Name at top',
+          'Tap Email Address — add your email if it is empty, then verify with the code sent to that email',
+          'Go back to Me > Tap Settings (gear icon)',
+          'Tap Notifications / Notification Settings',
+          'Turn ON Email Notifications',
+          'Turn ON Transaction Alerts (Credit + Debit)',
+        ],
+      },
+    ],
+  },
+  opay: {
+    title: 'OPay — Email Notification',
+    sections: [
+      {
+        steps: [
+          'Open OPay > Tap Me at bottom right',
+          'Tap your Name at top',
+          'Tap Email Address — add or correct it, then verify with OTP',
+          'Go back to Me > Tap Settings (gear icon)',
+          'Tap SMS Alert Subscription / Manage Alerts',
+          'Keep Credit Alert and Debit Alert ON',
+          'OPay sends those same alerts to your email automatically',
+        ],
+      },
+    ],
+  },
+  moniepoint: {
+    title: 'Moniepoint — Email Notification',
+    sections: [
+      {
+        heading: 'Personal App',
+        steps: [
+          'Open Moniepoint > Tap Profile icon top left',
+          'Tap Settings > Notification Preferences',
+          'Turn ON Email Notifications',
+          'Turn ON Push Notifications',
+        ],
+      },
+      {
+        heading: 'Business / POS App',
+        steps: [
+          'Open Business App > Profile > Settings',
+          'Tap Manage Alerts / Notification Preferences',
+          'Turn ON Email Alerts',
+          'Confirm email is correct in Profile > Email Address',
+        ],
+      },
+    ],
+  },
+};
+
 export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSyncSetupProps) {
   const { user, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const [step, setStep] = useState(1);
+  const [showBankGuide, setShowBankGuide] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   
@@ -55,9 +124,12 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
     provider: 'gmail' as 'gmail' | 'outlook'
   });
 
+  const activeBankGuide = BANK_EMAIL_GUIDES[formData.bankName.trim().toLowerCase()] || null;
+
   useEffect(() => {
     if (!isOpen) {
       setStep(1);
+      setShowBankGuide(false);
       setLoading(false);
       setError('');
     }
@@ -181,7 +253,133 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
   return (
     <Modal open={isOpen} onClose={onClose} title="Setup Email Bank Sync">
       <div style={{ padding: '8px 4px' }}>
-        {step === 1 && (
+        {step === 1 && showBankGuide && activeBankGuide && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            <div style={{
+              padding: 14,
+              borderRadius: 12,
+              background: 'rgba(147,51,234,0.06)',
+              border: '1px solid rgba(147,51,234,0.18)',
+              display: 'flex',
+              alignItems: 'flex-start',
+              gap: 12,
+            }}>
+              <div style={{
+                width: 34,
+                height: 34,
+                borderRadius: 9,
+                background: 'var(--accent-primary)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}>
+                <Mail size={17} color="#ffffff" />
+              </div>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                  {activeBankGuide.title}
+                </div>
+                <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.45 }}>
+                  Enable email alerts in your app first so ROVA can capture every credit and debit alert automatically.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {activeBankGuide.sections.map((section, sIdx) => (
+                <div
+                  key={section.heading || sIdx}
+                  style={{
+                    padding: '14px 16px',
+                    borderRadius: 12,
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--bg-border)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 10,
+                  }}
+                >
+                  {section.heading && (
+                    <div style={{
+                      fontSize: 12,
+                      fontWeight: 800,
+                      textTransform: 'uppercase',
+                      letterSpacing: '0.05em',
+                      color: 'var(--accent-light)',
+                      paddingBottom: 6,
+                      borderBottom: '1px solid var(--bg-border)',
+                    }}>
+                      {section.heading}
+                    </div>
+                  )}
+                  <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 9 }}>
+                    {section.steps.map((text, idx) => (
+                      <li
+                        key={idx}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          gap: 10,
+                          fontSize: 13,
+                          lineHeight: 1.5,
+                          color: 'var(--text-primary)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            width: 22,
+                            height: 22,
+                            borderRadius: '50%',
+                            background: 'var(--accent-dim)',
+                            border: '1px solid var(--accent-border)',
+                            color: 'var(--accent-light)',
+                            fontSize: 11,
+                            fontWeight: 700,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                            marginTop: 1,
+                          }}
+                        >
+                          {idx + 1}
+                        </span>
+                        <span style={{ flex: 1 }}>{text}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
+              <Button variant="primary" fullWidth onClick={() => setShowBankGuide(false)}>
+                Continue
+              </Button>
+              <button
+                type="button"
+                onClick={() => {
+                  setFormData((prev) => ({ ...prev, bankName: '' }));
+                  setShowBankGuide(false);
+                }}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '6px 0',
+                }}
+              >
+                Choose a different bank
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && !showBankGuide && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
             <div style={{ padding: 16, background: 'rgba(147,51,234,0.05)', borderRadius: 12, border: '1px solid rgba(147,51,234,0.1)' }}>
               <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
@@ -202,7 +400,13 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
                 <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 8 }}>Select Bank</label>
                 <select 
                   value={formData.bankName}
-                  onChange={(e) => setFormData({ ...formData, bankName: e.target.value })}
+                  onChange={(e) => {
+                    const selected = e.target.value;
+                    setFormData({ ...formData, bankName: selected });
+                    if (BANK_EMAIL_GUIDES[selected.trim().toLowerCase()]) {
+                      setShowBankGuide(true);
+                    }
+                  }}
                   style={{
                     width: '100%', padding: '12px', borderRadius: 10, border: '1px solid var(--bg-border)',
                     background: 'var(--bg-card)', color: 'var(--text-primary)', fontSize: 14
@@ -211,6 +415,24 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
                   <option value="">Select a bank...</option>
                   {NIGERIAN_BANKS.map(b => <option key={b.name} value={b.name}>{b.name}</option>)}
                 </select>
+                {activeBankGuide && (
+                  <button
+                    type="button"
+                    onClick={() => setShowBankGuide(true)}
+                    style={{
+                      marginTop: 6,
+                      background: 'none',
+                      border: 'none',
+                      padding: 0,
+                      color: 'var(--accent-light)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    View {formData.bankName} email notification steps →
+                  </button>
+                )}
               </div>
 
               <Input 
