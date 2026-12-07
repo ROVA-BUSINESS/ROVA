@@ -1,9 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Plus, Pencil, Trash2, Package, TriangleAlert as AlertTriangle, TrendingDown, CircleArrowUp as ArrowUpCircle, CircleArrowDown as ArrowDownCircle, ArrowUpDown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, type InventoryItem, type Supplier } from '../../lib/supabase';
 import { getNextSku } from '../../lib/inventoryService';
-import { invalidateOnTransactionMutation } from '../../lib/queryClient';
+import {
+  fetchCachedCategories,
+  invalidateOnInventoryMutation,
+  invalidateOnTransactionMutation,
+  makeCacheScope,
+} from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
 import Card from '../../components/ui/Card';
@@ -12,6 +17,8 @@ import Badge from '../../components/ui/Badge';
 import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import { useMobile } from '../../hooks/useMobile';
+import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
+import { getNextBillNumber } from '../../lib/paymentSettlementLinkHelper';
 
 type StockMovement = {
   itemId: string;
@@ -28,11 +35,6 @@ const EMPTY_ITEM = {
   supplier_id: '', notes: '', status: 'active' as InventoryItem['status'],
 };
 
-import { useEffect } from 'react';
-import { notifyAdminOfStaffInventoryActivity } from '../../lib/staffVisibility';
-import { getNextBillNumber } from '../../lib/paymentSettlementLinkHelper';
-import { invalidateOnInventoryMutation } from '../../lib/queryClient';
-
 interface Props {
   items: InventoryItem[];
   suppliers: Supplier[];
@@ -43,6 +45,10 @@ interface Props {
 export default function StockTab({ items, suppliers, onRefresh, locationState }: Props) {
   const { user, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const cacheScope = useMemo(
+    () => makeCacheScope(effectiveUserId, user?.id, isStaff),
+    [effectiveUserId, user?.id, isStaff]
+  );
   const navigate = useNavigate();
   const isMobile = useMobile(1024);
   const [showItemModal, setShowItemModal] = useState(false);
@@ -198,31 +204,34 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           : Math.min(Math.max(0, Number(purchaseAmountPaid) || 0), totalCost);
     const unpaidBalance = Math.max(0, totalCost - paidNow);
 
-    let txId: string | null = null;
-    if (paidNow > 0) {
-      const { data: txData } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: effectiveUserId,
-          amount: paidNow,
-          type: 'expense',
-          description:
-            unpaidBalance > 0
-              ? `Stock purchase (Deposit) — ${itemName} (${qty} ${unit})`
-              : `Stock purchase — ${itemName} (${qty} ${unit})`,
-          date,
-          notes:
-            (unpaidBalance > 0
-              ? `Inventory purchase partial payment (${formatCurrency(paidNow)} of ${formatCurrency(totalCost)}; balance ₦${unpaidBalance.toLocaleString()} added to Vendor Bills)`
-              : 'Inventory purchase paid in full') + staffStamp,
-        })
-        .select('id')
-        .single();
-      txId = txData?.id || null;
-    }
+    // Run transaction insert & next bill number lookup in parallel
+    const [txRes, billNumber] = await Promise.all([
+      paidNow > 0
+        ? supabase
+            .from('transactions')
+            .insert({
+              user_id: effectiveUserId,
+              amount: paidNow,
+              type: 'expense',
+              description:
+                unpaidBalance > 0
+                  ? `Stock purchase (Deposit) — ${itemName} (${qty} ${unit})`
+                  : `Stock purchase — ${itemName} (${qty} ${unit})`,
+              date,
+              notes:
+                (unpaidBalance > 0
+                  ? `Inventory purchase partial payment (${formatCurrency(paidNow)} of ${formatCurrency(totalCost)}; balance ₦${unpaidBalance.toLocaleString()} added to Vendor Bills)`
+                  : 'Inventory purchase paid in full') + staffStamp,
+            })
+            .select('id')
+            .single()
+        : Promise.resolve({ data: null }),
+      unpaidBalance > 0 ? getNextBillNumber(effectiveUserId) : Promise.resolve(null),
+    ]);
 
-    if (unpaidBalance > 0) {
-      const billNumber = await getNextBillNumber(effectiveUserId);
+    const txId: string | null = (txRes as any)?.data?.id || null;
+
+    if (unpaidBalance > 0 && billNumber) {
       const today = new Date().toISOString().split('T')[0];
       const due = purchaseDueDate || defaultDueDate();
       const billStatus = paidNow > 0 ? (due < today ? 'overdue' : 'partially_paid') : (due < today ? 'overdue' : 'unpaid');
@@ -285,32 +294,35 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           ? (suppliers.find(s => s.id === form.supplier_id)?.name || purchaseVendor)
           : purchaseVendor;
         const todayStr = new Date().toISOString().split('T')[0];
-        if (createdItem?.id) {
-          await supabase.from('inventory_transactions').insert({
-            user_id: effectiveUserId,
-            item_id: createdItem.id,
-            type: 'purchase',
-            quantity: qty,
-            unit_cost: costPrice,
-            total_cost: totalCost,
-            notes: `Initial stock purchase (${purchasePayStatus === 'paid_in_full' ? 'Paid in full' : purchasePayStatus === 'part_payment' ? 'Part payment' : 'On credit'})`,
+        await Promise.all([
+          createdItem?.id
+            ? supabase.from('inventory_transactions').insert({
+                user_id: effectiveUserId,
+                item_id: createdItem.id,
+                type: 'purchase',
+                quantity: qty,
+                unit_cost: costPrice,
+                total_cost: totalCost,
+                notes: `Initial stock purchase (${purchasePayStatus === 'paid_in_full' ? 'Paid in full' : purchasePayStatus === 'part_payment' ? 'Part payment' : 'On credit'})`,
+                date: todayStr,
+              })
+            : Promise.resolve(),
+          recordPurchasePaymentAndBill({
+            itemName: form.name || finalSku,
+            qty,
+            unit: form.unit || 'unit',
+            totalCost,
             date: todayStr,
-          });
-        }
-        await recordPurchasePaymentAndBill({
-          itemName: form.name || finalSku,
-          qty,
-          unit: form.unit || 'unit',
-          totalCost,
-          date: todayStr,
-          vendorName: supName || 'Inventory Supplier',
-          staffStamp: isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '',
-        });
+            vendorName: supName || 'Inventory Supplier',
+            staffStamp: isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : '',
+          }),
+        ]);
       }
     }
 
     if (isStaff && user && effectiveUserId) {
-      await notifyAdminOfStaffInventoryActivity({
+      // Non-blocking background notification so the Save button closes instantly
+      void notifyAdminOfStaffInventoryActivity({
         ownerId: effectiveUserId,
         staffUser: user,
         action: editing ? 'updated' : 'created',
@@ -318,7 +330,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         details: editing
           ? `updated inventory item "${form.name}" (Stock: ${form.current_stock} ${form.unit})`
           : `added new inventory item "${form.name}" (Initial stock: ${form.current_stock} ${form.unit})`,
-      });
+      }).catch(() => {});
     }
 
     invalidateOnInventoryMutation(effectiveUserId);
@@ -376,152 +388,114 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           : ''
       )) + staffStamp;
 
-    const shouldPostCogsInRpc = movement.type === 'sale' && item.cost_price > 0;
-    const { error: rpcErr } = await supabase.rpc('record_stock_movement_atomic', {
-      p_user_id: effectiveUserId,
-      p_item_id: movement.itemId,
-      p_movement_type: effectiveMovementType,
-      p_quantity: qty,
-      p_stock_delta: qtyChange,
-      p_unit_cost: effectiveUnitCost,
-      p_date: movement.date,
-      p_notes: movementNotes,
-      p_reference: '',
-      p_update_weighted_cost: movement.type === 'purchase',
-      p_post_tx_type: shouldPostCogsInRpc ? 'expense' : null,
-      p_post_tx_amount: shouldPostCogsInRpc ? qty * item.cost_price : 0,
-      p_post_tx_description: shouldPostCogsInRpc ? `COGS — ${item.name} (${qty} ${item.unit})` : null,
-      p_post_tx_notes: shouldPostCogsInRpc ? `Cost of goods sold${staffStamp}` : '',
-    });
-
-    const rpcCode = String((rpcErr as any)?.code || '');
-    const rpcMsg = String(rpcErr?.message || '').toLowerCase();
-    const isMissingRpc =
-      rpcCode === '42883' ||
-      rpcCode === 'PGRST202' ||
-      rpcMsg.includes('could not find the function') ||
-      rpcMsg.includes('does not exist');
-
-    if (rpcErr && !isMissingRpc) {
-      alert('Failed to record stock movement: ' + rpcErr.message);
-      setSaving(false);
-      return;
+    const itemUpdate: Record<string, any> = { current_stock: newStock };
+    if (movement.type === 'purchase' && qty > 0 && unitCost > 0) {
+      const prevStock = Math.max(0, Number(item.current_stock) || 0);
+      const prevCost = Math.max(0, Number(item.cost_price) || 0);
+      const weightedAvgCost =
+        prevStock > 0 && prevCost > 0
+          ? Math.round(((prevStock * prevCost + qty * unitCost) / (prevStock + qty)) * 100) / 100
+          : unitCost;
+      itemUpdate.cost_price = weightedAvgCost;
     }
 
-    if (rpcErr && isMissingRpc) {
-      const itemUpdate: Record<string, any> = { current_stock: newStock };
-      if (movement.type === 'purchase' && qty > 0 && unitCost > 0) {
-        const prevStock = Math.max(0, Number(item.current_stock) || 0);
-        const prevCost = Math.max(0, Number(item.cost_price) || 0);
-        const weightedAvgCost =
-          prevStock > 0 && prevCost > 0
-            ? Math.round(((prevStock * prevCost + qty * unitCost) / (prevStock + qty)) * 100) / 100
-            : unitCost;
-        itemUpdate.cost_price = weightedAvgCost;
-      }
-
-      const { error: invTxErr } = await supabase.from('inventory_transactions').insert({
-        user_id: effectiveUserId, item_id: movement.itemId,
-        type: effectiveMovementType,
-        quantity: qty,
-        unit_cost: effectiveUnitCost, total_cost: totalCostVal,
-        notes: movementNotes,
-        date: movement.date,
-      });
-      if (invTxErr) {
-        alert('Failed to record inventory transaction: ' + invTxErr.message);
-        setSaving(false);
-        return;
-      }
-
-      const { error: itemUpdErr } = await supabase.from('inventory_items').update(itemUpdate).eq('id', movement.itemId);
-      if (itemUpdErr) {
-        alert('Failed to update stock quantity: ' + itemUpdErr.message);
-        setSaving(false);
-        return;
-      }
-
-      if (shouldPostCogsInRpc) {
-        const { error: cogsErr } = await supabase.from('transactions').insert({
-          user_id: effectiveUserId, amount: qty * item.cost_price,
-          type: 'expense', description: `COGS — ${item.name} (${qty} ${item.unit})`,
-          date: movement.date, notes: `Cost of goods sold${staffStamp}`,
-        });
-        if (cogsErr) {
-          console.error('COGS transaction error:', cogsErr);
-        }
-      }
-    }
-
-    // Fetch categories once to auto-classify adjustment transactions by selected reason
-    const { data: allCats } = await supabase
-      .from('categories')
-      .select('id, name, type')
-      .or(`user_id.eq.${effectiveUserId},user_id.is.null`);
+    // Only resolve cached categories when an adjustment needs auto-classification (0ms when cached)
+    const needsCategoryLookup = (isRestockAdj && totalCostVal > 0) || isUnrecordedSale || (isWriteOffReason && totalCostVal > 0);
+    const allCats = needsCategoryLookup ? await fetchCachedCategories(cacheScope) : [];
     const findCatId = (keywords: string[], preferredType: 'income' | 'expense') => {
-      const list = allCats || [];
-      const sameType = list.filter((c: any) => c.type === preferredType);
+      const sameType = allCats.filter((c: any) => c.type === preferredType);
       const match =
         sameType.find((c: any) => keywords.some(k => String(c.name || '').toLowerCase().includes(k))) ||
-        list.find((c: any) => keywords.some(k => String(c.name || '').toLowerCase().includes(k)));
+        allCats.find((c: any) => keywords.some(k => String(c.name || '').toLowerCase().includes(k)));
       return match?.id || null;
     };
 
-    if (movement.type === 'purchase') {
+    // Build all DB operations and run them in ONE parallel batch (1 round-trip instead of 5-7 sequential ones)
+    const parallelOps: PromiseLike<any>[] = [
+      supabase.from('inventory_transactions').insert({
+        user_id: effectiveUserId,
+        item_id: movement.itemId,
+        type: effectiveMovementType,
+        quantity: qty,
+        unit_cost: effectiveUnitCost,
+        total_cost: totalCostVal,
+        notes: movementNotes,
+        date: movement.date,
+      }),
+      supabase.from('inventory_items').update(itemUpdate).eq('id', movement.itemId),
+    ];
+
+    if (movement.type === 'sale' && item.cost_price > 0) {
+      parallelOps.push(
+        supabase.from('transactions').insert({
+          user_id: effectiveUserId,
+          amount: qty * item.cost_price,
+          type: 'expense',
+          description: `COGS — ${item.name} (${qty} ${item.unit})`,
+          date: movement.date,
+          notes: `Cost of goods sold${staffStamp}`,
+        })
+      );
+    } else if (movement.type === 'purchase') {
       const supName = item.supplier_id
         ? (suppliers.find(s => s.id === item.supplier_id)?.name || purchaseVendor)
         : purchaseVendor;
-      await recordPurchasePaymentAndBill({
-        itemName: item.name,
-        qty,
-        unit: item.unit || 'unit',
-        totalCost: qty * unitCost,
-        date: movement.date,
-        vendorName: supName || 'Inventory Supplier',
-        staffStamp,
-      });
-    } else if (isRestockAdj && totalCostVal > 0) {
-      // Stock In with Purchase / Restock reason -> auto-classified Inventory Purchase expense
-      const invPurchaseCatId = findCatId(['inventory purchase', 'purchases', 'direct costs'], 'expense');
-      await supabase.from('transactions').insert({
-        user_id: effectiveUserId,
-        amount: totalCostVal,
-        type: 'expense',
-        category_id: invPurchaseCatId,
-        description: `Inventory Restock — ${item.name} (${qty} ${item.unit || 'units'})`,
-        date: movement.date,
-        notes: (movement.notes
-          ? `Inventory Stock-In (Purchase / Restock) | ${movement.notes}`
-          : 'Inventory Stock-In (Purchase / Restock)') + staffStamp,
-      });
-    } else if (isUnrecordedSale) {
-      // Sold but Not Recorded: auto-classified Sales Revenue + COGS
-      const salesCatId = findCatId(['sales / service revenue', 'sales', 'revenue'], 'income');
-      const cogsCatId = findCatId(['direct costs', 'cost of sales', 'cogs'], 'expense');
-      if (totalSaleVal > 0) {
-        await supabase.from('transactions').insert({
-          user_id: effectiveUserId,
-          amount: totalSaleVal,
-          type: 'income',
-          category_id: salesCatId,
-          description: `Unrecorded Sale Adjustment — ${item.name} (${qty} ${item.unit})`,
+      parallelOps.push(
+        recordPurchasePaymentAndBill({
+          itemName: item.name,
+          qty,
+          unit: item.unit || 'unit',
+          totalCost: qty * unitCost,
           date: movement.date,
-          notes: `${movement.notes || 'Inventory adjustment: Sold but Not Recorded'}${staffStamp}`,
-        });
-      }
-      if (totalCostVal > 0) {
-        await supabase.from('transactions').insert({
+          vendorName: supName || 'Inventory Supplier',
+          staffStamp,
+        })
+      );
+    } else if (isRestockAdj && totalCostVal > 0) {
+      const invPurchaseCatId = findCatId(['inventory purchase', 'purchases', 'direct costs'], 'expense');
+      parallelOps.push(
+        supabase.from('transactions').insert({
           user_id: effectiveUserId,
           amount: totalCostVal,
           type: 'expense',
-          category_id: cogsCatId,
-          description: `COGS (Unrecorded Sale) — ${item.name} (${qty} ${item.unit})`,
+          category_id: invPurchaseCatId,
+          description: `Inventory Restock — ${item.name} (${qty} ${item.unit || 'units'})`,
           date: movement.date,
-          notes: `${movement.notes || 'Cost of goods sold from unrecorded sale adjustment'}${staffStamp}`,
-        });
+          notes: (movement.notes
+            ? `Inventory Stock-In (Purchase / Restock) | ${movement.notes}`
+            : 'Inventory Stock-In (Purchase / Restock)') + staffStamp,
+        })
+      );
+    } else if (isUnrecordedSale) {
+      const salesCatId = findCatId(['sales / service revenue', 'sales', 'revenue'], 'income');
+      const cogsCatId = findCatId(['direct costs', 'cost of sales', 'cogs'], 'expense');
+      if (totalSaleVal > 0) {
+        parallelOps.push(
+          supabase.from('transactions').insert({
+            user_id: effectiveUserId,
+            amount: totalSaleVal,
+            type: 'income',
+            category_id: salesCatId,
+            description: `Unrecorded Sale Adjustment — ${item.name} (${qty} ${item.unit})`,
+            date: movement.date,
+            notes: `${movement.notes || 'Inventory adjustment: Sold but Not Recorded'}${staffStamp}`,
+          })
+        );
+      }
+      if (totalCostVal > 0) {
+        parallelOps.push(
+          supabase.from('transactions').insert({
+            user_id: effectiveUserId,
+            amount: totalCostVal,
+            type: 'expense',
+            category_id: cogsCatId,
+            description: `COGS (Unrecorded Sale) — ${item.name} (${qty} ${item.unit})`,
+            date: movement.date,
+            notes: `${movement.notes || 'Cost of goods sold from unrecorded sale adjustment'}${staffStamp}`,
+          })
+        );
       }
     } else if (isWriteOffReason && totalCostVal > 0) {
-      // Automatic accounting treatment & category classification by reason
       const prefix =
         adjustmentReason === 'internal_use'
           ? 'Internal Use / Supplies Expense'
@@ -534,17 +508,31 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           ? findCatId(['office supplies', 'supplies', 'miscellaneous'], 'expense')
           : findCatId(['miscellaneous', 'direct costs', 'inventory'], 'expense');
 
-      await supabase.from('transactions').insert({
-        user_id: effectiveUserId,
-        amount: totalCostVal,
-        type: 'expense',
-        category_id: writeOffCatId,
-        description: `${prefix} — ${item.name} (${qty} ${item.unit})`,
-        date: movement.date,
-        notes: (movement.notes
-          ? `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]}) | ${movement.notes}`
-          : `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]})`) + staffStamp,
-      });
+      parallelOps.push(
+        supabase.from('transactions').insert({
+          user_id: effectiveUserId,
+          amount: totalCostVal,
+          type: 'expense',
+          category_id: writeOffCatId,
+          description: `${prefix} — ${item.name} (${qty} ${item.unit})`,
+          date: movement.date,
+          notes: (movement.notes
+            ? `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]}) | ${movement.notes}`
+            : `Inventory adjustment at cost (${reasonLabelMap[adjustmentReason]})`) + staffStamp,
+        })
+      );
+    }
+
+    const [invTxRes, itemUpdRes] = await Promise.all(parallelOps);
+    if (invTxRes?.error) {
+      alert('Failed to record inventory transaction: ' + invTxRes.error.message);
+      setSaving(false);
+      return;
+    }
+    if (itemUpdRes?.error) {
+      alert('Failed to update stock quantity: ' + itemUpdRes.error.message);
+      setSaving(false);
+      return;
     }
 
     invalidateOnTransactionMutation(effectiveUserId);
@@ -553,13 +541,14 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       const moveDesc = movement.type === 'adjustment'
         ? `adjusted stock (${adjustmentType === 'add' ? '+' : '-'}${qty} ${item.unit}, reason: ${reasonLabelMap[adjustmentReason]}) on "${item.name}" → New stock: ${newStock}`
         : `recorded stock ${movement.type} (${qty} ${item.unit}) on "${item.name}" → New stock: ${newStock}`;
-      await notifyAdminOfStaffInventoryActivity({
+      // Non-blocking background notification so Save closes instantly
+      void notifyAdminOfStaffInventoryActivity({
         ownerId: effectiveUserId,
         staffUser: user,
         action: 'adjusted',
         itemLabel: item.name,
         details: moveDesc,
-      });
+      }).catch(() => {});
     }
 
     setSaving(false);

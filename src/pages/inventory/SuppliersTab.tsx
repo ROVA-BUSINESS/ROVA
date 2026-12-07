@@ -46,13 +46,13 @@ export default function SuppliersTab({ suppliers, onRefresh }: Props) {
       await supabase.from('suppliers').insert({ ...form, user_id: effectiveUserId });
     }
     if (isStaff && user && effectiveUserId) {
-      await notifyAdminOfStaffInventoryActivity({
+      void notifyAdminOfStaffInventoryActivity({
         ownerId: effectiveUserId,
         staffUser: user,
         action: editing ? 'updated' : 'created',
         itemLabel: form.name,
         details: editing ? `updated supplier "${form.name}"` : `added new supplier "${form.name}"`,
-      });
+      }).catch(() => {});
     }
     setSaving(false);
     setShowModal(false);
@@ -64,13 +64,13 @@ export default function SuppliersTab({ suppliers, onRefresh }: Props) {
     const sup = suppliers.find(s => s.id === id);
     await supabase.from('suppliers').delete().eq('id', id);
     if (isStaff && user && effectiveUserId) {
-      await notifyAdminOfStaffInventoryActivity({
+      void notifyAdminOfStaffInventoryActivity({
         ownerId: effectiveUserId,
         staffUser: user,
         action: 'deleted',
         itemLabel: sup?.name || 'Supplier',
         details: `deleted supplier "${sup?.name || id}"`,
-      });
+      }).catch(() => {});
     }
     onRefresh();
   }

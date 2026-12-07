@@ -45,7 +45,7 @@ export default function InventoryPage() {
     }
     const itemsKey = queryKeys.inventoryList(cacheScope, { limit: limitToFetch });
     const cachedItems = queryClient.getQueryData<{ items: InventoryItem[]; hasMore: boolean }>(itemsKey);
-    if (!cachedItems) setLoading(true);
+    if (!cachedItems && items.length === 0) setLoading(true);
 
     const [itemsResult, suppliersList] = await Promise.all([
       queryClient.fetchQuery({

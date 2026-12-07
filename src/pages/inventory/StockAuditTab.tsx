@@ -174,52 +174,51 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
       const auditDate = bounds.end < todayStr ? bounds.end : todayStr;
       const unitVal = Number(item.selling_price) || Number(item.cost_price) || 0;
 
-      // 1. Record write_off (missing stock) or adjustment (surplus) in inventory_transactions
-      const { error: txErr } = await supabase.from('inventory_transactions').insert({
-        user_id: effectiveUserId,
-        item_id: item.id,
-        type: isMissing ? 'write_off' : 'adjustment',
-        quantity: isMissing ? absQty : diff,
-        unit_cost: unitVal,
-        total_cost: lossValue,
-        date: auditDate,
-        notes: `[Stock Audit ${bounds.label}] ${discrepancyReason}${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}`,
-      });
-
-      if (txErr) throw txErr;
-
-      // 2. Sync current_stock on inventory_items
       const nextStock = Math.max(0, (Number(item.current_stock) || 0) + diff);
-      await supabase
-        .from('inventory_items')
-        .update({ current_stock: nextStock, updated_at: new Date().toISOString() })
-        .eq('id', item.id)
-        .eq('user_id', effectiveUserId);
-
-      // 3. For missing stock write-offs (expiration, theft, damage), post an Inventory Loss expense at cost to Transactions & P&L
       const costLoss = absQty * (Number(item.cost_price) || 0);
-      if (isMissing && costLoss > 0) {
-        await supabase.from('transactions').insert({
+
+      // Run all 3 database writes in parallel (1 round-trip instead of 3 sequential ones)
+      const [txRes] = await Promise.all([
+        supabase.from('inventory_transactions').insert({
           user_id: effectiveUserId,
-          amount: costLoss,
-          type: 'expense',
-          description: `Inventory Write-Off (${discrepancyReason}) — ${item.name} (${absQty} ${item.unit || 'units'})`,
+          item_id: item.id,
+          type: isMissing ? 'write_off' : 'adjustment',
+          quantity: isMissing ? absQty : diff,
+          unit_cost: unitVal,
+          total_cost: lossValue,
           date: auditDate,
-          notes: `[Stock Audit ${bounds.label}] Inventory loss write-off at cost${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}${isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : ''}`,
-        });
-      }
+          notes: `[Stock Audit ${bounds.label}] ${discrepancyReason}${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}`,
+        }),
+        supabase
+          .from('inventory_items')
+          .update({ current_stock: nextStock, updated_at: new Date().toISOString() })
+          .eq('id', item.id)
+          .eq('user_id', effectiveUserId),
+        isMissing && costLoss > 0
+          ? supabase.from('transactions').insert({
+              user_id: effectiveUserId,
+              amount: costLoss,
+              type: 'expense',
+              description: `Inventory Write-Off (${discrepancyReason}) — ${item.name} (${absQty} ${item.unit || 'units'})`,
+              date: auditDate,
+              notes: `[Stock Audit ${bounds.label}] Inventory loss write-off at cost${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}${isStaff && user ? ` | Performed by: Staff (${user.email || user.id})` : ''}`,
+            })
+          : Promise.resolve(),
+      ]);
+
+      if (txRes.error) throw txRes.error;
 
       if (isStaff && user && effectiveUserId) {
-        await notifyAdminOfStaffInventoryActivity({
+        void notifyAdminOfStaffInventoryActivity({
           ownerId: effectiveUserId,
           staffUser: user,
           action: 'audited',
           itemLabel: item.name,
           details: `recorded stock audit discrepancy (${diff > 0 ? '+' : ''}${diff} ${item.unit || 'units'}, ${discrepancyReason}) on "${item.name}" → New stock: ${nextStock}`,
-        });
+        }).catch(() => {});
       }
 
-      // Clear input for this item and refresh
+      // Close modal immediately and refresh audit + inventory in background
       setActualCounts((prev) => {
         const next = { ...prev };
         delete next[item.id];
@@ -227,7 +226,7 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
       });
       setRecordingRow(null);
       setDiscrepancyNote('');
-      await loadInventoryTransactions();
+      void loadInventoryTransactions();
       onRefresh();
     } catch (err: any) {
       console.error('Failed to record discrepancy:', err);
