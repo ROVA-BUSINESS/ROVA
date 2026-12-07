@@ -495,27 +495,25 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   ];
 
   // ---- TYPE ----
-  // First Bank: amount ends with "CR" (credit) or "DR" (debit)
-  // FCMB:       "Credit/Debit: Debit"
-  // PalmPay:    "Your transfer of NGN 20.00 has been successfully sent" / "Recipient Name: ..." / "You received..."
+  // Check explicit credit/debit indicators first, AND prioritize PalmPay/fintech
+  // outgoing ("Your transfer... sent", "Recipient Name:") before generic fallbacks.
   const typePatterns = [
-    // First Bank CR/DR suffix on the amount line
-    /(?:amount|transaction amount|transfer amount|txn amount)[:\s\r\n]*[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
-    // Labeled credit/debit field
-    /(?:transaction type|txn type|type|credit\/debit)[:\s\r\n]*(credit|debit)/i,
-    /\b(credited|debited)\b/i,
-    /\b(credit|debit)\s+(?:alert|notification|transaction)/i,
-    /your account (?:has been )?(credited|debited)/i,
-    // Standalone CR/DR near balance line (fallback)
-    /\bNGN[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
-    // PalmPay / fintech outgoing transfer phrases -> debit
+    // 1. Explicit PalmPay / fintech outgoing transfer -> Debit (expense)
     /your transfer of\s+(?:NGN|₦)?[\d,.]+\s+has been (?:successfully\s+)?(sent)/i,
-    /\b(transferred|withdrawn|deducted|sent)\b.*?\b(?:recipient|to)\b/i,
     /recipient\s*(?:name|account|bank)\s*:/i,
-    // PalmPay / fintech incoming transfer phrases -> credit
+    // 2. Explicit PalmPay / fintech incoming transfer -> Credit (income)
     /(?:you have|you just|your account)\s+(received)\b/i,
     /(incoming transfer|deposit successful|payment received|inward transfer)/i,
     /sender\s*(?:name|account|bank)\s*:/i,
+    // 3. First Bank CR/DR suffix on the amount line
+    /(?:amount|transaction amount|transfer amount|txn amount)[:\s\r\n]*[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
+    // 4. Labeled credit/debit field
+    /(?:transaction type|txn type|credit\/debit)[: \t]*(credit|debit)\b/i,
+    /\b(credited|debited)\b/i,
+    /\b(credit|debit)\s+(?:alert|notification|transaction)\b/i,
+    /your account (?:has been )?(credited|debited)\b/i,
+    // 5. Standalone CR/DR near balance line (fallback)
+    /\bNGN[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
   ];
 
   // ---- REFERENCE ----
@@ -529,17 +527,16 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   ];
 
   // ---- DESCRIPTION / NARRATION ----
-  // Universal: whichever field the bank uses — "Narration" or "Description" —
-  // or PalmPay "Recipient Name" / "Sender Name".
+  // Use [ \t]* on same-line labels so "Transaction Details:\nTransfer Amount:" does NOT swallow "Transfer Amount:"!
   const descPatterns = [
     // Same-line: "Narration: ..." or "Description: ..."
-    /(?:narration|description)\s*:?\s*([\w][^\n\r]{3,120})/i,
+    /(?:narration|description)[ \t]*:?[ \t]*([\w][^\n\r]{3,120})/i,
     // Next-line: label on one line, value on the next
-    /(?:narration|description)\s*:?\s*\r?\n\s*([^\n\r]{3,120})/i,
-    // Wider fallback: remarks / details / info
-    /(?:remarks|details|info)\s*:?\s*([\w][^\n\r]{3,120})/i,
+    /(?:narration|description)[ \t]*:?[ \t]*\r?\n[ \t]*([^\n\r]{3,120})/i,
+    // Wider fallback: remarks / info (same-line only)
+    /(?:remarks|info)[ \t]*:?[ \t]*([\w][^\n\r]{3,120})/i,
     // Generic transfer fallback
-    /(?:payment for|transfer to|transfer from|from)[:\s]*([^\n\r]{3,60})/i,
+    /(?:payment for|transfer to|transfer from)[ \t]*:?[ \t]*([^\n\r]{3,60})/i,
   ];
 
 
@@ -609,9 +606,9 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   // Parse date using the exact time Gmail received the email (most reliable)
   const txDate = internalDate ? new Date(parseInt(internalDate)).toISOString() : new Date().toISOString();
 
-  // Build description: check counterparty fields (PalmPay Recipient/Sender) if Narration/Description absent
+  // Build description: check counterparty fields (PalmPay Recipient/Sender) if Narration/Description absent or label-like
   let description = descMatch ? descMatch[1].trim() : null;
-  if (!description || description.length < 3 || /^details\s*:?$/i.test(description)) {
+  if (!description || description.length < 3 || /^(?:transfer amount|amount|details)\s*:?$/i.test(description)) {
     const counterpartyMatch = text.match(
       /(?:recipient name|beneficiary name|sender name|from name)[:\s\r\n]+([^\n\r]{2,80})/i
     );
@@ -622,6 +619,8 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
       const cp = counterpartyMatch[1].trim();
       const cpBank = counterpartyBankMatch ? counterpartyBankMatch[1].trim() : '';
       description = `${isCredit ? 'Transfer from' : 'Transfer to'} ${cp}${cpBank ? ` (${cpBank})` : ''}`;
+    } else if (/^(?:transfer amount|amount|details)\s*:?$/i.test(description || '')) {
+      description = null;
     }
   }
 
