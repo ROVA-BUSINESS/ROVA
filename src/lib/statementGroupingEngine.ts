@@ -200,7 +200,7 @@ export function buildStagedItemsWithPreDetection(params: {
       aiConfidence = 0.96;
       aiExplanation = 'Bank or statutory transaction levy.';
     } else if (r.direction === 'out' && /(buy data bundle|top up airtime|airtime|data bundle)/i.test(descLower)) {
-      const cat = findCategory(categories, ['airtime', 'internet', 'data', 'utilities', 'telecom'], 'expense');
+      const cat = findCategory(categories, ['airtime', 'data', 'telecom', 'internet'], 'expense');
       classificationStatus = 'auto_suggested';
       categoryId = cat.id;
       categoryName = cat.name || 'Airtime & Data';

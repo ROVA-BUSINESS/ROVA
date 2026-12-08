@@ -1358,6 +1358,22 @@ export default function AiBankStatementProcessor({
                 .map((i) => i.id);
               const allConfirmed = activeIds.length > 0 && group.confirmedCount >= activeIds.length;
               const quickButtons = group.direction === 'in' ? quickIncomeButtons : quickExpenseButtons;
+              const uniqueConfirmedCats = Array.from(
+                new Set(
+                  group.items
+                    .filter((i) => i.classificationStatus === 'confirmed')
+                    .map((i) => i.categoryName || (i.isInternalTransfer ? 'Internal Transfer' : i.isReversalOrRefund ? 'Reversal / Refund' : 'Classified'))
+                    .filter(Boolean)
+                )
+              );
+              const confirmedLabel =
+                uniqueConfirmedCats.length > 0
+                  ? uniqueConfirmedCats.slice(0, 2).join(', ') + (uniqueConfirmedCats.length > 2 ? ` +${uniqueConfirmedCats.length - 2}` : '')
+                  : group.suggestedCategoryName || 'Classified';
+              const suggestedLabel =
+                group.suggestedCategoryName ||
+                (group.isInternalTransfer ? 'Internal Transfer' : 'Category');
+              const sampleReason = group.items.find((i) => i.aiExplanation)?.aiExplanation || '';
 
               return (
                 <Card
@@ -1393,20 +1409,22 @@ export default function AiBankStatementProcessor({
                               {group.count} transaction{group.count === 1 ? '' : 's'}
                             </span>
                             {allConfirmed ? (
-                              <Badge variant="success">Confirmed · {group.suggestedCategoryName || 'Classified'}</Badge>
+                              <Badge variant="success">Classified as: {confirmedLabel}</Badge>
                             ) : group.isInternalTransfer ? (
-                              <Badge variant="purple">Auto-Tagged: Internal Transfer</Badge>
+                              <Badge variant="purple">Auto-Tagged: Internal Transfer (Excluded from P&amp;L/Tax)</Badge>
                             ) : group.suggestedCategoryName ? (
-                              <Badge variant="warning">Suggested: {group.suggestedCategoryName}</Badge>
+                              <Badge variant="warning">Suggested Category: {suggestedLabel}</Badge>
                             ) : null}
                           </div>
                           <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-                            {group.direction === 'in' ? 'Money In' : 'Money Out'} · Click to inspect {group.count} individual row{group.count === 1 ? '' : 's'}
+                            {group.direction === 'in' ? 'Money In' : 'Money Out'}
+                            {sampleReason && !allConfirmed ? ` · ${sampleReason}` : ''}
+                            {' · '}Click to inspect {group.count} individual row{group.count === 1 ? '' : 's'}
                           </div>
                         </div>
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                         <div style={{
                           fontSize: 16, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif',
                           color: group.direction === 'in' ? 'var(--success)' : 'var(--text-primary)',
@@ -1434,7 +1452,7 @@ export default function AiBankStatementProcessor({
                               )
                             }
                           >
-                            Confirm ({group.autoSuggestedCount})
+                            Confirm as &ldquo;{suggestedLabel}&rdquo; ({group.autoSuggestedCount})
                           </Button>
                         ) : null}
                       </div>
@@ -1654,13 +1672,29 @@ export default function AiBankStatementProcessor({
                                   }}
                                 />
                                 <div style={{ minWidth: 0 }}>
-                                  <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
-                                    {item.description}
+                                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                    <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                      {item.description}
+                                    </span>
+                                    {item.classificationStatus === 'confirmed' ? (
+                                      <Badge variant="success">
+                                        Classified: {item.categoryName || (item.isInternalTransfer ? 'Internal Transfer' : item.isReversalOrRefund ? 'Reversal / Refund' : 'Confirmed')}
+                                      </Badge>
+                                    ) : item.classificationStatus === 'auto_suggested' ? (
+                                      <Badge variant="warning">
+                                        Suggested: {item.categoryName || (item.isInternalTransfer ? 'Internal Transfer' : 'Review')}
+                                      </Badge>
+                                    ) : item.classificationStatus === 'excluded' ? (
+                                      <Badge variant="default">Excluded</Badge>
+                                    ) : item.classificationStatus === 'duplicate' ? (
+                                      <Badge variant="error">Duplicate</Badge>
+                                    ) : (
+                                      <Badge variant="default">Unclassified</Badge>
+                                    )}
                                   </div>
-                                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                  <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
                                     {formatDate(item.txDate)}
                                     {item.reference ? ` · Ref: ${item.reference}` : ''}
-                                    {item.categoryName ? ` · ${item.categoryName}` : ''}
                                     {item.duplicateReason ? ` · ${item.duplicateReason}` : ''}
                                   </div>
                                 </div>
