@@ -162,6 +162,8 @@ export default function AiBankStatementProcessor({
   const [classificationTab, setClassificationTab] = useState<'unclassified' | 'classified'>('unclassified');
   const [directionFilter, setDirectionFilter] = useState<'all' | 'in' | 'out' | 'attention'>('all');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [groupRowSort, setGroupRowSort] = useState<Record<string, 'date_desc' | 'amount_desc' | 'amount_asc'>>({});
+  const [groupMinAmount, setGroupMinAmount] = useState<Record<string, string>>({});
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
 
   // AI Explanation State (per group or single unknown transaction)
@@ -1640,10 +1642,143 @@ export default function AiBankStatementProcessor({
                     )}
                   </div>
 
-                  {/* Expanded Individual Transactions (Inspect, Override, Exclude, Unknown Tx AI) */}
-                  {isExpanded && (
-                    <div style={{ borderTop: '1px solid var(--bg-border)', background: 'var(--bg-elevated)', maxHeight: 360, overflowY: 'auto' }}>
-                      {group.items.map((item) => {
+                  {/* Expanded Individual Transactions (Inspect, Sort by Amount, Filter, Override, Exclude, Unknown Tx AI) */}
+                  {isExpanded && (() => {
+                    const rowSort = groupRowSort[group.groupKey] || 'date_desc';
+                    const minAmtRaw = groupMinAmount[group.groupKey] || '';
+                    const minAmtNum = Number(minAmtRaw.replace(/,/g, '')) || 0;
+                    const visibleItems = [...group.items]
+                      .filter((it) => (minAmtNum > 0 ? it.amount >= minAmtNum : true))
+                      .sort((a, b) => {
+                        if (rowSort === 'amount_desc') return b.amount - a.amount;
+                        if (rowSort === 'amount_asc') return a.amount - b.amount;
+                        return (b.txDate || '').localeCompare(a.txDate || '');
+                      });
+                    const unclassifiedVisibleIds = visibleItems
+                      .filter((it) => it.classificationStatus === 'unclassified' || it.classificationStatus === 'auto_suggested')
+                      .map((it) => it.id);
+                    const visibleIds = visibleItems.map((it) => it.id);
+                    const selectedInGroupCount = visibleIds.filter((id) => selectedItemIds.has(id)).length;
+
+                    return (
+                    <div style={{ borderTop: '1px solid var(--bg-border)', background: 'var(--bg-elevated)', maxHeight: 440, overflowY: 'auto' }}>
+                      {/* Per-Group Sort, Min-Amount Filter & Quick-Select Toolbar */}
+                      <div
+                        style={{
+                          position: 'sticky',
+                          top: 0,
+                          zIndex: 2,
+                          padding: '8px 16px',
+                          background: 'var(--bg-card)',
+                          borderBottom: '1px solid var(--bg-border)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          flexWrap: 'wrap',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>Sort:</span>
+                          {([
+                            { id: 'date_desc', label: 'Newest' },
+                            { id: 'amount_desc', label: 'Largest Amount' },
+                            { id: 'amount_asc', label: 'Smallest' },
+                          ] as const).map((opt) => (
+                            <button
+                              key={opt.id}
+                              type="button"
+                              onClick={() => setGroupRowSort((p) => ({ ...p, [group.groupKey]: opt.id }))}
+                              style={{
+                                padding: '4px 9px',
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: rowSort === opt.id ? 700 : 500,
+                                background: rowSort === opt.id ? 'var(--accent-dim)' : 'var(--bg-elevated)',
+                                color: rowSort === opt.id ? 'var(--accent-light)' : 'var(--text-secondary)',
+                                border: `1px solid ${rowSort === opt.id ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {opt.label}
+                            </button>
+                          ))}
+                          <input
+                            type="number"
+                            min="0"
+                            value={minAmtRaw}
+                            onChange={(e) => setGroupMinAmount((p) => ({ ...p, [group.groupKey]: e.target.value }))}
+                            placeholder="Min ₦ amount..."
+                            style={{
+                              width: 115,
+                              padding: '4px 8px',
+                              borderRadius: 6,
+                              fontSize: 11.5,
+                              background: 'var(--bg-elevated)',
+                              border: '1px solid var(--bg-border)',
+                              color: 'var(--text-primary)',
+                            }}
+                          />
+                          {minAmtNum > 0 && (
+                            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              Showing {visibleItems.length} of {group.items.length}
+                            </span>
+                          )}
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                          {unclassifiedVisibleIds.length > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedItemIds((prev) => {
+                                  const next = new Set(prev);
+                                  unclassifiedVisibleIds.forEach((id) => next.add(id));
+                                  return next;
+                                })
+                              }
+                              style={{
+                                padding: '4px 9px',
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 700,
+                                background: 'var(--accent-dim)',
+                                color: 'var(--accent-light)',
+                                border: '1px solid var(--accent-border)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Select Unclassified ({unclassifiedVisibleIds.length})
+                            </button>
+                          )}
+                          {selectedInGroupCount > 0 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedItemIds((prev) => {
+                                  const next = new Set(prev);
+                                  visibleIds.forEach((id) => next.delete(id));
+                                  return next;
+                                })
+                              }
+                              style={{
+                                padding: '4px 8px',
+                                borderRadius: 6,
+                                fontSize: 11,
+                                fontWeight: 600,
+                                background: 'var(--bg-elevated)',
+                                color: 'var(--text-muted)',
+                                border: '1px solid var(--bg-border)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Deselect ({selectedInGroupCount})
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {visibleItems.map((item) => {
                         const checked = selectedItemIds.has(item.id);
                         return (
                           <div
@@ -1834,7 +1969,8 @@ export default function AiBankStatementProcessor({
                         );
                       })}
                     </div>
-                  )}
+                    );
+                  })()}
                 </Card>
               );
             })}
