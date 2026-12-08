@@ -53,26 +53,43 @@ interface Props {
 }
 
 const QUICK_EXPENSE_KEYWORDS = [
-  { label: 'Utilities', keys: ['utilities', 'electricity', 'power'] },
+  { label: 'Utilities', keys: ['utilities', 'electricity', 'power', 'water'] },
   { label: 'Airtime & Data', keys: ['airtime', 'internet', 'data', 'telecom'] },
-  { label: 'Rent', keys: ['rent'] },
-  { label: 'Salaries', keys: ['salaries', 'wages', 'payroll'] },
-  { label: 'Transportation', keys: ['transport', 'logistics', 'travel'] },
-  { label: 'Inventory', keys: ['inventory', 'purchases', 'direct costs'] },
-  { label: 'Marketing', keys: ['marketing', 'advert'] },
-  { label: 'Bank Charges', keys: ['bank charges', 'bank fee'] },
-  { label: 'Equipment', keys: ['equipment', 'fixed asset'], classType: 'asset_purchase' as const },
-  { label: 'Other', keys: ['miscellaneous', 'other'] },
+  { label: 'Food & Meals', keys: ['food', 'meal', 'grocer', 'refreshment', 'welfare'] },
+  { label: 'Fuel & Generator', keys: ['fuel', 'diesel', 'petrol', 'generator'] },
+  { label: 'Transportation', keys: ['transport', 'logistics', 'travel', 'delivery', 'dispatch'] },
+  { label: 'Rent', keys: ['rent', 'lease', 'workspace'] },
+  { label: 'Salaries & Wages', keys: ['salaries', 'wages', 'payroll', 'staff'] },
+  { label: 'Inventory & Stock', keys: ['inventory', 'purchases', 'stock', 'direct costs', 'cogs'] },
+  { label: 'Supplier Payments', keys: ['supplier', 'vendor', 'wholesale'] },
+  { label: 'Marketing & Ads', keys: ['marketing', 'advert', 'promo', 'social media'] },
+  { label: 'Software & Subscriptions', keys: ['software', 'subscription', 'saas', 'hosting', 'domain'] },
+  { label: 'Office Supplies', keys: ['office', 'stationery', 'printing'] },
+  { label: 'Repairs & Maintenance', keys: ['repair', 'maintenance', 'servicing'] },
+  { label: 'Professional & Legal', keys: ['professional', 'legal', 'accounting', 'consulting'] },
+  { label: 'Taxes & Levies', keys: ['tax', 'vat', 'paye', 'wht', 'levy', 'firs', 'lirs'] },
+  { label: 'Bank Charges', keys: ['bank charges', 'bank fee', 'stamp duty', 'sms alert', 'maintenance fee'] },
+  { label: 'Loan Repayment', keys: ['loan repayment', 'loan'], classType: 'loan' as const },
+  { label: 'Equipment & Assets', keys: ['equipment', 'fixed asset', 'laptop', 'furniture'], classType: 'asset_purchase' as const },
+  { label: 'Owner Drawings / Personal', keys: ['drawing', 'personal', 'owner'] },
+  { label: 'Internal Transfer', keys: ['transfer', 'savings', 'cashbox', 'owealth'], classType: 'transfer' as const },
+  { label: 'Other Expense', keys: ['miscellaneous', 'other'] },
 ];
 
 const QUICK_INCOME_KEYWORDS = [
-  { label: 'Sales Revenue', keys: ['sales', 'revenue'] },
-  { label: 'Service Income', keys: ['service', 'consulting'] },
-  { label: 'Capital Contribution', keys: ['capital'], classType: 'capital_contribution' as const },
-  { label: 'Loan Received', keys: ['loan'], classType: 'loan' as const },
-  { label: 'Internal Transfer', keys: ['transfer'], classType: 'transfer' as const },
-  { label: 'Reversal / Refund', keys: ['refund', 'reversal'], isReversalOrRefund: true },
-  { label: 'Other Income', keys: ['other income', 'interest'] },
+  { label: 'Sales Revenue', keys: ['sales', 'revenue', 'pos'] },
+  { label: 'Service Income', keys: ['service', 'retainer', 'project'] },
+  { label: 'Salary / Employment', keys: ['salary', 'employment', 'payroll'] },
+  { label: 'Consulting / Freelance', keys: ['consulting', 'freelance', 'advisory'] },
+  { label: 'Commission & Referrals', keys: ['commission', 'referral', 'affiliate'] },
+  { label: 'Rental Income', keys: ['rental', 'rent income'] },
+  { label: 'Interest & Dividends', keys: ['interest', 'dividend', 'investment'] },
+  { label: 'Capital Contribution', keys: ['capital', 'equity', 'owner funding'], classType: 'capital_contribution' as const },
+  { label: 'Loan Received', keys: ['loan', 'credit facility'], classType: 'loan' as const },
+  { label: 'Internal Transfer', keys: ['transfer', 'self', 'own account'], classType: 'transfer' as const },
+  { label: 'Reversal / Refund', keys: ['refund', 'reversal', 'chargeback'], isReversalOrRefund: true },
+  { label: 'Gift / Personal Support', keys: ['gift', 'family', 'personal support'] },
+  { label: 'Other Income', keys: ['other income', 'misc income'] },
 ];
 
 const PIT_BUCKET_OPTIONS: { value: PitBucket; label: string; taxable: boolean; classType: StagedStatementItem['classificationType'] }[] = [
@@ -1487,6 +1504,36 @@ export default function AiBankStatementProcessor({
                                 {btn.label}
                               </button>
                             ))}
+                            {/* Full COA Category Dropdown */}
+                            <select
+                              defaultValue=""
+                              onChange={(e) => {
+                                const catId = e.target.value;
+                                if (!catId) return;
+                                const cat = categories.find((c) => c.id === catId);
+                                if (cat) {
+                                  void applyClassificationToIds(activeIds, {
+                                    classificationStatus: 'confirmed',
+                                    categoryId: cat.id,
+                                    categoryName: cat.name,
+                                    classificationType: 'ordinary',
+                                  });
+                                }
+                                e.target.value = '';
+                              }}
+                              style={{
+                                padding: '4px 8px', borderRadius: 7, fontSize: 12,
+                                background: 'var(--bg-card)', border: '1px solid var(--bg-border)', color: 'var(--text-secondary)',
+                              }}
+                            >
+                              <option value="">More COA categories...</option>
+                              {categories
+                                .filter((c) => c.type === (group.direction === 'in' ? 'income' : 'expense'))
+                                .map((c) => (
+                                  <option key={c.id} value={c.id}>{c.name}</option>
+                                ))}
+                            </select>
+
                             {/* Inline Custom Category */}
                             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                               <input
