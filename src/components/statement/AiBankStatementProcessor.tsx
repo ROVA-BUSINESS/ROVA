@@ -1,0 +1,1558 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Upload, Lock, Sparkles, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight,
+  FileText, ShieldCheck, ArrowUpRight, ArrowDownLeft, Check, X, Plus,
+  FolderOpen, ArrowRight,
+} from 'lucide-react';
+import { supabase, type Account, type Category } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
+import { formatCurrency, formatDate } from '../../lib/format';
+import { invalidateOnTransactionMutation } from '../../lib/queryClient';
+import {
+  parseCsvBankStatement,
+  parsePdfBankStatement,
+  StatementPasswordError,
+  type ParsedStatementResult,
+} from '../../lib/bankStatementPdfParser';
+import {
+  buildStagedItemsWithPreDetection,
+  buildTransactionGroups,
+  type PitBucket,
+  type StagedStatementItem,
+  type StatementClassificationMode,
+  type TransactionGroup,
+} from '../../lib/statementGroupingEngine';
+import Card from '../ui/Card';
+import Button from '../ui/Button';
+import Badge from '../ui/Badge';
+import Input from '../ui/Input';
+
+interface AccessState {
+  loading: boolean;
+  allowed: boolean;
+  canUseFinancialRecords: boolean;
+  canUsePitMode: boolean;
+  reason: string;
+}
+
+interface AiSuggestionResult {
+  categoryId: string | null;
+  categoryName: string;
+  classificationType: StagedStatementItem['classificationType'];
+  pitBucket: PitBucket;
+  confidence: number;
+  reasoning: string;
+}
+
+interface Props {
+  accounts: Account[];
+  categories: Category[];
+  initialMode?: StatementClassificationMode;
+  onFinalized?: () => void;
+}
+
+const QUICK_EXPENSE_KEYWORDS = [
+  { label: 'Utilities', keys: ['utilities', 'electricity', 'power'] },
+  { label: 'Airtime & Data', keys: ['airtime', 'internet', 'data', 'telecom'] },
+  { label: 'Rent', keys: ['rent'] },
+  { label: 'Salaries', keys: ['salaries', 'wages', 'payroll'] },
+  { label: 'Transportation', keys: ['transport', 'logistics', 'travel'] },
+  { label: 'Inventory', keys: ['inventory', 'purchases', 'direct costs'] },
+  { label: 'Marketing', keys: ['marketing', 'advert'] },
+  { label: 'Bank Charges', keys: ['bank charges', 'bank fee'] },
+  { label: 'Equipment', keys: ['equipment', 'fixed asset'], classType: 'asset_purchase' as const },
+  { label: 'Other', keys: ['miscellaneous', 'other'] },
+];
+
+const QUICK_INCOME_KEYWORDS = [
+  { label: 'Sales Revenue', keys: ['sales', 'revenue'] },
+  { label: 'Service Income', keys: ['service', 'consulting'] },
+  { label: 'Capital Contribution', keys: ['capital'], classType: 'capital_contribution' as const },
+  { label: 'Loan Received', keys: ['loan'], classType: 'loan' as const },
+  { label: 'Internal Transfer', keys: ['transfer'], classType: 'transfer' as const },
+  { label: 'Other Income', keys: ['other income', 'interest'] },
+];
+
+const PIT_BUCKET_OPTIONS: { value: PitBucket; label: string; taxable: boolean; classType: StagedStatementItem['classificationType'] }[] = [
+  { value: 'employment_income', label: 'Employment Income', taxable: true, classType: 'ordinary' },
+  { value: 'business_income', label: 'Business Income', taxable: true, classType: 'ordinary' },
+  { value: 'other_taxable_income', label: 'Other Taxable Income', taxable: true, classType: 'ordinary' },
+  { value: 'loan', label: 'Loan (Non-Taxable)', taxable: false, classType: 'loan' },
+  { value: 'personal_transfer', label: 'Personal Transfer (Non-Taxable)', taxable: false, classType: 'transfer' },
+  { value: 'capital_contribution', label: 'Capital Contribution (Non-Taxable)', taxable: false, classType: 'capital_contribution' },
+  { value: 'refund_non_income', label: 'Refund / Non-Income', taxable: false, classType: 'ordinary' },
+];
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token || '';
+  return {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
+}
+
+export default function AiBankStatementProcessor({
+  accounts,
+  categories: initialCategories,
+  initialMode = 'financial_records',
+  onFinalized,
+}: Props) {
+  const navigate = useNavigate();
+  const { user, profile, isStaff, staffData } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+
+  const [categories, setCategories] = useState<Category[]>(initialCategories);
+  useEffect(() => {
+    setCategories(initialCategories);
+  }, [initialCategories]);
+
+  // 1. Backend-verified access control
+  const [access, setAccess] = useState<AccessState>({
+    loading: true,
+    allowed: false,
+    canUseFinancialRecords: false,
+    canUsePitMode: false,
+    reason: '',
+  });
+
+  const [mode, setMode] = useState<StatementClassificationMode>(initialMode);
+  const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id || '');
+
+  // Upload & Password Unlock state (password is NEVER persisted)
+  const [pendingFile, setPendingFile] = useState<File | null>(null);
+  const [needsPassword, setNeedsPassword] = useState(false);
+  const [pdfPassword, setPdfPassword] = useState('');
+  const [uploadError, setUploadError] = useState('');
+  const [parsing, setParsing] = useState(false);
+
+  // Active Import Session state
+  const [activeImportId, setActiveImportId] = useState<string | null>(null);
+  const [importMeta, setImportMeta] = useState<{
+    fileName: string;
+    bankName: string;
+    accountHolderName: string;
+    statementPeriod: string;
+    pageCount: number;
+    skippedOpeningBalanceCount: number;
+  } | null>(null);
+  const [items, setItems] = useState<StagedStatementItem[]>([]);
+  const [recentImports, setRecentImports] = useState<any[]>([]);
+
+  // Review Workspace Filters & Expansion
+  const [directionFilter, setDirectionFilter] = useState<'all' | 'in' | 'out' | 'attention'>('all');
+  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+  const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
+
+  // AI Explanation State (per group or single unknown transaction)
+  const [groupExplanations, setGroupExplanations] = useState<Record<string, string>>({});
+  const [groupSuggestions, setGroupSuggestions] = useState<Record<string, AiSuggestionResult>>({});
+  const [loadingAiKey, setLoadingAiKey] = useState<string | null>(null);
+  const [unknownTxId, setUnknownTxId] = useState<string | null>(null);
+  const [unknownTxPrompt, setUnknownTxPrompt] = useState('');
+  const [unknownTxSuggestion, setUnknownTxSuggestion] = useState<AiSuggestionResult | null>(null);
+
+  // Custom Category inline creator
+  const [customCatName, setCustomCatName] = useState('');
+  const [creatingCat, setCreatingCat] = useState(false);
+
+  // Finalization state
+  const [finalizing, setFinalizing] = useState(false);
+  const [finalizeResult, setFinalizeResult] = useState<any | null>(null);
+
+  // Check backend access & load recent drafts
+  useEffect(() => {
+    if (!effectiveUserId) return;
+    let cancelled = false;
+
+    async function init() {
+      try {
+        const headers = await getAuthHeaders();
+        const res = await fetch('/api/statement/access', { headers });
+        const data = await res.json();
+        if (!cancelled) {
+          if (res.ok && data.success) {
+            setAccess({
+              loading: false,
+              allowed: Boolean(data.allowed),
+              canUseFinancialRecords: Boolean(data.canUseFinancialRecords),
+              canUsePitMode: Boolean(data.canUsePitMode),
+              reason: data.reason || '',
+            });
+            if (!data.canUseFinancialRecords && data.canUsePitMode) {
+              setMode('pit');
+            }
+          } else {
+            setAccess({
+              loading: false,
+              allowed: false,
+              canUseFinancialRecords: false,
+              canUsePitMode: false,
+              reason: data.error || 'Access verification failed.',
+            });
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setAccess({
+            loading: false,
+            allowed: false,
+            canUseFinancialRecords: false,
+            canUsePitMode: false,
+            reason: 'Unable to verify statement access right now.',
+          });
+        }
+      }
+
+      // Load recent imports for resume/audit
+      const { data: recent } = await supabase
+        .from('statement_imports')
+        .select('*')
+        .eq('user_id', effectiveUserId)
+        .order('created_at', { ascending: false })
+        .limit(6);
+      if (!cancelled && recent) {
+        setRecentImports(recent);
+      }
+    }
+
+    void init();
+    return () => {
+      cancelled = true;
+    };
+  }, [effectiveUserId]);
+
+  useEffect(() => {
+    if (!selectedAccountId && accounts.length > 0) {
+      setSelectedAccountId(accounts[0].id);
+    }
+  }, [accounts, selectedAccountId]);
+
+  // Dynamic quick-select buttons sourced from user's real Rova Chart of Accounts / Categories
+  const quickExpenseButtons = useMemo(() => {
+    const expCats = categories.filter((c) => c.type === 'expense');
+    return QUICK_EXPENSE_KEYWORDS.map((tpl) => {
+      const matched = expCats.find((c) =>
+        tpl.keys.some((k) => c.name.toLowerCase().includes(k))
+      );
+      return {
+        label: matched?.name || tpl.label,
+        categoryId: matched?.id || null,
+        classificationType: (tpl.classType || 'ordinary') as StagedStatementItem['classificationType'],
+      };
+    });
+  }, [categories]);
+
+  const quickIncomeButtons = useMemo(() => {
+    const incCats = categories.filter((c) => c.type === 'income');
+    return QUICK_INCOME_KEYWORDS.map((tpl) => {
+      const matched = incCats.find((c) =>
+        tpl.keys.some((k) => c.name.toLowerCase().includes(k))
+      );
+      return {
+        label: matched?.name || tpl.label,
+        categoryId: matched?.id || null,
+        classificationType: (tpl.classType || 'ordinary') as StagedStatementItem['classificationType'],
+      };
+    });
+  }, [categories]);
+
+  // Processing Dashboard metrics
+  const stats = useMemo(() => {
+    const totalExtracted = items.length;
+    const grouped = buildTransactionGroups(items);
+    const classified = items.filter((i) => i.classificationStatus === 'confirmed').length;
+    const duplicates = items.filter((i) => i.classificationStatus === 'duplicate').length;
+    const excluded = items.filter((i) => i.classificationStatus === 'excluded').length;
+    const awaitingReview = items.filter(
+      (i) => i.classificationStatus === 'unclassified' || i.classificationStatus === 'auto_suggested'
+    ).length;
+    const manualAttention = items.filter(
+      (i) =>
+        i.needsManualAttention &&
+        i.classificationStatus !== 'confirmed' &&
+        i.classificationStatus !== 'excluded' &&
+        i.classificationStatus !== 'duplicate'
+    ).length;
+    return {
+      totalExtracted,
+      totalGroups: grouped.length,
+      classified,
+      duplicates,
+      excluded,
+      awaitingReview,
+      manualAttention,
+    };
+  }, [items]);
+
+  const groups = useMemo(() => {
+    const all = buildTransactionGroups(items);
+    if (mode === 'pit') {
+      // PIT mode prioritizes Money In receipts first, while still letting users inspect Money Out if desired
+      if (directionFilter === 'in') return all.filter((g) => g.direction === 'in');
+      if (directionFilter === 'out') return all.filter((g) => g.direction === 'out');
+      if (directionFilter === 'attention') return all.filter((g) => g.needsManualAttention);
+      return [...all].sort((a, b) => {
+        if (a.direction !== b.direction) return a.direction === 'in' ? -1 : 1;
+        return b.count - a.count;
+      });
+    }
+    if (directionFilter === 'in') return all.filter((g) => g.direction === 'in');
+    if (directionFilter === 'out') return all.filter((g) => g.direction === 'out');
+    if (directionFilter === 'attention') return all.filter((g) => g.needsManualAttention);
+    return all;
+  }, [items, directionFilter, mode]);
+
+  // Process uploaded PDF or CSV file
+  async function processFile(file: File, passwordAttempt?: string) {
+    if (!effectiveUserId) return;
+    setUploadError('');
+    setParsing(true);
+    setFinalizeResult(null);
+
+    try {
+      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      if (ext !== 'pdf' && ext !== 'csv') {
+        throw new Error('Unsupported file format. Please upload a PDF or CSV bank statement.');
+      }
+
+      const parsed: ParsedStatementResult =
+        ext === 'pdf'
+          ? await parsePdfBankStatement(file, passwordAttempt)
+          : await parseCsvBankStatement(file);
+
+      // Immediately wipe password from memory after unlock!
+      setPdfPassword('');
+      setNeedsPassword(false);
+
+      if (parsed.rows.length === 0) {
+        throw new Error(
+          'No transactions could be extracted from this file. If this is a scanned image PDF, export a digital PDF or CSV statement from your bank app (e.g. PalmPay or OPay) and upload it.'
+        );
+      }
+
+      // Fetch existing transactions once to flag duplicates against live ledger
+      const { data: existingTxs } = await supabase
+        .from('transactions')
+        .select('reference, date, amount, type')
+        .eq('user_id', effectiveUserId)
+        .order('date', { ascending: false })
+        .limit(1500);
+
+      const existingRefSet = new Set(
+        (existingTxs || [])
+          .map((t: any) => String(t.reference || '').trim().toLowerCase())
+          .filter(Boolean)
+      );
+      const existingSigSet = new Set(
+        (existingTxs || []).map(
+          (t: any) => `${String(t.date || '').slice(0, 10)}|${Number(t.amount || 0).toFixed(2)}|${t.type}`
+        )
+      );
+
+      const ownerNames = [
+        parsed.accountHolderName,
+        profile?.full_name || '',
+        profile?.business_name || '',
+      ].filter(Boolean);
+
+      const staged = buildStagedItemsWithPreDetection({
+        rows: parsed.rows,
+        mode,
+        categories,
+        ownerNames,
+        existingRefSet,
+        existingSigSet,
+      });
+
+      // Preserve original statement in private Supabase Storage for audit
+      let storagePath = '';
+      try {
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+        const path = `${effectiveUserId}/${Date.now()}-${safeName}`;
+        const { error: upErr } = await supabase.storage
+          .from('bank-statements')
+          .upload(path, file, { upsert: false });
+        if (!upErr) storagePath = path;
+      } catch {
+        // Non-fatal if bucket not yet configured
+      }
+
+      const totalIn = staged.filter((s) => s.direction === 'in').reduce((sum, s) => sum + s.amount, 0);
+      const totalOut = staged.filter((s) => s.direction === 'out').reduce((sum, s) => sum + s.amount, 0);
+      const stagedGroups = buildTransactionGroups(staged);
+
+      // Persist import header + staged rows in DB so progress is saved & auditable
+      const { data: impRow, error: impErr } = await supabase
+        .from('statement_imports')
+        .insert({
+          user_id: effectiveUserId,
+          mode,
+          bank_name: parsed.bankName,
+          account_id: selectedAccountId || null,
+          account_holder_name: parsed.accountHolderName,
+          account_number: parsed.accountNumber,
+          statement_period: parsed.statementPeriod,
+          file_name: file.name,
+          file_type: ext,
+          file_size_bytes: file.size,
+          storage_path: storagePath,
+          status: 'reviewing',
+          total_extracted: staged.length,
+          total_grouped: stagedGroups.length,
+          total_classified: 0,
+          total_awaiting_review: staged.filter((s) => s.classificationStatus !== 'duplicate').length,
+          total_manual_attention: staged.filter((s) => s.needsManualAttention).length,
+          total_money_in: Math.round(totalIn * 100) / 100,
+          total_money_out: Math.round(totalOut * 100) / 100,
+        })
+        .select('*')
+        .single();
+
+      if (impErr || !impRow) {
+        throw new Error(impErr?.message || 'Failed to save statement import record.');
+      }
+
+      // Batch insert staged rows in chunks of 200
+      const insertedItems: StagedStatementItem[] = [];
+      for (let i = 0; i < staged.length; i += 200) {
+        const chunk = staged.slice(i, i + 200).map((s) => ({
+          import_id: impRow.id,
+          user_id: effectiveUserId,
+          row_index: s.rowIndex,
+          tx_date: s.txDate,
+          description: s.description,
+          reference: s.reference,
+          counterparty: s.counterparty,
+          group_key: s.groupKey,
+          direction: s.direction,
+          amount: s.amount,
+          running_balance: s.runningBalance,
+          classification_status: s.classificationStatus,
+          category_id: s.categoryId,
+          category_name: s.categoryName,
+          classification_type: s.classificationType,
+          pit_bucket: s.pitBucket,
+          is_internal_transfer: s.isInternalTransfer,
+          is_reversal_or_refund: s.isReversalOrRefund,
+          is_duplicate: s.isDuplicate,
+          duplicate_reason: s.duplicateReason,
+          needs_manual_attention: s.needsManualAttention,
+          ai_confidence: s.aiConfidence,
+          ai_explanation: s.aiExplanation,
+          user_explanation: s.userExplanation,
+        }));
+        const { data: dbRows, error: chunkErr } = await supabase
+          .from('statement_import_items')
+          .insert(chunk)
+          .select('*');
+        if (chunkErr) throw chunkErr;
+        for (const r of dbRows || []) {
+          insertedItems.push(mapDbItemToStaged(r));
+        }
+      }
+
+      void supabase.from('statement_audit_logs').insert({
+        user_id: effectiveUserId,
+        import_id: impRow.id,
+        action: 'uploaded_and_extracted',
+        details: {
+          fileName: file.name,
+          bankName: parsed.bankName,
+          mode,
+          extractedCount: insertedItems.length,
+          groupsCount: stagedGroups.length,
+        },
+      });
+
+      setActiveImportId(impRow.id);
+      setImportMeta({
+        fileName: file.name,
+        bankName: parsed.bankName,
+        accountHolderName: parsed.accountHolderName,
+        statementPeriod: parsed.statementPeriod,
+        pageCount: parsed.pageCount,
+        skippedOpeningBalanceCount: parsed.skippedOpeningBalanceCount,
+      });
+      setItems(insertedItems);
+      setRecentImports((prev) => [impRow, ...prev.slice(0, 5)]);
+      setPendingFile(null);
+    } catch (err: any) {
+      if (err instanceof StatementPasswordError) {
+        setPendingFile(file);
+        setNeedsPassword(true);
+        setUploadError(err.message);
+      } else {
+        setUploadError(err?.message || 'Failed to parse bank statement.');
+      }
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  function mapDbItemToStaged(r: any): StagedStatementItem {
+    return {
+      id: r.id,
+      rowIndex: r.row_index,
+      txDate: r.tx_date,
+      description: r.description || '',
+      reference: r.reference || '',
+      counterparty: r.counterparty || '',
+      groupKey: r.group_key || '',
+      direction: r.direction,
+      amount: Number(r.amount) || 0,
+      runningBalance: r.running_balance != null ? Number(r.running_balance) : null,
+      classificationStatus: r.classification_status,
+      categoryId: r.category_id || null,
+      categoryName: r.category_name || '',
+      classificationType: r.classification_type || 'ordinary',
+      pitBucket: (r.pit_bucket || '') as PitBucket,
+      isInternalTransfer: Boolean(r.is_internal_transfer),
+      isReversalOrRefund: Boolean(r.is_reversal_or_refund),
+      isDuplicate: Boolean(r.is_duplicate),
+      duplicateReason: r.duplicate_reason || '',
+      needsManualAttention: Boolean(r.needs_manual_attention),
+      aiConfidence: r.ai_confidence != null ? Number(r.ai_confidence) : null,
+      aiExplanation: r.ai_explanation || '',
+      userExplanation: r.user_explanation || '',
+      postedTransactionId: r.posted_transaction_id || null,
+    };
+  }
+
+  async function resumeImport(imp: any) {
+    if (!effectiveUserId) return;
+    setParsing(true);
+    setFinalizeResult(null);
+    try {
+      const { data: rows, error } = await supabase
+        .from('statement_import_items')
+        .select('*')
+        .eq('import_id', imp.id)
+        .eq('user_id', effectiveUserId)
+        .order('row_index', { ascending: true });
+      if (error) throw error;
+      setMode(imp.mode || 'financial_records');
+      setActiveImportId(imp.id);
+      setImportMeta({
+        fileName: imp.file_name,
+        bankName: imp.bank_name || 'Bank Statement',
+        accountHolderName: imp.account_holder_name || '',
+        statementPeriod: imp.statement_period || '',
+        pageCount: 1,
+        skippedOpeningBalanceCount: 0,
+      });
+      setItems((rows || []).map(mapDbItemToStaged));
+    } catch (err: any) {
+      setUploadError(err?.message || 'Unable to load saved statement import.');
+    } finally {
+      setParsing(false);
+    }
+  }
+
+  // Persist item updates to DB + local state
+  async function applyClassificationToIds(
+    targetIds: string[],
+    update: {
+      classificationStatus: StagedStatementItem['classificationStatus'];
+      categoryId?: string | null;
+      categoryName?: string;
+      classificationType?: StagedStatementItem['classificationType'];
+      pitBucket?: PitBucket;
+      isInternalTransfer?: boolean;
+      userExplanation?: string;
+    }
+  ) {
+    if (targetIds.length === 0) return;
+    const idSet = new Set(targetIds);
+
+    setItems((prev) =>
+      prev.map((it) =>
+        idSet.has(it.id)
+          ? {
+              ...it,
+              classificationStatus: update.classificationStatus,
+              categoryId: update.categoryId !== undefined ? update.categoryId : it.categoryId,
+              categoryName: update.categoryName !== undefined ? update.categoryName : it.categoryName,
+              classificationType: update.classificationType ?? it.classificationType,
+              pitBucket: update.pitBucket !== undefined ? update.pitBucket : it.pitBucket,
+              isInternalTransfer:
+                update.isInternalTransfer !== undefined
+                  ? update.isInternalTransfer
+                  : update.classificationType === 'transfer'
+                  ? true
+                  : it.isInternalTransfer,
+              userExplanation: update.userExplanation !== undefined ? update.userExplanation : it.userExplanation,
+              needsManualAttention: false,
+            }
+          : it
+      )
+    );
+
+    // Persist in background
+    const dbPatch: Record<string, any> = {
+      classification_status: update.classificationStatus,
+      needs_manual_attention: false,
+      updated_at: new Date().toISOString(),
+    };
+    if (update.categoryId !== undefined) dbPatch.category_id = update.categoryId;
+    if (update.categoryName !== undefined) dbPatch.category_name = update.categoryName;
+    if (update.classificationType !== undefined) dbPatch.classification_type = update.classificationType;
+    if (update.pitBucket !== undefined) dbPatch.pit_bucket = update.pitBucket;
+    if (update.isInternalTransfer !== undefined) dbPatch.is_internal_transfer = update.isInternalTransfer;
+    if (update.userExplanation !== undefined) dbPatch.user_explanation = update.userExplanation;
+
+    await supabase.from('statement_import_items').update(dbPatch).in('id', targetIds);
+  }
+
+  // AI-Assisted Group Classification (Requirement #5)
+  async function handleAskAiForGroup(group: TransactionGroup) {
+    setLoadingAiKey(group.groupKey);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/statement/classify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          mode,
+          direction: group.direction,
+          counterparty: group.counterparty,
+          sampleDescriptions: group.items.slice(0, 5).map((i) => i.description),
+          transactionCount: group.count,
+          totalAmount: group.totalAmount,
+          userExplanation: groupExplanations[group.groupKey] || '',
+          categories: categories.map((c) => ({ id: c.id, name: c.name, type: c.type })),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.suggestion) {
+        setGroupSuggestions((prev) => ({ ...prev, [group.groupKey]: data.suggestion }));
+      } else {
+        alert(data.error || 'AI suggestion unavailable right now.');
+      }
+    } catch (err: any) {
+      alert(err?.message || 'Failed to get AI suggestion.');
+    } finally {
+      setLoadingAiKey(null);
+    }
+  }
+
+  // AI Classification of Unknown Single Transaction (Requirement #7)
+  async function handleAskAiForSingleTx(item: StagedStatementItem) {
+    if (!unknownTxPrompt.trim()) return;
+    setLoadingAiKey(item.id);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/statement/classify', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          mode,
+          direction: item.direction,
+          counterparty: item.counterparty,
+          sampleDescriptions: [item.description],
+          transactionCount: 1,
+          totalAmount: item.amount,
+          userExplanation: unknownTxPrompt.trim(),
+          categories: categories.map((c) => ({ id: c.id, name: c.name, type: c.type })),
+        }),
+      });
+      const data = await res.json();
+      if (res.ok && data.suggestion) {
+        setUnknownTxSuggestion(data.suggestion);
+      }
+    } finally {
+      setLoadingAiKey(null);
+    }
+  }
+
+  // Create custom category on the fly (Requirement #6)
+  async function handleCreateCustomCategory(direction: 'in' | 'out', applyToIds: string[]) {
+    if (!customCatName.trim() || !effectiveUserId) return;
+    setCreatingCat(true);
+    try {
+      const catType = direction === 'in' ? 'income' : 'expense';
+      const { data: created, error } = await supabase
+        .from('categories')
+        .insert({
+          user_id: effectiveUserId,
+          name: customCatName.trim(),
+          type: catType,
+          color: catType === 'income' ? '#10b981' : '#8b5cf6',
+        })
+        .select('*')
+        .single();
+      if (error) throw error;
+      if (created) {
+        setCategories((prev) => [...prev, created as Category]);
+        await applyClassificationToIds(applyToIds, {
+          classificationStatus: 'confirmed',
+          categoryId: created.id,
+          categoryName: created.name,
+          classificationType: 'ordinary',
+        });
+        setCustomCatName('');
+      }
+    } catch (err: any) {
+      alert('Failed to create category: ' + (err?.message || 'Unknown error'));
+    } finally {
+      setCreatingCat(false);
+    }
+  }
+
+  // Confirm all pre-detected auto-suggestions in 1 click
+  async function handleConfirmAllAutoSuggested() {
+    const autoIds = items
+      .filter((i) => i.classificationStatus === 'auto_suggested')
+      .map((i) => i.id);
+    if (autoIds.length === 0) return;
+    await applyClassificationToIds(autoIds, { classificationStatus: 'confirmed' });
+  }
+
+  // Finalize Import via backend-gated idempotent endpoint
+  async function handleFinalizeImport() {
+    if (!activeImportId || !effectiveUserId) return;
+    setFinalizing(true);
+    try {
+      const headers = await getAuthHeaders();
+      const res = await fetch('/api/statement/finalize', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({ importId: activeImportId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alert(data.error || 'Failed to finalize statement import.');
+        return;
+      }
+      setFinalizeResult(data);
+      invalidateOnTransactionMutation(effectiveUserId);
+      onFinalized?.();
+    } catch (err: any) {
+      alert(err?.message || 'Failed to finalize import.');
+    } finally {
+      setFinalizing(false);
+    }
+  }
+
+  // ── ACCESS GATE UI ──
+  if (access.loading) {
+    return (
+      <Card>
+        <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+          Verifying access to AI Bank Statement Engine...
+        </div>
+      </Card>
+    );
+  }
+
+  if (!access.allowed) {
+    return (
+      <Card style={{ maxWidth: 680, margin: '0 auto', textAlign: 'center', padding: 36 }}>
+        <div style={{
+          width: 56, height: 56, borderRadius: 16, margin: '0 auto 16px',
+          background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--accent-light)',
+        }}>
+          <Lock size={26} />
+        </div>
+        <h2 style={{ fontSize: 20, fontWeight: 800, margin: '0 0 8px' }}>
+          AI Bank Statement Processing &amp; Classification
+        </h2>
+        <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.65, maxWidth: 520, margin: '0 auto 20px' }}>
+          {access.reason}
+        </p>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12, textAlign: 'left', marginBottom: 24 }}>
+          <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginBottom: 4 }}>ROVA Business Plan</div>
+            <div style={{ fontSize: 18, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif' }}>₦15,000 / mo</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+              Unlocks both Financial Records Mode and Personal Income Tax Mode (or ₦500/day).
+            </div>
+          </div>
+          <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>Tax Filing Service</div>
+            <div style={{ fontSize: 18, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif' }}>₦5,000 one-time</div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+              Unlocks Personal Income Tax Mode &amp; dedicated PIT Statement Ledger.
+            </div>
+          </div>
+        </div>
+        <Button variant="primary" onClick={() => navigate('/app/billing')}>
+          Upgrade or Pay for Tax Filing
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+      {/* Top Mode & Account Bar */}
+      <Card>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+              <Sparkles size={18} color="var(--accent-light)" />
+              <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>
+                AI Bank Statement Processing &amp; Classification
+              </h2>
+            </div>
+            <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
+              Upload a PDF or CSV bank statement (including password-protected PDFs). ROVA groups repeated counterparties so you classify 100s of rows in minutes.
+            </p>
+          </div>
+
+          {/* Classification Mode Switcher */}
+          <div style={{ display: 'inline-flex', padding: 3, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--bg-border)', gap: 4 }}>
+            <button
+              type="button"
+              disabled={!access.canUseFinancialRecords}
+              onClick={() => setMode('financial_records')}
+              style={{
+                padding: '7px 14px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: mode === 'financial_records' ? 700 : 500,
+                background: mode === 'financial_records' ? 'var(--accent-primary)' : 'transparent',
+                color: mode === 'financial_records' ? '#fff' : access.canUseFinancialRecords ? 'var(--text-secondary)' : 'var(--text-disabled)',
+                border: 'none',
+                cursor: access.canUseFinancialRecords ? 'pointer' : 'not-allowed',
+              }}
+            >
+              Financial Records Mode
+            </button>
+            <button
+              type="button"
+              disabled={!access.canUsePitMode}
+              onClick={() => setMode('pit')}
+              style={{
+                padding: '7px 14px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: mode === 'pit' ? 700 : 500,
+                background: mode === 'pit' ? 'var(--accent-primary)' : 'transparent',
+                color: mode === 'pit' ? '#fff' : 'var(--text-secondary)',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+            >
+              Personal Income Tax Mode
+            </button>
+          </div>
+        </div>
+      </Card>
+
+      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded) ── */}
+      {!activeImportId && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
+          <Card>
+            <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Upload Bank Statement (PDF or CSV)</h3>
+
+            {mode === 'financial_records' && accounts.length > 0 && (
+              <div style={{ marginBottom: 14 }}>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 6 }}>
+                  Target Bank Account (for reconciliation)
+                </label>
+                <select
+                  value={selectedAccountId}
+                  onChange={(e) => setSelectedAccountId(e.target.value)}
+                  style={{
+                    width: '100%', padding: '9px 12px', borderRadius: 9,
+                    background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
+                    color: 'var(--text-primary)', fontSize: 13,
+                  }}
+                >
+                  <option value="">No specific account (general ledger)</option>
+                  {accounts.map((a) => (
+                    <option key={a.id} value={a.id}>{a.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            <label
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 10,
+                padding: '32px 20px',
+                borderRadius: 12,
+                border: '2px dashed var(--accent-border)',
+                background: 'var(--bg-elevated)',
+                cursor: parsing ? 'wait' : 'pointer',
+                textAlign: 'center',
+              }}
+            >
+              <Upload size={28} color="var(--accent-light)" />
+              <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>
+                {parsing ? 'Extracting & grouping transactions...' : 'Click to upload PDF or CSV statement'}
+              </div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                Supports PalmPay, OPay, Moniepoint, GTBank, Access, Zenith, UBA, First Bank &amp; Kuda (up to 20 MB)
+              </div>
+              <input
+                type="file"
+                accept=".pdf,.csv,application/pdf,text/csv"
+                disabled={parsing}
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void processFile(f);
+                  e.target.value = '';
+                }}
+              />
+            </label>
+
+            {/* Password-Protected PDF Unlock Prompt (Password is NEVER stored) */}
+            {needsPassword && pendingFile && (
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: 'rgba(168,85,247,0.08)', border: '1px solid var(--accent-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 700, marginBottom: 8 }}>
+                  <Lock size={15} color="var(--accent-light)" /> Unlock Password-Protected PDF ({pendingFile.name})
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'flex-end', flexWrap: 'wrap' }}>
+                  <div style={{ flex: 1, minWidth: 180 }}>
+                    <Input
+                      type="password"
+                      value={pdfPassword}
+                      onChange={(e) => setPdfPassword(e.target.value)}
+                      placeholder="Enter PDF password (not saved)"
+                    />
+                  </div>
+                  <Button
+                    variant="primary"
+                    loading={parsing}
+                    onClick={() => void processFile(pendingFile, pdfPassword)}
+                  >
+                    Unlock &amp; Extract
+                  </Button>
+                </div>
+              </div>
+            )}
+
+            {uploadError && (
+              <div style={{ marginTop: 12, padding: 12, borderRadius: 9, background: 'var(--error-dim)', border: '1px solid rgba(239,68,68,0.3)', color: 'var(--error)', fontSize: 12.5, display: 'flex', gap: 8, alignItems: 'flex-start' }}>
+                <AlertTriangle size={15} style={{ flexShrink: 0, marginTop: 2 }} />
+                <span>{uploadError}</span>
+              </div>
+            )}
+
+            <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              <strong>PalmPay &amp; OPay tip:</strong> Download your PDF or CSV account statement directly from the PalmPay or OPay app (Me → Statements) and upload it here. Internal wallet moves (CashBox, Spend &amp; Save, OWealth) and own-name transfers are automatically pre-tagged so they never inflate your profit or tax.
+            </div>
+          </Card>
+
+          {/* Recent / Resumable Statement Imports */}
+          <Card>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Recent Statement Imports</h3>
+              {mode === 'pit' && (
+                <Button variant="secondary" size="sm" onClick={() => navigate('/app/tax/statement-ledger')}>
+                  Open PIT Ledger →
+                </Button>
+              )}
+            </div>
+            {recentImports.length === 0 ? (
+              <div style={{ textAlign: 'center', padding: '36px 16px', color: 'var(--text-muted)', fontSize: 13 }}>
+                <FolderOpen size={28} style={{ margin: '0 auto 8px', opacity: 0.45 }} />
+                No statement imports yet. Upload a PDF or CSV on the left to begin.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                {recentImports.map((imp) => (
+                  <div
+                    key={imp.id}
+                    style={{
+                      padding: '11px 13px',
+                      borderRadius: 10,
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--bg-border)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                        {imp.bank_name || 'Bank'} · {imp.file_name}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                        {imp.total_extracted} txns · {imp.mode === 'pit' ? 'PIT Mode' : 'Financial Records'} · {formatDate(imp.created_at)}
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Badge variant={imp.status === 'finalized' ? 'success' : 'warning'}>
+                        {imp.status}
+                      </Badge>
+                      <Button variant="secondary" size="sm" onClick={() => void resumeImport(imp)}>
+                        {imp.status === 'finalized' ? 'Review' : 'Resume'}
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </div>
+      )}
+
+      {/* ── STEP 2: PROCESSING DASHBOARD & AI GROUP CLASSIFICATION WORKSPACE ── */}
+      {activeImportId && importMeta && (
+        <>
+          {/* Statement Metadata + Processing Dashboard Counters */}
+          <Card>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12, marginBottom: 16 }}>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <FileText size={16} color="var(--accent-light)" />
+                  <span style={{ fontSize: 15, fontWeight: 800 }}>
+                    {importMeta.bankName} — {importMeta.fileName}
+                  </span>
+                  <Badge variant="purple">
+                    {mode === 'pit' ? 'Personal Income Tax Mode' : 'Financial Records Mode'}
+                  </Badge>
+                </div>
+                <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
+                  {importMeta.accountHolderName ? `Account Holder: ${importMeta.accountHolderName} · ` : ''}
+                  {importMeta.statementPeriod ? `Period: ${importMeta.statementPeriod} · ` : ''}
+                  {importMeta.pageCount} page{importMeta.pageCount === 1 ? '' : 's'}
+                  {importMeta.skippedOpeningBalanceCount > 0
+                    ? ` · ${importMeta.skippedOpeningBalanceCount} opening/summary row(s) safely ignored`
+                    : ''}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                {items.some((i) => i.classificationStatus === 'auto_suggested') && (
+                  <Button variant="secondary" size="sm" icon={<CheckCircle2 size={13} />} onClick={handleConfirmAllAutoSuggested}>
+                    Confirm All Pre-Tagged ({items.filter((i) => i.classificationStatus === 'auto_suggested').length})
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    setActiveImportId(null);
+                    setItems([]);
+                    setFinalizeResult(null);
+                    setSelectedItemIds(new Set());
+                  }}
+                >
+                  Upload Another
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  loading={finalizing}
+                  disabled={stats.classified === 0}
+                  onClick={handleFinalizeImport}
+                >
+                  {mode === 'pit' ? 'Finalize to PIT Tax Ledger' : `Finalize & Post (${stats.classified})`}
+                </Button>
+              </div>
+            </div>
+
+            {/* 5 Processing Dashboard Counters (Requirement #9) */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 10 }}>
+              {[
+                { label: 'Extracted', value: stats.totalExtracted, color: 'var(--text-primary)' },
+                { label: 'Counterparty Groups', value: stats.totalGroups, color: 'var(--accent-light)' },
+                { label: 'Classified', value: stats.classified, color: 'var(--success)' },
+                { label: 'Awaiting Review', value: stats.awaitingReview, color: '#f59e0b' },
+                { label: 'Manual Attention', value: stats.manualAttention, color: 'var(--error)' },
+              ].map((m) => (
+                <div key={m.label} style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+                  <div style={{ fontSize: 10.5, textTransform: 'uppercase', fontWeight: 600, color: 'var(--text-muted)' }}>{m.label}</div>
+                  <div style={{ fontSize: 20, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif', color: m.color, marginTop: 2 }}>{m.value}</div>
+                </div>
+              ))}
+            </div>
+
+            {/* Finalization Success Banner */}
+            {finalizeResult && (
+              <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-primary)' }}>
+                  <ShieldCheck size={18} color="#10b981" />
+                  {finalizeResult.mode === 'pit' ? (
+                    <span>
+                      <strong>Finalized to PIT Statement Ledger!</strong> Taxable Income:{' '}
+                      <strong>{formatCurrency(finalizeResult.pitSummary?.totalTaxableIncome || 0)}</strong> · Non-Taxable Receipts:{' '}
+                      <strong>{formatCurrency(finalizeResult.pitSummary?.totalNonTaxableReceipts || 0)}</strong>
+                    </span>
+                  ) : (
+                    <span>
+                      <strong>Import Finalized!</strong> {finalizeResult.inserted || 0} posted, {finalizeResult.updated || 0} updated, {finalizeResult.skippedDuplicates || 0} duplicates skipped.
+                    </span>
+                  )}
+                </div>
+                {finalizeResult.mode === 'pit' ? (
+                  <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
+                    Open PIT Statement Ledger
+                  </Button>
+                ) : (
+                  <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/transactions')}>
+                    View in Transactions
+                  </Button>
+                )}
+              </div>
+            )}
+          </Card>
+
+          {/* Direction Filter + Bulk Selection Bar */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+              {[
+                { id: 'all' as const, label: `All Groups (${stats.totalGroups})` },
+                { id: 'in' as const, label: 'Money In' },
+                { id: 'out' as const, label: 'Money Out' },
+                { id: 'attention' as const, label: `Needs Attention (${stats.manualAttention})` },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setDirectionFilter(f.id)}
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 99,
+                    fontSize: 12,
+                    fontWeight: directionFilter === f.id ? 700 : 500,
+                    background: directionFilter === f.id ? 'var(--accent-dim)' : 'var(--bg-card)',
+                    color: directionFilter === f.id ? 'var(--accent-light)' : 'var(--text-secondary)',
+                    border: `1px solid ${directionFilter === f.id ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {/* Bulk Multi-Select Toolbar (Requirement #6) */}
+            {selectedItemIds.size > 0 && (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', padding: '6px 12px', borderRadius: 10, background: 'var(--accent-dim)', border: '1px solid var(--accent-border)' }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)' }}>
+                  {selectedItemIds.size} selected
+                </span>
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) return;
+                    const cat = categories.find((c) => c.id === val);
+                    if (cat) {
+                      void applyClassificationToIds(Array.from(selectedItemIds), {
+                        classificationStatus: 'confirmed',
+                        categoryId: cat.id,
+                        categoryName: cat.name,
+                      });
+                      setSelectedItemIds(new Set());
+                    }
+                    e.target.value = '';
+                  }}
+                  style={{
+                    padding: '5px 8px', borderRadius: 7, background: 'var(--bg-card)',
+                    border: '1px solid var(--bg-border)', color: 'var(--text-primary)', fontSize: 12,
+                  }}
+                >
+                  <option value="">Bulk-assign category...</option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name} ({c.type})</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => setSelectedItemIds(new Set())}
+                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12 }}
+                >
+                  Clear
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* ── GROUPED TRANSACTIONS LIST (Sorted by frequency highest → lowest) ── */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {groups.map((group) => {
+              const isExpanded = Boolean(expandedGroups[group.groupKey]);
+              const aiSug = groupSuggestions[group.groupKey];
+              const activeIds = group.items
+                .filter((i) => i.classificationStatus !== 'excluded' && i.classificationStatus !== 'duplicate')
+                .map((i) => i.id);
+              const allConfirmed = activeIds.length > 0 && group.confirmedCount >= activeIds.length;
+              const quickButtons = group.direction === 'in' ? quickIncomeButtons : quickExpenseButtons;
+
+              return (
+                <Card
+                  key={group.groupKey}
+                  style={{
+                    padding: 0,
+                    overflow: 'hidden',
+                    borderColor: allConfirmed ? 'rgba(16,185,129,0.35)' : group.needsManualAttention ? 'rgba(245,158,11,0.4)' : 'var(--bg-border)',
+                  }}
+                >
+                  {/* Group Header */}
+                  <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                      <div
+                        onClick={() => setExpandedGroups((p) => ({ ...p, [group.groupKey]: !p[group.groupKey] }))}
+                        style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', minWidth: 0, flex: 1 }}
+                      >
+                        {isExpanded ? <ChevronDown size={16} color="var(--text-muted)" /> : <ChevronRight size={16} color="var(--text-muted)" />}
+                        <div style={{
+                          width: 32, height: 32, borderRadius: 9, flexShrink: 0,
+                          display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          background: group.direction === 'in' ? 'rgba(16,185,129,0.14)' : 'rgba(239,68,68,0.12)',
+                          color: group.direction === 'in' ? '#10b981' : '#ef4444',
+                        }}>
+                          {group.direction === 'in' ? <ArrowDownLeft size={16} /> : <ArrowUpRight size={16} />}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                            <span style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                              {group.counterparty}
+                            </span>
+                            <span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 8px', borderRadius: 99, background: 'var(--accent-dim)', color: 'var(--accent-light)' }}>
+                              {group.count} transaction{group.count === 1 ? '' : 's'}
+                            </span>
+                            {allConfirmed ? (
+                              <Badge variant="success">Confirmed · {group.suggestedCategoryName || 'Classified'}</Badge>
+                            ) : group.isInternalTransfer ? (
+                              <Badge variant="purple">Auto-Tagged: Internal Transfer</Badge>
+                            ) : group.suggestedCategoryName ? (
+                              <Badge variant="warning">Suggested: {group.suggestedCategoryName}</Badge>
+                            ) : null}
+                          </div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                            {group.direction === 'in' ? 'Money In' : 'Money Out'} · Click to inspect {group.count} individual row{group.count === 1 ? '' : 's'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{
+                          fontSize: 16, fontWeight: 800, fontFamily: 'Space Grotesk, sans-serif',
+                          color: group.direction === 'in' ? 'var(--success)' : 'var(--text-primary)',
+                        }}>
+                          {group.direction === 'in' ? '+' : '-'}{formatCurrency(group.totalAmount)}
+                        </div>
+                        {!allConfirmed && group.autoSuggestedCount > 0 && (
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            icon={<Check size={13} />}
+                            onClick={() =>
+                              void applyClassificationToIds(
+                                group.items.filter((i) => i.classificationStatus === 'auto_suggested').map((i) => i.id),
+                                { classificationStatus: 'confirmed' }
+                              )
+                            }
+                          >
+                            Confirm ({group.autoSuggestedCount})
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Quick-Select Category Buttons (Requirement #6) OR PIT Buckets (Requirement #4B) */}
+                    {!allConfirmed && activeIds.length > 0 && (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 6, borderTop: '1px solid var(--bg-border)' }}>
+                        {mode === 'pit' && group.direction === 'in' ? (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            {PIT_BUCKET_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() =>
+                                  void applyClassificationToIds(activeIds, {
+                                    classificationStatus: 'confirmed',
+                                    categoryName: opt.label,
+                                    classificationType: opt.classType,
+                                    pitBucket: opt.value,
+                                    isInternalTransfer: opt.classType === 'transfer',
+                                  })
+                                }
+                                style={{
+                                  padding: '6px 11px',
+                                  borderRadius: 8,
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  background: opt.taxable ? 'var(--accent-dim)' : 'var(--bg-elevated)',
+                                  color: opt.taxable ? 'var(--accent-light)' : 'var(--text-secondary)',
+                                  border: `1px solid ${opt.taxable ? 'var(--accent-border)' : 'var(--bg-border)'}`,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                          </div>
+                        ) : (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            {quickButtons.map((btn) => (
+                              <button
+                                key={btn.label}
+                                type="button"
+                                onClick={() =>
+                                  void applyClassificationToIds(activeIds, {
+                                    classificationStatus: 'confirmed',
+                                    categoryId: btn.categoryId,
+                                    categoryName: btn.label,
+                                    classificationType: btn.classificationType,
+                                    isInternalTransfer: btn.classificationType === 'transfer',
+                                  })
+                                }
+                                style={{
+                                  padding: '5px 11px',
+                                  borderRadius: 8,
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  background: 'var(--bg-elevated)',
+                                  color: 'var(--text-primary)',
+                                  border: '1px solid var(--bg-border)',
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {btn.label}
+                              </button>
+                            ))}
+                            {/* Inline Custom Category */}
+                            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                              <input
+                                value={customCatName}
+                                onChange={(e) => setCustomCatName(e.target.value)}
+                                placeholder="+ Custom category"
+                                style={{
+                                  width: 130, padding: '4px 8px', borderRadius: 7, fontSize: 12,
+                                  background: 'var(--bg-card)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)',
+                                }}
+                              />
+                              {customCatName.trim() && (
+                                <Button
+                                  variant="secondary"
+                                  size="sm"
+                                  loading={creatingCat}
+                                  icon={<Plus size={12} />}
+                                  onClick={() => void handleCreateCustomCategory(group.direction, activeIds)}
+                                >
+                                  Add
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {/* AI-Assisted Group Explanation Input (Requirement #5) */}
+                        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                          <input
+                            value={groupExplanations[group.groupKey] || ''}
+                            onChange={(e) =>
+                              setGroupExplanations((prev) => ({ ...prev, [group.groupKey]: e.target.value }))
+                            }
+                            placeholder={`What do these ${group.count} "${group.counterparty}" transactions represent? (e.g. My employer pays my salary here)`}
+                            style={{
+                              flex: 1, minWidth: 240, padding: '8px 11px', borderRadius: 8,
+                              background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
+                              color: 'var(--text-primary)', fontSize: 12.5, outline: 'none',
+                            }}
+                          />
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            loading={loadingAiKey === group.groupKey}
+                            icon={<Sparkles size={13} />}
+                            onClick={() => void handleAskAiForGroup(group)}
+                          >
+                            Ask ROVA AI
+                          </Button>
+                        </div>
+
+                        {/* AI Suggestion Confirmation Box */}
+                        {aiSug && (
+                          <div style={{ padding: '10px 12px', borderRadius: 9, background: 'rgba(168,85,247,0.1)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
+                            <div style={{ fontSize: 12.5 }}>
+                              <strong style={{ color: 'var(--accent-light)' }}>AI Suggests: {aiSug.categoryName}</strong>
+                              <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>({Math.round((aiSug.confidence || 0.8) * 100)}% confidence)</span>
+                              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{aiSug.reasoning}</div>
+                            </div>
+                            <Button
+                              variant="primary"
+                              size="sm"
+                              icon={<Check size={13} />}
+                              onClick={() => {
+                                void applyClassificationToIds(activeIds, {
+                                  classificationStatus: 'confirmed',
+                                  categoryId: aiSug.categoryId,
+                                  categoryName: aiSug.categoryName,
+                                  classificationType: aiSug.classificationType,
+                                  pitBucket: aiSug.pitBucket,
+                                  isInternalTransfer: aiSug.classificationType === 'transfer',
+                                  userExplanation: groupExplanations[group.groupKey] || '',
+                                });
+                                setGroupSuggestions((prev) => {
+                                  const next = { ...prev };
+                                  delete next[group.groupKey];
+                                  return next;
+                                });
+                              }}
+                            >
+                              Confirm &amp; Apply to {activeIds.length}
+                            </Button>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Expanded Individual Transactions (Inspect, Override, Exclude, Unknown Tx AI) */}
+                  {isExpanded && (
+                    <div style={{ borderTop: '1px solid var(--bg-border)', background: 'var(--bg-elevated)', maxHeight: 360, overflowY: 'auto' }}>
+                      {group.items.map((item) => {
+                        const checked = selectedItemIds.has(item.id);
+                        return (
+                          <div
+                            key={item.id}
+                            style={{
+                              padding: '10px 16px',
+                              borderBottom: '1px solid var(--bg-border)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 8,
+                              opacity: item.classificationStatus === 'excluded' || item.classificationStatus === 'duplicate' ? 0.55 : 1,
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={checked}
+                                  onChange={() => {
+                                    setSelectedItemIds((prev) => {
+                                      const next = new Set(prev);
+                                      if (next.has(item.id)) next.delete(item.id);
+                                      else next.add(item.id);
+                                      return next;
+                                    });
+                                  }}
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                  <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-primary)' }}>
+                                    {item.description}
+                                  </div>
+                                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                    {formatDate(item.txDate)}
+                                    {item.reference ? ` · Ref: ${item.reference}` : ''}
+                                    {item.categoryName ? ` · ${item.categoryName}` : ''}
+                                    {item.duplicateReason ? ` · ${item.duplicateReason}` : ''}
+                                  </div>
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                                <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'Space Grotesk, sans-serif' }}>
+                                  {formatCurrency(item.amount)}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setUnknownTxId(unknownTxId === item.id ? null : item.id);
+                                    setUnknownTxPrompt(item.userExplanation || '');
+                                    setUnknownTxSuggestion(null);
+                                  }}
+                                  style={{
+                                    padding: '4px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600,
+                                    background: 'var(--accent-dim)', color: 'var(--accent-light)', border: 'none', cursor: 'pointer',
+                                  }}
+                                >
+                                  Describe to AI
+                                </button>
+                                <button
+                                  type="button"
+                                  title={item.classificationStatus === 'excluded' ? 'Include back in import' : 'Exclude exception from group'}
+                                  onClick={() =>
+                                    void applyClassificationToIds([item.id], {
+                                      classificationStatus: item.classificationStatus === 'excluded' ? 'unclassified' : 'excluded',
+                                    })
+                                  }
+                                  style={{
+                                    padding: '4px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600,
+                                    background: 'var(--bg-card)', color: 'var(--text-muted)', border: '1px solid var(--bg-border)', cursor: 'pointer',
+                                  }}
+                                >
+                                  {item.classificationStatus === 'excluded' ? 'Include' : 'Exclude'}
+                                </button>
+                              </div>
+                            </div>
+
+                            {/* Single Unknown Transaction Plain-English AI Helper (Requirement #7) */}
+                            {unknownTxId === item.id && (
+                              <div style={{ padding: 10, borderRadius: 8, background: 'var(--bg-card)', border: '1px solid var(--accent-border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+                                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                                  <input
+                                    value={unknownTxPrompt}
+                                    onChange={(e) => setUnknownTxPrompt(e.target.value)}
+                                    placeholder='Describe in plain English (e.g. "I paid ₦50,000 for electricity")'
+                                    style={{
+                                      flex: 1, minWidth: 220, padding: '7px 10px', borderRadius: 7,
+                                      background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
+                                      color: 'var(--text-primary)', fontSize: 12.5,
+                                    }}
+                                  />
+                                  <Button
+                                    variant="secondary"
+                                    size="sm"
+                                    loading={loadingAiKey === item.id}
+                                    icon={<Sparkles size={12} />}
+                                    onClick={() => void handleAskAiForSingleTx(item)}
+                                  >
+                                    Suggest Category
+                                  </Button>
+                                  <button type="button" onClick={() => setUnknownTxId(null)} style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>
+                                    <X size={14} />
+                                  </button>
+                                </div>
+                                {unknownTxSuggestion && (
+                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12 }}>
+                                    <div>
+                                      <strong style={{ color: 'var(--accent-light)' }}>Suggested: {unknownTxSuggestion.categoryName}</strong>
+                                      <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>{unknownTxSuggestion.reasoning}</span>
+                                    </div>
+                                    <Button
+                                      variant="primary"
+                                      size="sm"
+                                      icon={<Check size={12} />}
+                                      onClick={() => {
+                                        void applyClassificationToIds([item.id], {
+                                          classificationStatus: 'confirmed',
+                                          categoryId: unknownTxSuggestion.categoryId,
+                                          categoryName: unknownTxSuggestion.categoryName,
+                                          classificationType: unknownTxSuggestion.classificationType,
+                                          pitBucket: unknownTxSuggestion.pitBucket,
+                                          userExplanation: unknownTxPrompt.trim(),
+                                        });
+                                        setUnknownTxId(null);
+                                        setUnknownTxSuggestion(null);
+                                      }}
+                                    >
+                                      Confirm
+                                    </Button>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </Card>
+              );
+            })}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}

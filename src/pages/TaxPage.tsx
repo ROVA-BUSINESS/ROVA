@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight } from 'lucide-react';
+import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -653,6 +653,71 @@ export default function TaxPage() {
             </button>
           </div>
         )}
+
+        {/* AI Bank Statement Processing (PIT Mode) & Separate PIT Statement Ledger */}
+        <div style={{
+          marginTop: 16,
+          background: isDark
+            ? 'linear-gradient(135deg, rgba(124, 58, 237, 0.14) 0%, rgba(20, 20, 23, 0.96) 65%)'
+            : 'linear-gradient(135deg, #f5f3ff 0%, #ffffff 65%)',
+          borderRadius: 20,
+          border: isDark ? '1px solid rgba(167, 139, 250, 0.28)' : '1px solid rgba(124, 58, 237, 0.22)',
+          boxShadow: colors.cardShadow,
+          padding: isMobile ? '20px' : '22px 26px',
+          display: 'flex',
+          flexDirection: isMobile ? 'column' : 'row',
+          alignItems: isMobile ? 'flex-start' : 'center',
+          justifyContent: 'space-between',
+          gap: 18,
+        }}>
+          <div style={{ maxWidth: 620 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+              <span style={{
+                display: 'inline-flex', alignItems: 'center', gap: 5,
+                padding: '4px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700,
+                background: colors.purpleBadge, color: colors.purpleText,
+              }}>
+                <Sparkles size={12} /> AI Bank Statement Engine
+              </span>
+              <span style={{ fontSize: 11.5, fontWeight: 600, color: colors.textMuted }}>
+                PalmPay · OPay · GTBank · Access · Zenith PDF &amp; CSV
+              </span>
+            </div>
+            <h3 style={{ fontSize: 17, fontWeight: 800, color: colors.textPrimary, margin: '0 0 6px' }}>
+              AI Bank Statement Classification (Personal Income Tax Mode)
+            </h3>
+            <p style={{ fontSize: 13, color: colors.textSecondary, margin: 0, lineHeight: 1.55 }}>
+              Upload a bank statement to automatically group senders, separate taxable employment/business income from loans, personal transfers, and refunds, and save to your dedicated PIT Statement Ledger with 1-click export to your Main Accounting Hub.
+            </p>
+          </div>
+
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', flexShrink: 0, width: isMobile ? '100%' : 'auto' }}>
+            <button
+              type="button"
+              onClick={() => navigate('/app/payment?tab=import&mode=pit')}
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                padding: '10px 18px', borderRadius: 12,
+                background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                color: '#ffffff', border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              <Upload size={14} /> Upload Statement (PIT Mode)
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/app/tax/statement-ledger')}
+              style={{
+                display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
+                padding: '10px 16px', borderRadius: 12,
+                background: colors.pillBg, color: colors.textPrimary,
+                border: colors.pillBorder, fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+              }}
+            >
+              <BookOpen size={14} /> Open PIT Statement Ledger
+            </button>
+          </div>
+        </div>
       </section>
 
       {showSavingsFinder && (

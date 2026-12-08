@@ -35,6 +35,7 @@ const TaxPage = lazyWithRetry(() => import('./pages/TaxPage'));
 const NrsCitWizardPage = lazyWithRetry(() => import('./pages/tax/NrsCitWizardPage'));
 const PitWizardPage = lazyWithRetry(() => import('./pages/tax/PitWizardPage'));
 const PitAdminDashboardPage = lazyWithRetry(() => import('./pages/tax/PitAdminDashboardPage'));
+const TaxStatementLedgerPage = lazyWithRetry(() => import('./pages/tax/TaxStatementLedgerPage'));
 const InvoicesPage = lazyWithRetry(() => import('./pages/InvoicesPage'));
 const ReceiptsPage = lazyWithRetry(() => import('./pages/ReceiptsPage'));
 const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'));
@@ -300,6 +301,7 @@ export default function App() {
             <Route path="tax/cit/:filingId" element={<SubscriptionRoute><AdminRoute><NrsCitWizardPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/pit/new" element={<SubscriptionRoute><AdminRoute><PitWizardPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/pit/admin" element={<SubscriptionRoute><AdminRoute><PitAdminDashboardPage /></AdminRoute></SubscriptionRoute>} />
+            <Route path="tax/statement-ledger" element={<SubscriptionRoute><AdminRoute><TaxStatementLedgerPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/automation-studio" element={<SubscriptionRoute><AdminRoute><AutomationStudioPage /></AdminRoute></SubscriptionRoute>} />
 
             {/* Business plan only — RBAC gated */}

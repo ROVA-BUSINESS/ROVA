@@ -46,26 +46,19 @@ import {
   calculateOverviewMetrics,
   syncProviderTransactions,
   classifyPaymentTransaction,
-  importStatementRecords,
   getSettlementAccounts,
   recordDirectPayment,
 } from '../../lib/paymentService';
 import { generatePaymentRef, openPaystackPopup } from '../../lib/paystack';
 import SettlementAccountSection from '../../components/payment/SettlementAccountSection';
 import MyBankingTab from '../../components/payment/MyBankingTab';
-import {
-  parseCSVText,
-  autoDetectMapping,
-  mapAndValidateRows,
-  type ColumnMapping,
-} from '../../lib/statementParser';
+import AiBankStatementProcessor from '../../components/statement/AiBankStatementProcessor';
 import type {
   PaymentProvider,
   PaymentProviderConfig,
   PaymentLink,
   PaymentTransaction,
   PaymentOverviewMetrics,
-  StatementParsedRow,
   SettlementAccount,
 } from '../../types/payment';
 
@@ -81,8 +74,10 @@ export default function PaymentPage() {
 
   // Tabs
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+  const importModeParam: 'financial_records' | 'pit' =
+    searchParams.get('mode') === 'pit' ? 'pit' : 'financial_records';
 
-  // Handle incoming redirect from Invoices page or external links
+  // Handle incoming redirect from Invoices page, Tax page, or external links
   useEffect(() => {
     const locState = (location.state as any) || {};
     const tabParam = searchParams.get('tab') || locState.tab;
@@ -92,6 +87,14 @@ export default function PaymentPage() {
 
     if (tabParam === 'links' || shouldOpenModal || invId) {
       setActiveTab('links');
+    } else if (
+      tabParam === 'overview' ||
+      tabParam === 'providers' ||
+      tabParam === 'transactions' ||
+      tabParam === 'import' ||
+      tabParam === 'banking'
+    ) {
+      setActiveTab(tabParam);
     }
 
     if (shouldOpenModal) {
@@ -187,16 +190,6 @@ export default function PaymentPage() {
   const [reconcileAccount, setReconcileAccount] = useState('');
   const [reconcileNotes, setReconcileNotes] = useState('');
   const [reconciling, setReconciling] = useState(false);
-
-  // Statement import states
-  const [importFile, setImportFile] = useState<File | null>(null);
-  const [importTargetProvider, setImportTargetProvider] = useState<PaymentProvider | 'manual_import'>('manual_import');
-  const [rawHeaders, setRawHeaders] = useState<string[]>([]);
-  const [rawRows, setRawRows] = useState<Record<string, string>[]>([]);
-  const [columnMapping, setColumnMapping] = useState<ColumnMapping>({ date: '', description: '', reference: '', amount: '' });
-  const [parsedImportRows, setParsedImportRows] = useState<StatementParsedRow[]>([]);
-  const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{ imported: number; skipped: number } | null>(null);
 
   // Copied toast state
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -697,68 +690,6 @@ export default function PaymentPage() {
       showNotice('error', err.message || 'Failed to reconcile transaction.');
     } finally {
       setReconciling(false);
-    }
-  }
-
-  // ── Handlers: Statement File Selection & Parsing ──────────────────────────
-  function handleFileSelected(file: File) {
-    setImportFile(file);
-    setImportResult(null);
-
-    const reader = new FileReader();
-    reader.onload = e => {
-      const text = e.target?.result as string;
-      if (!text) return;
-
-      const { headers, data } = parseCSVText(text);
-      if (headers.length === 0) {
-        showNotice('error', 'The uploaded file appears empty or could not be parsed as CSV.');
-        return;
-      }
-
-      setRawHeaders(headers);
-      setRawRows(data);
-
-      const detected = autoDetectMapping(headers);
-      setColumnMapping(detected);
-
-      const parsed = mapAndValidateRows(data, detected, transactions);
-      setParsedImportRows(parsed);
-    };
-    reader.readAsText(file);
-  }
-
-  function handleMappingChange(field: keyof ColumnMapping, value: string) {
-    const updated = { ...columnMapping, [field]: value };
-    setColumnMapping(updated);
-    const parsed = mapAndValidateRows(rawRows, updated, transactions);
-    setParsedImportRows(parsed);
-  }
-
-  async function handleConfirmImport() {
-    if (!effectiveUserId || parsedImportRows.length === 0) return;
-    setImporting(true);
-
-    try {
-      const { importedCount, skippedCount, errors } = await importStatementRecords(
-        effectiveUserId,
-        parsedImportRows,
-        importTargetProvider
-      );
-
-      setImportResult({ imported: importedCount, skipped: skippedCount });
-
-      if (errors.length > 0) {
-        showNotice('info', `Imported ${importedCount} records. ${skippedCount} duplicate/invalid records skipped. Note: ${errors[0]}`);
-      } else {
-        showNotice('success', `Import complete: ${importedCount} new transactions recorded, ${skippedCount} duplicates skipped.`);
-      }
-
-      await loadAllData(true);
-    } catch (err: any) {
-      showNotice('error', err.message || 'Import failed.');
-    } finally {
-      setImporting(false);
     }
   }
 
@@ -1914,224 +1845,15 @@ export default function PaymentPage() {
       )}
 
       {/* ─────────────────────────────────────────────────────────────────── */}
-      {/* TAB 5: STATEMENT IMPORT                                             */}
+      {/* TAB 5: AI BANK STATEMENT PROCESSING & CLASSIFICATION                */}
       {/* ─────────────────────────────────────────────────────────────────── */}
       {activeTab === 'import' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          <div>
-            <h2 style={{ fontSize: 18, fontWeight: 700, margin: 0 }}>Import Transaction Statement</h2>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', margin: '4px 0 0' }}>
-              Upload your bank or provider statement (CSV). Rova auto-detects fields, flags duplicates, and allows column remapping.
-            </p>
-          </div>
-
-          {importResult && (
-            <Card style={{ padding: 16, background: 'var(--success-dim)', border: '1px solid rgba(34,197,94,0.3)' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <CheckCircle2 size={18} style={{ color: 'var(--success)' }} />
-                  <div>
-                    <strong style={{ color: 'var(--success)', fontSize: 14 }}>Import Process Completed</strong>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                      Successfully recorded <strong>{importResult.imported}</strong> new transactions. Skipped <strong>{importResult.skipped}</strong> duplicate records.
-                    </div>
-                  </div>
-                </div>
-                <Button size="sm" variant="outline" onClick={() => setImportResult(null)}>
-                  Dismiss
-                </Button>
-              </div>
-            </Card>
-          )}
-
-          {/* Upload Dropzone */}
-          <Card style={{ padding: 32, textAlign: 'center', border: '2px dashed var(--bg-border)' }}>
-            <Upload size={36} style={{ color: 'var(--accent-primary)', margin: '0 auto 12px' }} />
-            <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>Select or Drop Statement File</h3>
-            <p style={{ fontSize: 12, color: 'var(--text-secondary)', margin: '6px 0 16px' }}>
-              Supports standard Nigerian bank CSV statements (Zenith, GTB, Access, etc.)
-            </p>
-
-            <div style={{ display: 'flex', justifyContent: 'center', gap: 12, flexWrap: 'wrap' }}>
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '8px 18px',
-                  background: 'var(--accent-primary)',
-                  color: 'white',
-                  borderRadius: 'var(--radius-md)',
-                  fontWeight: 600,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                }}
-              >
-                Choose CSV File
-                <input
-                  type="file"
-                  accept=".csv,text/csv"
-                  onChange={e => {
-                    const f = e.target.files?.[0];
-                    if (f) handleFileSelected(f);
-                  }}
-                  style={{ display: 'none' }}
-                />
-              </label>
-
-              {importFile && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, fontWeight: 600 }}>
-                  <span>{importFile.name}</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>({(importFile.size / 1024).toFixed(1)} KB)</span>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          {/* Parsed Rows Preview & Column Mapper */}
-          {rawHeaders.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              {/* Column Mapper Card */}
-              <Card style={{ padding: 18 }}>
-                <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Confirm Column Mapping</h3>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 12 }}>
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Date Column *</label>
-                    <select
-                      value={columnMapping.date}
-                      onChange={e => handleMappingChange('date', e.target.value)}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}
-                    >
-                      {rawHeaders.map(h => <option key={h} value={h}>{h}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Description Column *</label>
-                    <select
-                      value={columnMapping.description}
-                      onChange={e => handleMappingChange('description', e.target.value)}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}
-                    >
-                      {rawHeaders.map(h => <option key={h} value={h}>{h}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Reference Column</label>
-                    <select
-                      value={columnMapping.reference}
-                      onChange={e => handleMappingChange('reference', e.target.value)}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}
-                    >
-                      <option value="">(None - Auto generate)</option>
-                      {rawHeaders.map(h => <option key={h} value={h}>{h}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Amount Column *</label>
-                    <select
-                      value={columnMapping.amount}
-                      onChange={e => handleMappingChange('amount', e.target.value)}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}
-                    >
-                      {rawHeaders.map(h => <option key={h} value={h}>{h}</option>)}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', display: 'block', marginBottom: 4 }}>Target Provider Tag</label>
-                    <select
-                      value={importTargetProvider}
-                      onChange={e => setImportTargetProvider(e.target.value as any)}
-                      style={{ width: '100%', padding: '6px 8px', fontSize: 12, borderRadius: 'var(--radius-sm)', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)' }}
-                    >
-                      <option value="manual_import">Manual Import (Generic)</option>
-                      <option value="paystack">Paystack</option>
-                    </select>
-                  </div>
-                </div>
-              </Card>
-
-              {/* Preview & Duplicate Detection Table */}
-              <Card style={{ padding: 0, overflow: 'hidden' }}>
-                <div style={{ padding: '14px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid var(--bg-border)' }}>
-                  <div>
-                    <h4 style={{ fontSize: 14, fontWeight: 700, margin: 0 }}>Parsed Statement Preview</h4>
-                    <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                      Total rows: {parsedImportRows.length} | Ready to import:{' '}
-                      <strong style={{ color: 'var(--success)' }}>
-                        {parsedImportRows.filter(r => !r.isDuplicate && !r.validationError).length}
-                      </strong>{' '}
-                      | Potential duplicates (will be skipped):{' '}
-                      <strong style={{ color: 'var(--warning)' }}>
-                        {parsedImportRows.filter(r => r.isDuplicate).length}
-                      </strong>
-                    </span>
-                  </div>
-
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    loading={importing}
-                    disabled={parsedImportRows.filter(r => !r.isDuplicate && !r.validationError).length === 0}
-                    onClick={handleConfirmImport}
-                  >
-                    Confirm & Import Records
-                  </Button>
-                </div>
-
-                <div style={{ overflowX: 'auto', maxHeight: 420 }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: 12 }}>
-                    <thead>
-                      <tr style={{ background: 'var(--bg-elevated)', borderBottom: '1px solid var(--bg-border)' }}>
-                        <th style={{ padding: '8px 12px' }}>#</th>
-                        <th style={{ padding: '8px 12px' }}>Date</th>
-                        <th style={{ padding: '8px 12px' }}>Description</th>
-                        <th style={{ padding: '8px 12px' }}>Reference</th>
-                        <th style={{ padding: '8px 12px' }}>Amount</th>
-                        <th style={{ padding: '8px 12px' }}>Type</th>
-                        <th style={{ padding: '8px 12px' }}>Status Check</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {parsedImportRows.slice(0, 50).map(row => (
-                        <tr
-                          key={row.rowNumber}
-                          style={{
-                            borderBottom: '1px solid var(--bg-border)',
-                            background: row.isDuplicate ? 'rgba(234, 179, 8, 0.06)' : 'transparent',
-                          }}
-                        >
-                          <td style={{ padding: '8px 12px', color: 'var(--text-muted)' }}>{row.rowNumber}</td>
-                          <td style={{ padding: '8px 12px', whiteSpace: 'nowrap' }}>{row.date}</td>
-                          <td style={{ padding: '8px 12px', maxWidth: 240, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {row.description}
-                          </td>
-                          <td style={{ padding: '8px 12px', whiteSpace: 'nowrap', color: 'var(--text-secondary)' }}>{row.reference}</td>
-                          <td style={{ padding: '8px 12px', fontWeight: 600 }}>{formatCurrency(row.amount)}</td>
-                          <td style={{ padding: '8px 12px' }}>
-                            <Badge variant={row.type === 'credit' ? 'success' : 'error'}>{row.type}</Badge>
-                          </td>
-                          <td style={{ padding: '8px 12px' }}>
-                            {row.isDuplicate ? (
-                              <Badge variant="warning">Duplicate (Skip)</Badge>
-                            ) : row.validationError ? (
-                              <Badge variant="error">{row.validationError}</Badge>
-                            ) : (
-                              <Badge variant="success">New Record</Badge>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </Card>
-            </div>
-          )}
-        </div>
+        <AiBankStatementProcessor
+          accounts={accounts}
+          categories={categories}
+          initialMode={importModeParam}
+          onFinalized={() => void loadAllData(true)}
+        />
       )}
 
       {/* ─────────────────────────────────────────────────────────────────── */}
