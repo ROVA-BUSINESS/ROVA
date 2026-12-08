@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Upload, Lock, Sparkles, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight,
   FileText, ShieldCheck, ArrowUpRight, ArrowDownLeft, Check, X, Plus,
-  FolderOpen, ArrowRight,
+  FolderOpen, ArrowRight, RotateCcw,
 } from 'lucide-react';
 import { supabase, type Account, type Category } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -71,6 +71,7 @@ const QUICK_INCOME_KEYWORDS = [
   { label: 'Capital Contribution', keys: ['capital'], classType: 'capital_contribution' as const },
   { label: 'Loan Received', keys: ['loan'], classType: 'loan' as const },
   { label: 'Internal Transfer', keys: ['transfer'], classType: 'transfer' as const },
+  { label: 'Reversal / Refund', keys: ['refund', 'reversal'], isReversalOrRefund: true },
   { label: 'Other Income', keys: ['other income', 'interest'] },
 ];
 
@@ -141,6 +142,7 @@ export default function AiBankStatementProcessor({
   const [recentImports, setRecentImports] = useState<any[]>([]);
 
   // Review Workspace Filters & Expansion
+  const [classificationTab, setClassificationTab] = useState<'unclassified' | 'classified'>('unclassified');
   const [directionFilter, setDirectionFilter] = useState<'all' | 'in' | 'out' | 'attention'>('all');
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
   const [selectedItemIds, setSelectedItemIds] = useState<Set<string>>(new Set());
@@ -240,6 +242,7 @@ export default function AiBankStatementProcessor({
         label: matched?.name || tpl.label,
         categoryId: matched?.id || null,
         classificationType: (tpl.classType || 'ordinary') as StagedStatementItem['classificationType'],
+        isReversalOrRefund: Boolean((tpl as any).isReversalOrRefund),
       };
     });
   }, [categories]);
@@ -254,6 +257,7 @@ export default function AiBankStatementProcessor({
         label: matched?.name || tpl.label,
         categoryId: matched?.id || null,
         classificationType: (tpl.classType || 'ordinary') as StagedStatementItem['classificationType'],
+        isReversalOrRefund: Boolean((tpl as any).isReversalOrRefund),
       };
     });
   }, [categories]);
@@ -286,23 +290,37 @@ export default function AiBankStatementProcessor({
     };
   }, [items]);
 
-  const groups = useMemo(() => {
+  const { groups, unclassifiedGroupCount, classifiedGroupCount } = useMemo(() => {
     const all = buildTransactionGroups(items);
-    if (mode === 'pit') {
+    const isGroupClassified = (g: TransactionGroup) => {
+      const active = g.items.filter(
+        (i) => i.classificationStatus !== 'excluded' && i.classificationStatus !== 'duplicate'
+      );
+      return active.length === 0 || g.confirmedCount >= active.length;
+    };
+
+    const unclassifiedAll = all.filter((g) => !isGroupClassified(g));
+    const classifiedAll = all.filter((g) => isGroupClassified(g));
+    const tabBase = classificationTab === 'unclassified' ? unclassifiedAll : classifiedAll;
+
+    let filtered = tabBase;
+    if (directionFilter === 'in') filtered = tabBase.filter((g) => g.direction === 'in');
+    else if (directionFilter === 'out') filtered = tabBase.filter((g) => g.direction === 'out');
+    else if (directionFilter === 'attention') filtered = tabBase.filter((g) => g.needsManualAttention);
+    else if (mode === 'pit') {
       // PIT mode prioritizes Money In receipts first, while still letting users inspect Money Out if desired
-      if (directionFilter === 'in') return all.filter((g) => g.direction === 'in');
-      if (directionFilter === 'out') return all.filter((g) => g.direction === 'out');
-      if (directionFilter === 'attention') return all.filter((g) => g.needsManualAttention);
-      return [...all].sort((a, b) => {
+      filtered = [...tabBase].sort((a, b) => {
         if (a.direction !== b.direction) return a.direction === 'in' ? -1 : 1;
         return b.count - a.count;
       });
     }
-    if (directionFilter === 'in') return all.filter((g) => g.direction === 'in');
-    if (directionFilter === 'out') return all.filter((g) => g.direction === 'out');
-    if (directionFilter === 'attention') return all.filter((g) => g.needsManualAttention);
-    return all;
-  }, [items, directionFilter, mode]);
+
+    return {
+      groups: filtered,
+      unclassifiedGroupCount: unclassifiedAll.length,
+      classifiedGroupCount: classifiedAll.length,
+    };
+  }, [items, classificationTab, directionFilter, mode]);
 
   // Process uploaded PDF or CSV file
   async function processFile(file: File, passwordAttempt?: string) {
@@ -560,6 +578,7 @@ export default function AiBankStatementProcessor({
       classificationType?: StagedStatementItem['classificationType'];
       pitBucket?: PitBucket;
       isInternalTransfer?: boolean;
+      isReversalOrRefund?: boolean;
       userExplanation?: string;
     }
   ) {
@@ -582,6 +601,10 @@ export default function AiBankStatementProcessor({
                   : update.classificationType === 'transfer'
                   ? true
                   : it.isInternalTransfer,
+              isReversalOrRefund:
+                update.isReversalOrRefund !== undefined
+                  ? update.isReversalOrRefund
+                  : it.isReversalOrRefund,
               userExplanation: update.userExplanation !== undefined ? update.userExplanation : it.userExplanation,
               needsManualAttention: false,
             }
@@ -600,9 +623,23 @@ export default function AiBankStatementProcessor({
     if (update.classificationType !== undefined) dbPatch.classification_type = update.classificationType;
     if (update.pitBucket !== undefined) dbPatch.pit_bucket = update.pitBucket;
     if (update.isInternalTransfer !== undefined) dbPatch.is_internal_transfer = update.isInternalTransfer;
+    if (update.isReversalOrRefund !== undefined) dbPatch.is_reversal_or_refund = update.isReversalOrRefund;
     if (update.userExplanation !== undefined) dbPatch.user_explanation = update.userExplanation;
 
     await supabase.from('statement_import_items').update(dbPatch).in('id', targetIds);
+  }
+
+  // Reverse / undo classification and move items back to the Unclassified tab
+  async function handleReverseClassification(targetIds: string[]) {
+    await applyClassificationToIds(targetIds, {
+      classificationStatus: 'unclassified',
+      categoryId: null,
+      categoryName: '',
+      classificationType: 'ordinary',
+      pitBucket: '',
+      isInternalTransfer: false,
+      isReversalOrRefund: false,
+    });
   }
 
   // AI-Assisted Group Classification (Requirement #5)
@@ -1101,11 +1138,97 @@ export default function AiBankStatementProcessor({
             )}
           </Card>
 
+          {/* ── TWO CLASSIFICATION TABS: Unclassified vs. Classified ── */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 12,
+              padding: '6px',
+              borderRadius: 12,
+              background: 'var(--bg-elevated)',
+              border: '1px solid var(--bg-border)',
+            }}
+          >
+            <div style={{ display: 'flex', gap: 6, flex: 1, flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setClassificationTab('unclassified')}
+                style={{
+                  flex: 1,
+                  minWidth: 180,
+                  padding: '10px 16px',
+                  borderRadius: 9,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  background: classificationTab === 'unclassified' ? 'var(--accent-primary)' : 'transparent',
+                  color: classificationTab === 'unclassified' ? '#ffffff' : 'var(--text-secondary)',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+              >
+                <span>Unclassified</span>
+                <span
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: 99,
+                    fontSize: 11.5,
+                    background: classificationTab === 'unclassified' ? 'rgba(255,255,255,0.22)' : 'var(--bg-card)',
+                    color: classificationTab === 'unclassified' ? '#ffffff' : 'var(--text-primary)',
+                  }}
+                >
+                  {unclassifiedGroupCount} group{unclassifiedGroupCount === 1 ? '' : 's'} · {stats.awaitingReview} txn{stats.awaitingReview === 1 ? '' : 's'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setClassificationTab('classified')}
+                style={{
+                  flex: 1,
+                  minWidth: 180,
+                  padding: '10px 16px',
+                  borderRadius: 9,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  background: classificationTab === 'classified' ? 'var(--success)' : 'transparent',
+                  color: classificationTab === 'classified' ? '#ffffff' : 'var(--text-secondary)',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                }}
+              >
+                <CheckCircle2 size={14} />
+                <span>Classified</span>
+                <span
+                  style={{
+                    padding: '2px 8px',
+                    borderRadius: 99,
+                    fontSize: 11.5,
+                    background: classificationTab === 'classified' ? 'rgba(255,255,255,0.22)' : 'var(--bg-card)',
+                    color: classificationTab === 'classified' ? '#ffffff' : 'var(--text-primary)',
+                  }}
+                >
+                  {classifiedGroupCount} group{classifiedGroupCount === 1 ? '' : 's'} · {stats.classified} txn{stats.classified === 1 ? '' : 's'}
+                </span>
+              </button>
+            </div>
+          </div>
+
           {/* Direction Filter + Bulk Selection Bar */}
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
             <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               {[
-                { id: 'all' as const, label: `All Groups (${stats.totalGroups})` },
+                { id: 'all' as const, label: `All (${groups.length})` },
                 { id: 'in' as const, label: 'Money In' },
                 { id: 'out' as const, label: 'Money Out' },
                 { id: 'attention' as const, label: `Needs Attention (${stats.manualAttention})` },
@@ -1175,6 +1298,41 @@ export default function AiBankStatementProcessor({
 
           {/* ── GROUPED TRANSACTIONS LIST (Sorted by frequency highest → lowest) ── */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {groups.length === 0 && (
+              <Card style={{ padding: 32, textAlign: 'center' }}>
+                {classificationTab === 'unclassified' ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                    <CheckCircle2 size={28} color="var(--success)" />
+                    <div style={{ fontSize: 15, fontWeight: 700 }}>
+                      {unclassifiedGroupCount === 0
+                        ? 'All groups are classified!'
+                        : 'No unclassified groups match this filter.'}
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                      {unclassifiedGroupCount === 0
+                        ? 'Review your work in the Classified tab or click Finalize above.'
+                        : 'Try switching the Money In / Money Out filter above.'}
+                    </div>
+                    {unclassifiedGroupCount === 0 && (
+                      <Button variant="secondary" size="sm" onClick={() => setClassificationTab('classified')}>
+                        View Classified ({classifiedGroupCount})
+                      </Button>
+                    )}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+                    <FolderOpen size={26} color="var(--text-muted)" />
+                    <div style={{ fontSize: 15, fontWeight: 700 }}>No classified groups yet</div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                      Classify a counterparty group in the Unclassified tab and it will move here automatically.
+                    </div>
+                    <Button variant="primary" size="sm" onClick={() => setClassificationTab('unclassified')}>
+                      Go to Unclassified ({unclassifiedGroupCount})
+                    </Button>
+                  </div>
+                )}
+              </Card>
+            )}
             {groups.map((group) => {
               const isExpanded = Boolean(expandedGroups[group.groupKey]);
               const aiSug = groupSuggestions[group.groupKey];
@@ -1238,7 +1396,16 @@ export default function AiBankStatementProcessor({
                         }}>
                           {group.direction === 'in' ? '+' : '-'}{formatCurrency(group.totalAmount)}
                         </div>
-                        {!allConfirmed && group.autoSuggestedCount > 0 && (
+                        {allConfirmed ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            icon={<RotateCcw size={13} />}
+                            onClick={() => void handleReverseClassification(activeIds)}
+                          >
+                            Reverse to Unclassified
+                          </Button>
+                        ) : group.autoSuggestedCount > 0 ? (
                           <Button
                             variant="primary"
                             size="sm"
@@ -1252,7 +1419,7 @@ export default function AiBankStatementProcessor({
                           >
                             Confirm ({group.autoSuggestedCount})
                           </Button>
-                        )}
+                        ) : null}
                       </div>
                     </div>
 
@@ -1302,6 +1469,8 @@ export default function AiBankStatementProcessor({
                                     categoryName: btn.label,
                                     classificationType: btn.classificationType,
                                     isInternalTransfer: btn.classificationType === 'transfer',
+                                    isReversalOrRefund: Boolean(btn.isReversalOrRefund),
+                                    pitBucket: btn.isReversalOrRefund ? 'refund_non_income' : undefined,
                                   })
                                 }
                                 style={{
@@ -1450,10 +1619,48 @@ export default function AiBankStatementProcessor({
                                 </div>
                               </div>
 
-                              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                                 <span style={{ fontSize: 13, fontWeight: 700, fontFamily: 'Space Grotesk, sans-serif' }}>
                                   {formatCurrency(item.amount)}
                                 </span>
+                                {item.classificationStatus === 'confirmed' && (
+                                  <button
+                                    type="button"
+                                    title="Undo classification and move back to Unclassified"
+                                    onClick={() => void handleReverseClassification([item.id])}
+                                    style={{
+                                      padding: '4px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600,
+                                      background: 'rgba(245,158,11,0.12)', color: '#f59e0b',
+                                      border: '1px solid rgba(245,158,11,0.35)', cursor: 'pointer',
+                                      display: 'inline-flex', alignItems: 'center', gap: 4,
+                                    }}
+                                  >
+                                    <RotateCcw size={11} /> Reverse
+                                  </button>
+                                )}
+                                {item.direction === 'in' && !item.isReversalOrRefund && item.classificationStatus !== 'excluded' && (
+                                  <button
+                                    type="button"
+                                    title="Mark this income as a Reversal / Refund (not taxable revenue)"
+                                    onClick={() =>
+                                      void applyClassificationToIds([item.id], {
+                                        classificationStatus: 'confirmed',
+                                        categoryId: null,
+                                        categoryName: 'Reversal / Refund',
+                                        classificationType: 'ordinary',
+                                        pitBucket: 'refund_non_income',
+                                        isReversalOrRefund: true,
+                                      })
+                                    }
+                                    style={{
+                                      padding: '4px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600,
+                                      background: 'var(--bg-card)', color: 'var(--text-secondary)',
+                                      border: '1px solid var(--bg-border)', cursor: 'pointer',
+                                    }}
+                                  >
+                                    Mark Reversal
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   onClick={() => {
