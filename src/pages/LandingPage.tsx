@@ -214,9 +214,9 @@ const HERO_DRIFT_TRACKS: {
   items: string[];
 }[] = [
   {
-    top: '8%',
-    angle: '-5.5deg',
-    duration: '48s',
+    top: '3%',
+    angle: '-4.5deg',
+    duration: '32s',
     items: [
       'Turn Messy Bank Statements into Clean Books in Minutes',
       'Classify 40 Transfers with One Click',
@@ -226,9 +226,9 @@ const HERO_DRIFT_TRACKS: {
     ],
   },
   {
-    top: '24%',
-    angle: '4deg',
-    duration: '54s',
+    top: '13%',
+    angle: '3.5deg',
+    duration: '36s',
     reverse: true,
     items: [
       'Nigeria Tax Act 2025 Ready — VAT, CIT, PIT/PAYE, WHT & CGT Calculated Before the Taxman Calls',
@@ -239,9 +239,9 @@ const HERO_DRIFT_TRACKS: {
     ],
   },
   {
-    top: '43%',
-    angle: '-3.2deg',
-    duration: '50s',
+    top: '24%',
+    angle: '-3deg',
+    duration: '34s',
     items: [
       'Real-Time Profit, Cash Flow & Balance Sheet on Autopilot',
       'Accountant-Grade Books Without Knowing Accounting',
@@ -251,9 +251,9 @@ const HERO_DRIFT_TRACKS: {
     ],
   },
   {
-    top: '62%',
-    angle: '5deg',
-    duration: '58s',
+    top: '35%',
+    angle: '4deg',
+    duration: '38s',
     reverse: true,
     items: [
       'Track Every Customer & Who Still Owes You',
