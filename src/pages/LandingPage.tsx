@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
+  ArrowUpRight,
   Bot,
   Check,
   ChevronDown,
@@ -265,6 +266,36 @@ const HERO_DRIFT_TRACKS: {
   },
 ];
 
+const REVIEWS = [
+  {
+    name: 'Nsofor Joshua',
+    company: 'IKSF',
+    initials: 'NJ',
+    tint: 'linear-gradient(135deg, #f3e8ff 0%, #ede9fe 100%)',
+    preview:
+      'RovaFlow helps Nigerian businesses keep track of their money, manage daily transactions, monitor profits and stay on top of their finances.',
+    full: "RovaFlow helps Nigerian businesses keep track of their money, manage daily transactions, monitor profits and stay on top of their finances. Whether you're running a small shop or a growing company, RovaFlow makes managing your business simpler, clearer and smarter. It's about knowing where your money goes and making every naira count.",
+  },
+  {
+    name: 'Buraimoh Mayorkun',
+    company: 'TREVLLO',
+    initials: 'BM',
+    tint: 'linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 100%)',
+    preview:
+      'Rova is an interesting initiative addressing a real problem faced by many small businesses in Nigeria.',
+    full: 'Rova is an interesting initiative addressing a real problem faced by many small businesses in Nigeria. Making bookkeeping and financial management simpler and more accessible is an important step towards helping SMEs grow. I believe this is a product with significant potential.',
+  },
+  {
+    name: 'Dr. Bolaji Omoniyi',
+    company: 'Dr Books & Bible',
+    initials: 'BO',
+    tint: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
+    preview:
+      'Rova is an interesting solution to a problem many small businesses face: keeping proper financial records.',
+    full: 'Rova is an interesting solution to a problem many small businesses face: keeping proper financial records. I particularly like the idea of making bookkeeping simpler and helping business owners understand how their businesses are performing without needing extensive accounting knowledge. It is encouraging to see a product focused on helping businesses build better financial habits and make more informed decisions. I believe it has great potential.',
+  },
+];
+
 const fmtNaira = (n: number) => '₦' + new Intl.NumberFormat('en-NG').format(n);
 
 export default function LandingPage() {
@@ -274,6 +305,7 @@ export default function LandingPage() {
   const [stmtTab, setStmtTab] = useState<StatementKey>('ledger');
   const [waIdx, setWaIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const [openReview, setOpenReview] = useState<number | null>(null);
 
   const demo = ALERT_DEMOS[demoIdx];
   const stmt = STATEMENTS[stmtTab];
@@ -1064,6 +1096,43 @@ export default function LandingPage() {
                     See full plan details
                   </Link>
                 </div>
+              </div>
+            </div>
+
+            {/* ── Compact Cowrywise-Style Reviews Strip ── */}
+            <div id="reviews" className="rva-reviews-block">
+              <div style={{ marginBottom: 28 }}>
+                <h2 className="rva-h2">What business leaders say.</h2>
+                <p style={{ color: 'var(--muted-light-bg)', marginTop: 10, maxWidth: '52ch' }}>
+                  Early feedback from founders and operators building across Nigeria.
+                </p>
+              </div>
+
+              <div className="rva-reviews-grid">
+                {REVIEWS.map((rev, idx) => {
+                  const isOpen = openReview === idx;
+                  return (
+                    <article key={rev.name} className="rva-review-card">
+                      <div className="rva-review-banner" style={{ background: rev.tint }}>
+                        <span className="rva-review-monogram">{rev.initials}</span>
+                        <span className="rva-review-org">{rev.company}</span>
+                      </div>
+
+                      <div className="rva-review-body">
+                        <h3 className="rva-review-name">{rev.name}</h3>
+                        <p className="rva-review-quote">{isOpen ? rev.full : rev.preview}</p>
+                        <button
+                          type="button"
+                          className="rva-review-more"
+                          onClick={() => setOpenReview(isOpen ? null : idx)}
+                        >
+                          <span>{isOpen ? 'Show less' : 'Read more'}</span>
+                          <ArrowUpRight size={14} />
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
               </div>
             </div>
           </div>
