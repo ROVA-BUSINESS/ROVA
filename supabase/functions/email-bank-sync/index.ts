@@ -311,8 +311,12 @@ async function syncAccount(supabaseClient: any, accountId: string, accessToken: 
     if (!rawSenders.some((s: string) => s.toLowerCase() === 'palmpay-inc.com')) rawSenders.push('palmpay-inc.com');
   }
   const senders = Array.from(new Set(rawSenders));
-  // If entry is a full email address use as-is; if it's domain-only prefix with @ for Gmail search
-  const fromQuery = senders.map((s: string) => s.includes('@') ? `from:${s}` : `from:@${s}`).join(' OR ');
+  // If entry is a full email address use as-is; if it's domain-only prefix with @; for PalmPay also include `from:palmpay` to catch subdomains like @notice.palmpay.com
+  const senderClauses = senders.map((s: string) => s.includes('@') ? `from:${s}` : `from:@${s}`);
+  if (bankLower.includes('palmpay')) {
+    senderClauses.push('from:palmpay');
+  }
+  const fromQuery = Array.from(new Set(senderClauses)).join(' OR ');
   // Enforce the connection-date cutoff on every sync — initial AND recurring cron
   const query = encodeURIComponent(`(${fromQuery}) after:${afterDate}`);
   const listResponse = await fetch(
@@ -471,9 +475,9 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   // GTBank/Zenith:     "NGN 5,000.00"
   const amountPatterns = [
     // First Bank: "Amount  30,000.00 CR" or "Amount 30,000.00 DR"
-    /(?:amount|transaction amount|transfer amount|txn amount)[:\s\r\n]*([,\d]+(?:\.\d{1,2})?)\s*(CR|DR)\b/i,
+    /(?:amount|transaction amount|transfer amount|received amount|credited amount|txn amount)[:\s\r\n]*([,\d]+(?:\.\d{1,2})?)\s*(CR|DR)\b/i,
     // Standard & PalmPay: "Transfer Amount:\n NGN 20.00" or "Amount: NGN 1,000.00"
-    /(?:amount|transaction amount|transfer amount|txn amount)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
+    /(?:amount|transaction amount|transfer amount|received amount|credited amount|txn amount)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
     // Prefix NGN/₦ e.g. "₦5,000.00" or "NGN 20.00"
     /(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)/i,
     // Suffix NGN/₦ e.g. "5,000.00 NGN"
@@ -484,34 +488,34 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   // First Bank: "Cleared Balance  NGN57,744.27 CR"
   // FCMB:       "Available Balance: 9,349.81 (NGN)"
   const availableBalancePatterns = [
-    /(?:available balance)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN|\s*CR|\s*DR)?/i,
+    /(?:available balance|available bal)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN|\s*CR|\s*DR)?/i,
   ];
 
   const otherBalancePatterns = [
     // First Bank: "Cleared Balance  NGN57,744.27 CR"
     /(?:cleared balance|ledger balance)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*CR|\s*DR)?/i,
-    /(?:new balance|current balance|account balance|balance after|bal)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
+    /(?:new balance|current balance|account balance|palmpay balance|wallet balance|balance after|bal)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
     /(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:available|balance)/i,
   ];
 
   // ---- TYPE ----
   // Check explicit credit/debit indicators first, AND prioritize PalmPay/fintech
-  // outgoing ("Your transfer... sent", "Recipient Name:") before generic fallbacks.
+  // outgoing ("Your transfer... sent", "Recipient Name:") and incoming ("You received", "Sender Name:") before generic fallbacks.
   const typePatterns = [
     // 1. Explicit PalmPay / fintech outgoing transfer -> Debit (expense)
     /your transfer of\s+(?:NGN|₦)?[\d,.]+\s+has been (?:successfully\s+)?(sent)/i,
     /recipient\s*(?:name|account|bank)\s*:/i,
     // 2. Explicit PalmPay / fintech incoming transfer -> Credit (income)
-    /(?:you have|you just|your account)\s+(received)\b/i,
-    /(incoming transfer|deposit successful|payment received|inward transfer)/i,
-    /sender\s*(?:name|account|bank)\s*:/i,
+    /\byou(?:'ve|\s+have|\s+just)?\s+(received)\b/i,
+    /\b(transfer received|money received|incoming transfer|deposit successful|payment received|inward transfer)\b/i,
+    /(?:sender|payer)\s*(?:name|account|bank)\s*:/i,
     // 3. First Bank CR/DR suffix on the amount line
     /(?:amount|transaction amount|transfer amount|txn amount)[:\s\r\n]*[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
     // 4. Labeled credit/debit field
     /(?:transaction type|txn type|credit\/debit)[: \t]*(credit|debit)\b/i,
     /\b(credited|debited)\b/i,
     /\b(credit|debit)\s+(?:alert|notification|transaction)\b/i,
-    /your account (?:has been )?(credited|debited)\b/i,
+    /your\s+(?:[a-z]+\s+)?account\s+(?:has been\s+)?(credited|debited)\b/i,
     // 5. Standalone CR/DR near balance line (fallback)
     /\bNGN[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
   ];
@@ -600,7 +604,8 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
     typeRaw.includes('incoming') ||
     typeRaw.includes('deposit') ||
     typeRaw.includes('inward') ||
-    matchedFull.startsWith('sender');
+    matchedFull.startsWith('sender') ||
+    matchedFull.startsWith('payer');
   const txType = isCredit ? 'income' : 'expense';
 
   // Parse date using the exact time Gmail received the email (most reliable)
@@ -608,18 +613,18 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
 
   // Build description: check counterparty fields (PalmPay Recipient/Sender) if Narration/Description absent or label-like
   let description = descMatch ? descMatch[1].trim() : null;
-  if (!description || description.length < 3 || /^(?:transfer amount|amount|details)\s*:?$/i.test(description)) {
+  if (!description || description.length < 3 || /^(?:transfer amount|received amount|amount|details)\s*:?$/i.test(description)) {
     const counterpartyMatch = text.match(
-      /(?:recipient name|beneficiary name|sender name|from name)[:\s\r\n]+([^\n\r]{2,80})/i
+      /(?:recipient name|beneficiary name|sender name|payer name|from name|sender)[:\s\r\n]+([^\n\r]{2,80})/i
     );
     const counterpartyBankMatch = text.match(
-      /(?:recipient bank|beneficiary bank|sender bank)[:\s\r\n]+([^\n\r]{2,60})/i
+      /(?:recipient bank|beneficiary bank|sender bank|originating bank)[:\s\r\n]+([^\n\r]{2,60})/i
     );
     if (counterpartyMatch) {
       const cp = counterpartyMatch[1].trim();
       const cpBank = counterpartyBankMatch ? counterpartyBankMatch[1].trim() : '';
       description = `${isCredit ? 'Transfer from' : 'Transfer to'} ${cp}${cpBank ? ` (${cpBank})` : ''}`;
-    } else if (/^(?:transfer amount|amount|details)\s*:?$/i.test(description || '')) {
+    } else if (/^(?:transfer amount|received amount|amount|details)\s*:?$/i.test(description || '')) {
       description = null;
     }
   }
