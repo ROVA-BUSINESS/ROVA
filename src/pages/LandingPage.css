@@ -377,7 +377,18 @@
   position: relative;
   background: #ffffff;
   padding: 22px 28px;
-  border-radius: 16px;
+  border-radius: 0 16px 16px 0;
+}
+
+.rva-hero-head::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 50vw;
+  background: #ffffff;
+  pointer-events: none;
 }
 
 @keyframes rva-drift-left {
