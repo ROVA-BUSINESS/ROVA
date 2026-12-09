@@ -390,7 +390,6 @@ export default function LandingPage() {
                 >
                   {[...track.items, ...track.items].map((label, iIdx) => (
                     <span key={`pill-${tIdx}-${iIdx}`} className="rva-drift-pill">
-                      <span className="rva-drift-dot" />
                       {label}
                     </span>
                   ))}

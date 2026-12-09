@@ -351,7 +351,7 @@
 .rva-drift-track {
   display: inline-flex;
   align-items: center;
-  gap: 16px;
+  gap: 44px;
   width: max-content;
   animation: rva-drift-left 34s linear infinite;
 }
@@ -361,33 +361,22 @@
 }
 
 .rva-drift-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 16px;
-  border-radius: 999px;
-  background: rgba(244, 244, 248, 0.94);
-  border: 1px solid rgba(17, 17, 19, 0.16);
+  display: inline-block;
+  padding: 2px 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
   color: #000000;
   font-family: 'Instrument Sans', 'Geist', sans-serif;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
-  letter-spacing: -0.01em;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  letter-spacing: -0.015em;
 }
 
 .rva-hero-head {
   position: relative;
   background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.94) 40%, rgba(255, 255, 255, 0.65) 75%, rgba(255, 255, 255, 0) 100%);
   border-radius: 20px;
-}
-
-.rva-drift-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #7c3aed;
-  flex-shrink: 0;
 }
 
 @keyframes rva-drift-left {
