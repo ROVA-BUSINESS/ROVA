@@ -206,6 +206,65 @@ const HERO_FIREWORKS = [
   { top: '11%', left: '91%', fdur: '4.6s', fdelay: '2.9s', dist: '24px', colors: ['#da70d6', '#c4b5fd', '#7c3aed', '#a855f7'] },
 ];
 
+const HERO_DRIFT_TRACKS: {
+  top: string;
+  angle: string;
+  duration: string;
+  reverse?: boolean;
+  items: string[];
+}[] = [
+  {
+    top: '8%',
+    angle: '-5.5deg',
+    duration: '48s',
+    items: [
+      'Turn Messy Bank Statements into Clean Books in Minutes',
+      'Classify 40 Transfers with One Click',
+      'Run Your Business Finances Straight from WhatsApp & Voice Notes',
+      'Snap a Receipt, Done — Zero Manual Typing',
+      'Send Branded Invoices & Receipts in Seconds',
+    ],
+  },
+  {
+    top: '24%',
+    angle: '4deg',
+    duration: '54s',
+    reverse: true,
+    items: [
+      'Nigeria Tax Act 2025 Ready — VAT, CIT, PIT/PAYE, WHT & CGT Calculated Before the Taxman Calls',
+      'Never Pay Tax on Loans or Your Own Transfers Again',
+      'Instant Personal Income Tax Breakdown',
+      'Talk to Your Books in Plain English',
+      'Get Paid Faster with Instant Payment Links Straight to Your Bank',
+    ],
+  },
+  {
+    top: '43%',
+    angle: '-3.2deg',
+    duration: '50s',
+    items: [
+      'Real-Time Profit, Cash Flow & Balance Sheet on Autopilot',
+      'Accountant-Grade Books Without Knowing Accounting',
+      'Put Recurring Bills & Expenses on Autopilot',
+      "Know What's in Stock Before You Run Out",
+      'Pay Your Team Without Spreadsheet Headaches',
+    ],
+  },
+  {
+    top: '62%',
+    angle: '5deg',
+    duration: '58s',
+    reverse: true,
+    items: [
+      'Track Every Customer & Who Still Owes You',
+      'Track Your Business Equipment & Asset Value Automatically',
+      'Set Spending Budgets That Keep Your Cash Safe',
+      'Add Staff & Accountants Without Losing Control',
+      'Auto-Chase Unpaid Invoices While You Sleep',
+    ],
+  },
+];
+
 const fmtNaira = (n: number) => '₦' + new Intl.NumberFormat('en-NG').format(n);
 
 export default function LandingPage() {
@@ -315,6 +374,30 @@ export default function LandingPage() {
         <section className="rva-hero">
           <div className="rva-hero-perimeter" aria-hidden="true" />
           <div className="rva-corner-light" aria-hidden="true" />
+          <div className="rva-hero-drifters" aria-hidden="true">
+            {HERO_DRIFT_TRACKS.map((track, tIdx) => (
+              <div
+                key={`drift-${tIdx}`}
+                className="rva-drift-lane"
+                style={{
+                  top: track.top,
+                  transform: `rotate(${track.angle})`,
+                }}
+              >
+                <div
+                  className={`rva-drift-track ${track.reverse ? 'is-reverse' : ''}`}
+                  style={{ animationDuration: track.duration }}
+                >
+                  {[...track.items, ...track.items].map((label, iIdx) => (
+                    <span key={`pill-${tIdx}-${iIdx}`} className="rva-drift-pill">
+                      <span className="rva-drift-dot" />
+                      {label}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
           <div className="rva-hero-confetti" aria-hidden="true">
             {HERO_CONFETTI.map((p, idx) => (
               <span
