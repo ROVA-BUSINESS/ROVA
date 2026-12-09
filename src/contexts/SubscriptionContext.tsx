@@ -6,7 +6,7 @@ import {
   verifyPaymentOnServer,
   cancelSubscriptionOnServer
 } from '../lib/paystack';
-import { isDeveloperEmail, isDeveloperBypassCode } from '../config/developers';
+import { isDeveloperEmail, getDeveloperBypassPlan } from '../config/developers';
 
 interface SubscriptionContextValue {
   subscription: RovaSubscription | null;
@@ -143,8 +143,8 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     if (!cleanRef) return { success: false, error: 'Please enter a valid Paystack payment reference' };
 
     try {
-      const isDevBypass = isDeveloperBypassCode(cleanRef);
-      if (isDevBypass) {
+      const bypassPlan = getDeveloperBypassPlan(cleanRef);
+      if (bypassPlan) {
         await supabase
           .from('rova_subscriptions')
           .update({ status: 'cancelled' })
@@ -153,13 +153,13 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
         const { data: newSub, error } = await supabase.from('rova_subscriptions').insert({
           user_id: user.id,
-          plan: 'business_monthly',
+          plan: bypassPlan,
           amount: 0,
           payment_type: 'one_time',
           billing_interval: 'monthly',
           status: 'active',
-          payment_reference: cleanRef,
-          paystack_transaction_id: cleanRef,
+          payment_reference: cleanRef.toUpperCase(),
+          paystack_transaction_id: cleanRef.toUpperCase(),
           payment_date: new Date().toISOString(),
           start_date: new Date().toISOString().split('T')[0],
           access_expires_at: '2099-12-31T23:59:59.000Z',
@@ -204,13 +204,14 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     load();
   }, [user?.id, effectiveOwnerId, isStaff]);
 
-  const isDeveloper = isDeveloperEmail(user?.email) || isDeveloperBypassCode(subscription?.payment_reference);
+  const activeBypassPlan = getDeveloperBypassPlan(subscription?.payment_reference);
+  const isDeveloper = isDeveloperEmail(user?.email) || activeBypassPlan === 'business_monthly';
   // Invited staff belong to an owner's workspace and must never be asked to pay individually
   const isStaffCovered = Boolean(isStaff && staffData?.owner_id);
 
   // Expiration check: Has current access expired?
   let isExpired = false;
-  if (!isDeveloper && subscription) {
+  if (!isDeveloper && !activeBypassPlan && subscription) {
     if (subscription.access_expires_at) {
       isExpired = new Date(subscription.access_expires_at).getTime() < Date.now();
     } else if (subscription.next_payment_date) {
@@ -222,9 +223,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }
 
   // Active status strictly requires valid non-expired access (staff inherit owner access even if RLS hides owner's sub row)
-  const isActive = isDeveloper || (isStaffCovered && !isExpired) || (subscription?.status === 'active' && !isExpired);
+  const isActive = isDeveloper || Boolean(activeBypassPlan) || (isStaffCovered && !isExpired) || (subscription?.status === 'active' && !isExpired);
   const planKey = (
-    (isDeveloper || isStaffCovered) && !subscription?.plan ? 'business_monthly' : subscription?.plan ?? null
+    (isDeveloper || isStaffCovered) && !subscription?.plan ? 'business_monthly' : (activeBypassPlan ?? subscription?.plan ?? null)
   ) as PlanKey | null;
   const isBasic = isActive && (planKey === 'basic_daily' || planKey === 'basic_monthly');
   const isBusiness = isDeveloper || (isStaffCovered && !isExpired) || (isActive && (planKey === 'business_daily' || planKey === 'business_monthly'));

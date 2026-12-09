@@ -8,10 +8,13 @@ export const DEV_EMAILS = [
   'davidomoniyi33@gmail.com',
 ];
 
-export const DEV_BYPASS_CODES = [
-  'DEV_BYPASS_2026',
-  'ROVA_DEV_FREE',
-];
+export const DEV_BYPASS_PLAN_MAP: Record<string, 'basic_monthly' | 'business_monthly'> = {
+  DEV_BYPASS_2026: 'business_monthly',
+  ROVA_DEV_FREE: 'business_monthly',
+  DEV_BYPASS_3K: 'basic_monthly',
+};
+
+export const DEV_BYPASS_CODES = Object.keys(DEV_BYPASS_PLAN_MAP);
 
 /**
  * Checks whether the given email belongs to a whitelisted developer account.
@@ -23,10 +26,17 @@ export function isDeveloperEmail(email?: string | null): boolean {
 }
 
 /**
+ * Returns the subscription plan associated with a developer bypass code, or null if not a bypass code.
+ */
+export function getDeveloperBypassPlan(reference?: string | null): 'basic_monthly' | 'business_monthly' | null {
+  if (!reference) return null;
+  const cleanRef = reference.trim().toUpperCase();
+  return DEV_BYPASS_PLAN_MAP[cleanRef] ?? null;
+}
+
+/**
  * Checks whether the reference code is a valid developer secret bypass code.
  */
 export function isDeveloperBypassCode(reference?: string | null): boolean {
-  if (!reference) return false;
-  const cleanRef = reference.trim().toUpperCase();
-  return DEV_BYPASS_CODES.some(code => code.toUpperCase() === cleanRef);
+  return getDeveloperBypassPlan(reference) !== null;
 }
