@@ -1,6 +1,6 @@
 {
   "id": "/app",
-  "name": "RovaFlow — Smart Business Finance",
+  "name": "RovaFlow",
   "short_name": "RovaFlow",
   "description": "AI-powered financial management for Nigerian businesses. Track income, expenses, invoices, payroll, taxes, and payments.",
   "start_url": "/app/dashboard",
