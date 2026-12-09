@@ -408,26 +408,23 @@
 .rva-review-card {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
+  padding: 22px;
+  border-radius: 14px;
+  background: #fafafa;
+  border: 1px solid var(--border-light);
 }
 
-.rva-review-banner {
-  height: 148px;
-  border-radius: 12px;
-  border: 1px solid rgba(17, 17, 19, 0.07);
-  padding: 18px 20px;
+.rva-review-header {
   display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  position: relative;
-  overflow: hidden;
+  align-items: center;
+  gap: 12px;
 }
 
 .rva-review-monogram {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #111113;
   color: #ffffff;
   font-family: 'Instrument Sans', 'Geist', sans-serif;
   font-size: 15px;
@@ -436,14 +433,17 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .rva-review-org {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: #3f3f46;
+  color: var(--muted-light-bg);
 }
 
 .rva-review-body {

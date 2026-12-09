@@ -271,7 +271,7 @@ const REVIEWS = [
     name: 'Nsofor Joshua',
     company: 'IKSF',
     initials: 'NJ',
-    tint: 'linear-gradient(135deg, #f3e8ff 0%, #ede9fe 100%)',
+    avatarBg: '#7c3aed',
     preview:
       'RovaFlow helps Nigerian businesses keep track of their money, manage daily transactions, monitor profits and stay on top of their finances.',
     full: "RovaFlow helps Nigerian businesses keep track of their money, manage daily transactions, monitor profits and stay on top of their finances. Whether you're running a small shop or a growing company, RovaFlow makes managing your business simpler, clearer and smarter. It's about knowing where your money goes and making every naira count.",
@@ -280,7 +280,7 @@ const REVIEWS = [
     name: 'Buraimoh Mayorkun',
     company: 'TREVLLO',
     initials: 'BM',
-    tint: 'linear-gradient(135deg, #f4f4f5 0%, #e4e4e7 100%)',
+    avatarBg: '#059669',
     preview:
       'Rova is an interesting initiative addressing a real problem faced by many small businesses in Nigeria.',
     full: 'Rova is an interesting initiative addressing a real problem faced by many small businesses in Nigeria. Making bookkeeping and financial management simpler and more accessible is an important step towards helping SMEs grow. I believe this is a product with significant potential.',
@@ -289,7 +289,7 @@ const REVIEWS = [
     name: 'Dr. Bolaji Omoniyi',
     company: 'Dr Books & Bible',
     initials: 'BO',
-    tint: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
+    avatarBg: '#2563eb',
     preview:
       'Rova is an interesting solution to a problem many small businesses face: keeping proper financial records.',
     full: 'Rova is an interesting solution to a problem many small businesses face: keeping proper financial records. I particularly like the idea of making bookkeeping simpler and helping business owners understand how their businesses are performing without needing extensive accounting knowledge. It is encouraging to see a product focused on helping businesses build better financial habits and make more informed decisions. I believe it has great potential.',
@@ -1113,13 +1113,20 @@ export default function LandingPage() {
                   const isOpen = openReview === idx;
                   return (
                     <article key={rev.name} className="rva-review-card">
-                      <div className="rva-review-banner" style={{ background: rev.tint }}>
-                        <span className="rva-review-monogram">{rev.initials}</span>
-                        <span className="rva-review-org">{rev.company}</span>
+                      <div className="rva-review-header">
+                        <span
+                          className="rva-review-monogram"
+                          style={{ background: rev.avatarBg }}
+                        >
+                          {rev.initials}
+                        </span>
+                        <div>
+                          <h3 className="rva-review-name">{rev.name}</h3>
+                          <span className="rva-review-org">{rev.company}</span>
+                        </div>
                       </div>
 
                       <div className="rva-review-body">
-                        <h3 className="rva-review-name">{rev.name}</h3>
                         <p className="rva-review-quote">{isOpen ? rev.full : rev.preview}</p>
                         <button
                           type="button"
