@@ -375,8 +375,9 @@
 
 .rva-hero-head {
   position: relative;
-  background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.94) 40%, rgba(255, 255, 255, 0.65) 75%, rgba(255, 255, 255, 0) 100%);
-  border-radius: 20px;
+  background: #ffffff;
+  padding: 22px 28px;
+  border-radius: 16px;
 }
 
 @keyframes rva-drift-left {
