@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
   Gift, Copy, Check, Share2, Users, CheckCircle2, Clock, AlertTriangle, Wallet,
-  ShieldCheck, RefreshCw, LogOut, ArrowRight, Sparkles,
+  ShieldCheck, RefreshCw, LogOut, ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -249,13 +249,6 @@ export default function PartnerPortalPage() {
           /* ── GUEST PARTNER LANDING + FREE SIGNUP (NO ROVA BUSINESS ACCOUNT NEEDED) ── */
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 28, alignItems: 'center', marginTop: 12 }}>
             <div>
-              <div style={{
-                display: 'inline-flex', alignItems: 'center', gap: 6,
-                padding: '5px 12px', borderRadius: 999, fontSize: 11.5, fontWeight: 700,
-                background: 'var(--accent-dim)', color: 'var(--accent-light)', marginBottom: 14,
-              }}>
-                <Sparkles size={13} /> Free to Join · No ROVA Business Account Needed
-              </div>
               <h1 style={{ fontSize: 32, fontWeight: 900, lineHeight: 1.15, margin: '0 0 14px', letterSpacing: '-0.6px' }}>
                 Earn ₦1,000 for Every Business You Refer to ROVA
               </h1>

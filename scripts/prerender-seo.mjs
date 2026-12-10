@@ -137,11 +137,14 @@ function buildHtmlPage(template, { title, description, canonicalPath, jsonLd, bo
     }
   }
 
-  // Inject plain semantic HTML inside <div id="root">...</div> so non-JS AI & search crawlers read full content
-  html = html.replace(
-    '<div id="root"></div>',
-    `<div id="root">${bodyHtml}</div>`
-  );
+  // Inject plain semantic HTML inside <div id="root">...</div> on dedicated subpages only
+  // (Root dist/index.html stays clean so SPA fallback routes like /app/* and /r/* never flash homepage text)
+  if (bodyHtml) {
+    html = html.replace(
+      '<div id="root"></div>',
+      `<div id="root"><div style="min-height:100vh;background:#ffffff;color:#111113">${bodyHtml}</div></div>`
+    );
+  }
 
   return html;
 }
@@ -241,44 +244,9 @@ async function main() {
   const sitemapEntries = [];
   let count = 0;
 
-  // 1. Prerender Homepage (/)
-  const homeSoftwareLinks = SEO_SOFTWARE_PAGES.slice(0, 8)
-    .map((p) => `<li><a href="/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`)
-    .join('');
-
-  writeRouteHtml(
-    '/',
-    buildHtmlPage(template, {
-      title: 'RovaFlow | AI-Powered Bookkeeping & Financial Management for Nigerian SMEs',
-      description: `${OFFICIAL_IDENTITY_P1} ${OFFICIAL_IDENTITY_P2}`,
-      canonicalPath: '/',
-      bodyHtml: `<main style="max-width:960px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
-        <header>
-          <nav aria-label="Primary"><a href="/">RovaFlow</a> · <a href="/features">Features</a> · <a href="/solutions">Solutions</a> · <a href="/pricing">Pricing</a> · <a href="/company">About ROVA</a> · <a href="/blog">Blog</a> · <a href="/referrals">Refer &amp; Earn</a></nav>
-          <h1>One platform for all of business finance. AI bookkeeping, invoicing, payroll, and taxes—working 24/7.</h1>
-          <p>${escapeHtml(OFFICIAL_IDENTITY_P1)}</p>
-          <p>${escapeHtml(OFFICIAL_IDENTITY_P2)}</p>
-          <p>${escapeHtml(OFFICIAL_IDENTITY_P3)}</p>
-        </header>
-        <section>
-          <h2>Core Capabilities for Nigerian Small Businesses and SMEs</h2>
-          <ul>
-            <li><strong>AI Bank Statement Processing:</strong> Upload PDF or CSV statements from Nigerian banks (PalmPay, OPay, GTBank, Access, Zenith), group repeated counterparties, and classify transactions with AI assistance.</li>
-            <li><strong>Automated Bookkeeping &amp; Double-Entry Accounting:</strong> Record Money In and Money Out while RovaFlow maintains your General Ledger, Trial Balance, Profit &amp; Loss, Balance Sheet, and Cash Flow automatically.</li>
-            <li><strong>Invoicing, Receipts &amp; Paystack Payment Links:</strong> Send branded PDF invoices and payment receipts and collect payments directly into your Nigerian bank account.</li>
-            <li><strong>WhatsApp &amp; Web AI Financial Assistant:</strong> Record sales and expenses, scan receipts, and check profit or unpaid invoices in plain English.</li>
-            <li><strong>Inventory, Payroll &amp; Nigerian Tax Readiness:</strong> Manage stock, run staff payroll with PAYE, and track VAT, CIT, WHT, CGT, and Personal Income Tax under the Nigeria Tax Act 2025.</li>
-          </ul>
-        </section>
-        <section>
-          <h2>Explore RovaFlow Solutions &amp; Guides</h2>
-          <ul>${homeSoftwareLinks}</ul>
-        </section>
-      </main>`,
-    })
-  );
+  // 1. Keep root dist/index.html clean (avoid flashing on /r/* or /app/* SPA fallbacks)
+  // Root index.html already ships complete <noscript>, <meta>, and Schema.org JSON-LD.
   sitemapEntries.push({ loc: `${BASE_URL}/`, changefreq: 'weekly', priority: '1.0' });
-  count++;
 
   // 2. Prerender /features
   writeRouteHtml(
