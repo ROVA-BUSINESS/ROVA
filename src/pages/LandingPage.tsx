@@ -344,9 +344,9 @@ export default function LandingPage() {
 
             <nav className="rva-nav-links" aria-label="Main navigation">
               <a href="#platform">Platform</a>
-              <a href="#features">Features</a>
+              <Link to="/features">Features</Link>
               <a href="#whatsapp">WhatsApp AI</a>
-              <a href="#pricing">Pricing</a>
+              <Link to="/pricing">Pricing</Link>
             </nav>
           </div>
 
@@ -382,15 +382,15 @@ export default function LandingPage() {
             <a href="#platform" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
               Platform
             </a>
-            <a href="#features" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
+            <Link to="/features" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
               Features
-            </a>
+            </Link>
             <a href="#whatsapp" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
               WhatsApp AI
             </a>
-            <a href="#pricing" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
+            <Link to="/pricing" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
               Pricing
-            </a>
+            </Link>
             <Link to="/signup" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none', fontWeight: 600 }}>
               Sign up
             </Link>
@@ -773,7 +773,7 @@ export default function LandingPage() {
         <section id="features" className="rva-sec-white">
           <div className="rva-wrap">
             <div className="rva-pleo-grid">
-              <div className="rva-pleo-tile">
+              <Link to="/features" className="rva-pleo-tile" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="rva-pleo-arrow" aria-hidden="true">
                   →
                 </span>
@@ -809,9 +809,9 @@ export default function LandingPage() {
                     <div style={{ width: '70%', height: '100%', background: '#111113' }} />
                   </div>
                 </div>
-              </div>
+              </Link>
 
-              <div className="rva-pleo-tile">
+              <Link to="/features" className="rva-pleo-tile" style={{ textDecoration: 'none', color: 'inherit' }}>
                 <span className="rva-pleo-arrow" aria-hidden="true">
                   →
                 </span>
@@ -842,13 +842,18 @@ export default function LandingPage() {
                     <strong className="tabular">-₦290,000</strong>
                   </div>
                 </div>
-              </div>
+              </Link>
             </div>
 
             <div style={{ marginTop: 64 }}>
-              <h2 className="rva-h2">
-                Everything required to run your business finances cleanly.
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
+                <h2 className="rva-h2">
+                  Everything required to run your business finances cleanly.
+                </h2>
+                <Link to="/features" className="rva-btn rva-btn-outline">
+                  Explore all features <ArrowRight size={14} />
+                </Link>
+              </div>
 
               <div className="rva-carousel-wrap" aria-label="ROVA core capabilities carousel">
                 <div className="rva-carousel-track">

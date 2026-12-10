@@ -180,18 +180,23 @@ export default function FeaturesPage() {
         </div>
       </section>
 
-      {/* Pricing Section (Advertisement) */}
+      {/* Pricing Section */}
       <section style={{ padding: '100px 24px', background: 'rgba(147,51,234,0.03)', borderTop: '1px solid var(--bg-border)', textAlign: 'center' }}>
         <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          <h2 style={{ fontSize: 40, fontWeight: 800, marginBottom: 24 }}>Simple, Commission-Based Pricing</h2>
+          <h2 style={{ fontSize: 40, fontWeight: 800, marginBottom: 24 }}>Simple, Transparent Pricing</h2>
           <p style={{ fontSize: 20, color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: 40 }}>
-            No monthly subscription fees. No setup costs. We only win when you grow. Pay a tiny commission only on what you process.
+            Start from ₦100 daily (₦3,000/month) for ROVA All-in-One, or upgrade to ROVA Business (₦500/day · ₦15,000/month) for AI bank statement processing, payroll, inventory &amp; WhatsApp AI.
           </p>
-          <div style={{ display: 'flex', gap: 16, justifyContent: 'center' }}>
+          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
             <Link to="/signup" style={{
               textDecoration: 'none', background: 'var(--accent-primary)', color: '#fff',
               padding: '16px 40px', fontSize: 18, fontWeight: 700, borderRadius: 14, boxShadow: '0 10px 30px rgba(147,51,234,0.3)'
             }}>Join ROVA Today</Link>
+            <Link to="/pricing" style={{
+              textDecoration: 'none', background: 'transparent', color: 'var(--text-primary)',
+              border: '1px solid var(--bg-border)',
+              padding: '16px 32px', fontSize: 18, fontWeight: 600, borderRadius: 14
+            }}>View Full Pricing</Link>
           </div>
         </div>
       </section>
