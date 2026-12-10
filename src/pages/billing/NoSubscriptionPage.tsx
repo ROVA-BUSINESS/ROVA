@@ -117,7 +117,7 @@ export default function NoSubscriptionPage() {
                   <div style={{ display: 'flex', gap: 8 }}>
                     <input
                       type="text"
-                      placeholder="e.g. ROVA_SUB_... or DEV_BYPASS_2026"
+                      placeholder="e.g. ROVA_SUB_... or DEV_BYPASS_2026 / DEV_BYPASS_3K"
                       value={refInput}
                       onChange={(e) => setRefInput(e.target.value)}
                       style={{
