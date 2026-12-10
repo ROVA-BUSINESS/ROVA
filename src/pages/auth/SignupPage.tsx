@@ -69,7 +69,7 @@ export default function SignupPage() {
           await submitPendingReferralAttribution();
         }
         setLoading(false);
-        navigate('/app/dashboard');
+        navigate('/onboarding');
       } else {
         setLoading(false);
         navigate('/login');
@@ -221,6 +221,7 @@ export default function SignupPage() {
             type="button"
             onClick={async () => {
               setError('');
+              try { sessionStorage.setItem('rova_just_signed_up', '1'); } catch {}
               const { error } = await signInWithGoogle();
               if (error) setError(error.message || 'Google sign-up failed.');
             }}

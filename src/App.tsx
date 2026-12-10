@@ -27,6 +27,7 @@ function lazyWithRetry<T extends ComponentType<any>>(factory: () => Promise<{ de
 // Route-level code splitting: pages load on-demand instead of bloating the initial bundle
 const LoginPage = lazyWithRetry(() => import('./pages/auth/LoginPage'));
 const SignupPage = lazyWithRetry(() => import('./pages/auth/SignupPage'));
+const WelcomeOnboardingPage = lazyWithRetry(() => import('./pages/auth/WelcomeOnboardingPage'));
 const DashboardPage = lazyWithRetry(() => import('./pages/DashboardPage'));
 const PaymentPage = lazyWithRetry(() => import('./pages/payment/PaymentPage'));
 const TransactionsPage = lazyWithRetry(() => import('./pages/TransactionsPage'));
@@ -103,8 +104,23 @@ function RouteLoader() {
 }
 
 // ── Auth guards ──────────────────────────────────────────────
-function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useAuth();
+function shouldShowNewUserOnboarding(user: any, isStaff: boolean): boolean {
+  if (!user || isStaff) return false;
+  if (user.user_metadata?.rova_onboarding_completed) return false;
+  try {
+    if (localStorage.getItem(`rova_onboarding_done_${user.id}`) === '1') return false;
+  } catch {
+    // ignore storage errors
+  }
+  const createdMs = user.created_at ? new Date(user.created_at).getTime() : 0;
+  if (!createdMs || Number.isNaN(createdMs)) return false;
+  // Trigger only for freshly created accounts (e.g., unused Gmail via Google OAuth or email signup)
+  return Date.now() - createdMs < 5 * 60 * 1000;
+}
+
+function ProtectedRoute({ children, allowOnboarding = false }: { children: React.ReactNode; allowOnboarding?: boolean }) {
+  const { user, isStaff, loading } = useAuth();
+  const location = useLocation();
   if (loading) {
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)' }}>
@@ -121,6 +137,9 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
     );
   }
   if (!user) return <Navigate to="/login" replace />;
+  if (!allowOnboarding && location.pathname !== '/onboarding' && shouldShowNewUserOnboarding(user, isStaff)) {
+    return <Navigate to="/onboarding" replace />;
+  }
   return <>{children}</>;
 }
 
@@ -238,6 +257,7 @@ export default function App() {
           <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><SignupPage /></GuestRoute>} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          <Route path="/onboarding" element={<ProtectedRoute allowOnboarding><WelcomeOnboardingPage /></ProtectedRoute>} />
           <Route path="/auth/callback/gmail" element={<ProtectedRoute><GmailCallbackPage /></ProtectedRoute>} />
           <Route path="/pay/invoice/:id" element={<PublicInvoicePaymentPage />} />
           <Route path="/invoice/pay/:id" element={<PublicInvoicePaymentPage />} />
