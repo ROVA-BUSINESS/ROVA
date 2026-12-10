@@ -2426,6 +2426,270 @@ export const SEO_SOFTWARE_PAGES: SeoSoftwarePageDef[] = [
       },
     ],
   },
+  {
+    slug: 'general-ledger-and-profit-loss',
+    title: 'General Ledger & Profit & Loss (P&L) Software',
+    metaTitle: 'Automated General Ledger & Profit & Loss (P&L) Software in Nigeria | RovaFlow',
+    metaDescription:
+      'Generate balanced double-entry General Ledger, Trial Balance, and real-time Profit & Loss (P&L) statements automatically from Nigerian bank statements, invoices, and expenses.',
+    keywords:
+      'general ledger software nigeria, profit and loss statement nigeria, automated P&L accounting nigeria, trial balance software, RovaFlow accounting',
+    kicker: 'FINANCIAL STATEMENTS · NIGERIA',
+    lastUpdated: 'December 2026',
+    readTime: '5 min read',
+    headline: 'Automated General Ledger & Profit & Loss.',
+    headlineMuted: 'Every debit, credit, and margin—balanced automatically.',
+    intro:
+      'RovaFlow turns your daily sales, bank statement imports, invoices, and expenses into a balanced double-entry General Ledger and live Profit & Loss (Income Statement) without manual journal entries.',
+    directAnswerQuestion: 'How does RovaFlow automate your General Ledger and Profit & Loss statement?',
+    directAnswerSummary:
+      'Whenever you record a sale, upload a bank statement, pay a supplier, or run payroll, RovaFlow automatically posts the matching double-entry journal lines into your Chart of Accounts, keeping your General Ledger, Trial Balance, and Profit & Loss statement live and balanced 24/7.',
+    whyHeading: 'Why Nigerian businesses rely on RovaFlow for General Ledger & P&L',
+    whySummary:
+      'See real net profit—not just your bank balance—without hiring a full-time accountant for daily entries.',
+    capabilities: [
+      {
+        title: 'Automatic Double-Entry General Ledger',
+        description:
+          'Every transaction posts balanced debit and credit entries to your Chart of Accounts automatically, with zero spreadsheet formulas to break.',
+      },
+      {
+        title: 'Real-Time Profit & Loss (Income Statement)',
+        description:
+          'Track gross revenue, cost of goods sold (COGS), operating expenses, and net profit across any custom date range in Naira.',
+      },
+      {
+        title: 'AI Bank Statement to Ledger Pipeline',
+        description:
+          'Upload PalmPay, OPay, GTBank, Access, or Zenith statements—RovaFlow groups counterparties and excludes internal transfers and loans from inflating your profit.',
+      },
+      {
+        title: 'Instant Trial Balance & Period Lock',
+        description:
+          'Verify total debits equal total credits at a glance and lock closed accounting periods before sharing reports with auditors or NRS/FIRS.',
+      },
+    ],
+    comparisonHeading: 'RovaFlow vs. Spreadsheets & Foreign Tools for General Ledger & P&L',
+    comparisonSummary:
+      'Purpose-built for Nigerian Naira operations, local banks, and NTA 2025 tax schedules.',
+    comparisonRows: [
+      {
+        feature: 'Automatic double-entry posting',
+        rovaflow: '100% automated from daily entries',
+        spreadsheets: 'Manual formulas (error-prone)',
+        foreignApps: 'Complex accounting setup required',
+      },
+      {
+        feature: 'Nigerian bank statement AI import',
+        rovaflow: 'Built-in (PDF & CSV + grouping)',
+        spreadsheets: 'Manual copy & paste',
+        foreignApps: 'Limited Nigerian bank support',
+      },
+      {
+        feature: 'Internal transfer & loan protection',
+        rovaflow: 'Auto-excluded from P&L revenue',
+        spreadsheets: 'Often double-counted as sales',
+        foreignApps: 'Requires manual reconciliation',
+      },
+      {
+        feature: 'PDF & Excel export for banks/tax',
+        rovaflow: 'One-click IFRS-ready exports',
+        spreadsheets: 'Manual formatting every month',
+        foreignApps: 'Paid add-on / USD pricing',
+      },
+    ],
+    editorialHeading: 'Why your bank balance is not your profit',
+    editorialParagraphs: [
+      'Many Nigerian business owners check their bank app to judge how well the month went—but loans received, customer deposits, unpaid supplier bills, and transfers between your own accounts all distort your cash balance.',
+      'A live General Ledger and Profit & Loss statement separates true sales revenue from non-income inflows and shows your exact operating costs and net margin every day of the month.',
+    ],
+    checklistHeading: 'What makes a clean General Ledger & P&L in Nigeria?',
+    checklistSummary:
+      'Key standards RovaFlow enforces automatically behind the scenes.',
+    checklist: [
+      {
+        title: 'Structured Nigerian Chart of Accounts',
+        detail: 'Pre-configured Asset, Liability, Equity, Income, and Expense accounts you can customize anytime.',
+      },
+      {
+        title: 'Zero double-counting on bank transfers',
+        detail: 'Transfers between your own accounts or wallets (like CashBox / OWealth) never inflate P&L income.',
+      },
+      {
+        title: 'Audit trail on every ledger entry',
+        detail: 'Trace every P&L figure straight back to the underlying invoice, receipt, or bank statement row.',
+      },
+    ],
+    deepDiveHeading: 'Ready for investors, bank loans, and Nigerian tax compliance',
+    deepDiveParagraphs: [
+      'Whether you are applying for SME financing, filing annual Company Income Tax (CIT) under the Nigeria Tax Act 2025, or reviewing store performance with your co-founder, RovaFlow keeps your General Ledger and P&L export-ready in seconds.',
+    ],
+    howToHeading: 'How to get a live General Ledger & P&L in 3 steps',
+    workflow: [
+      {
+        step: '01',
+        title: 'Record or import transactions',
+        description: 'Upload a bank statement PDF/CSV, sync bank alerts, or log sales and expenses on web or WhatsApp.',
+      },
+      {
+        step: '02',
+        title: 'Confirm AI categories in one click',
+        description: 'RovaFlow groups recurring senders and maps confirmed entries into your double-entry Chart of Accounts.',
+      },
+      {
+        step: '03',
+        title: 'View & export your live P&L',
+        description: 'Inspect your General Ledger, Trial Balance, and Profit & Loss for any period and export PDF/CSV anytime.',
+      },
+    ],
+    pricingQuestionHeading: 'How much does automated General Ledger & P&L software cost?',
+    pricingAnswerSummary:
+      'RovaFlow Basic starts from ₦100 daily (₦3,000/month) and includes full double-entry General Ledger, Trial Balance, and Profit & Loss reporting.',
+    faqs: [
+      {
+        question: 'Do I need to know accounting to use RovaFlow’s General Ledger and P&L?',
+        answer:
+          'No. You simply record Money In and Money Out (or upload your bank statement) in plain English, and RovaFlow generates the double-entry journal, General Ledger, and P&L automatically.',
+      },
+      {
+        question: 'Can my accountant inspect or export the General Ledger?',
+        answer:
+          'Yes. You can export your General Ledger, Trial Balance, and Profit & Loss to CSV/PDF anytime, or invite your accountant with dedicated role permissions on the Business plan.',
+      },
+    ],
+  },
+  {
+    slug: 'balance-sheet-and-cash-flow',
+    title: 'Balance Sheet & Cash Flow Statement Software',
+    metaTitle: 'Automated Balance Sheet & Cash Flow Statement Software in Nigeria | RovaFlow',
+    metaDescription:
+      'Track real-time Assets, Liabilities, Owner Equity, and Operating/Investing/Financing Cash Flow automatically in Naira with RovaFlow.',
+    keywords:
+      'balance sheet software nigeria, cash flow statement software nigeria, SME financial statements nigeria, fixed assets depreciation nigeria, RovaFlow',
+    kicker: 'FINANCIAL STATEMENTS · NIGERIA',
+    lastUpdated: 'December 2026',
+    readTime: '5 min read',
+    headline: 'Live Balance Sheet & Cash Flow Statement.',
+    headlineMuted: 'Know what you own, what you owe, and where every Naira moved.',
+    intro:
+      'RovaFlow automatically builds your real-time Balance Sheet (Assets = Liabilities + Equity) and Cash Flow Statement (Operating, Investing, and Financing activities) straight from your daily business activity.',
+    directAnswerQuestion: 'How does RovaFlow generate your Balance Sheet and Cash Flow Statement?',
+    directAnswerSummary:
+      'RovaFlow tracks bank balances, unpaid customer invoices (receivables), inventory stock, fixed assets with monthly depreciation, supplier bills (payables), loans, and owner equity automatically—so your Balance Sheet always balances and your Cash Flow Statement explains every movement of cash.',
+    whyHeading: 'Why Nigerian entrepreneurs track Balance Sheet & Cash Flow in RovaFlow',
+    whySummary:
+      'Profit on paper means nothing if cash is trapped in unpaid invoices or excess stock. See the full picture instantly.',
+    capabilities: [
+      {
+        title: 'Always-Balanced Balance Sheet',
+        description:
+          'View Current & Fixed Assets, Accounts Receivable, Payables, Loans, and Owner Equity with automatic equation verification (Assets = Liabilities + Equity).',
+      },
+      {
+        title: '3-Part Cash Flow Statement',
+        description:
+          'Automatically separates Operating Cash Flow, Investing Cash Flow (equipment & assets), and Financing Cash Flow (loans, repayments, capital injections).',
+      },
+      {
+        title: 'Fixed Assets & Automated Monthly Depreciation',
+        description:
+          'Register laptops, generators, vehicles, and shop equipment once—RovaFlow computes and posts depreciation automatically every month.',
+      },
+      {
+        title: 'Loans, Capital & Opening Balances',
+        description:
+          'Keep business loans and founder capital cleanly on your Balance Sheet instead of distorting your monthly profit or tax bill.',
+      },
+    ],
+    comparisonHeading: 'RovaFlow vs. Manual Spreadsheets for Balance Sheet & Cash Flow',
+    comparisonSummary:
+      'Eliminate unbalanced spreadsheets and last-minute audit stress.',
+    comparisonRows: [
+      {
+        feature: 'Assets = Liabilities + Equity check',
+        rovaflow: 'Always balanced automatically',
+        spreadsheets: 'Breaks easily on manual edits',
+        foreignApps: 'Requires manual journal adjustments',
+      },
+      {
+        feature: 'Loan & capital classification',
+        rovaflow: 'Auto-detected from bank statements',
+        spreadsheets: 'Manual tracking',
+        foreignApps: 'Manual setup per account',
+      },
+      {
+        feature: 'Fixed asset depreciation',
+        rovaflow: 'Automated monthly schedules',
+        spreadsheets: 'Manual year-end calculations',
+        foreignApps: 'Often extra paid module',
+      },
+      {
+        feature: 'Cash Flow (Operating / Investing / Financing)',
+        rovaflow: 'Generated live in Naira',
+        spreadsheets: 'Hours of manual reconciliation',
+        foreignApps: 'Priced in USD',
+      },
+    ],
+    editorialHeading: 'Understand your true net worth and cash runway',
+    editorialParagraphs: [
+      'A Profit & Loss statement tells you whether your business made money this month, while your Balance Sheet and Cash Flow Statement tell you whether your business is financially healthy and liquid.',
+      'RovaFlow connects your unpaid invoices, supplier bills, inventory, loans, and bank accounts so you always know your exact working capital and runway.',
+    ],
+    checklistHeading: 'Essential Balance Sheet & Cash Flow controls built into RovaFlow',
+    checklistSummary:
+      'Everything lenders, investors, and auditors expect to see.',
+    checklist: [
+      {
+        title: 'Real-time Accounts Receivable & Payable',
+        detail: 'Unpaid client invoices and vendor bills update your Balance Sheet automatically until settled.',
+      },
+      {
+        title: 'Clean Loan & Owner Equity separation',
+        detail: 'Capital contributions and loan disbursements never inflate operating revenue.',
+      },
+      {
+        title: 'Statement of Changes in Equity & Financial Notes',
+        detail: 'Complete IFRS-aligned financial statement suite ready for annual filings and due diligence.',
+      },
+    ],
+    deepDiveHeading: 'Built for Nigerian SMEs preparing for growth, loans, and audits',
+    deepDiveParagraphs: [
+      'Commercial banks, microfinance lenders, and institutional investors in Nigeria always request a Balance Sheet and Cash Flow Statement alongside your P&L. With RovaFlow, all five core financial statements stay live and exportable year-round.',
+    ],
+    howToHeading: 'How to view your Balance Sheet & Cash Flow in 3 steps',
+    workflow: [
+      {
+        step: '01',
+        title: 'Enter opening balances & assets',
+        description: 'Add your starting bank balances, existing loans, and fixed assets in minutes.',
+      },
+      {
+        step: '02',
+        title: 'Run daily operations in RovaFlow',
+        description: 'Send invoices, record expenses, import bank statements, and track inventory as usual.',
+      },
+      {
+        step: '03',
+        title: 'Open your live financial statements',
+        description: 'Navigate to Balance Sheet or Cash Flow anytime to inspect your position and export PDF/CSV.',
+      },
+    ],
+    pricingQuestionHeading: 'How much does Balance Sheet & Cash Flow software cost in Nigeria?',
+    pricingAnswerSummary:
+      'Both Balance Sheet and Cash Flow Statements are included on RovaFlow Basic from ₦100 daily (₦3,000/month), with zero extra fees.',
+    faqs: [
+      {
+        question: 'Does RovaFlow automatically separate loans and capital from income on the Balance Sheet?',
+        answer:
+          'Yes. Loans received are recorded as liabilities and owner investments as equity, keeping your Balance Sheet accurate and preventing inflated tax calculations.',
+      },
+      {
+        question: 'Can I export my Balance Sheet and Cash Flow Statement for a bank loan or audit?',
+        answer:
+          'Yes. You can export clean PDF and CSV financial statements directly from your RovaFlow workspace anytime.',
+      },
+    ],
+  },
 ];
 
 export const SEO_SOFTWARE_PAGE_BY_SLUG: Record<string, SeoSoftwarePageDef> = Object.fromEntries(

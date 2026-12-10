@@ -1227,8 +1227,8 @@ export default function LandingPage() {
                 <li><Link to="/best-record-keeping-software-in-nigeria">Record-keeping software</Link></li>
                 <li><Link to="/best-business-management-software-in-nigeria">Business management</Link></li>
                 <li><Link to="/best-financial-management-software-for-smes">SME financial management</Link></li>
-                <li><a href="#platform">General ledger &amp; P&amp;L</a></li>
-                <li><a href="#platform">Balance sheet &amp; cash flow</a></li>
+                <li><Link to="/general-ledger-and-profit-loss">General ledger &amp; P&amp;L</Link></li>
+                <li><Link to="/balance-sheet-and-cash-flow">Balance sheet &amp; cash flow</Link></li>
               </ul>
             </div>
             <div>
@@ -1238,7 +1238,7 @@ export default function LandingPage() {
                 <li><Link to="/blog">Blog &amp; SME Guides</Link></li>
                 <li><Link to="/solutions">Solutions</Link></li>
                 <li><Link to="/pricing">Pricing</Link></li>
-                <li><Link to="/app/referrals">Refer &amp; Earn</Link></li>
+                <li><Link to="/referrals">Refer &amp; Earn</Link></li>
                 <li><Link to="/login">Sign in</Link></li>
               </ul>
             </div>

@@ -263,7 +263,7 @@ export default function App() {
           <Route path="/invoice/pay/:id" element={<PublicInvoicePaymentPage />} />
           <Route path="/invoice/:id/pay" element={<PublicInvoicePaymentPage />} />
           <Route path="/pay/:slug" element={<PublicCheckoutPage />} />
-          <Route path="/referrals" element={<Navigate to="/app/referrals" replace />} />
+          <Route path="/referrals" element={<PartnerPortalPage />} />
           <Route path="/admin/referrals" element={<Navigate to="/app/admin/referrals" replace />} />
 
           {/* Protected app — wrapped in SubscriptionProvider */}
