@@ -1,15 +1,14 @@
 /**
- * Build-time Plain-HTML Prerenderer for AI Search & SEO Crawlers (GEO)
+ * Build-time Plain-HTML Prerenderer & XML Sitemap Generator for AI Search & SEO Crawlers
  *
  * Generates static `dist/<route>/index.html` files for:
- *  - /pricing
- *  - /blog
- *  - All 13 SEO software pages (/<slug>)
- *  - All 25 Nigerian SME finance & tax blog guides (/blog/<slug>)
+ *  - / (Homepage)
+ *  - /features, /solutions, /pricing, /company, /referrals, /blog, /privacy, /terms
+ *  - All SEO software & financial statement pages (/<slug>)
+ *  - All Nigerian SME finance & tax blog guides (/blog/<slug>)
  *
- * Non-JS crawlers (OAI-SearchBot, PerplexityBot, Bingbot, ClaudeBot, Googlebot)
- * receive complete semantic HTML + canonical tags + JSON-LD Schema directly in HTML,
- * while human browsers seamlessly mount the full interactive Vite React app.
+ * Also auto-generates `public/sitemap.xml` and `dist/sitemap.xml` with `<lastmod>` dates
+ * so sitemap URLs always match live public routes with zero drift or broken links.
  */
 
 import fs from 'node:fs';
@@ -19,7 +18,42 @@ import { build } from 'esbuild';
 
 const ROOT = process.cwd();
 const DIST = path.join(ROOT, 'dist');
+const PUBLIC_DIR = path.join(ROOT, 'public');
 const BASE_URL = 'https://rovabusiness.com';
+const TODAY_ISO = new Date().toISOString().slice(0, 10);
+
+const OFFICIAL_IDENTITY_P1 =
+  'RovaFlow is a Nigerian financial technology platform providing AI-powered bookkeeping and financial management tools for small businesses and SMEs.';
+const OFFICIAL_IDENTITY_P2 =
+  'The platform helps businesses record transactions, track income and expenses, monitor cash flow, manage financial records and understand their financial performance.';
+const OFFICIAL_IDENTITY_P3 =
+  'RovaFlow is designed to make financial management more accessible to Nigerian small businesses, including businesses that have traditionally relied on notebooks, spreadsheets and manual record-keeping.';
+
+const ORG_NODE = {
+  '@type': 'Organization',
+  '@id': `${BASE_URL}/#organization`,
+  name: 'RovaFlow',
+  legalName: 'ROVA SOFTWARE LIMITED',
+  alternateName: ['ROVA', 'ROVA Business'],
+  url: `${BASE_URL}/`,
+  logo: {
+    '@type': 'ImageObject',
+    url: `${BASE_URL}/icons/icon-512x512.png`,
+  },
+  description: OFFICIAL_IDENTITY_P1,
+  email: 'Officialrovabusiness@gmail.com',
+  contactPoint: [
+    {
+      '@type': 'ContactPoint',
+      contactType: 'customer support',
+      telephone: '+2349138810246',
+      email: 'Officialrovabusiness@gmail.com',
+      areaServed: 'NG',
+      availableLanguage: ['en'],
+    },
+  ],
+  areaServed: { '@type': 'Country', name: 'Nigeria' },
+};
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -27,6 +61,18 @@ function escapeHtml(str) {
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;');
+}
+
+function makeBreadcrumb(crumbs) {
+  return {
+    '@type': 'BreadcrumbList',
+    itemListElement: crumbs.map((c, idx) => ({
+      '@type': 'ListItem',
+      position: idx + 1,
+      name: c.name,
+      item: c.path === '/' ? `${BASE_URL}/` : `${BASE_URL}${c.path}`,
+    })),
+  };
 }
 
 async function importTsModule(entryPath, tmpOutName) {
@@ -48,7 +94,7 @@ async function importTsModule(entryPath, tmpOutName) {
 }
 
 function buildHtmlPage(template, { title, description, canonicalPath, jsonLd, bodyHtml }) {
-  const canonicalUrl = `${BASE_URL}${canonicalPath}`;
+  const canonicalUrl = canonicalPath === '/' ? `${BASE_URL}/` : `${BASE_URL}${canonicalPath}`;
   let html = template;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(title)}</title>`);
@@ -72,13 +118,26 @@ function buildHtmlPage(template, { title, description, canonicalPath, jsonLd, bo
     /<meta\s+property="og:url"\s+content="[^"]*"\s*\/?>/i,
     `<meta property="og:url" content="${escapeHtml(canonicalUrl)}" />`
   );
+  html = html.replace(
+    /<meta\s+name="twitter:title"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:title" content="${escapeHtml(title)}" />`
+  );
+  html = html.replace(
+    /<meta\s+name="twitter:description"\s+content="[^"]*"\s*\/?>/i,
+    `<meta name="twitter:description" content="${escapeHtml(description)}" />`
+  );
 
+  // Replace existing Schema.org JSON-LD block cleanly (never duplicate)
   if (jsonLd) {
-    const schemaTag = `<script type="application/ld+json">\n${JSON.stringify(jsonLd)}\n</script>\n</head>`;
-    html = html.replace('</head>', schemaTag);
+    const schemaBlock = `<!-- ROVA_SCHEMA_START -->\n  <script type="application/ld+json">\n${JSON.stringify(jsonLd, null, 2)}\n  </script>\n  <!-- ROVA_SCHEMA_END -->`;
+    if (/<!-- ROVA_SCHEMA_START -->[\s\S]*?<!-- ROVA_SCHEMA_END -->/.test(html)) {
+      html = html.replace(/<!-- ROVA_SCHEMA_START -->[\s\S]*?<!-- ROVA_SCHEMA_END -->/, schemaBlock);
+    } else {
+      html = html.replace('</head>', `${schemaBlock}\n</head>`);
+    }
   }
 
-  // Inject plain semantic HTML inside <div id="root">...</div> so non-JS AI crawlers read full content
+  // Inject plain semantic HTML inside <div id="root">...</div> so non-JS AI & search crawlers read full content
   html = html.replace(
     '<div id="root"></div>',
     `<div id="root">${bodyHtml}</div>`
@@ -111,13 +170,14 @@ function renderSeoSoftwareBody(page) {
     .join('');
 
   return `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
-  <p><a href="/">RovaFlow</a> / ${escapeHtml(page.title)}</p>
+  <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / ${escapeHtml(page.title)}</nav>
   <h1>${escapeHtml(page.headline)} ${escapeHtml(page.headlineMuted || '')}</h1>
   <p>${escapeHtml(page.intro)}</p>
   <section><h2>${escapeHtml(page.directAnswerQuestion)}</h2><p>${escapeHtml(page.directAnswerSummary)}</p></section>
   <section><h2>${escapeHtml(page.whyHeading)}</h2><p>${escapeHtml(page.whySummary)}</p><ul>${caps}</ul></section>
   ${rows ? `<section><h2>Comparison</h2><table><thead><tr><th>Feature</th><th>RovaFlow</th><th>Spreadsheets</th><th>Foreign Apps</th></tr></thead><tbody>${rows}</tbody></table></section>` : ''}
   ${faqs ? `<section><h2>Frequently Asked Questions</h2>${faqs}</section>` : ''}
+  <p><a href="/features">Explore Platform Features</a> · <a href="/pricing">Compare Plans &amp; Pricing</a> · <a href="/blog">SME Finance Guides</a></p>
 </main>`;
 }
 
@@ -125,7 +185,7 @@ function renderBlogBody(article) {
   const sections = (article.sections || [])
     .map((s) => {
       const paras = (s.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
-      const bullets = s.bullets?.length
+      const bullets = (s.bullets || []).length
         ? `<ul>${s.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
         : '';
       return `<section><h2>${escapeHtml(s.heading)}</h2>${paras}${bullets}</section>`;
@@ -136,67 +196,370 @@ function renderBlogBody(article) {
     .map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p>`)
     .join('');
 
-  return `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
-  <p><a href="/">RovaFlow</a> / <a href="/blog">Blog</a> / ${escapeHtml(article.category)}</p>
+  return `<article style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+  <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / <a href="/blog">Blog</a> / ${escapeHtml(article.category)}</nav>
   <h1>${escapeHtml(article.title)}</h1>
-  <p>By RovaFlow Finance &amp; Accounting Team · Updated ${escapeHtml(article.lastUpdated)} · ${escapeHtml(article.readTime)}</p>
-  <section><h2>${escapeHtml(article.searchQuestion)}</h2><p>${escapeHtml(article.directAnswer)}</p></section>
+  <p>${escapeHtml(article.intro)}</p>
+  <section><h2>Quick Answer</h2><p>${escapeHtml(article.quickAnswer)}</p></section>
   ${sections}
   ${faqs ? `<section><h2>Frequently Asked Questions</h2>${faqs}</section>` : ''}
-</main>`;
+  <p><a href="/features">Platform Features</a> · <a href="/pricing">RovaFlow Pricing</a> · <a href="/blog">All SME Finance Guides</a></p>
+</article>`;
+}
+
+function writeSitemapXml(entries) {
+  const xml =
+    `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+    entries
+      .map(
+        (e) =>
+          `  <url>\n    <loc>${e.loc}</loc>\n    <lastmod>${TODAY_ISO}</lastmod>\n    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n  </url>`
+      )
+      .join('\n') +
+    `\n</urlset>\n`;
+
+  fs.writeFileSync(path.join(DIST, 'sitemap.xml'), xml, 'utf8');
+  fs.writeFileSync(path.join(PUBLIC_DIR, 'sitemap.xml'), xml, 'utf8');
 }
 
 async function main() {
-  const templatePath = path.join(DIST, 'index.html');
-  if (!fs.existsSync(templatePath)) {
-    throw new Error('dist/index.html not found. Run vite build first.');
+  const indexPath = path.join(DIST, 'index.html');
+  if (!fs.existsSync(indexPath)) {
+    throw new Error('dist/index.html not found. Run vite build before prerender-seo.mjs.');
   }
-  const template = fs.readFileSync(templatePath, 'utf8');
 
-  const [{ SEO_SOFTWARE_PAGES }, { BLOG_ARTICLES }] = await Promise.all([
-    importTsModule(path.join(ROOT, 'src/data/seoSoftwarePages.ts'), 'seo'),
-    importTsModule(path.join(ROOT, 'src/data/blogArticles.ts'), 'blog'),
-  ]);
+  const template = fs.readFileSync(indexPath, 'utf8');
 
+  const seoMod = await importTsModule(path.join(ROOT, 'src', 'data', 'seoSoftwarePages.ts'), 'seo');
+  const blogMod = await importTsModule(path.join(ROOT, 'src', 'data', 'blogArticles.ts'), 'blog');
+
+  const SEO_SOFTWARE_PAGES = seoMod.SEO_SOFTWARE_PAGES || [];
+  const BLOG_ARTICLES = blogMod.BLOG_ARTICLES || [];
+
+  const sitemapEntries = [];
   let count = 0;
 
-  // 1. Prerender /pricing
+  // 1. Prerender Homepage (/)
+  const homeSoftwareLinks = SEO_SOFTWARE_PAGES.slice(0, 8)
+    .map((p) => `<li><a href="/${escapeHtml(p.slug)}">${escapeHtml(p.title)}</a></li>`)
+    .join('');
+
+  writeRouteHtml(
+    '/',
+    buildHtmlPage(template, {
+      title: 'RovaFlow | AI-Powered Bookkeeping & Financial Management for Nigerian SMEs',
+      description: `${OFFICIAL_IDENTITY_P1} ${OFFICIAL_IDENTITY_P2}`,
+      canonicalPath: '/',
+      bodyHtml: `<main style="max-width:960px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <header>
+          <nav aria-label="Primary"><a href="/">RovaFlow</a> · <a href="/features">Features</a> · <a href="/solutions">Solutions</a> · <a href="/pricing">Pricing</a> · <a href="/company">About ROVA</a> · <a href="/blog">Blog</a> · <a href="/referrals">Refer &amp; Earn</a></nav>
+          <h1>One platform for all of business finance. AI bookkeeping, invoicing, payroll, and taxes—working 24/7.</h1>
+          <p>${escapeHtml(OFFICIAL_IDENTITY_P1)}</p>
+          <p>${escapeHtml(OFFICIAL_IDENTITY_P2)}</p>
+          <p>${escapeHtml(OFFICIAL_IDENTITY_P3)}</p>
+        </header>
+        <section>
+          <h2>Core Capabilities for Nigerian Small Businesses and SMEs</h2>
+          <ul>
+            <li><strong>AI Bank Statement Processing:</strong> Upload PDF or CSV statements from Nigerian banks (PalmPay, OPay, GTBank, Access, Zenith), group repeated counterparties, and classify transactions with AI assistance.</li>
+            <li><strong>Automated Bookkeeping &amp; Double-Entry Accounting:</strong> Record Money In and Money Out while RovaFlow maintains your General Ledger, Trial Balance, Profit &amp; Loss, Balance Sheet, and Cash Flow automatically.</li>
+            <li><strong>Invoicing, Receipts &amp; Paystack Payment Links:</strong> Send branded PDF invoices and payment receipts and collect payments directly into your Nigerian bank account.</li>
+            <li><strong>WhatsApp &amp; Web AI Financial Assistant:</strong> Record sales and expenses, scan receipts, and check profit or unpaid invoices in plain English.</li>
+            <li><strong>Inventory, Payroll &amp; Nigerian Tax Readiness:</strong> Manage stock, run staff payroll with PAYE, and track VAT, CIT, WHT, CGT, and Personal Income Tax under the Nigeria Tax Act 2025.</li>
+          </ul>
+        </section>
+        <section>
+          <h2>Explore RovaFlow Solutions &amp; Guides</h2>
+          <ul>${homeSoftwareLinks}</ul>
+        </section>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/`, changefreq: 'weekly', priority: '1.0' });
+  count++;
+
+  // 2. Prerender /features
+  writeRouteHtml(
+    '/features',
+    buildHtmlPage(template, {
+      title: 'Platform Features | RovaFlow AI Bookkeeping & Financial Management',
+      description:
+        'Explore every RovaFlow feature for Nigerian small businesses and SMEs: AI bank statement processing, automated bookkeeping, invoicing, Paystack links, inventory, payroll, and Nigerian tax compliance.',
+      canonicalPath: '/features',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Features', path: '/features' },
+          ]),
+          {
+            '@type': 'SoftwareApplication',
+            name: 'RovaFlow',
+            applicationCategory: 'BusinessApplication',
+            operatingSystem: 'Web, iOS, Android (PWA)',
+            url: `${BASE_URL}/features`,
+            publisher: { '@id': `${BASE_URL}/#organization` },
+            description: OFFICIAL_IDENTITY_P1,
+          },
+        ],
+      },
+      bodyHtml: `<main style="max-width:900px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Features</nav>
+        <h1>RovaFlow Platform Features</h1>
+        <p>${escapeHtml(OFFICIAL_IDENTITY_P1)} ${escapeHtml(OFFICIAL_IDENTITY_P2)}</p>
+        <h2>AI Bookkeeping, Bank Statements &amp; Banking</h2>
+        <ul>
+          <li>Income &amp; expense recording (Money In / Money Out)</li>
+          <li>ROVA AI auto-categorisation &amp; plain-English chat bookkeeping</li>
+          <li>AI Bank Statement Engine (PDF &amp; CSV + password-protected PDFs) with counterparty grouping</li>
+          <li>WhatsApp AI bookkeeper, voice notes &amp; receipt scanning</li>
+          <li>Bank &amp; Gmail alert auto-sync, budgets &amp; recurring schedules</li>
+        </ul>
+        <h2>Invoicing, Accounting, Operations &amp; Nigerian Tax Compliance</h2>
+        <ul>
+          <li>Branded PDF invoices, customer receipts &amp; Paystack payment links</li>
+          <li>Double-entry General Ledger, Trial Balance, Profit &amp; Loss, Balance Sheet &amp; Cash Flow</li>
+          <li>Inventory &amp; stock control, staff payroll &amp; role-based permissions</li>
+          <li>Personal Income Tax (PIT) Mode, isolated PIT Statement Ledger &amp; Nigeria Tax Act 2025 tools (VAT, WHT, CIT, CGT, PIT)</li>
+        </ul>
+        <p><a href="/pricing">Compare Plans &amp; Pricing</a> · <a href="/solutions">Solutions</a> · <a href="/company">About ROVA</a></p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/features`, changefreq: 'monthly', priority: '0.9' });
+  count++;
+
+  // 3. Prerender /solutions
+  writeRouteHtml(
+    '/solutions',
+    buildHtmlPage(template, {
+      title: 'Solutions for Nigerian Small Businesses & SMEs | RovaFlow',
+      description:
+        'Discover how RovaFlow serves Nigerian retail shops, traders, service agencies, freelancers, growing SMEs, and individuals managing Personal Income Tax.',
+      canonicalPath: '/solutions',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Solutions', path: '/solutions' },
+          ]),
+          {
+            '@type': 'WebPage',
+            name: 'Solutions for Nigerian Small Businesses & SMEs',
+            url: `${BASE_URL}/solutions`,
+            description: OFFICIAL_IDENTITY_P3,
+          },
+        ],
+      },
+      bodyHtml: `<main style="max-width:900px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Solutions</nav>
+        <h1>Built for How Nigerian Businesses Actually Operate</h1>
+        <p>${escapeHtml(OFFICIAL_IDENTITY_P3)}</p>
+        <ul>
+          <li><strong>Shops, Supermarkets &amp; Traders:</strong> Stock control, COGS, PalmPay/OPay/bank statement imports, and WhatsApp receipts.</li>
+          <li><strong>Agencies, Freelancers &amp; Consultants:</strong> Branded Naira invoices, Paystack payment links, overdue reminders, and live P&amp;L.</li>
+          <li><strong>Multi-Staff Companies &amp; Teams:</strong> Role-based staff accounts, monthly payroll, PAYE schedules, and double-entry accounting.</li>
+          <li><strong>Individuals &amp; Tax-Ready Businesses:</strong> Personal Income Tax (PIT) Mode, isolated PIT Statement Ledger, and NTA 2025 tax tracking.</li>
+        </ul>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/solutions`, changefreq: 'monthly', priority: '0.8' });
+  count++;
+
+  // 4. Prerender /pricing
   writeRouteHtml(
     '/pricing',
     buildHtmlPage(template, {
-      title: 'RovaFlow Pricing | Compare Plans in Nigeria (From ₦100 Daily)',
+      title: 'RovaFlow Pricing | Basic (₦100/day · ₦3,000/mo) & Business (₦500/day · ₦15,000/mo)',
       description:
-        'Compare RovaFlow plans for Nigerian businesses. Basic starts at ₦100/day or ₦3,000/month. Business is ₦500/day or ₦15,000/month with inventory, payroll, and staff accounts.',
+        'Compare RovaFlow plans for Nigerian small businesses and SMEs. ROVA Basic starts at ₦100/day (₦3,000/month) and ROVA Business is ₦500/day (₦15,000/month). Optional managed tax filing is ₦5,000 per filing.',
       canonicalPath: '/pricing',
       jsonLd: {
         '@context': 'https://schema.org',
-        '@type': 'FAQPage',
-        mainEntity: [
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Pricing', path: '/pricing' },
+          ]),
           {
-            '@type': 'Question',
-            name: 'How much does RovaFlow cost in Nigeria?',
-            acceptedAnswer: {
-              '@type': 'Answer',
-              text: 'ROVA Basic costs ₦100/day or ₦3,000/month. ROVA Business costs ₦500/day or ₦15,000/month and includes inventory management, payroll, and team accounts. Optional managed tax filing is ₦5,000 per filing.',
-            },
+            '@type': 'SoftwareApplication',
+            name: 'RovaFlow',
+            applicationCategory: 'BusinessApplication',
+            operatingSystem: 'Web, iOS, Android (PWA)',
+            url: `${BASE_URL}/pricing`,
+            publisher: { '@id': `${BASE_URL}/#organization` },
+            offers: [
+              { '@type': 'Offer', name: 'ROVA Basic', price: '3000', priceCurrency: 'NGN' },
+              { '@type': 'Offer', name: 'ROVA Business', price: '15000', priceCurrency: 'NGN' },
+            ],
+          },
+          {
+            '@type': 'FAQPage',
+            mainEntity: [
+              {
+                '@type': 'Question',
+                name: 'How much does RovaFlow cost in Nigeria?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'ROVA Basic costs ₦100/day or ₦3,000/month. ROVA Business costs ₦500/day or ₦15,000/month and includes AI bank statement processing, inventory management, payroll, and team accounts. Optional managed tax filing is ₦5,000 per filing.',
+                },
+              },
+              {
+                '@type': 'Question',
+                name: 'Are invited staff charged separately on RovaFlow?',
+                acceptedAnswer: {
+                  '@type': 'Answer',
+                  text: 'No. On the ROVA Business plan, invited staff members inherit the business owner subscription automatically at no extra cost.',
+                },
+              },
+            ],
           },
         ],
       },
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Pricing</nav>
         <h1>Compare RovaFlow Plans</h1>
-        <p>Start from ₦100 daily. Upgrade anytime when your team needs payroll, inventory, and staff roles.</p>
+        <p>Start from ₦100 daily. Upgrade anytime when your business needs AI bank statements, payroll, inventory, and staff roles.</p>
         <table><thead><tr><th>Plan</th><th>Monthly</th><th>Daily</th><th>Best For</th></tr></thead>
         <tbody>
-          <tr><td>ROVA Basic</td><td>₦3,000/month</td><td>₦100/day</td><td>Solo founders &amp; small businesses (bookkeeping, bank sync, invoicing, receipts, customers, financial statements, tax tools)</td></tr>
-          <tr><td>ROVA Business</td><td>₦15,000/month</td><td>₦500/day</td><td>Growing SMEs &amp; teams (everything in Basic + Inventory, Payroll &amp; Payslips, Team Roles &amp; Permissions)</td></tr>
+          <tr><td>ROVA Basic</td><td>₦3,000/month</td><td>₦100/day</td><td>Entrepreneurs &amp; small businesses (bookkeeping, bank sync, invoicing, receipts, customers, financial statements, tax tools)</td></tr>
+          <tr><td>ROVA Business</td><td>₦15,000/month</td><td>₦500/day</td><td>Growing SMEs &amp; teams (everything in Basic + AI Bank Statement Engine, WhatsApp AI, Inventory, Payroll &amp; Payslips, Team Roles &amp; Permissions)</td></tr>
           <tr><td>Enterprise</td><td>Custom</td><td>Custom</td><td>Multi-branch businesses needing custom workflows and dedicated support</td></tr>
         </tbody></table>
       </main>`,
     })
   );
+  sitemapEntries.push({ loc: `${BASE_URL}/pricing`, changefreq: 'monthly', priority: '0.9' });
   count++;
 
-  // 2. Prerender /blog hub
+  // 5. Prerender /company (About & Contact)
+  writeRouteHtml(
+    '/company',
+    buildHtmlPage(template, {
+      title: 'About ROVA (RovaFlow) | Nigerian Financial Technology Platform for SMEs',
+      description: `${OFFICIAL_IDENTITY_P1} ${OFFICIAL_IDENTITY_P3}`,
+      canonicalPath: '/company',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'About ROVA', path: '/company' },
+          ]),
+          {
+            '@type': 'AboutPage',
+            name: 'About ROVA (RovaFlow)',
+            url: `${BASE_URL}/company`,
+            mainEntity: { '@id': `${BASE_URL}/#organization` },
+            description: `${OFFICIAL_IDENTITY_P1} ${OFFICIAL_IDENTITY_P2}`,
+          },
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / About ROVA</nav>
+        <h1>About RovaFlow (ROVA SOFTWARE LIMITED)</h1>
+        <p>${escapeHtml(OFFICIAL_IDENTITY_P1)}</p>
+        <p>${escapeHtml(OFFICIAL_IDENTITY_P2)}</p>
+        <p>${escapeHtml(OFFICIAL_IDENTITY_P3)}</p>
+        <h2>Contact RovaFlow Support</h2>
+        <p>Email: Officialrovabusiness@gmail.com · WhatsApp Support: +234 913 881 0246 · Website: https://rovabusiness.com/</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/company`, changefreq: 'monthly', priority: '0.7' });
+  count++;
+
+  // 6. Prerender /referrals (Public Partner Portal)
+  writeRouteHtml(
+    '/referrals',
+    buildHtmlPage(template, {
+      title: 'ROVA Partner & Referral Program | Earn by Referring Nigerian Businesses',
+      description:
+        'Join the RovaFlow Partner & Referral Program without needing a RovaFlow business subscription. Share your referral link and track verified signups.',
+      canonicalPath: '/referrals',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Refer & Earn', path: '/referrals' },
+          ]),
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Refer &amp; Earn</nav>
+        <h1>RovaFlow Partner &amp; Referral Program</h1>
+        <p>Join the RovaFlow Referral Partner Portal, get your referral link, track verified signups, and add your Nigerian payout bank account without creating a paid RovaFlow business workspace.</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/referrals`, changefreq: 'monthly', priority: '0.6' });
+  count++;
+
+  // 7. Prerender /privacy and /terms
+  writeRouteHtml(
+    '/privacy',
+    buildHtmlPage(template, {
+      title: 'Privacy Policy | RovaFlow (ROVA SOFTWARE LIMITED)',
+      description:
+        'Read the RovaFlow Privacy Policy explaining how ROVA SOFTWARE LIMITED collects, uses, stores, and protects business and personal information.',
+      canonicalPath: '/privacy',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Privacy Policy', path: '/privacy' },
+          ]),
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Privacy Policy</nav>
+        <h1>ROVA Privacy Policy</h1>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. RovaFlow does not sell your personal information and never collects your online banking passwords. Contact: Officialrovabusiness@gmail.com.</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/privacy`, changefreq: 'yearly', priority: '0.3' });
+  count++;
+
+  writeRouteHtml(
+    '/terms',
+    buildHtmlPage(template, {
+      title: 'Terms of Service | RovaFlow (ROVA SOFTWARE LIMITED)',
+      description:
+        'Read the RovaFlow Terms of Service governing use of the RovaFlow accounting and financial management platform provided by ROVA SOFTWARE LIMITED.',
+      canonicalPath: '/terms',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Terms of Service', path: '/terms' },
+          ]),
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Terms of Service</nav>
+        <h1>ROVA Terms of Service</h1>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. Governed by the laws of the Federal Republic of Nigeria. Contact: Officialrovabusiness@gmail.com.</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/terms`, changefreq: 'yearly', priority: '0.3' });
+  count++;
+
+  // 8. Prerender /blog hub
   const blogLinksHtml = BLOG_ARTICLES.map(
     (a) => `<li><a href="/blog/${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a> — ${escapeHtml(a.metaDescription)}</li>`
   ).join('');
@@ -205,27 +568,52 @@ async function main() {
     buildHtmlPage(template, {
       title: 'RovaFlow Blog | Nigerian Small Business Accounting, Bookkeeping & Tax Guides',
       description:
-        'Practical guides for Nigerian small business owners, traders, and freelancers on bookkeeping, profit calculation, invoicing, inventory, and Nigerian taxes.',
+        'Practical guides for Nigerian small business owners, traders, and entrepreneurs on bookkeeping, profit calculation, invoicing, inventory, and Nigerian taxes.',
       canonicalPath: '/blog',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Blog', path: '/blog' },
+          ]),
+          {
+            '@type': 'CollectionPage',
+            name: 'RovaFlow Nigerian Small Business Finance Blog',
+            url: `${BASE_URL}/blog`,
+            publisher: { '@id': `${BASE_URL}/#organization` },
+          },
+        ],
+      },
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Blog</nav>
         <h1>Nigerian Small Business Finance, Bookkeeping &amp; Tax Guides</h1>
         <ul>${blogLinksHtml}</ul>
       </main>`,
     })
   );
+  sitemapEntries.push({ loc: `${BASE_URL}/blog`, changefreq: 'weekly', priority: '0.9' });
   count++;
 
-  // 3. Prerender all 13 SEO software pages
+  // 9. Prerender all SEO software & financial statement pages
   for (const page of SEO_SOFTWARE_PAGES) {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
+        ORG_NODE,
+        makeBreadcrumb([
+          { name: 'Home', path: '/' },
+          { name: page.title, path: `/${page.slug}` },
+        ]),
         {
           '@type': 'SoftwareApplication',
           name: 'RovaFlow',
           applicationCategory: 'BusinessApplication',
-          operatingSystem: 'Web, iOS, Android',
+          operatingSystem: 'Web, iOS, Android (PWA)',
           url: `${BASE_URL}/${page.slug}`,
+          publisher: { '@id': `${BASE_URL}/#organization` },
+          description: page.metaDescription,
           offers: { '@type': 'Offer', price: '3000', priceCurrency: 'NGN' },
         },
         ...(page.faqs?.length
@@ -253,21 +641,32 @@ async function main() {
         bodyHtml: renderSeoSoftwareBody(page),
       })
     );
+    sitemapEntries.push({ loc: `${BASE_URL}/${page.slug}`, changefreq: 'monthly', priority: '0.9' });
     count++;
   }
 
-  // 4. Prerender all 25 blog guides
+  // 10. Prerender all blog guides
   for (const article of BLOG_ARTICLES) {
     const jsonLd = {
       '@context': 'https://schema.org',
       '@graph': [
+        ORG_NODE,
+        makeBreadcrumb([
+          { name: 'Home', path: '/' },
+          { name: 'Blog', path: '/blog' },
+          { name: article.title, path: `/blog/${article.slug}` },
+        ]),
         {
           '@type': 'Article',
           headline: article.title,
           description: article.metaDescription,
+          image: `${BASE_URL}/icons/icon-512x512.png`,
+          datePublished: '2026-08-04',
+          dateModified: TODAY_ISO,
           author: { '@type': 'Organization', name: 'RovaFlow Finance & Accounting Team' },
-          publisher: { '@type': 'Organization', name: 'RovaFlow', url: BASE_URL },
+          publisher: { '@id': `${BASE_URL}/#organization` },
           mainEntityOfPage: `${BASE_URL}/blog/${article.slug}`,
+          inLanguage: 'en-NG',
         },
         ...(article.faqs?.length
           ? [
@@ -294,10 +693,16 @@ async function main() {
         bodyHtml: renderBlogBody(article),
       })
     );
+    sitemapEntries.push({ loc: `${BASE_URL}/blog/${article.slug}`, changefreq: 'monthly', priority: '0.8' });
     count++;
   }
 
-  console.log(`[prerender-seo] Generated ${count} static plain-HTML pages for AI & search crawlers.`);
+  // 11. Auto-generate synced sitemap.xml in both dist/ and public/
+  writeSitemapXml(sitemapEntries);
+
+  console.log(
+    `[prerender-seo] Generated ${count} static plain-HTML pages + synced sitemap.xml (${sitemapEntries.length} URLs).`
+  );
 }
 
 main().catch((err) => {

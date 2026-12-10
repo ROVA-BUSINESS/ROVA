@@ -1,40 +1,53 @@
-# RovaFlow (rovabusiness.com)
+# RovaFlow (https://rovabusiness.com/)
 
-> RovaFlow is an AI-powered accounting, bookkeeping, invoicing, inventory, payroll, and Nigerian tax compliance platform built specifically for Nigerian small businesses, SMEs, retail shops, traders, and freelancers.
+> RovaFlow is a Nigerian financial technology platform providing AI-powered bookkeeping and financial management tools for small businesses and SMEs. The platform helps businesses record transactions, track income and expenses, monitor cash flow, manage financial records and understand their financial performance. RovaFlow is designed to make financial management more accessible to Nigerian small businesses, including businesses that have traditionally relied on notebooks, spreadsheets and manual record-keeping.
 
-## Key Facts & Pricing (NGN)
-- **Website**: https://rovabusiness.com
-- **Location / Market**: Nigeria (NGN-native, FIRS / NRS & CAC ready)
-- **ROVA Basic**: ₦100/day (auto-renews daily) or ₦3,000/month (30-day one-time payment). Includes AI bookkeeping, bank & Gmail alert sync, invoicing, receipts, customer CRM, expenses & vendor bills, full double-entry accounting statements (P&L, Balance Sheet, Cash Flow, Trial Balance, General Ledger), budgets, and VAT/WHT/CIT/PIT tax compliance tools.
-- **ROVA Business**: ₦500/day (auto-renews daily) or ₦15,000/month (30-day one-time payment). Includes everything in Basic plus Inventory & Stock Control, Payroll & Payslips, and Team Accounts with role-based permissions (invited staff inherit the owner subscription at no extra cost).
-- **Managed Tax Filing Add-On**: ₦5,000 one-time per filing (available on any plan).
+## Official Company & Product Identity
+- **Platform**: RovaFlow
+- **Company**: ROVA SOFTWARE LIMITED
+- **Website**: https://rovabusiness.com/
+- **Industry**: Financial Technology, Accounting Software, Business Management Software
+- **Target Market**: Nigerian small businesses, SMEs, retail shops, traders, service businesses, and entrepreneurs
+- **Support**: Officialrovabusiness@gmail.com | WhatsApp: +234 913 881 0246
+
+## Plans & Pricing (NGN)
+- **ROVA Basic**: ₦100/day (auto-renews daily) or ₦3,000/month (one-time 30-day access). Includes income & expense recording, ROVA AI chat bookkeeping & auto-categorisation, bank & Gmail alert sync, branded PDF invoices & receipts, Paystack payment links, customer directory & credit notes, vendor bills, double-entry General Ledger, Trial Balance, Profit & Loss, Balance Sheet, Cash Flow, budgets, and Nigerian tax compliance tools (VAT, WHT, CIT, PIT).
+- **ROVA Business**: ₦500/day (auto-renews daily) or ₦15,000/month (one-time 30-day access). Includes everything in Basic plus AI Bank Statement Processing (PDF & CSV with counterparty grouping), WhatsApp AI bookkeeper & voice notes, Inventory & Stock Control, Payroll & Payslips, and Team Accounts with role-based permissions.
+- **Managed Tax Filing Add-On**: ₦5,000 one-time per filing (available on any plan; also unlocks Personal Income Tax Mode & isolated PIT Statement Ledger).
 
 ## Core Pages
 - [Home](https://rovabusiness.com/)
-- [Pricing & Plan Comparison](https://rovabusiness.com/pricing)
-- [Features](https://rovabusiness.com/features)
-- [Solutions](https://rovabusiness.com/solutions)
+- [Platform Features](https://rovabusiness.com/features)
+- [Solutions for Nigerian Businesses](https://rovabusiness.com/solutions)
+- [Plans & Pricing](https://rovabusiness.com/pricing)
+- [About ROVA](https://rovabusiness.com/company)
 - [Nigerian Small Business Finance Blog](https://rovabusiness.com/blog)
+- [Partner & Referral Program](https://rovabusiness.com/referrals)
+- [Privacy Policy](https://rovabusiness.com/privacy)
+- [Terms of Service](https://rovabusiness.com/terms)
 
-## Software Solution Guides
-- [Best Accounting Software in Nigeria](https://rovabusiness.com/best-accounting-software-in-nigeria)
+## Software & Financial Statement Guides
 - [Best Bookkeeping Software in Nigeria](https://rovabusiness.com/best-bookkeeping-software-in-nigeria)
+- [Best Accounting Software in Nigeria](https://rovabusiness.com/best-accounting-software-in-nigeria)
+- [Best Record-Keeping Software in Nigeria](https://rovabusiness.com/best-record-keeping-software-in-nigeria)
+- [Best Business Management Software in Nigeria](https://rovabusiness.com/best-business-management-software-in-nigeria)
 - [Best Expense Tracking Software in Nigeria](https://rovabusiness.com/best-expense-tracking-software-in-nigeria)
 - [Best Invoicing Software in Nigeria](https://rovabusiness.com/best-invoicing-software-in-nigeria)
 - [Best Inventory Management Software in Nigeria](https://rovabusiness.com/best-inventory-management-software-in-nigeria)
-- [Best Payroll Software in Nigeria](https://rovabusiness.com/best-payroll-software-in-nigeria)
-- [Best Tax Software in Nigeria](https://rovabusiness.com/best-tax-software-in-nigeria)
-- [Best Financial Management Software in Nigeria](https://rovabusiness.com/best-financial-management-software-in-nigeria)
+- [Best Financial Management Software for SMEs](https://rovabusiness.com/best-financial-management-software-for-smes)
 - [Best Accounting Software for Small Businesses in Nigeria](https://rovabusiness.com/best-accounting-software-for-small-businesses-in-nigeria)
 - [Bookkeeping Software for Nigerian SMEs](https://rovabusiness.com/bookkeeping-software-for-nigerian-smes)
 - [Best Record-Keeping Software for Retail Businesses](https://rovabusiness.com/best-record-keeping-software-for-retail-businesses)
 - [Business Accounting Software for Traders](https://rovabusiness.com/business-accounting-software-for-traders)
 - [Best Bookkeeping Software for Entrepreneurs](https://rovabusiness.com/best-bookkeeping-software-for-entrepreneurs)
+- [Automated General Ledger & Profit & Loss (P&L) Software](https://rovabusiness.com/general-ledger-and-profit-loss)
+- [Automated Balance Sheet & Cash Flow Statement Software](https://rovabusiness.com/balance-sheet-and-cash-flow)
 
 ## Popular SME Finance & Tax Guides
-- [How to Know If Your Business Is Making a Profit or Loss](https://rovabusiness.com/blog/how-to-know-if-your-business-is-profitable)
-- [How to Keep Proper Financial Records for Your Small Business](https://rovabusiness.com/blog/how-to-keep-proper-financial-records-small-business)
-- [What Taxes Are Small Businesses Required to Pay in Nigeria?](https://rovabusiness.com/blog/what-taxes-small-businesses-pay-in-nigeria)
-- [How Does the New Nigerian Tax Law Affect Small Businesses?](https://rovabusiness.com/blog/how-new-nigerian-tax-law-affects-small-businesses)
-- [Difference Between Personal Income Tax and Company Income Tax in Nigeria](https://rovabusiness.com/blog/difference-between-pit-and-cit-nigeria)
-- [What Is a Tax Identification Number (TIN) and How to Get One in Nigeria](https://rovabusiness.com/blog/what-is-tin-and-how-to-get-one-nigeria)
+- [How to Keep Proper Financial Records for Small Business](https://rovabusiness.com/blog/how-to-keep-proper-financial-records-for-small-business)
+- [How to Know If Your Business Is Profitable](https://rovabusiness.com/blog/how-to-know-if-your-business-is-profitable)
+- [How to Record Daily Sales and Expenses](https://rovabusiness.com/blog/how-to-record-daily-sales-and-expenses)
+- [What Taxes Are Small Businesses Required to Pay in Nigeria?](https://rovabusiness.com/blog/what-taxes-are-small-businesses-required-to-pay-in-nigeria)
+- [How the New Nigerian Tax Law Affects Small Businesses](https://rovabusiness.com/blog/how-new-nigerian-tax-law-affects-small-businesses)
+- [Difference Between Personal Income Tax and Company Income Tax in Nigeria](https://rovabusiness.com/blog/difference-between-personal-income-tax-and-company-income-tax-nigeria)
+- [What Is a Tax Identification Number (TIN) and How to Get One in Nigeria](https://rovabusiness.com/blog/what-is-tax-identification-number-tin-how-to-get-one-nigeria)

@@ -1,53 +1,124 @@
-# RovaFlow (rovabusiness.com) — Search & AI Crawler Policy
+# RovaFlow (https://rovabusiness.com/) — Search & AI Crawler Policy
+# Legitimate search engines and AI search crawlers are explicitly permitted on all public pages.
+
 User-agent: *
 Allow: /
 Disallow: /app/
 Disallow: /api/
 Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: Googlebot
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: Bingbot
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: GPTBot
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /app/
 Disallow: /api/
+Disallow: /auth/
+Disallow: /onboarding
+Disallow: /login
+Disallow: /signup
+Disallow: /register
+Disallow: /accept-invite
+Disallow: /pay/
 
 Sitemap: https://rovabusiness.com/sitemap.xml
