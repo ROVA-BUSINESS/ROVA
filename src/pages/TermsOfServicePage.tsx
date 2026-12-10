@@ -1,23 +1,21 @@
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Mail, MessageSquare } from 'lucide-react';
 
 export default function TermsOfServicePage() {
-  const navigate = useNavigate();
-
   const sections = [
     {
-      number: '1',
+      number: '01',
       title: 'Agreement',
       content: (
         <>
-          <p>Welcome to ROVA. These Terms of Service ("Terms") govern your access to and use of the ROVA website, mobile applications, APIs, and related services (collectively, the "Services").</p>
+          <p>Welcome to ROVA. These Terms of Service (&ldquo;Terms&rdquo;) govern your access to and use of the ROVA website, mobile applications, APIs, and related services (collectively, the &ldquo;Services&rdquo;).</p>
           <p style={{ marginTop: 12 }}>By creating an account or using the Services, you agree to these Terms.</p>
-          <p style={{ marginTop: 12, fontWeight: 600, color: 'var(--error)' }}>If you do not agree, do not use the Services.</p>
+          <p style={{ marginTop: 12, fontWeight: 600, color: '#111113' }}>If you do not agree, do not use the Services.</p>
         </>
       ),
     },
     {
-      number: '2',
+      number: '02',
       title: 'Eligibility',
       content: (
         <>
@@ -27,12 +25,12 @@ export default function TermsOfServicePage() {
       ),
     },
     {
-      number: '3',
+      number: '03',
       title: 'Our Services',
       content: (
         <>
           <p>ROVA provides software that helps businesses:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column' as const, gap: 6 }}>
+          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {[
               'Record income and expenses',
               'Manage inventory',
@@ -41,30 +39,30 @@ export default function TermsOfServicePage() {
               'Monitor cash flow',
               'Use AI-powered bookkeeping features',
               'Connect with approved third-party financial services',
-            ].map(item => (
-              <li key={item} style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{item}</li>
+            ].map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
-          <p style={{ marginTop: 14, fontWeight: 600, color: 'var(--accent-primary)' }}>
+          <p style={{ marginTop: 14, fontWeight: 600, color: '#111113' }}>
             ROVA provides software tools only. Unless expressly stated, ROVA is not a bank, payment processor, investment adviser, tax adviser, or accounting firm.
           </p>
         </>
       ),
     },
     {
-      number: '4',
+      number: '04',
       title: 'User Accounts',
       content: (
         <>
           <p>You are responsible for:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column' as const, gap: 6 }}>
+          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {[
               'Providing accurate information',
               'Keeping your password secure',
               'Maintaining the confidentiality of your account',
               'Promptly notifying ROVA of unauthorized access',
-            ].map(item => (
-              <li key={item} style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{item}</li>
+            ].map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
           <p style={{ marginTop: 14 }}>You are responsible for all activity that occurs under your account.</p>
@@ -72,7 +70,7 @@ export default function TermsOfServicePage() {
       ),
     },
     {
-      number: '5',
+      number: '05',
       title: 'Subscription and Payments',
       content: (
         <>
@@ -83,7 +81,7 @@ export default function TermsOfServicePage() {
       ),
     },
     {
-      number: '6',
+      number: '06',
       title: 'Third-Party Services',
       content: (
         <>
@@ -93,47 +91,52 @@ export default function TermsOfServicePage() {
       ),
     },
     {
-      number: '7',
+      number: '07',
       title: 'AI Features',
       content: (
         <>
           <p>ROVA may use artificial intelligence to categorize transactions, generate reports, summarize financial information, and provide recommendations.</p>
           <p style={{ marginTop: 12 }}>AI-generated outputs are provided for informational purposes and should be reviewed before making financial, legal, or tax decisions.</p>
-          <p style={{ marginTop: 12, fontWeight: 600, color: 'var(--accent-primary)' }}>You remain responsible for verifying the accuracy of your records.</p>
+          <p style={{ marginTop: 12, fontWeight: 600, color: '#111113' }}>You remain responsible for verifying the accuracy of your records.</p>
         </>
       ),
     },
     {
-      number: '8',
+      number: '08',
       title: 'Acceptable Use',
       content: (
         <>
           <p>You agree not to:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column' as const, gap: 6 }}>
+          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {[
               'Use ROVA for unlawful activities.',
               'Upload malicious software.',
               'Attempt unauthorized access to our systems.',
               'Reverse engineer or copy the platform except where permitted by law.',
               "Use the Services to commit fraud or infringe another person's rights.",
-            ].map(item => (
-              <li key={item} style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{item}</li>
+            ].map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
-          <p style={{ marginTop: 14, fontWeight: 600, color: 'var(--error)' }}>
+          <p style={{ marginTop: 14, fontWeight: 600, color: '#111113' }}>
             ROVA may suspend or terminate accounts that violate these Terms.
           </p>
         </>
       ),
     },
     {
-      number: '9',
+      number: '09',
       title: 'Your Data',
       content: (
         <>
           <p>You retain ownership of the information you upload to ROVA.</p>
           <p style={{ marginTop: 12 }}>You grant ROVA a limited license to process, store, and use your data solely to provide, improve, secure, and support the Services.</p>
-          <p style={{ marginTop: 12 }}>ROVA will handle personal information in accordance with its <a href="/privacy" style={{ color: 'var(--accent-primary)', textDecoration: 'underline' }}>Privacy Policy</a>.</p>
+          <p style={{ marginTop: 12 }}>
+            ROVA will handle personal information in accordance with its{' '}
+            <Link to="/privacy" style={{ color: '#6d28d9', textDecoration: 'underline', fontWeight: 600 }}>
+              Privacy Policy
+            </Link>.
+          </p>
         </>
       ),
     },
@@ -143,7 +146,7 @@ export default function TermsOfServicePage() {
       content: (
         <>
           <p>The ROVA platform, software, trademarks, logos, designs, and content are owned by ROVA SOFTWARE LIMITED or its licensors and are protected by applicable intellectual property laws.</p>
-          <p style={{ marginTop: 12 }}>These Terms do not grant you ownership of ROVA's intellectual property.</p>
+          <p style={{ marginTop: 12 }}>These Terms do not grant you ownership of ROVA&apos;s intellectual property.</p>
         </>
       ),
     },
@@ -161,7 +164,7 @@ export default function TermsOfServicePage() {
       number: '12',
       title: 'Disclaimer',
       content: (
-        <p>The Services are provided on an "as is" and "as available" basis to the extent permitted by applicable law. ROVA does not guarantee that the Services will meet every business requirement or that all AI-generated results will be error-free.</p>
+        <p>The Services are provided on an &ldquo;as is&rdquo; and &ldquo;as available&rdquo; basis to the extent permitted by applicable law. ROVA does not guarantee that the Services will meet every business requirement or that all AI-generated results will be error-free.</p>
       ),
     },
     {
@@ -180,14 +183,14 @@ export default function TermsOfServicePage() {
       content: (
         <>
           <p>ROVA may suspend or terminate your account if:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column' as const, gap: 6 }}>
+          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
             {[
               'You violate these Terms.',
               'You use the Services illegally.',
               'Continued access poses a security risk.',
               'We are required to do so by law.',
-            ].map(item => (
-              <li key={item} style={{ color: 'var(--text-secondary)', fontSize: 14 }}>{item}</li>
+            ].map((item) => (
+              <li key={item}>{item}</li>
             ))}
           </ul>
           <p style={{ marginTop: 14 }}>You may stop using the Services and close your account at any time.</p>
@@ -218,121 +221,114 @@ export default function TermsOfServicePage() {
   ];
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
-      {/* Header */}
-      <div style={{
-        borderBottom: '1px solid var(--bg-border)',
-        background: 'var(--bg-card)',
-        position: 'sticky', top: 0, zIndex: 50,
+    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#111113', fontFamily: "'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif", WebkitFontSmoothing: 'antialiased' }}>
+      {/* Top White Nav */}
+      <nav style={{
+        height: 68, background: 'rgba(255,255,255,0.96)', backdropFilter: 'blur(12px)',
+        borderBottom: '1px solid #e4e4e7', position: 'sticky', top: 0, zIndex: 60,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
-        <div style={{ maxWidth: 900, margin: '0 auto', padding: '16px 24px', display: 'flex', alignItems: 'center', gap: 16 }}>
-          <button
-            onClick={() => navigate(-1)}
-            style={{
-              display: 'flex', alignItems: 'center', gap: 8,
-              background: 'none', border: 'none', cursor: 'pointer',
-              color: 'var(--text-secondary)', fontSize: 14, fontWeight: 500,
-              padding: '6px 12px', borderRadius: 8,
-              transition: 'all 0.15s',
-            }}
-            onMouseEnter={e => (e.currentTarget.style.background = 'var(--bg-elevated)')}
-            onMouseLeave={e => (e.currentTarget.style.background = 'none')}
-          >
-            <ArrowLeft size={16} /> Back
-          </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <img src="/rova.png" alt="ROVA" style={{ height: 28 }} />
-            <span style={{ fontWeight: 700, fontSize: 16, letterSpacing: '-0.3px' }}>ROVA</span>
+        <div style={{ width: '100%', maxWidth: 1180, padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
+          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
+            <img src="/rova-logo-transparent.png" alt="RovaFlow" style={{ width: 26, height: 26, objectFit: 'contain' }} />
+            <span style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 20, fontWeight: 600, color: '#111113', letterSpacing: '-0.03em' }}>
+              rova<span style={{ fontWeight: 400, color: '#6b6f7a' }}>flow</span>
+            </span>
+          </Link>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
+            <Link to="/features" style={{ fontSize: 14, fontWeight: 500, color: '#52525b', textDecoration: 'none' }}>Features</Link>
+            <Link to="/pricing" style={{ fontSize: 14, fontWeight: 500, color: '#52525b', textDecoration: 'none' }}>Pricing</Link>
+            <Link to="/privacy" style={{ fontSize: 14, fontWeight: 500, color: '#52525b', textDecoration: 'none' }}>Privacy</Link>
+            <Link to="/signup" style={{ padding: '8px 16px', borderRadius: 8, background: '#111113', color: '#ffffff', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
+              Get started
+            </Link>
           </div>
         </div>
-      </div>
+      </nav>
 
-      {/* Hero */}
-      <div style={{
-        background: 'linear-gradient(135deg, rgba(147,51,234,0.12) 0%, rgba(79,70,229,0.08) 100%)',
-        borderBottom: '1px solid var(--bg-border)',
-        padding: '60px 24px',
-        textAlign: 'center',
-      }}>
-        <div style={{
-          display: 'inline-flex', alignItems: 'center', gap: 8,
-          background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
-          borderRadius: 100, padding: '6px 16px', marginBottom: 20, fontSize: 12,
-          fontWeight: 600, color: 'var(--accent-primary)',
-        }}>
-          📄 Terms of Service
+      {/* Editorial Header */}
+      <header style={{ borderBottom: '1px solid #e4e4e7', padding: '64px 24px 48px', background: '#fafafa' }}>
+        <div style={{ maxWidth: 820, margin: '0 auto' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6d28d9', marginBottom: 12 }}>
+            Legal
+          </div>
+          <h1 style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 'clamp(30px, 4vw, 44px)', fontWeight: 600, letterSpacing: '-0.03em', margin: '0 0 10px', color: '#111113' }}>
+            Terms of Service
+          </h1>
+          <p style={{ color: '#52525b', fontSize: 14.5, margin: 0 }}>
+            Effective Date: <strong style={{ color: '#111113' }}>August 4, 2026</strong> · ROVA SOFTWARE LIMITED
+          </p>
         </div>
-        <h1 style={{ fontSize: 36, fontWeight: 800, marginBottom: 12, letterSpacing: '-0.5px' }}>
-          ROVA Terms of Service
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 15 }}>
-          Effective Date: <strong>August 4, 2026</strong>
-        </p>
-      </div>
+      </header>
 
-      {/* Content */}
-      <div style={{ maxWidth: 820, margin: '0 auto', padding: '48px 24px 80px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
-          {sections.map(section => (
-            <div key={section.number} style={{
-              background: 'var(--bg-card)',
-              border: '1px solid var(--bg-border)',
-              borderRadius: 16,
-              padding: '28px 32px',
+      {/* Sections */}
+      <main style={{ maxWidth: 820, margin: '0 auto', padding: '44px 24px 84px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+          {sections.map((section) => (
+            <section key={section.number} style={{
+              background: '#ffffff',
+              border: '1px solid #e4e4e7',
+              borderRadius: 12,
+              padding: '26px 28px',
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16 }}>
-                <div style={{
-                  width: 34, height: 34, borderRadius: 10,
-                  background: 'var(--accent-dim)', border: '1px solid var(--accent-border)',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 13, fontWeight: 800, color: 'var(--accent-primary)', flexShrink: 0,
-                }}>
+              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 12 }}>
+                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#6d28d9', fontFamily: "'Space Grotesk', monospace" }}>
                   {section.number}
-                </div>
-                <h2 style={{ fontSize: 17, fontWeight: 700, margin: 0 }}>
+                </span>
+                <h2 style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 18, fontWeight: 600, margin: 0, color: '#111113', letterSpacing: '-0.015em' }}>
                   {section.title}
                 </h2>
               </div>
-              <div style={{ fontSize: 14, lineHeight: 1.8, color: 'var(--text-secondary)' }}>
+              <div style={{ fontSize: 14.5, lineHeight: 1.75, color: '#3f3f46' }}>
                 {section.content}
               </div>
-            </div>
+            </section>
           ))}
 
-          {/* Contact / Footer */}
+          {/* Contact Block */}
           <div style={{
-            background: 'linear-gradient(135deg, rgba(147,51,234,0.1) 0%, rgba(79,70,229,0.06) 100%)',
-            border: '1px solid var(--accent-border)',
-            borderRadius: 16,
+            background: '#0a0a0c',
+            color: '#ffffff',
+            borderRadius: 12,
             padding: '28px 32px',
-            textAlign: 'center',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 16,
           }}>
-            <p style={{ fontSize: 14, color: 'var(--text-secondary)', marginBottom: 12 }}>
-              Questions about these Terms? Contact us at:
-            </p>
-            <a
-              href="mailto:Officialrovabusiness@gmail.com"
-              style={{
-                color: 'var(--accent-primary)', fontWeight: 700, fontSize: 15,
-                textDecoration: 'none', display: 'inline-block', marginBottom: 8,
-              }}
-            >
-              <Mail size={16} /> Officialrovabusiness@gmail.com
-            </a>
-            <p style={{ fontSize: 14, color: 'var(--text-muted)', fontWeight: 600, margin: 0 }}>
-              ROVA SOFTWARE LIMITED
-            </p>
+            <div>
+              <div style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
+                Questions about these Terms?
+              </div>
+              <div style={{ fontSize: 13.5, color: '#a1a1aa' }}>
+                ROVA SOFTWARE LIMITED · Officialrovabusiness@gmail.com · 09138810246
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+              <a
+                href="mailto:Officialrovabusiness@gmail.com"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 8, background: '#ffffff', color: '#111113', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}
+              >
+                <Mail size={14} /> Email us
+              </a>
+              <a
+                href="https://wa.me/2349138810246?text=Hello%20ROVA%2C%20I%20have%20a%20question%20about%20your%20Terms."
+                target="_blank"
+                rel="noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.22)', color: '#ffffff', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}
+              >
+                <MessageSquare size={14} /> WhatsApp Support
+              </a>
+            </div>
           </div>
         </div>
 
-        {/* Footer note */}
-        <p style={{
-          textAlign: 'center', marginTop: 48,
-          fontSize: 12, color: 'var(--text-muted)',
-        }}>
-          © 2026 ROVA SOFTWARE LIMITED. All rights reserved. · <a href="/privacy" style={{ color: 'var(--text-muted)' }}>Privacy Policy</a>
+        <p style={{ textAlign: 'center', marginTop: 40, fontSize: 12.5, color: '#71717a' }}>
+          © 2026 ROVA SOFTWARE LIMITED. All rights reserved. ·{' '}
+          <Link to="/privacy" style={{ color: '#52525b', textDecoration: 'underline' }}>Privacy Policy</Link>
         </p>
-      </div>
+      </main>
     </div>
   );
 }

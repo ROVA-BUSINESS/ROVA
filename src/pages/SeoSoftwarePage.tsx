@@ -812,7 +812,7 @@ export default function SeoSoftwarePage({ slug }: SeoSoftwarePageProps) {
                 Start now
               </Link>
               <a
-                href="https://wa.me/2348000000000?text=Hello%20ROVA%2C%20I%20would%20like%20to%20get%20started."
+                href="https://wa.me/2349138810246?text=Hello%20ROVA%2C%20I%20would%20like%20to%20get%20started."
                 target="_blank"
                 rel="noreferrer"
                 className="rva-btn"
