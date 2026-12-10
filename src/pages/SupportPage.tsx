@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { LifeBuoy, Mail, Send, CheckCircle2, Clock, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useMobile } from '../hooks/useMobile';
 import { startProductTour } from '../components/onboarding/ProductOnboardingTour';
@@ -23,6 +24,7 @@ const CATEGORIES = [
 
 export default function SupportPage() {
   const { user, profile } = useAuth();
+  const { isActive: hasActiveSubscription } = useSubscription();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const isMobile = useMobile(900);
@@ -100,7 +102,7 @@ export default function SupportPage() {
   }
 
   return (
-    <div style={{ maxWidth: 1040, margin: '0 auto', padding: isMobile ? '16px 14px 100px' : '24px 20px 100px', animation: 'fadeIn 0.25s ease' }}>
+    <div style={{ maxWidth: 1040, width: '100%', boxSizing: 'border-box', overflowX: 'hidden', margin: '0 auto', padding: isMobile ? '16px 14px 100px' : '24px 20px 100px', animation: 'fadeIn 0.25s ease' }}>
       {/* Ambient Hero Banner matching Billing & Tax Pages */}
       <div style={{
         borderRadius: 22,
@@ -159,9 +161,11 @@ export default function SupportPage() {
       {/* Main 2-Column Layout */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: isMobile ? '1fr' : '1.65fr 1fr',
+        gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1.65fr) minmax(0, 1fr)',
         gap: 20,
         alignItems: 'start',
+        width: '100%',
+        boxSizing: 'border-box',
       }}>
         {/* Left: Support Message Form */}
         <div style={{
@@ -170,6 +174,9 @@ export default function SupportPage() {
           border: colors.cardBorder,
           boxShadow: colors.cardShadow,
           padding: isMobile ? '22px 18px' : '28px 30px',
+          minWidth: 0,
+          maxWidth: '100%',
+          boxSizing: 'border-box',
         }}>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: colors.textPrimary, margin: '0 0 6px' }}>
             Send a Support Message
@@ -212,7 +219,7 @@ export default function SupportPage() {
             </div>
           ) : (
             <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: colors.textPrimary, marginBottom: 6 }}>
                     Your Name
@@ -249,7 +256,7 @@ export default function SupportPage() {
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? 'minmax(0, 1fr)' : 'minmax(0, 1fr) minmax(0, 1fr)', gap: 14 }}>
                 <div>
                   <label style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: colors.textPrimary, marginBottom: 6 }}>
                     Business Name (optional)
@@ -370,7 +377,7 @@ export default function SupportPage() {
         </div>
 
         {/* Right: Direct Contact Info & Response Guarantees */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0, maxWidth: '100%' }}>
           <div style={{
             background: colors.cardBg,
             borderRadius: 20,
@@ -445,12 +452,16 @@ export default function SupportPage() {
             </div>
           </div>
 
+          {hasActiveSubscription && (
           <div style={{
             background: colors.cardBg,
             borderRadius: 20,
             border: colors.cardBorder,
             boxShadow: colors.cardShadow,
             padding: '22px 24px',
+            minWidth: 0,
+            maxWidth: '100%',
+            boxSizing: 'border-box',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
               <div style={{
@@ -489,6 +500,7 @@ export default function SupportPage() {
             </button>
             <OnboardingReplayPanel compact />
           </div>
+          )}
         </div>
       </div>
     </div>

@@ -18,49 +18,78 @@ const FEATURE_SECTIONS: FeatureSection[] = [
     title: 'Seats, access & collaboration',
     rows: [
       { label: 'User seats included', basic: '1 owner', business: 'Owner + staff seats', enterprise: 'Unlimited seats' },
-      { label: 'Role-based staff permissions & privacy controls', basic: false, business: true, enterprise: true },
-      { label: 'Staff activity audit logs', basic: false, business: true, enterprise: true },
+      { label: 'Role-based staff permissions & financial privacy controls', basic: false, business: true, enterprise: true },
+      { label: 'Staff visibility thresholds (hide sensitive totals from staff)', basic: false, business: true, enterprise: true },
+      { label: 'Guided staff invite onboarding & activity audit logs', basic: false, business: true, enterprise: true },
       { label: 'Dedicated onboarding & account support', basic: 'Standard', business: 'Priority', enterprise: 'Dedicated advisor' },
     ],
   },
   {
-    title: 'AI bookkeeping, bank statements & banking',
+    title: 'AI bookkeeping, voice & banking',
     rows: [
-      { label: 'Income & expense recording (Money In / Money Out)', basic: true, business: true, enterprise: true },
-      { label: 'ROVA AI auto-categorisation & plain-English chat bookkeeping', basic: true, business: true, enterprise: true },
+      { label: 'Income & expense recording (Money In / Money Out + Quick Add)', basic: true, business: true, enterprise: true },
+      { label: 'Voice dictation & plain-English text transaction logging (ROVA AI)', basic: true, business: true, enterprise: true },
+      { label: 'Silent AI auto-categorisation & movable floating AI assistant', basic: true, business: true, enterprise: true },
+      { label: 'Receipt & document photo/PDF OCR expense logging', basic: true, business: true, enterprise: true },
+      { label: 'Special transaction classifications (Assets, Loans, Drawings, Capital, Transfers)', basic: true, business: true, enterprise: true },
+      { label: 'One-click transaction verification checkmarks & large-transaction undo/guard', basic: true, business: true, enterprise: true },
+      { label: 'Gmail bank-alert auto-sync (PalmPay, OPay, Moniepoint & Nigerian banks)', basic: true, business: true, enterprise: true },
+      { label: 'Mono open-banking connection & protected synced bank balances', basic: true, business: true, enterprise: true },
       { label: 'AI Bank Statement Engine (PDF & CSV + password-protected PDFs)', basic: false, business: true, enterprise: true },
       { label: 'Smart counterparty grouping & internal transfer / loan detection', basic: false, business: true, enterprise: true },
       { label: 'WhatsApp AI bookkeeper, voice notes & receipt scanning', basic: false, business: true, enterprise: true },
-      { label: 'Bank & Gmail alert auto-sync', basic: true, business: true, enterprise: true },
-      { label: 'Budgets & automated recurring schedules', basic: true, business: true, enterprise: true },
     ],
   },
   {
-    title: 'Invoicing, payments & payables',
+    title: 'Inventory & stock control',
     rows: [
-      { label: 'Branded invoices & customer receipts (PDF / WhatsApp)', basic: true, business: true, enterprise: true },
+      { label: 'Product & SKU catalog with cost price, selling price & automatic COGS', basic: true, business: true, enterprise: true },
+      { label: 'Multi-item Sales Picker linked directly to stock quantities', basic: true, business: true, enterprise: true },
+      { label: 'Anti-theft Monthly Stock Audit reconciliation (Opening + Stock-In − Sales vs. Closing)', basic: true, business: true, enterprise: true },
+      { label: 'Stock-in expense posting, low-stock alerts & real-time valuation', basic: true, business: true, enterprise: true },
+    ],
+  },
+  {
+    title: 'Invoicing, customers & payables',
+    rows: [
+      { label: 'Branded PDF invoices & official payment receipts (WhatsApp / Email / SMS)', basic: true, business: true, enterprise: true },
+      { label: 'Sequential invoice numbering, discounts, VAT & partial payment tracking', basic: true, business: true, enterprise: true },
+      { label: 'Auto-deduct incoming customer payments directly from open invoices', basic: true, business: true, enterprise: true },
       { label: 'Paystack online payment links with direct bank settlement', basic: true, business: true, enterprise: true },
-      { label: 'Customer directory, statements & credit notes', basic: true, business: true, enterprise: true },
-      { label: 'Vendor bills, partial payment tracking & overdue reminders', basic: true, business: true, enterprise: true },
+      { label: 'Customer CRM directory, purchase history, follow-up reminders & Statements of Account', basic: true, business: true, enterprise: true },
+      { label: 'Credit Notes for customer refunds, returns & invoice adjustments', basic: true, business: true, enterprise: true },
+      { label: 'Vendor bills, partial bill payments, recurring schedules & overdue reminders', basic: true, business: true, enterprise: true },
+      { label: 'SME Budgeting (Actual vs. Budget variance tracking & spending alerts)', basic: true, business: true, enterprise: true },
     ],
   },
   {
     title: 'Accounting & financial statements',
     rows: [
-      { label: 'Double-entry Journal, General Ledger & Trial Balance', basic: true, business: true, enterprise: true },
-      { label: 'Profit & Loss, Balance Sheet & Cash Flow statements', basic: true, business: true, enterprise: true },
-      { label: 'Chart of Accounts, Opening Balances & Fixed Assets depreciation', basic: true, business: true, enterprise: true },
-      { label: 'Accounting period lock & audit-ready exports', basic: true, business: true, enterprise: true },
+      { label: 'Automated double-entry Journal, General Ledger & Trial Balance', basic: true, business: true, enterprise: true },
+      { label: 'Live Profit & Loss, Balance Sheet, Cash Flow, Equity & Financial Notes', basic: true, business: true, enterprise: true },
+      { label: 'Complete IFRS/GAAP Chart of Accounts & Opening Balances migration (Auto-Balance)', basic: true, business: true, enterprise: true },
+      { label: 'Fixed Asset Register, capitalisation policy & automatic monthly depreciation', basic: true, business: true, enterprise: true },
+      { label: 'Accounting period lock & full Excel (.xlsx) / CSV financial workbook exports', basic: true, business: true, enterprise: true },
     ],
   },
   {
-    title: 'Operations, payroll & Nigerian tax compliance',
+    title: 'Payroll & Nigerian tax compliance',
     rows: [
-      { label: 'Inventory & stock control (adjustments, valuation & COGS)', basic: false, business: true, enterprise: true },
-      { label: 'Payroll runs, PAYE calculations & employee payslips', basic: false, business: true, enterprise: true },
+      { label: 'Employee profiles, automated monthly payroll runs & downloadable payslips', basic: false, business: true, enterprise: true },
+      { label: 'Automatic Nigerian PAYE & statutory payroll deductions', basic: false, business: true, enterprise: true },
+      { label: 'Nigeria Tax Act 2025 tools (VAT, WHT, CIT, CGT & PIT) + Tax Savings Finder', basic: true, business: true, enterprise: true },
       { label: 'Personal Income Tax (PIT) Mode & isolated PIT Statement Ledger', basic: 'With Tax Filing', business: true, enterprise: true },
-      { label: 'Nigeria Tax Act 2025 tools (VAT, WHT, CIT, CGT & PIT)', basic: true, business: true, enterprise: true },
       { label: 'Managed FIRS / NRS & State IRS Tax Filing service', basic: 'Optional add-on', business: 'Optional add-on', enterprise: 'Dedicated advisor' },
+    ],
+  },
+  {
+    title: 'Mobile app, productivity & rewards',
+    rows: [
+      { label: 'Installable Mobile PWA (Android & iOS) with offline shell caching', basic: true, business: true, enterprise: true },
+      { label: 'Scheduled lock-screen Web Push daily transaction reminders', basic: true, business: true, enterprise: true },
+      { label: 'Interactive step-by-step contextual feature walkthroughs & replay hub', basic: true, business: true, enterprise: true },
+      { label: 'Global quick search across transactions, invoices, customers & reports', basic: true, business: true, enterprise: true },
+      { label: 'Dark & Light mode + Partner & Referral Rewards dashboard', basic: true, business: true, enterprise: true },
     ],
   },
 ];
@@ -403,7 +432,7 @@ export default function FeaturesPage() {
                 <span className="fp-pill fp-pill-neutral">Basic</span>
                 <h2 className="fp-tier-title">Entrepreneurs</h2>
                 <div className="fp-caption">
-                  Daily bookkeeping, invoicing, receipts, bank sync, financial statements &amp; tax tools.
+                  Daily bookkeeping, voice &amp; text AI, inventory, invoicing, bank sync, financial statements &amp; tax tools.
                 </div>
                 <Link to="/signup" className="fp-btn-outline">
                   Get started
@@ -415,7 +444,7 @@ export default function FeaturesPage() {
                 <span className="fp-pill fp-pill-purple">Business · Most Popular</span>
                 <h2 className="fp-tier-title">Growing Teams</h2>
                 <div className="fp-caption">
-                  Adds AI Bank Statement processing, WhatsApp AI, inventory, payroll &amp; staff roles.
+                  Adds AI Bank Statement processing, WhatsApp AI, payroll, PAYE payslips &amp; multi-staff roles.
                 </div>
                 <Link to="/signup" className="fp-btn-primary">
                   Get started

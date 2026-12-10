@@ -1,7 +1,7 @@
 /**
  * RovaFlow Contextual Feature Onboarding Definitions & State Persistence
  *
- * - 11 independent feature tours (each triggered on first visit to that feature).
+ * - 12 independent feature tours (each triggered on first visit to that feature).
  * - 13 contextual first-use subfeature tooltips.
  * - Completion/skip state persisted independently per user per feature in
  *   `profiles.onboarding_tours_state` (with localStorage mirror for instant reads).
@@ -12,6 +12,7 @@ import { supabase } from './supabase';
 
 export type FeatureTourKey =
   | 'dashboard'
+  | 'voice_text_entry'
   | 'transactions'
   | 'banking'
   | 'invoicing'
@@ -47,6 +48,10 @@ export interface OnboardingStepDef {
   /** Optional ordered fallback CSS selectors for spotlighting; omitted = centered modal */
   selectors?: string[];
   preferredPlacement?: 'right' | 'bottom' | 'top' | 'left';
+  /** Automatically open the Floating ROVA AI Assistant panel for this step */
+  openFloatingAssistant?: boolean;
+  /** Restrict this step to Business plan subscribers only */
+  businessOnly?: boolean;
   isFinal?: boolean;
 }
 
@@ -96,6 +101,41 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
           'Record a new In or Out transaction directly from here without leaving the dashboard.',
         selectors: ['[data-tour="add-transaction-btn"]'],
         preferredPlacement: 'bottom',
+        isFinal: true,
+      },
+    ],
+  },
+
+  voice_text_entry: {
+    key: 'voice_text_entry',
+    label: 'Voice & Text Transactions',
+    route: '/app/dashboard',
+    steps: [
+      {
+        id: 'vt_open_assistant',
+        title: 'Record by Voice or Text',
+        description:
+          'Tap the ROVA AI button from any page to log sales or expenses hands-free — no forms needed.',
+        selectors: ['[data-tour="floating-assistant-btn"]', '[data-tour="nav-assistant"]'],
+        preferredPlacement: 'left',
+      },
+      {
+        id: 'vt_voice_input',
+        title: 'Speak Your Transaction',
+        description:
+          'Tap the microphone and speak naturally — e.g. "Sold 5 bags of rice for ₦250,000 cash" or "Paid ₦15,000 for fuel" — then tap the checkmark to confirm.',
+        selectors: ['[data-tour="floating-assistant-mic"]', '[data-tour="floating-assistant-input"]'],
+        preferredPlacement: 'left',
+        openFloatingAssistant: true,
+      },
+      {
+        id: 'vt_text_input',
+        title: 'Or Type in Plain English',
+        description:
+          'Prefer typing? Enter a sale or expense like "Spent ₦30,000 on shop rent" and hit Send. ROVA AI logs and categorises it in your books automatically.',
+        selectors: ['[data-tour="floating-assistant-input"]', '[data-tour="floating-assistant-btn"]'],
+        preferredPlacement: 'left',
+        openFloatingAssistant: true,
         isFinal: true,
       },
     ],
@@ -351,12 +391,14 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
         title: 'Payroll & Payslips',
         description:
           'Manage employee profiles, run monthly payroll, generate payslips, and record salary disbursements.',
+        businessOnly: true,
       },
       {
         id: 'ops_team',
         title: 'Team Roles & Permissions',
         description:
           'Invite staff or accountants with role-based access (Owner, Admin, Accountant, Staff) and track actions in the Activity Log.',
+        businessOnly: true,
         isFinal: true,
       },
     ],
@@ -414,6 +456,7 @@ export const FEATURE_TOURS: Record<FeatureTourKey, FeatureTourDef> = {
 
 export const FEATURE_TOUR_ORDER: FeatureTourKey[] = [
   'dashboard',
+  'voice_text_entry',
   'transactions',
   'banking',
   'invoicing',
@@ -506,6 +549,19 @@ export const SUBFEATURE_TIPS: Record<SubfeatureTipKey, SubfeatureTipDef> = {
       'Pick a date range to generate a customer Statement of Account showing invoices, payments, credit notes and the running balance.',
   },
 };
+
+/**
+ * Returns false if the current route is gated to the Business plan and the user is not on Business.
+ * Note: Inventory is included in both Basic and Business plans; Payroll and Team require Business.
+ */
+export function isRouteCoveredByPlan(pathname: string, isBusiness: boolean): boolean {
+  if (!isBusiness) {
+    if (pathname.startsWith('/app/payroll') || pathname.startsWith('/app/team')) {
+      return false;
+    }
+  }
+  return true;
+}
 
 /**
  * Maps an application pathname to its independent FeatureTourKey.

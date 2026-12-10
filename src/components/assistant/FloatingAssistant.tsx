@@ -944,6 +944,7 @@ export default function FloatingAssistant() {
                 }}
               >
                 <form
+                  data-tour="floating-assistant-input"
                   onSubmit={handleSubmit}
                   style={{
                     display: 'flex',
@@ -1071,6 +1072,7 @@ export default function FloatingAssistant() {
                       {/* Voice Dictation Button */}
                       <button
                         type="button"
+                        data-tour="floating-assistant-mic"
                         onClick={toggleSpeechRecognition}
                         disabled={typing}
                         title="Dictate with voice (Speak to ROVA)"
@@ -1195,6 +1197,7 @@ export default function FloatingAssistant() {
         {/* Circular Bubble */}
         <button
           type="button"
+          data-tour="floating-assistant-btn"
           onClick={e => {
             if (hasMovedRef.current) {
               e.stopPropagation();
