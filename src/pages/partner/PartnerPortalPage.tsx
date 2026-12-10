@@ -20,7 +20,7 @@ import PayoutBankCard from '../../components/referrals/PayoutBankCard';
  * or paying for a ROVA subscription.
  */
 export default function PartnerPortalPage() {
-  const { user, profile, loading: authLoading, signIn, signOut } = useAuth();
+  const { user, session, profile, loading: authLoading, signIn, signOut } = useAuth();
 
   // Auth form state for guests
   const [authMode, setAuthMode] = useState<'signup' | 'login'>('signup');
@@ -40,12 +40,12 @@ export default function PartnerPortalPage() {
   const [copiedCode, setCopiedCode] = useState(false);
 
   useEffect(() => {
-    if (user?.id) {
+    if (user?.id && session?.access_token) {
       void loadDashboard();
-    } else {
+    } else if (!user?.id) {
       setData(null);
     }
-  }, [user?.id]);
+  }, [user?.id, session?.access_token]);
 
   async function loadDashboard() {
     setDashLoading(true);
@@ -82,7 +82,7 @@ export default function PartnerPortalPage() {
         email: email.trim(),
         password,
         options: {
-          emailRedirectTo: window.location.origin,
+          emailRedirectTo: `${window.location.origin}/referrals`,
           data: {
             full_name: displayName,
             phone: phone.trim(),

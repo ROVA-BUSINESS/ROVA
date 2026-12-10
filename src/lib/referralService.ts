@@ -103,11 +103,20 @@ export function clearPendingReferralCapture(): void {
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
-  const { data } = await supabase.auth.getSession();
-  const token = data?.session?.access_token;
+  let { data } = await supabase.auth.getSession();
+  let token = data?.session?.access_token;
+  if (!token) {
+    const refreshed = await supabase.auth.refreshSession().catch(() => null);
+    token = refreshed?.data?.session?.access_token;
+  }
   return {
     'Content-Type': 'application/json',
-    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(token
+      ? {
+          Authorization: `Bearer ${token}`,
+          'x-supabase-auth': token,
+        }
+      : {}),
   };
 }
 

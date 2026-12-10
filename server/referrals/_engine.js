@@ -49,11 +49,16 @@ export function getServiceSupabase() {
 
 export async function authenticateRequest(req, supabase) {
   const authHeader = req.headers?.authorization || req.headers?.Authorization || '';
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const fallbackToken = req.headers?.['x-supabase-auth'] || req.headers?.['X-Supabase-Auth'] || '';
+  let jwt = '';
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    jwt = authHeader.slice(7).trim();
+  } else if (typeof fallbackToken === 'string' && fallbackToken.trim()) {
+    jwt = fallbackToken.trim();
+  }
+  if (!jwt) {
     return { user: null, error: 'Missing or invalid Authorization header.' };
   }
-  const jwt = authHeader.slice(7).trim();
-  if (!jwt) return { user: null, error: 'Empty bearer token.' };
 
   const { data, error } = await supabase.auth.getUser(jwt);
   if (error || !data?.user) {
