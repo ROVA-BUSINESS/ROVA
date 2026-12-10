@@ -163,11 +163,49 @@ export default function PartnerPortalPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--bg-base)', color: 'var(--text-primary)' }}>
+    <div className="pp-root">
+      <style>{`
+        .pp-root {
+          --bg-base: #ffffff;
+          --bg-surface: #ffffff;
+          --bg-card: #ffffff;
+          --bg-elevated: #f4f4f5;
+          --bg-hover: #e4e4e7;
+          --bg-border: #e4e4e7;
+          --text-primary: #111113;
+          --text-secondary: #52525b;
+          --text-muted: #71717a;
+          --text-disabled: #a1a1aa;
+          --accent-primary: #111113;
+          --accent-light: #6d28d9;
+          --accent-dim: #f5f3ff;
+          --accent-border: rgba(109, 40, 217, 0.25);
+          --success: #059669;
+          --success-dim: #ecfdf5;
+          --warning: #d97706;
+          --warning-dim: #fffbeb;
+          --error: #dc2626;
+          --error-dim: #fef2f2;
+          color-scheme: light;
+          min-height: 100vh;
+          background: #ffffff;
+          color: #111113;
+          font-family: 'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+          -webkit-font-smoothing: antialiased;
+        }
+        .pp-root h1, .pp-root h2, .pp-root h3 {
+          font-family: 'Instrument Sans', 'Geist', sans-serif;
+          color: #111113;
+        }
+      `}</style>
       {/* Top Partner Nav */}
       <header style={{
-        borderBottom: '1px solid var(--bg-border)',
-        background: 'var(--bg-card)',
+        borderBottom: '1px solid #e4e4e7',
+        background: 'rgba(255, 255, 255, 0.96)',
+        backdropFilter: 'blur(12px)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
         padding: '14px 24px',
         display: 'flex',
         alignItems: 'center',
@@ -176,30 +214,25 @@ export default function PartnerPortalPage() {
         gap: 12,
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div style={{
-            width: 34, height: 34, borderRadius: 10,
-            background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: '#fff', fontWeight: 900, fontSize: 16,
-          }}>
-            R
-          </div>
+          <img
+            src="/rova-logo-transparent.png"
+            alt="RovaFlow"
+            style={{ width: 28, height: 28, objectFit: 'contain', display: 'block' }}
+          />
           <div>
-            <div style={{ fontWeight: 800, fontSize: 15, letterSpacing: '-0.3px' }}>
-              ROVA <span style={{ color: 'var(--accent-light)' }}>Referral Partners</span>
+            <div style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontWeight: 700, fontSize: 16, letterSpacing: '-0.025em', color: '#111113' }}>
+              rovaflow <span style={{ color: '#6d28d9', fontWeight: 600 }}>Referral Partners</span>
             </div>
-            <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>refer.rovabusiness.com · Earn ₦1,000 per verified signup</div>
+            <div style={{ fontSize: 11.5, color: '#71717a' }}>rovabusiness.com/referrals · Earn ₦1,000 per verified signup</div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <a
-            href="https://www.rovabusiness.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)', textDecoration: 'none' }}
+            href="/"
+            style={{ fontSize: 13, fontWeight: 600, color: '#111113', textDecoration: 'none' }}
           >
-            Visit ROVA App ↗
+            Back to RovaFlow ↗
           </a>
           {user && (
             <Button variant="secondary" size="sm" icon={<LogOut size={13} />} onClick={() => void signOut()}>
@@ -237,9 +270,9 @@ export default function PartnerPortalPage() {
                   { title: '2. Paystack Dual-Layer Verification', desc: 'When your referral subscribes to the ₦3,000 Basic or ₦15,000 Business plan, Paystack API + Webhook verify the payment automatically for the same ₦1,000 reward.' },
                   { title: '3. Verified Nigerian Bank Payouts', desc: 'Verify your Nigerian bank account via Paystack and receive your ₦1,000 rewards directly.' },
                 ].map((step) => (
-                  <div key={step.title} style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>{step.title}</div>
-                    <div style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 3 }}>{step.desc}</div>
+                  <div key={step.title} style={{ padding: '14px 16px', borderRadius: 12, background: '#fafafa', border: '1px solid #e4e4e7' }}>
+                    <div style={{ fontSize: 13.5, fontWeight: 700, color: '#111113' }}>{step.title}</div>
+                    <div style={{ fontSize: 12.5, color: '#52525b', marginTop: 3, lineHeight: 1.5 }}>{step.desc}</div>
                   </div>
                 ))}
               </div>
@@ -323,7 +356,7 @@ export default function PartnerPortalPage() {
             )}
 
             {/* Referral Link Card */}
-            <Card style={{ marginBottom: 22, background: 'linear-gradient(135deg, rgba(124,58,237,0.12), rgba(16,185,129,0.06))', border: '1px solid var(--accent-border)' }}>
+            <Card style={{ marginBottom: 22, background: '#fafafa', border: '1px solid #e4e4e7' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 16 }}>
                 <div style={{ flex: 1, minWidth: 260 }}>
                   <div style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent-light)', marginBottom: 6 }}>
