@@ -5,7 +5,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import {
   Bell, Search, ArrowLeft, Sun, Moon, Home, ArrowLeftRight, Receipt, Package, LayoutGrid, Clock, X,
   Landmark, FileText, Users, FileMinus, Wallet, Repeat, BookOpen, BarChart3, Sparkles, Calculator,
-  Briefcase, UserPlus, StickyNote, Gift, CreditCard, LifeBuoy, Settings as SettingsIcon,
+  Briefcase, UserPlus, StickyNote, Gift, CreditCard, LifeBuoy, Settings as SettingsIcon, LogOut,
 } from 'lucide-react';
 import Sidebar from './Sidebar';
 import { useMobile } from '../../hooks/useMobile';
@@ -24,7 +24,13 @@ import PushNotificationPrompt from '../PushNotificationPrompt';
 
 export default function AppLayout() {
   const [waComingSoon, setWaComingSoon] = useState(false);
-  const { user, profile, isStaff, staffData, refreshAuth } = useAuth();
+  const { user, profile, isStaff, staffData, refreshAuth, signOut } = useAuth();
+
+  const handleMobileSignOut = async () => {
+    setIsMoreGridOpen(false);
+    await signOut();
+    navigate('/login');
+  };
   const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
@@ -667,6 +673,37 @@ export default function AppLayout() {
                   </button>
                 );
               })}
+            </div>
+
+            <div
+              style={{
+                marginTop: 22,
+                paddingTop: 14,
+                borderTop: '1px solid var(--bg-border)',
+              }}
+            >
+              <button
+                type="button"
+                onClick={handleMobileSignOut}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: 8,
+                  padding: '12px 16px',
+                  borderRadius: 12,
+                  background: 'rgba(239, 68, 68, 0.08)',
+                  border: '1px solid rgba(239, 68, 68, 0.22)',
+                  color: '#ef4444',
+                  fontSize: 14,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <LogOut size={17} />
+                Sign Out
+              </button>
             </div>
           </div>
         </div>

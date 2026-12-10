@@ -7,7 +7,7 @@ import { useTheme } from '../contexts/ThemeContext';
 import {
   CreditCard, Sun, Moon,
   Check, Building, Trash2, RefreshCw,
-  AlertTriangle, Clock, Bell, Volume2, ChevronDown, Camera, Lock
+  AlertTriangle, Clock, Bell, Volume2, ChevronDown, Camera, Lock, LogOut
 } from 'lucide-react';
 import { supabase, syncAllBanks, type Account } from '../lib/supabase';
 import { formatCurrency } from '../lib/format';
@@ -265,18 +265,43 @@ export default function SettingsPage() {
 
   return (
     <div style={{ maxWidth: 840, margin: '0 auto', padding: '16px 16px 120px', animation: 'fadeIn 0.25s ease' }}>
-      {/* Title */}
-      <h1
-        style={{
-          fontSize: 32,
-          fontWeight: 800,
-          color: isDark ? '#ffffff' : '#0f172a',
-          margin: '0 0 16px 0',
-          letterSpacing: '-0.025em',
-        }}
-      >
-        Settings
-      </h1>
+      {/* Title & Sign Out */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 16 }}>
+        <h1
+          style={{
+            fontSize: 32,
+            fontWeight: 800,
+            color: isDark ? '#ffffff' : '#0f172a',
+            margin: 0,
+            letterSpacing: '-0.025em',
+          }}
+        >
+          Settings
+        </h1>
+        <button
+          type="button"
+          onClick={async () => {
+            await signOut();
+            navigate('/login');
+          }}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            padding: '8px 14px',
+            borderRadius: 10,
+            background: 'rgba(239, 68, 68, 0.08)',
+            border: '1px solid rgba(239, 68, 68, 0.24)',
+            color: '#ef4444',
+            fontSize: 13,
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          <LogOut size={15} />
+          Sign Out
+        </button>
+      </div>
 
       {/* Horizontal Tabs with Underline Indicator */}
       <div
