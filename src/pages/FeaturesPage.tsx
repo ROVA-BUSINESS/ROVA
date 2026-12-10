@@ -401,7 +401,7 @@ export default function FeaturesPage() {
               {/* Column 2: Basic */}
               <div className="fp-col-tier">
                 <span className="fp-pill fp-pill-neutral">Basic</span>
-                <h2 className="fp-tier-title">Solo Founders</h2>
+                <h2 className="fp-tier-title">Entrepreneurs</h2>
                 <div className="fp-caption">
                   Daily bookkeeping, invoicing, receipts, bank sync, financial statements &amp; tax tools.
                 </div>

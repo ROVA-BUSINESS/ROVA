@@ -69,7 +69,7 @@ const COMPARISON_SECTIONS: ComparisonSection[] = [
 const FAQ = [
   {
     q: 'What is the difference between Basic and Business?',
-    a: 'ROVA Basic (₦100/day or ₦3,000/month) gives solo founders full bookkeeping, bank/email sync, invoicing, receipts, expenses, accounting statements, and tax tools. ROVA Business (₦500/day or ₦15,000/month) adds Inventory & Stock Control, Payroll & Payslips, Team Accounts with role-based permissions, and priority support.',
+    a: 'ROVA Basic (₦100/day or ₦3,000/month) gives entrepreneurs full bookkeeping, bank/email sync, invoicing, receipts, expenses, accounting statements, and tax tools. ROVA Business (₦500/day or ₦15,000/month) adds Inventory & Stock Control, Payroll & Payslips, Team Accounts with role-based permissions, and priority support.',
   },
   {
     q: 'Can I switch between daily and monthly billing?',
@@ -487,7 +487,7 @@ export default function PricingPage() {
                   Get started
                 </Link>
                 <p className="tp-plan-blurb">
-                  Solo founders &amp; small businesses tracking daily cash flow, invoices, and statements.
+                  Entrepreneurs &amp; small businesses tracking daily cash flow, invoices, and statements.
                 </p>
               </div>
 

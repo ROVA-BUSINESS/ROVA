@@ -48,7 +48,7 @@ const FEATURE_TIERS = [
   {
     name: 'ROVA Basic',
     badge: null,
-    blurb: 'For solo founders & small shops keeping clean daily books.',
+    blurb: 'For entrepreneurs & small shops keeping clean daily books.',
     cta: 'Continue to RovaFlow',
     featured: false,
     includesTitle: 'ROVA Basic includes:',
