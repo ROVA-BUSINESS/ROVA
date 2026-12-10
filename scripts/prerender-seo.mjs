@@ -182,16 +182,15 @@ function renderSeoSoftwareBody(page) {
 }
 
 function renderBlogBody(article) {
-  const sections = (article.sections || [])
-    .map((s) => {
-      const paras = (s.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
-      const bullets = (s.bullets || []).length
-        ? `<ul>${s.bullets.map((b) => `<li>${escapeHtml(b)}</li>`).join('')}</ul>`
-        : '';
-      return `<section><h2>${escapeHtml(s.heading)}</h2>${paras}${bullets}</section>`;
-    })
+  const conceptParas = (article.conceptParagraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
+  const stepsHtml = (article.steps || [])
+    .map((s) => `<li><strong>${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</li>`)
     .join('');
-
+  const exampleRowsHtml = (article.exampleRows || [])
+    .map((r) => `<tr><td>${escapeHtml(r.item)}</td><td>${escapeHtml(r.amount)}</td><td>${escapeHtml(r.note)}</td></tr>`)
+    .join('');
+  const mistakesHtml = (article.mistakes || []).map((m) => `<li>${escapeHtml(m)}</li>`).join('');
+  const rovaParas = (article.rovaParagraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join('');
   const faqs = (article.faqs || [])
     .map((f) => `<h3>${escapeHtml(f.question)}</h3><p>${escapeHtml(f.answer)}</p>`)
     .join('');
@@ -199,9 +198,12 @@ function renderBlogBody(article) {
   return `<article style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
   <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / <a href="/blog">Blog</a> / ${escapeHtml(article.category)}</nav>
   <h1>${escapeHtml(article.title)}</h1>
-  <p>${escapeHtml(article.intro)}</p>
-  <section><h2>Quick Answer</h2><p>${escapeHtml(article.quickAnswer)}</p></section>
-  ${sections}
+  <section><h2>Direct Answer</h2><p>${escapeHtml(article.directAnswer)}</p></section>
+  ${article.conceptHeading ? `<section><h2>${escapeHtml(article.conceptHeading)}</h2>${conceptParas}</section>` : ''}
+  ${stepsHtml ? `<section><h2>${escapeHtml(article.stepsHeading || 'Step-by-Step Guide')}</h2><ol>${stepsHtml}</ol></section>` : ''}
+  ${exampleRowsHtml ? `<section><h2>${escapeHtml(article.exampleHeading || 'Practical Example')}</h2><p>${escapeHtml(article.exampleIntro || '')}</p><table><thead><tr><th>Item</th><th>Amount</th><th>Note</th></tr></thead><tbody>${exampleRowsHtml}</tbody></table><p>${escapeHtml(article.exampleTakeaway || '')}</p></section>` : ''}
+  ${mistakesHtml ? `<section><h2>${escapeHtml(article.mistakesHeading || 'Common Mistakes to Avoid')}</h2><ul>${mistakesHtml}</ul></section>` : ''}
+  ${rovaParas ? `<section><h2>${escapeHtml(article.rovaHeading || 'How RovaFlow Helps')}</h2>${rovaParas}</section>` : ''}
   ${faqs ? `<section><h2>Frequently Asked Questions</h2>${faqs}</section>` : ''}
   <p><a href="/features">Platform Features</a> · <a href="/pricing">RovaFlow Pricing</a> · <a href="/blog">All SME Finance Guides</a></p>
 </article>`;
