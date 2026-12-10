@@ -250,24 +250,46 @@ export default function PartnerPortalPage() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: 28, alignItems: 'center', marginTop: 12 }}>
             <div>
               <h1 style={{ fontSize: 32, fontWeight: 900, lineHeight: 1.15, margin: '0 0 14px', letterSpacing: '-0.6px' }}>
-                Earn ₦1,000 for Every Business You Refer to ROVA
+                Earn ₦1,000 for Every Successful Referral
               </h1>
               <p style={{ fontSize: 14.5, color: 'var(--text-secondary)', lineHeight: 1.65, margin: '0 0 22px' }}>
-                Share your unique referral link with Nigerian business owners, founders, and accountants.
-                Every signup is tracked and automatically verified through <strong>Paystack</strong> — no subscription or ROVA business workspace required to earn.
+                Share your unique referral link with friends and business owners. Every signup is tracked and verified automatically—no Rova business subscription required to earn.
               </p>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {[
-                  { title: '1. Create a Free Partner Profile (30 seconds)', desc: 'Get your unique ROVA-XXXXXX code and shareable link instantly.' },
-                  { title: '2. Paystack Dual-Layer Verification', desc: 'When your referral subscribes to the ₦3,000 Basic or ₦15,000 Business plan, Paystack API + Webhook verify the payment automatically for the same ₦1,000 reward.' },
-                  { title: '3. Verified Nigerian Bank Payouts', desc: 'Verify your Nigerian bank account via Paystack and receive your ₦1,000 rewards directly.' },
+                  {
+                    title: '1. Share Your Referral Link',
+                    desc: 'Invite friends and business owners to join Rova using your unique referral link.',
+                  },
+                  {
+                    title: '2. They Subscribe to Rova',
+                    desc: 'Your referral must sign up and successfully pay for any subscription (₦3,000/month, ₦15,000/month, ₦100/day or ₦500/day).',
+                  },
+                  {
+                    title: '3. Get Paid ₦1,000',
+                    desc: 'Earn ₦1,000 for every successful referral.',
+                  },
                 ].map((step) => (
                   <div key={step.title} style={{ padding: '14px 16px', borderRadius: 12, background: '#fafafa', border: '1px solid #e4e4e7' }}>
                     <div style={{ fontSize: 13.5, fontWeight: 700, color: '#111113' }}>{step.title}</div>
                     <div style={{ fontSize: 12.5, color: '#52525b', marginTop: 3, lineHeight: 1.5 }}>{step.desc}</div>
                   </div>
                 ))}
+
+                <div style={{ padding: '14px 16px', borderRadius: 12, background: '#111113', color: '#ffffff' }}>
+                  <div style={{ fontSize: 12.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.05em', color: '#a1a1aa', marginBottom: 8 }}>
+                    Payment Timeline
+                  </div>
+                  <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, lineHeight: 1.55, color: '#e4e4e7' }}>
+                    <li>
+                      <strong style={{ color: '#ffffff' }}>Monthly subscriptions:</strong> Referral rewards are paid within one week of successful subscription.
+                    </li>
+                    <li>
+                      <strong style={{ color: '#ffffff' }}>Daily subscriptions:</strong> Referral rewards are paid at the end of the month.
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
 
