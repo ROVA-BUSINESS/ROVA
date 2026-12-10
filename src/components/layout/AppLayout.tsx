@@ -583,29 +583,51 @@ export default function AppLayout() {
             }}
           >
             <div style={{ width: 40, height: 4, borderRadius: 99, background: 'var(--bg-border)', margin: '0 auto 14px' }} />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18, gap: 10 }}>
               <div>
                 <div style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)' }}>All RovaFlow Apps</div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Tap any feature to open</div>
               </div>
-              <button
-                type="button"
-                onClick={() => setIsMoreGridOpen(false)}
-                style={{
-                  width: 32,
-                  height: 32,
-                  borderRadius: '50%',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--bg-border)',
-                  color: 'var(--text-secondary)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                }}
-              >
-                <X size={16} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={handleMobileSignOut}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '6px 12px',
+                    borderRadius: 99,
+                    background: 'rgba(239, 68, 68, 0.1)',
+                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                    color: '#ef4444',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOut size={14} />
+                  Log Out
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIsMoreGridOpen(false)}
+                  style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: '50%',
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--bg-border)',
+                    color: 'var(--text-secondary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
             </div>
 
             <div
@@ -702,7 +724,7 @@ export default function AppLayout() {
                 }}
               >
                 <LogOut size={17} />
-                Sign Out
+                Log Out
               </button>
             </div>
           </div>
