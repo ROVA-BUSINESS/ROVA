@@ -70,10 +70,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests (SPA routes): network-first, fallback to cached index.html, then offline.html
+  // Navigation requests (SPA routes): network-first with cache revalidation, fallback to cached index.html, then offline.html
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      fetch(request.url, { cache: 'no-cache', credentials: 'same-origin' })
         .then((response) => {
           if (response && response.ok && url.origin === self.location.origin) {
             const copy = response.clone();
@@ -107,19 +107,26 @@ self.addEventListener('fetch', (event) => {
       /\.(?:js|css|png|jpg|jpeg|svg|webp|woff2?|ico|webmanifest)$/i.test(url.pathname);
 
     if (isStaticAsset) {
+      const isCodeAsset = /\.(?:js|mjs|css)$/i.test(url.pathname);
       event.respondWith(
         caches.open(ASSET_CACHE).then(async (cache) => {
           const cached = await cache.match(request);
           const networkPromise = fetch(request)
             .then((networkRes) => {
               const contentType = networkRes?.headers?.get('content-type') || '';
-              // Never cache an SPA HTML fallback as a JS/CSS static asset
+              // Never cache or serve an SPA HTML fallback as a JS/CSS static asset
+              if (isCodeAsset && contentType.includes('text/html')) {
+                return new Response('Not Found', { status: 404, statusText: 'Not Found' });
+              }
               if (networkRes && networkRes.ok && !contentType.includes('text/html')) {
                 cache.put(request, networkRes.clone()).catch(() => {});
               }
               return networkRes;
             })
-            .catch(() => cached);
+            .catch(() => {
+              if (cached) return cached;
+              return new Response('Offline', { status: 503, statusText: 'Service Unavailable' });
+            });
 
           return cached || networkPromise;
         })

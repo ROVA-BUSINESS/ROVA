@@ -57,7 +57,7 @@ const COMPARISON_SECTIONS: ComparisonSection[] = [
   {
     title: 'Operations, payroll & tax',
     rows: [
-      { label: 'Inventory & stock control (adjustments & COGS)', basic: false, business: true, enterprise: true },
+      { label: 'Inventory & stock control (adjustments & COGS)', basic: true, business: true, enterprise: true },
       { label: 'Payroll runs, PAYE calculations & payslips', basic: false, business: true, enterprise: true },
       { label: 'Team onboarding & access management', basic: false, business: true, enterprise: true },
       { label: 'VAT, WHT, CIT & PIT tax compliance tools', basic: true, business: true, enterprise: true },
@@ -69,7 +69,7 @@ const COMPARISON_SECTIONS: ComparisonSection[] = [
 const FAQ = [
   {
     q: 'What is the difference between Basic and Business?',
-    a: 'ROVA Basic (₦100/day or ₦3,000/month) gives entrepreneurs full bookkeeping, bank/email sync, invoicing, receipts, expenses, accounting statements, and tax tools. ROVA Business (₦500/day or ₦15,000/month) adds Inventory & Stock Control, Payroll & Payslips, Team Accounts with role-based permissions, and priority support.',
+    a: 'ROVA Basic (₦100/day or ₦3,000/month) gives entrepreneurs full bookkeeping, inventory & stock control, bank/email sync, invoicing, receipts, expenses, accounting statements, and tax tools. ROVA Business (₦500/day or ₦15,000/month) adds Payroll & Payslips, Team Accounts with role-based permissions, and priority support.',
   },
   {
     q: 'Can I switch between daily and monthly billing?',
@@ -445,7 +445,7 @@ export default function PricingPage() {
                     Compare plans
                   </h1>
                   <p style={{ fontSize: 14, lineHeight: 1.6, color: '#6b7280', margin: 0 }}>
-                    Start from ₦100 daily. Upgrade anytime when your team needs payroll, inventory, and staff roles.
+                    Start from ₦100 daily. Upgrade anytime when your team needs payroll and staff roles.
                   </p>
                 </div>
 
@@ -487,7 +487,7 @@ export default function PricingPage() {
                   Get started
                 </Link>
                 <p className="tp-plan-blurb">
-                  Entrepreneurs &amp; small businesses tracking daily cash flow, invoices, and statements.
+                  Entrepreneurs &amp; small businesses tracking daily cash flow, inventory, invoices, and statements.
                 </p>
               </div>
 
@@ -506,7 +506,7 @@ export default function PricingPage() {
                   Get started
                 </Link>
                 <p className="tp-plan-blurb">
-                  Growing SMEs &amp; teams running inventory, payroll, and multi-staff permissions.
+                  Growing SMEs &amp; teams running payroll, multi-staff permissions, and priority support.
                 </p>
               </div>
 

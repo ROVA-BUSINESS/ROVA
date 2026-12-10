@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { useAssistant } from '../../contexts/AssistantContext';
 import { useMobile } from '../../hooks/useMobile';
 import {
   FEATURE_TOURS,
   getFeatureKeyForPath,
+  isRouteCoveredByPlan,
   loadOnboardingState,
   persistOnboardingKey,
   type FeatureTourKey,
@@ -50,11 +53,14 @@ function isUserActivelyBusy(): boolean {
 
 export default function ProductOnboardingTour({ blocked = false }: Props) {
   const { user } = useAuth();
+  const { isActive: hasActiveSubscription, isBusiness, loading: subLoading } = useSubscription();
   const { theme } = useTheme();
+  const { isFloatingOpen, setIsFloatingOpen, isFloatingMinimized, setIsFloatingMinimized } = useAssistant();
   const isDark = theme === 'dark';
   const isMobile = useMobile(768);
   const navigate = useNavigate();
   const location = useLocation();
+  const tourOpenedAssistantRef = useRef(false);
 
   const [stateMap, setStateMap] = useState<OnboardingStateMap | null>(null);
   const [activeFeature, setActiveFeature] = useState<FeatureTourKey | null>(null);
@@ -88,13 +94,17 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
   // Listen for manual replay triggers from Settings / Support
   useEffect(() => {
     const handleStart = (evt: Event) => {
+      if (subLoading || !hasActiveSubscription) return;
       const detail = (evt as CustomEvent<{ featureKey?: FeatureTourKey }>).detail;
       const key: FeatureTourKey = detail?.featureKey || 'dashboard';
       const tourDef = FEATURE_TOURS[key];
       if (!tourDef) return;
+      if (!isRouteCoveredByPlan(tourDef.route, isBusiness)) return;
 
       const currentFeature = getFeatureKeyForPath(location.pathname);
-      if (currentFeature !== key) {
+      const isOnTourRoute =
+        currentFeature === key || location.pathname.startsWith(tourDef.route);
+      if (!isOnTourRoute) {
         setPendingManualFeature(key);
         navigate(tourDef.route);
       } else {
@@ -104,13 +114,17 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     };
     window.addEventListener(START_PRODUCT_TOUR_EVENT, handleStart);
     return () => window.removeEventListener(START_PRODUCT_TOUR_EVENT, handleStart);
-  }, [location.pathname, navigate]);
+  }, [location.pathname, navigate, subLoading, hasActiveSubscription, isBusiness]);
 
   // Trigger pending manual tour once we land on its route
   useEffect(() => {
     if (!pendingManualFeature) return;
+    const tourDef = FEATURE_TOURS[pendingManualFeature];
     const currentFeature = getFeatureKeyForPath(location.pathname);
-    if (currentFeature !== pendingManualFeature) return;
+    const isOnTourRoute =
+      currentFeature === pendingManualFeature ||
+      (tourDef?.route && location.pathname.startsWith(tourDef.route));
+    if (!isOnTourRoute) return;
     const timer = window.setTimeout(() => {
       setActiveFeature(pendingManualFeature);
       setStepIndex(0);
@@ -120,9 +134,12 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
   }, [pendingManualFeature, location.pathname]);
 
   // Auto-trigger contextual feature tour on first visit to any feature route
-  // IMPORTANT: Never marks complete on navigation/unmount; never interrupts active modals/inputs
+  // IMPORTANT: Never marks complete on navigation/unmount; never interrupts active modals/inputs;
+  // never shows for unpaid users or features not covered by the user's subscription plan.
   useEffect(() => {
-    if (blocked || !user?.id || !stateMap || activeFeature || pendingManualFeature) return;
+    if (blocked || subLoading || !hasActiveSubscription || !user?.id || !stateMap || activeFeature || pendingManualFeature) return;
+
+    if (!isRouteCoveredByPlan(location.pathname, isBusiness)) return;
 
     const routeFeature = getFeatureKeyForPath(location.pathname);
     if (!routeFeature) return;
@@ -135,27 +152,38 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     const timer = window.setTimeout(() => {
       if (isUserActivelyBusy()) return;
       const tourDef = FEATURE_TOURS[routeFeature];
-      const matchingStepIdx = tourDef?.steps.findIndex((s) => s.route && location.pathname.startsWith(s.route)) ?? -1;
+      const eligibleSteps = (tourDef?.steps || []).filter((s) => !s.businessOnly || isBusiness);
+      if (eligibleSteps.length === 0) return;
+      const matchingStepIdx = eligibleSteps.findIndex((s) => s.route && location.pathname.startsWith(s.route));
       setActiveFeature(routeFeature);
       setStepIndex(matchingStepIdx >= 0 ? matchingStepIdx : 0);
     }, 650);
 
     return () => window.clearTimeout(timer);
-  }, [blocked, user?.id, stateMap, location.pathname, activeFeature, pendingManualFeature]);
+  }, [blocked, subLoading, hasActiveSubscription, isBusiness, user?.id, stateMap, location.pathname, activeFeature, pendingManualFeature]);
 
   // If user navigates away mid-tour without clicking Finish or Skip, just close overlay WITHOUT marking complete
   useEffect(() => {
     if (!activeFeature) return;
     const routeFeature = getFeatureKeyForPath(location.pathname);
-    if (routeFeature && routeFeature !== activeFeature) {
+    const tourDef = FEATURE_TOURS[activeFeature];
+    const matchesTourRoute =
+      routeFeature === activeFeature ||
+      (tourDef?.route && location.pathname.startsWith(tourDef.route)) ||
+      tourDef?.steps.some((s) => s.route && location.pathname.startsWith(s.route));
+    if (routeFeature && !matchesTourRoute) {
       setActiveFeature(null);
       setTargetRect(null);
     }
   }, [location.pathname, activeFeature]);
 
   const activeTour = activeFeature ? FEATURE_TOURS[activeFeature] : null;
-  const currentStep = activeTour ? activeTour.steps[stepIndex] || activeTour.steps[0] : null;
-  const totalSteps = activeTour ? activeTour.steps.length : 0;
+  const visibleSteps = useMemo(
+    () => (activeTour ? activeTour.steps.filter((s) => !s.businessOnly || isBusiness) : []),
+    [activeTour, isBusiness]
+  );
+  const currentStep = visibleSteps.length > 0 ? visibleSteps[stepIndex] || visibleSteps[0] : null;
+  const totalSteps = visibleSteps.length;
 
   // Helper to scroll an element cleanly into view on both desktop and mobile (including nested scroll containers)
   const scrollTargetIntoView = useCallback((el: HTMLElement, mobile: boolean) => {
@@ -289,6 +317,30 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     }
   }, [activeFeature, currentStep, location.pathname, navigate]);
 
+  // Automatically open/close the Floating ROVA AI Assistant panel for Voice & Text onboarding steps
+  useEffect(() => {
+    if (activeFeature && currentStep?.openFloatingAssistant) {
+      if (!isFloatingOpen) {
+        tourOpenedAssistantRef.current = true;
+        setIsFloatingOpen(true);
+      }
+      if (isFloatingMinimized) {
+        setIsFloatingMinimized(false);
+      }
+      const t1 = window.setTimeout(() => measureTarget(false), 120);
+      const t2 = window.setTimeout(() => measureTarget(false), 320);
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
+
+    if (tourOpenedAssistantRef.current) {
+      tourOpenedAssistantRef.current = false;
+      setIsFloatingOpen(false);
+    }
+  }, [activeFeature, currentStep, isFloatingOpen, isFloatingMinimized, setIsFloatingOpen, setIsFloatingMinimized, measureTarget]);
+
   const finishOrSkip = useCallback(
     async (status: 'completed' | 'skipped') => {
       if (!activeFeature || !user?.id) {
@@ -297,27 +349,43 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
       }
       const key = activeFeature;
       const nowIso = new Date().toISOString();
+      const shouldChainVoiceText =
+        status === 'completed' &&
+        key === 'dashboard' &&
+        !stateMap?.voice_text_entry;
+
       // Optimistically update stateMap FIRST so the auto-trigger effect can NEVER re-open this tour
       setStateMap((prev) => ({
         ...(prev || {}),
         [key]: { status, updated_at: nowIso },
       }));
-      setActiveFeature(null);
-      setTargetRect(null);
+
+      if (shouldChainVoiceText) {
+        setActiveFeature('voice_text_entry');
+        setStepIndex(0);
+      } else {
+        setActiveFeature(null);
+        setTargetRect(null);
+        if (tourOpenedAssistantRef.current) {
+          tourOpenedAssistantRef.current = false;
+          setIsFloatingOpen(false);
+        }
+      }
+
       const updated = await persistOnboardingKey(user.id, key, status);
       setStateMap(updated);
     },
-    [activeFeature, user?.id]
+    [activeFeature, user?.id, stateMap, setIsFloatingOpen]
   );
 
   const handleNext = useCallback(() => {
     if (!activeTour) return;
-    if (stepIndex >= activeTour.steps.length - 1) {
+    if (stepIndex >= totalSteps - 1) {
       void finishOrSkip('completed');
     } else {
       setStepIndex((i) => i + 1);
     }
-  }, [activeTour, stepIndex, finishOrSkip]);
+  }, [activeTour, stepIndex, totalSteps, finishOrSkip]);
 
   const handleBack = useCallback(() => {
     setStepIndex((i) => Math.max(0, i - 1));
@@ -448,16 +516,16 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
     };
   }, [targetRect, isMobile, viewport, currentStep]);
 
-  if (!activeTour || !currentStep) return null;
+  if (subLoading || !hasActiveSubscription || !activeTour || !currentStep) return null;
 
   const progressPct = totalSteps > 0 ? ((stepIndex + 1) / totalSteps) * 100 : 100;
 
   return (
     <>
-      {/* Blurred & Dimmed Backdrop around Spotlight Cutout (keeps highlighted element sharp) */}
+      {/* Clean Dimmed Backdrop around Spotlight Cutout (no blur) */}
       {targetRect ? (
         <>
-          {/* Top blurred region */}
+          {/* Top dimmed region */}
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -466,14 +534,12 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
               left: 0,
               right: 0,
               height: Math.max(0, targetRect.top),
-              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
+              background: isDark ? 'rgba(9, 9, 11, 0.42)' : 'rgba(9, 9, 11, 0.24)',
               zIndex: 10000,
               pointerEvents: 'auto',
             }}
           />
-          {/* Left blurred region */}
+          {/* Left dimmed region */}
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -482,14 +548,12 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
               left: 0,
               width: Math.max(0, targetRect.left),
               height: targetRect.height,
-              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
+              background: isDark ? 'rgba(9, 9, 11, 0.42)' : 'rgba(9, 9, 11, 0.24)',
               zIndex: 10000,
               pointerEvents: 'auto',
             }}
           />
-          {/* Right blurred region */}
+          {/* Right dimmed region */}
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -498,14 +562,12 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
               left: targetRect.left + targetRect.width,
               right: 0,
               height: targetRect.height,
-              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
+              background: isDark ? 'rgba(9, 9, 11, 0.42)' : 'rgba(9, 9, 11, 0.24)',
               zIndex: 10000,
               pointerEvents: 'auto',
             }}
           />
-          {/* Bottom blurred region */}
+          {/* Bottom dimmed region */}
           <div
             onClick={(e) => e.stopPropagation()}
             style={{
@@ -514,9 +576,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
               left: 0,
               right: 0,
               bottom: 0,
-              background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
-              backdropFilter: 'blur(6px)',
-              WebkitBackdropFilter: 'blur(6px)',
+              background: isDark ? 'rgba(9, 9, 11, 0.42)' : 'rgba(9, 9, 11, 0.24)',
               zIndex: 10000,
               pointerEvents: 'auto',
             }}
@@ -528,9 +588,7 @@ export default function ProductOnboardingTour({ blocked = false }: Props) {
           style={{
             position: 'fixed',
             inset: 0,
-            background: isDark ? 'rgba(9, 9, 11, 0.56)' : 'rgba(9, 9, 11, 0.36)',
-            backdropFilter: 'blur(6px)',
-            WebkitBackdropFilter: 'blur(6px)',
+            background: isDark ? 'rgba(9, 9, 11, 0.42)' : 'rgba(9, 9, 11, 0.24)',
             zIndex: 10000,
             pointerEvents: 'auto',
           }}

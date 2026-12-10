@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
+import { triggerChunkReload } from './lib/chunkRecovery.ts'
 
 import { ThemeProvider } from './contexts/ThemeContext.tsx'
 import * as Sentry from '@sentry/react'
@@ -21,15 +22,12 @@ if (SENTRY_DSN) {
   });
 }
 
-// Auto-recover silently when a new deployment replaces hashed lazy-loaded chunks
-window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault();
-  const key = 'rova_chunk_reload_at';
-  const last = Number(sessionStorage.getItem(key) || '0');
-  if (Date.now() - last > 15_000) {
-    sessionStorage.setItem(key, String(Date.now()));
-    window.location.reload();
-  }
+// Auto-recover silently when a new deployment replaces hashed lazy-loaded chunks.
+// IMPORTANT: Do NOT call event.preventDefault() here — in Vite's __vitePreload helper,
+// calling preventDefault() suppresses the rejection and resolves dynamic import() to `undefined`,
+// which causes React.lazy() to throw "Cannot read properties of undefined (reading 'default')".
+window.addEventListener('vite:preloadError', () => {
+  triggerChunkReload();
 });
 
 // Register PWA Service Worker on startup for installability, offline shell, and push notifications

@@ -7,20 +7,25 @@ import type { PermissionKey } from './lib/rbac';
 import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionContext';
 import AppLayout from './components/layout/AppLayout';
 import PwaInstallPrompt from './components/pwa/PwaInstallPrompt';
+import { triggerChunkReload } from './lib/chunkRecovery';
 
 // Resilient lazy loader: silently reloads once if a new Vercel deploy replaced an old chunk hash
 function lazyWithRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
   return lazy(() =>
-    factory().catch((err) => {
-      const key = 'rova_chunk_reload_at';
-      const last = Number(sessionStorage.getItem(key) || '0');
-      if (Date.now() - last > 15_000) {
-        sessionStorage.setItem(key, String(Date.now()));
-        window.location.reload();
-        return new Promise<{ default: T }>(() => {});
-      }
-      throw err;
-    })
+    factory()
+      .then((mod) => {
+        if (!mod || !mod.default) {
+          throw new Error('Failed to load page module.');
+        }
+        return mod;
+      })
+      .catch((err) => {
+        if (triggerChunkReload()) {
+          // Keep Suspense fallback visible while the browser completes the reload
+          return new Promise<{ default: T }>(() => {});
+        }
+        throw err;
+      })
   );
 }
 
@@ -324,11 +329,13 @@ export default function App() {
             <Route path="tax/statement-ledger" element={<SubscriptionRoute><AdminRoute><TaxStatementLedgerPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="tax/automation-studio" element={<SubscriptionRoute><AdminRoute><AutomationStudioPage /></AdminRoute></SubscriptionRoute>} />
 
+            {/* Included in both Basic & Business plans — RBAC gated */}
+            <Route path="inventory" element={<SubscriptionRoute><PermissionRoute permission="inventory.view"><InventoryPage /></PermissionRoute></SubscriptionRoute>} />
+
             {/* Business plan only — RBAC gated */}
             <Route path="payroll" element={<SubscriptionRoute><PermissionRoute permission="payroll.view_salaries"><BusinessRoute><PayrollPage /></BusinessRoute></PermissionRoute></SubscriptionRoute>} />
             <Route path="team" element={<SubscriptionRoute><PermissionRoute permission="settings.manage_staff"><BusinessRoute><TeamPage /></BusinessRoute></PermissionRoute></SubscriptionRoute>} />
             <Route path="team/onboard" element={<SubscriptionRoute><AdminRoute><BusinessRoute><OnboardingPage /></BusinessRoute></AdminRoute></SubscriptionRoute>} />
-            <Route path="inventory" element={<SubscriptionRoute><PermissionRoute permission="inventory.view"><BusinessRoute><InventoryPage /></BusinessRoute></PermissionRoute></SubscriptionRoute>} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />

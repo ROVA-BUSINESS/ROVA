@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { hardReloadApp, isChunkLoadError, triggerChunkReload } from '../lib/chunkRecovery';
 
 interface Props {
   children: ReactNode;
@@ -13,23 +14,19 @@ export default class ErrorBoundary extends Component<Props, State> {
   state: State = { hasError: false, message: '' };
 
   static getDerivedStateFromError(error: Error): State {
+    if (isChunkLoadError(error)) {
+      return {
+        hasError: true,
+        message: 'A new update is available or your connection was interrupted. Please reload the app to continue.',
+      };
+    }
     return { hasError: true, message: error?.message || 'An unexpected error occurred.' };
   }
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Unhandled application error:', error, info);
-    const msg = String(error?.message || '');
-    const isChunkError =
-      msg.includes('Failed to fetch dynamically imported module') ||
-      msg.includes('Importing a module script failed') ||
-      msg.includes('Loading chunk');
-    if (isChunkError) {
-      const key = 'rova_chunk_reload_at';
-      const last = Number(sessionStorage.getItem(key) || '0');
-      if (Date.now() - last > 15_000) {
-        sessionStorage.setItem(key, String(Date.now()));
-        window.location.reload();
-      }
+    if (isChunkLoadError(error)) {
+      triggerChunkReload();
     }
   }
 
@@ -68,7 +65,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => hardReloadApp()}
                 style={{
                   padding: '9px 18px',
                   borderRadius: 10,

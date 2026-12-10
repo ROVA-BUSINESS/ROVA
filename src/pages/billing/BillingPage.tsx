@@ -847,7 +847,7 @@ export default function BillingPage() {
                 ₦3,000 <span style={{ fontSize: 12, fontWeight: 500, color: colors.textMuted }}>/ 30 days</span>
               </div>
               <p style={{ fontSize: 11.5, color: colors.textMuted, margin: '0 0 14px' }}>
-                Bookkeeping, P&L, receipts & bank sync. No auto-renewal.
+                Bookkeeping, inventory, P&L, receipts & bank sync. No auto-renewal.
               </p>
             </div>
             <button
@@ -932,7 +932,7 @@ export default function BillingPage() {
                 ₦15,000 <span style={{ fontSize: 12, fontWeight: 500, color: colors.textMuted }}>/ 30 days</span>
               </div>
               <p style={{ fontSize: 11.5, color: colors.textMuted, margin: '0 0 14px' }}>
-                WhatsApp AI, staff team seats, payroll, inventory & tax filing.
+                WhatsApp AI, staff team seats, payroll & tax filing.
               </p>
             </div>
             <button
