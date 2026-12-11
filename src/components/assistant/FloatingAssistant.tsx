@@ -12,6 +12,7 @@ import { useMobile } from '../../hooks/useMobile';
 import type { ChatAction } from '../../lib/deepseekClient';
 import VoiceMessagePlayer from './VoiceMessagePlayer';
 import FormattedAiMessage from './FormattedAiMessage';
+import AiDocumentBuilderCard from './AiDocumentBuilderCard';
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
   create_invoice: FileText,
@@ -782,6 +783,11 @@ export default function FloatingAssistant() {
                             );
                           })}
                         </div>
+                      )}
+
+                      {/* Interactive Inline Invoice / Receipt Builder */}
+                      {msg.documentBuilder && (
+                        <AiDocumentBuilderCard spec={msg.documentBuilder} compact />
                       )}
 
                       {/* Action buttons */}

@@ -176,6 +176,26 @@ export async function chatWithAssistant(payload: ChatPayload): Promise<ChatRespo
 
 // ── Streaming Chat with ROVA AI ───────────────────────────────────────────────
 
+export type AiDocumentBuilderSpec = {
+  type: 'invoice' | 'receipt';
+  prefill?: {
+    customer_name?: string;
+    customer_email?: string;
+    customer_phone?: string;
+    due_date?: string;
+    receipt_date?: string;
+    payment_method?: string;
+    tax_rate?: number;
+    discount_rate?: number;
+    notes?: string;
+    items?: Array<{
+      description?: string;
+      quantity?: number;
+      unit_price?: number;
+    }>;
+  };
+};
+
 export type StreamAssistantResult = {
   reply: string;
   recordedTransactions?: any[];
@@ -184,12 +204,14 @@ export type StreamAssistantResult = {
   pendingTransactions?: any[];
   actions?: ChatAction[];
   toolExecuted?: boolean;
+  documentBuilder?: AiDocumentBuilderSpec;
 };
 
 export async function streamChatWithAssistant(
   payload: {
     messages: { role: 'user' | 'assistant' | 'system'; content: string }[];
     userId?: string;
+    isStaff?: boolean;
   },
   onToken: (fullText: string) => void,
   signal?: AbortSignal
@@ -213,6 +235,7 @@ export async function streamChatWithAssistant(
       body: JSON.stringify({
         messages: payload.messages,
         userId: payload.userId,
+        isStaff: Boolean(payload.isStaff),
         stream: true,
       }),
       signal,
@@ -237,6 +260,7 @@ export async function streamChatWithAssistant(
         pendingTransactions: data.pendingTransactions,
         actions: data.actions || [],
         toolExecuted: data.toolExecuted,
+        documentBuilder: data.documentBuilder,
       };
     }
 

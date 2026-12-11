@@ -17,6 +17,224 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+const OPEN_DOCUMENT_BUILDER_TOOL = {
+  type: "function",
+  function: {
+    name: "open_document_builder",
+    description:
+      "Open an interactive invoice or receipt creation form right inside the chat so the user can enter or edit customer details, line items, prices, tax, discount, and payment method to generate a real invoice or receipt. Call this whenever the user asks to create, make, generate, draft, or issue an invoice or receipt.",
+    parameters: {
+      type: "object",
+      properties: {
+        document_type: {
+          type: "string",
+          enum: ["invoice", "receipt"],
+          description: "Whether the user wants to create an invoice or a receipt.",
+        },
+        customer_name: {
+          type: "string",
+          description: "Optional customer/client name if mentioned by the user.",
+        },
+        customer_email: {
+          type: "string",
+          description: "Optional customer email if mentioned.",
+        },
+        customer_phone: {
+          type: "string",
+          description: "Optional customer phone number if mentioned (mainly for receipts).",
+        },
+        due_date: {
+          type: "string",
+          description: "Optional invoice due date in YYYY-MM-DD format.",
+        },
+        receipt_date: {
+          type: "string",
+          description: "Optional receipt date in YYYY-MM-DD format.",
+        },
+        payment_method: {
+          type: "string",
+          description: "Optional payment method for receipts (e.g. Bank Transfer, Cash, POS, Paystack).",
+        },
+        tax_rate: {
+          type: "number",
+          description: "Optional VAT/tax percentage (e.g. 7.5).",
+        },
+        discount_rate: {
+          type: "number",
+          description: "Optional discount percentage.",
+        },
+        notes: {
+          type: "string",
+          description: "Optional notes or description.",
+        },
+        items: {
+          type: "array",
+          description: "Optional pre-filled line items if the user mentioned products/services and amounts.",
+          items: {
+            type: "object",
+            properties: {
+              description: { type: "string" },
+              quantity: { type: "number" },
+              unit_price: { type: "number" },
+            },
+            required: ["description"],
+          },
+        },
+      },
+      required: ["document_type"],
+    },
+  },
+};
+
+function fmtNgn(n: number): string {
+  return `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
+}
+
+/**
+ * Fetches a compact, real-time snapshot of Reports, Invoices, Receipts,
+ * Inventory, and Payroll for the main business account owner.
+ */
+async function buildMainAccountSnapshot(db: any, ownerId: string, today: string): Promise<string> {
+  const monthPrefix = today.slice(0, 7); // YYYY-MM
+  const yearPrefix = today.slice(0, 4);  // YYYY
+
+  const [txRes, invRes, recRes, itemRes, empRes, runRes, billRes] = await Promise.allSettled([
+    db
+      .from("transactions")
+      .select("type, amount, date, ai_category, description")
+      .eq("user_id", ownerId)
+      .gte("date", `${yearPrefix}-01-01`)
+      .order("date", { ascending: false })
+      .limit(400),
+    db
+      .from("invoices")
+      .select("invoice_number, client_name, total, amount_paid, status, due_date, issue_date")
+      .eq("user_id", ownerId)
+      .order("created_at", { ascending: false })
+      .limit(30),
+    db
+      .from("receipts")
+      .select("receipt_number, customer_name, total, amount, payment_method, receipt_date, status")
+      .eq("user_id", ownerId)
+      .order("created_at", { ascending: false })
+      .limit(20),
+    db
+      .from("inventory_items")
+      .select("name, sku, current_stock, unit, cost_price, selling_price, reorder_level, status")
+      .eq("user_id", ownerId)
+      .eq("status", "active")
+      .order("current_stock", { ascending: true })
+      .limit(40),
+    db
+      .from("employees")
+      .select("full_name, role, department, gross_salary, paye_rate, pension_rate, status")
+      .eq("user_id", ownerId)
+      .eq("status", "active")
+      .limit(40),
+    db
+      .from("payroll_runs")
+      .select("period_label, total_gross, total_net, total_paye, total_pension, status, created_at")
+      .eq("user_id", ownerId)
+      .order("created_at", { ascending: false })
+      .limit(6),
+    db
+      .from("bills")
+      .select("vendor, amount, status, due_date")
+      .eq("user_id", ownerId)
+      .neq("status", "paid")
+      .limit(20),
+  ]);
+
+  const txs = txRes.status === "fulfilled" && Array.isArray(txRes.value.data) ? txRes.value.data : [];
+  const invoices = invRes.status === "fulfilled" && Array.isArray(invRes.value.data) ? invRes.value.data : [];
+  const receipts = recRes.status === "fulfilled" && Array.isArray(recRes.value.data) ? recRes.value.data : [];
+  const inventory = itemRes.status === "fulfilled" && Array.isArray(itemRes.value.data) ? itemRes.value.data : [];
+  const employees = empRes.status === "fulfilled" && Array.isArray(empRes.value.data) ? empRes.value.data : [];
+  const payrollRuns = runRes.status === "fulfilled" && Array.isArray(runRes.value.data) ? runRes.value.data : [];
+  const openBills = billRes.status === "fulfilled" && Array.isArray(billRes.value.data) ? billRes.value.data : [];
+
+  // 1. Report summary (Current Month & YTD)
+  let mIn = 0, mOut = 0, yIn = 0, yOut = 0;
+  const catSpend: Record<string, number> = {};
+  for (const t of txs) {
+    const amt = Number(t.amount) || 0;
+    const isMonth = String(t.date || "").startsWith(monthPrefix);
+    if (t.type === "income") {
+      yIn += amt;
+      if (isMonth) mIn += amt;
+    } else if (t.type === "expense") {
+      yOut += amt;
+      if (isMonth) mOut += amt;
+      const cat = t.ai_category || "Uncategorised";
+      catSpend[cat] = (catSpend[cat] || 0) + amt;
+    }
+  }
+  const mNet = mIn - mOut;
+  const yNet = yIn - yOut;
+  const yMargin = yIn > 0 ? ((yNet / yIn) * 100).toFixed(1) : "0.0";
+  const topCats = Object.entries(catSpend)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([k, v]) => `${k}: ${fmtNgn(v)}`)
+    .join(", ");
+  const unpaidBillsTotal = openBills.reduce((s: number, b: any) => s + (Number(b.amount) || 0), 0);
+
+  // 2. Invoices summary
+  const unpaidInvs = invoices.filter((i: any) => !["paid", "cancelled", "draft"].includes(String(i.status || "").toLowerCase()));
+  const receivables = unpaidInvs.reduce((s: number, i: any) => s + Math.max(0, (Number(i.total) || 0) - (Number(i.amount_paid) || 0)), 0);
+  const recentInvLines = invoices.slice(0, 10).map((i: any) => {
+    const bal = Math.max(0, (Number(i.total) || 0) - (Number(i.amount_paid) || 0));
+    return `${i.invoice_number} | ${i.client_name} | Total ${fmtNgn(i.total)} | Bal ${fmtNgn(bal)} | ${i.status} | Due ${i.due_date || "N/A"}`;
+  });
+
+  // 3. Receipts summary
+  const activeReceipts = receipts.filter((r: any) => r.status !== "cancelled");
+  const receiptsTotal = activeReceipts.reduce((s: number, r: any) => s + (Number(r.total ?? r.amount) || 0), 0);
+  const recentRecLines = activeReceipts.slice(0, 10).map((r: any) =>
+    `${r.receipt_number} | ${r.customer_name} | ${fmtNgn(r.total ?? r.amount)} | ${r.payment_method || "Cash"} | ${r.receipt_date || ""}`
+  );
+
+  // 4. Inventory summary
+  const totalStockValue = inventory.reduce((s: number, it: any) => s + (Number(it.current_stock) || 0) * (Number(it.cost_price) || 0), 0);
+  const lowStock = inventory.filter((it: any) => (Number(it.current_stock) || 0) <= (Number(it.reorder_level) || 5));
+  const invItemLines = inventory.slice(0, 20).map((it: any) =>
+    `${it.name}${it.sku ? ` (${it.sku})` : ""}: qty ${it.current_stock ?? 0} ${it.unit || "pcs"} | sell ${fmtNgn(it.selling_price)} | cost ${fmtNgn(it.cost_price)}`
+  );
+
+  // 5. Payroll summary
+  const monthlyGross = employees.reduce((s: number, e: any) => s + (Number(e.gross_salary) || 0), 0);
+  const empLines = employees.slice(0, 15).map((e: any) =>
+    `${e.full_name} (${e.role || "Staff"}): Gross ${fmtNgn(e.gross_salary)}`
+  );
+  const runLines = payrollRuns.slice(0, 5).map((r: any) =>
+    `${r.period_label}: Gross ${fmtNgn(r.total_gross)}, Net ${fmtNgn(r.total_net)}, PAYE ${fmtNgn(r.total_paye)}, Pension ${fmtNgn(r.total_pension)} [${r.status}]`
+  );
+
+  return [
+    `LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT (as of ${today}):`,
+    `Use these real figures when answering questions about reports, invoices, receipts, inventory, or payroll. Never fabricate numbers not present here.`,
+    ``,
+    `1) FINANCIAL REPORTS SUMMARY:`,
+    `- This Month (${monthPrefix}): Money In ${fmtNgn(mIn)}, Money Out ${fmtNgn(mOut)}, Net ${fmtNgn(mNet)}`,
+    `- Year-to-Date (${yearPrefix}): Money In ${fmtNgn(yIn)}, Money Out ${fmtNgn(yOut)}, Net Profit ${fmtNgn(yNet)} (Margin ${yMargin}%)`,
+    `- Top Expense Categories (YTD): ${topCats || "None recorded yet"}`,
+    `- Unpaid Vendor Bills: ${openBills.length} bill(s) totalling ${fmtNgn(unpaidBillsTotal)}`,
+    ``,
+    `2) INVOICES (${invoices.length} recent; ${unpaidInvs.length} unpaid totalling ${fmtNgn(receivables)}):`,
+    ...(recentInvLines.length > 0 ? recentInvLines.map((l) => `- ${l}`) : ["- No invoices yet."]),
+    ``,
+    `3) RECEIPTS (${activeReceipts.length} recent totalling ${fmtNgn(receiptsTotal)}):`,
+    ...(recentRecLines.length > 0 ? recentRecLines.map((l) => `- ${l}`) : ["- No receipts yet."]),
+    ``,
+    `4) INVENTORY (${inventory.length} active items; Stock Cost Value ${fmtNgn(totalStockValue)}; ${lowStock.length} low/out-of-stock):`,
+    ...(invItemLines.length > 0 ? invItemLines.map((l) => `- ${l}`) : ["- No inventory items yet."]),
+    ``,
+    `5) PAYROLL (${employees.length} active employees; Monthly Gross Total ${fmtNgn(monthlyGross)}):`,
+    ...(empLines.length > 0 ? empLines.map((l) => `- Employee: ${l}`) : ["- No employees added yet."]),
+    ...(runLines.length > 0 ? runLines.map((l) => `- Run: ${l}`) : ["- No payroll runs recorded yet."]),
+  ].join("\n");
+}
+
 const MASTER_SYSTEM_PROMPT = `# ROVA AI — MASTER SYSTEM PROMPT
 ## Accounting, Bookkeeping & Business Finance Intelligence
 
@@ -787,8 +1005,28 @@ serve(async (req: Request) => {
       /^(how\s+(should|do|can|to)|what\s+(is|are|category|should)|why\s+|can\s+i\s+|should\s+i\s+|explain\s+|tell\s+me\s+|help\s+me\s+understand|where\s+do\s+i)/i.test(latestText) ||
       (latestText.endsWith("?") && !/\b(sold|bought|paid|spent|received|collected|transferred)\b/i.test(latestText));
 
+    const isMainAccountOwner = Boolean(ownerId && !body.isStaff && (!actorId || actorId === ownerId));
+
+    // Fetch live Reports, Invoices, Receipts, Inventory & Payroll snapshot for the main account owner
+    let liveBusinessContext = "";
+    if (isMainAccountOwner && supabaseUrl && supabaseServiceKey) {
+      try {
+        const db = createClient(supabaseUrl, supabaseServiceKey);
+        liveBusinessContext = await buildMainAccountSnapshot(db, ownerId, today);
+      } catch (snapErr) {
+        console.warn("[ROVA AI] Snapshot fetch skipped:", snapErr);
+      }
+    }
+
     const finalMessages: any[] = [
-      { role: "system", content: MASTER_SYSTEM_PROMPT + RECORDING_PROMPT_ADDON(today, weekday) },
+      {
+        role: "system",
+        content:
+          MASTER_SYSTEM_PROMPT +
+          RECORDING_PROMPT_ADDON(today, weekday) +
+          "\n\nINVOICE & RECEIPT CREATION RULE:\nWhen the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call the `open_document_builder` tool (pre-filling any customer name, items, prices, payment method, or dates they mentioned) so the interactive form appears directly in chat.",
+      },
+      ...(liveBusinessContext ? [{ role: "system", content: liveBusinessContext }] : []),
       ...priorHistory,
     ];
 
@@ -809,11 +1047,11 @@ serve(async (req: Request) => {
       messages: finalMessages,
       temperature: 0.3,
       stream: false,
+      tools: isAdvisoryQuestion
+        ? [OPEN_DOCUMENT_BUILDER_TOOL]
+        : [RECORD_TRANSACTIONS_TOOL, OPEN_DOCUMENT_BUILDER_TOOL],
+      tool_choice: "auto",
     };
-    if (!isAdvisoryQuestion) {
-      deepseekBody.tools = [RECORD_TRANSACTIONS_TOOL];
-      deepseekBody.tool_choice = "auto";
-    }
 
     const deepseekResponse = await fetch("https://api.deepseek.com/chat/completions", {
       method: "POST",
@@ -851,6 +1089,47 @@ serve(async (req: Request) => {
     const data = await deepseekResponse.json();
     const messageObj = data.choices?.[0]?.message;
     const toolCalls = messageObj?.tool_calls;
+
+    // ── Check if DeepSeek requested the inline Invoice/Receipt builder ────────
+    const docBuilderCall = Array.isArray(toolCalls)
+      ? toolCalls.find((tc: any) => tc.function?.name === "open_document_builder")
+      : null;
+
+    if (docBuilderCall) {
+      let parsedDocArgs: any = {};
+      try {
+        parsedDocArgs = JSON.parse(docBuilderCall.function.arguments || "{}");
+      } catch (_e) {
+        parsedDocArgs = {};
+      }
+      const docType = parsedDocArgs.document_type === "receipt" ? "receipt" : "invoice";
+      const label = docType === "receipt" ? "receipt" : "invoice";
+      return new Response(
+        JSON.stringify({
+          reply: `Sure! Enter or review the ${label} details below and click Create to generate it right away:`,
+          documentBuilder: {
+            type: docType,
+            prefill: {
+              customer_name: parsedDocArgs.customer_name || "",
+              customer_email: parsedDocArgs.customer_email || "",
+              customer_phone: parsedDocArgs.customer_phone || "",
+              due_date: parsedDocArgs.due_date || "",
+              receipt_date: parsedDocArgs.receipt_date || today,
+              payment_method: parsedDocArgs.payment_method || "Bank Transfer",
+              tax_rate: parsedDocArgs.tax_rate ?? 0,
+              discount_rate: parsedDocArgs.discount_rate ?? 0,
+              notes: parsedDocArgs.notes || "",
+              items: Array.isArray(parsedDocArgs.items) ? parsedDocArgs.items : [],
+            },
+          },
+          role: "assistant",
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
 
     // ── Check if DeepSeek identified a transaction to record ──────────────────
     const recordToolCall = Array.isArray(toolCalls)

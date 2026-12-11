@@ -90,6 +90,7 @@ const STARTER_PROMPTS = [
 ];
 
 import VoiceMessagePlayer from '../components/assistant/VoiceMessagePlayer';
+import AiDocumentBuilderCard from '../components/assistant/AiDocumentBuilderCard';
 
 // ── Action Button Component ──────────────────────────────────────────────────
 
@@ -1293,6 +1294,11 @@ export default function AssistantPage() {
                         {msg.confirmationSummary || 'Please verify the transaction details above before proceeding.'}
                       </p>
                     </div>
+                  )}
+
+                  {/* Interactive Inline Invoice / Receipt Builder */}
+                  {msg.documentBuilder && (
+                    <AiDocumentBuilderCard spec={msg.documentBuilder} />
                   )}
 
                   {/* Success Indicator if tool executed */}

@@ -1,5 +1,5 @@
 import { supabase } from './supabase';
-import type { ChatAction } from './deepseekClient';
+import type { AiDocumentBuilderSpec, ChatAction } from './deepseekClient';
 
 export interface ChatMessage {
   id: string;
@@ -12,6 +12,7 @@ export interface ChatMessage {
   pendingToolCall?: { name: string; parameters: Record<string, any> } | null;
   pendingTransactions?: any[];
   recordedTransactions?: any[];
+  documentBuilder?: AiDocumentBuilderSpec;
   toolExecuted?: boolean;
   // Media attachments
   mediaType?: 'voice' | 'image' | 'document' | 'none';

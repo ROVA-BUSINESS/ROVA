@@ -1187,6 +1187,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           {
             messages: history,
             userId: effectiveUserId || '',
+            isStaff,
           },
           (tokenStream) => {
             setMessages((prev) =>
@@ -1204,6 +1205,20 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
         const hasRecorded = Array.isArray(recordedTxs) && recordedTxs.length > 0;
         if (hasRecorded) {
           loadData();
+        }
+
+        // Fallback detection: if user explicitly asked to create/generate/make an invoice or receipt
+        // and the Edge Function didn't attach documentBuilder, open the inline form directly.
+        let docBuilder = result.documentBuilder;
+        if (!docBuilder && !hasRecorded && cleanText) {
+          const wantsInvoice = /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,24}\binvoice\b/i.test(cleanText);
+          const wantsReceipt = /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,24}\breceipt\b/i.test(cleanText);
+          if (wantsInvoice || wantsReceipt) {
+            docBuilder = {
+              type: wantsReceipt && !wantsInvoice ? 'receipt' : 'invoice',
+              prefill: {},
+            };
+          }
         }
 
         const attachedActions: ChatAction[] = [...(result.actions || [])];
@@ -1237,11 +1252,16 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
             m.id === assistantMsgId
               ? {
                   ...m,
-                  content: result.reply ?? m.content,
+                  content:
+                    result.reply ??
+                    (docBuilder
+                      ? `Enter the ${docBuilder.type} details below to generate it right away:`
+                      : m.content),
                   status: 'sent',
                   recordedTransactions: recordedTxs,
                   requiresConfirmation: result.requiresConfirmation,
                   pendingTransactions: result.pendingTransactions,
+                  documentBuilder: docBuilder,
                   toolExecuted: result.toolExecuted || hasRecorded,
                   actions: uniqueActions.length > 0 ? uniqueActions : m.actions,
                 }
