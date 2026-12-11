@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Upload, Lock, Sparkles, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight,
@@ -179,6 +179,24 @@ export default function AiBankStatementProcessor({
   } | null>(null);
   const [items, setItems] = useState<StagedStatementItem[]>([]);
   const [recentImports, setRecentImports] = useState<any[]>([]);
+  const [classifyToast, setClassifyToast] = useState<{
+    id: number;
+    message: string;
+    undoIds?: string[];
+    kind: 'success' | 'info';
+  } | null>(null);
+  const classifyToastTimerRef = useRef<number | null>(null);
+
+  const showClassifyToast = (message: string, kind: 'success' | 'info' = 'success', undoIds?: string[]) => {
+    if (classifyToastTimerRef.current !== null) {
+      window.clearTimeout(classifyToastTimerRef.current);
+    }
+    setClassifyToast({ id: Date.now(), message, undoIds, kind });
+    classifyToastTimerRef.current = window.setTimeout(() => {
+      setClassifyToast(null);
+      classifyToastTimerRef.current = null;
+    }, 4000);
+  };
 
   // Review Workspace Filters & Expansion
   const [classificationTab, setClassificationTab] = useState<'unclassified' | 'classified'>('unclassified');
@@ -646,6 +664,31 @@ export default function AiBankStatementProcessor({
   ) {
     if (targetIds.length === 0) return;
     const idSet = new Set(targetIds);
+    const matchedItems = items.filter((it) => idSet.has(it.id));
+    const sampleCounterparty = matchedItems[0]?.counterparty || matchedItems[0]?.description || 'Transaction';
+    const resolvedCatLabel =
+      update.categoryName ||
+      matchedItems[0]?.categoryName ||
+      (update.isInternalTransfer ? 'Internal Transfer' : 'Classified');
+
+    if (update.classificationStatus === 'confirmed') {
+      showClassifyToast(
+        `Classified "${sampleCounterparty}" (${targetIds.length} ${targetIds.length === 1 ? 'row' : 'rows'}) as ${resolvedCatLabel}`,
+        'success',
+        targetIds
+      );
+    } else if (update.classificationStatus === 'unclassified') {
+      showClassifyToast(
+        `Moved ${targetIds.length} ${targetIds.length === 1 ? 'row' : 'rows'} back to Unclassified`,
+        'info'
+      );
+    } else if (update.classificationStatus === 'excluded') {
+      showClassifyToast(
+        `Excluded "${sampleCounterparty}" (${targetIds.length} ${targetIds.length === 1 ? 'row' : 'rows'})`,
+        'info',
+        targetIds
+      );
+    }
 
     setItems((prev) =>
       prev.map((it) =>
@@ -2198,6 +2241,76 @@ export default function AiBankStatementProcessor({
             })}
           </div>
         </>
+      )}
+
+      {/* Floating Classification Confirmation Toast */}
+      {classifyToast && (
+        <div
+          key={classifyToast.id}
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1200,
+            maxWidth: 'calc(100vw - 32px)',
+            padding: '11px 16px',
+            borderRadius: 12,
+            background: classifyToast.kind === 'success' ? '#064e3b' : '#1e293b',
+            border: `1px solid ${classifyToast.kind === 'success' ? '#10b981' : '#475569'}`,
+            color: '#ffffff',
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.45)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <CheckCircle2 size={17} color={classifyToast.kind === 'success' ? '#34d399' : '#94a3b8'} style={{ flexShrink: 0 }} />
+          <span style={{ lineHeight: 1.35 }}>{classifyToast.message}</span>
+          {classifyToast.undoIds && classifyToast.undoIds.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const ids = classifyToast.undoIds!;
+                setClassifyToast(null);
+                void handleReverseClassification(ids);
+              }}
+              style={{
+                padding: '4px 10px',
+                borderRadius: 7,
+                background: 'rgba(255, 255, 255, 0.14)',
+                border: '1px solid rgba(255, 255, 255, 0.25)',
+                color: '#ffffff',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+                flexShrink: 0,
+              }}
+            >
+              Undo
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setClassifyToast(null)}
+            aria-label="Dismiss notification"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'rgba(255, 255, 255, 0.7)',
+              cursor: 'pointer',
+              padding: 2,
+              display: 'flex',
+              flexShrink: 0,
+            }}
+          >
+            <X size={14} />
+          </button>
+        </div>
       )}
     </div>
   );
