@@ -2107,6 +2107,9 @@ export default function AiBankStatementProcessor({
                           const isUnsure =
                             conf < 0.75 ||
                             /needs your confirmation|not sure|unsure|unclear|verify whether/i.test(aiSug.reasoning || '');
+                          const sampleRows = group.items
+                            .filter((it) => (it.description || '').trim().length > 0)
+                            .slice(0, 5);
                           return (
                             <div
                               style={{
@@ -2115,51 +2118,117 @@ export default function AiBankStatementProcessor({
                                 background: isUnsure ? 'rgba(245,158,11,0.08)' : 'rgba(168,85,247,0.1)',
                                 border: `1px solid ${isUnsure ? 'rgba(245,158,11,0.35)' : 'var(--accent-border)'}`,
                                 display: 'flex',
-                                alignItems: 'center',
-                                justifyContent: 'space-between',
-                                flexWrap: 'wrap',
-                                gap: 10,
+                                flexDirection: 'column',
+                                gap: 8,
                               }}
                             >
-                              <div style={{ fontSize: 12.5 }}>
-                                <strong style={{ color: isUnsure ? '#f59e0b' : 'var(--accent-light)' }}>
-                                  {isUnsure ? `AI Unsure (${Math.round(conf * 100)}% confidence)` : `AI Suggests: ${aiSug.categoryName}`}
-                                </strong>
-                                {!isUnsure && (
-                                  <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
-                                    ({Math.round(conf * 100)}% confidence)
-                                  </span>
-                                )}
-                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
-                                  {isUnsure
-                                    ? `${aiSug.reasoning ? `${aiSug.reasoning} ` : ''}Please pick the exact class from the buttons above.`
-                                    : aiSug.reasoning}
+                              <div
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  flexWrap: 'wrap',
+                                  gap: 10,
+                                }}
+                              >
+                                <div style={{ fontSize: 12.5 }}>
+                                  <strong style={{ color: isUnsure ? '#f59e0b' : 'var(--accent-light)' }}>
+                                    {isUnsure
+                                      ? `AI Best Guess: ${aiSug.categoryName} (${Math.round(conf * 100)}% — not fully sure)`
+                                      : `AI Suggests: ${aiSug.categoryName}`}
+                                  </strong>
+                                  {!isUnsure && (
+                                    <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
+                                      ({Math.round(conf * 100)}% confidence)
+                                    </span>
+                                  )}
+                                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                    {isUnsure
+                                      ? `${aiSug.reasoning ? `${aiSug.reasoning} ` : ''}Pick the right class above, or inspect individual rows if these transfers have different purposes.`
+                                      : aiSug.reasoning}
+                                  </div>
                                 </div>
+                                {!isUnsure ? (
+                                  <Button
+                                    variant="primary"
+                                    size="sm"
+                                    icon={<Check size={13} />}
+                                    onClick={() => {
+                                      void applyClassificationToIds(activeIds, {
+                                        classificationStatus: 'confirmed',
+                                        categoryId: aiSug.categoryId,
+                                        categoryName: aiSug.categoryName,
+                                        classificationType: aiSug.classificationType,
+                                        pitBucket: aiSug.pitBucket,
+                                        isInternalTransfer: aiSug.classificationType === 'transfer',
+                                        userExplanation: groupExplanations[group.groupKey] || '',
+                                      });
+                                      setGroupSuggestions((prev) => {
+                                        const next = { ...prev };
+                                        delete next[group.groupKey];
+                                        return next;
+                                      });
+                                    }}
+                                  >
+                                    Confirm &amp; Apply to {activeIds.length}
+                                  </Button>
+                                ) : (
+                                  group.count > 1 && !isExpanded && (
+                                    <Button
+                                      variant="secondary"
+                                      size="sm"
+                                      onClick={() =>
+                                        setExpandedGroups((p) => ({ ...p, [group.groupKey]: true }))
+                                      }
+                                    >
+                                      Inspect &amp; Split {group.count} Rows
+                                    </Button>
+                                  )
+                                )}
                               </div>
-                              {!isUnsure && (
-                                <Button
-                                  variant="primary"
-                                  size="sm"
-                                  icon={<Check size={13} />}
-                                  onClick={() => {
-                                    void applyClassificationToIds(activeIds, {
-                                      classificationStatus: 'confirmed',
-                                      categoryId: aiSug.categoryId,
-                                      categoryName: aiSug.categoryName,
-                                      classificationType: aiSug.classificationType,
-                                      pitBucket: aiSug.pitBucket,
-                                      isInternalTransfer: aiSug.classificationType === 'transfer',
-                                      userExplanation: groupExplanations[group.groupKey] || '',
-                                    });
-                                    setGroupSuggestions((prev) => {
-                                      const next = { ...prev };
-                                      delete next[group.groupKey];
-                                      return next;
-                                    });
+
+                              {/* Show multiple statement descriptions right here when AI is unsure */}
+                              {isUnsure && sampleRows.length > 0 && (
+                                <div
+                                  style={{
+                                    padding: '8px 10px',
+                                    borderRadius: 8,
+                                    background: 'var(--bg-card)',
+                                    border: '1px solid var(--bg-border)',
+                                    display: 'flex',
+                                    flexDirection: 'column',
+                                    gap: 4,
                                   }}
                                 >
-                                  Confirm &amp; Apply to {activeIds.length}
-                                </Button>
+                                  <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.03em' }}>
+                                    Statement Descriptions ({group.count} {group.count === 1 ? 'transaction' : 'transactions'})
+                                  </div>
+                                  {sampleRows.map((row) => (
+                                    <div
+                                      key={row.id}
+                                      style={{
+                                        fontSize: 12,
+                                        color: 'var(--text-secondary)',
+                                        display: 'flex',
+                                        alignItems: 'baseline',
+                                        justifyContent: 'space-between',
+                                        gap: 10,
+                                      }}
+                                    >
+                                      <span style={{ wordBreak: 'break-word' }}>
+                                        • {row.txDate ? `${row.txDate}: ` : ''}{row.description}
+                                      </span>
+                                      <span style={{ fontWeight: 700, color: 'var(--text-primary)', whiteSpace: 'nowrap', flexShrink: 0 }}>
+                                        {formatCurrency(row.amount)}
+                                      </span>
+                                    </div>
+                                  ))}
+                                  {group.items.length > sampleRows.length && (
+                                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                                      + {group.items.length - sampleRows.length} more transaction{group.items.length - sampleRows.length === 1 ? '' : 's'} in this group
+                                    </div>
+                                  )}
+                                </div>
                               )}
                             </div>
                           );
