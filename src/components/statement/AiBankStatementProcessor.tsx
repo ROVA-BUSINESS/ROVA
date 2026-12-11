@@ -72,6 +72,7 @@ const QUICK_EXPENSE_KEYWORDS = [
   { label: 'Loan Repayment', keys: ['loan repayment', 'loan'], classType: 'loan' as const },
   { label: 'Equipment & Assets', keys: ['equipment', 'fixed asset', 'laptop', 'furniture'], classType: 'asset_purchase' as const },
   { label: 'Owner Drawings / Personal', keys: ['drawing', 'personal', 'owner'] },
+  { label: 'Pocket Money / Gift', keys: ['pocket money', 'gift', 'allowance', 'family', 'personal'] },
   { label: 'Internal Transfer', keys: ['transfer', 'savings', 'cashbox', 'owealth'], classType: 'transfer' as const },
   { label: 'Other Expense', keys: ['miscellaneous', 'other'] },
 ];
@@ -113,6 +114,7 @@ const PIT_EXPENSE_OPTIONS: {
   { id: 'pit_nhf_nhis', value: 'tax_relief', label: 'NHF / NHIS / Health Insurance', deductible: true, classType: 'ordinary' },
   { id: 'pit_life_assurance', value: 'tax_relief', label: 'Life Assurance Premium', deductible: true, classType: 'ordinary' },
   { id: 'pit_personal_exp', value: 'expense_excluded', label: 'Personal Expense (Not Deductible)', deductible: false, classType: 'owner_drawings' },
+  { id: 'pit_pocket_gift', value: 'expense_excluded', label: 'Pocket Money / Gift', deductible: false, classType: 'owner_drawings' },
   { id: 'pit_own_transfer_out', value: 'personal_transfer', label: 'Internal Transfer (Own Account)', deductible: false, classType: 'transfer' },
   { id: 'pit_loan_repay', value: 'loan', label: 'Loan Repayment', deductible: false, classType: 'loan' },
 ];
