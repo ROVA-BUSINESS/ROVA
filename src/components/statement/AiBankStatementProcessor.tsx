@@ -92,14 +92,21 @@ const QUICK_INCOME_KEYWORDS = [
   { label: 'Other Income', keys: ['other income', 'misc income'] },
 ];
 
-const PIT_BUCKET_OPTIONS: { value: PitBucket; label: string; taxable: boolean; classType: StagedStatementItem['classificationType'] }[] = [
-  { value: 'employment_income', label: 'Employment Income', taxable: true, classType: 'ordinary' },
-  { value: 'business_income', label: 'Business Income', taxable: true, classType: 'ordinary' },
-  { value: 'other_taxable_income', label: 'Other Taxable Income', taxable: true, classType: 'ordinary' },
-  { value: 'loan', label: 'Loan (Non-Taxable)', taxable: false, classType: 'loan' },
-  { value: 'personal_transfer', label: 'Personal Transfer (Non-Taxable)', taxable: false, classType: 'transfer' },
-  { value: 'capital_contribution', label: 'Capital Contribution (Non-Taxable)', taxable: false, classType: 'capital_contribution' },
-  { value: 'refund_non_income', label: 'Refund / Non-Income', taxable: false, classType: 'ordinary' },
+const PIT_BUCKET_OPTIONS: { id: string; value: PitBucket; label: string; taxable: boolean; classType: StagedStatementItem['classificationType'] }[] = [
+  { id: 'employment_income', value: 'employment_income', label: 'Employment / Salary', taxable: true, classType: 'ordinary' },
+  { id: 'business_sales', value: 'business_income', label: 'Business / Sales Revenue', taxable: true, classType: 'ordinary' },
+  { id: 'service_freelance', value: 'business_income', label: 'Service / Consulting / Freelance', taxable: true, classType: 'ordinary' },
+  { id: 'commission_referrals', value: 'business_income', label: 'Commission & Referrals', taxable: true, classType: 'ordinary' },
+  { id: 'rental_income', value: 'other_taxable_income', label: 'Rental Income', taxable: true, classType: 'ordinary' },
+  { id: 'interest_dividends', value: 'other_taxable_income', label: 'Interest & Dividends', taxable: true, classType: 'ordinary' },
+  { id: 'other_taxable_income', value: 'other_taxable_income', label: 'Other Taxable Income', taxable: true, classType: 'ordinary' },
+  { id: 'personal_transfer', value: 'personal_transfer', label: 'Personal Transfer (Friend / Family)', taxable: false, classType: 'transfer' },
+  { id: 'gift_support', value: 'personal_transfer', label: 'Gift / Family Support', taxable: false, classType: 'transfer' },
+  { id: 'own_account_transfer', value: 'personal_transfer', label: 'Internal Transfer (Own Account)', taxable: false, classType: 'transfer' },
+  { id: 'loan_received', value: 'loan', label: 'Loan Received (Non-Taxable)', taxable: false, classType: 'loan' },
+  { id: 'loan_repaid_to_me', value: 'loan', label: 'Loan Repayment Received', taxable: false, classType: 'loan' },
+  { id: 'capital_contribution', value: 'capital_contribution', label: 'Capital Contribution', taxable: false, classType: 'capital_contribution' },
+  { id: 'refund_non_income', value: 'refund_non_income', label: 'Refund / Reversal', taxable: false, classType: 'ordinary' },
 ];
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -1572,7 +1579,7 @@ export default function AiBankStatementProcessor({
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                             {PIT_BUCKET_OPTIONS.map((opt) => (
                               <button
-                                key={opt.value}
+                                key={opt.id}
                                 type="button"
                                 onClick={() =>
                                   void applyClassificationToIds(activeIds, {
@@ -1581,6 +1588,7 @@ export default function AiBankStatementProcessor({
                                     classificationType: opt.classType,
                                     pitBucket: opt.value,
                                     isInternalTransfer: opt.classType === 'transfer',
+                                    isReversalOrRefund: opt.value === 'refund_non_income',
                                   })
                                 }
                                 style={{
@@ -1597,6 +1605,43 @@ export default function AiBankStatementProcessor({
                                 {opt.label}
                               </button>
                             ))}
+                            {/* Full COA Category Dropdown */}
+                            <select
+                              defaultValue=""
+                              onChange={(e) => {
+                                const catId = e.target.value;
+                                if (!catId) return;
+                                const cat = categories.find((c) => c.id === catId);
+                                if (cat) {
+                                  void applyClassificationToIds(activeIds, {
+                                    classificationStatus: 'confirmed',
+                                    categoryId: cat.id,
+                                    categoryName: cat.name,
+                                    classificationType: 'ordinary',
+                                    pitBucket: 'business_income',
+                                  });
+                                }
+                                e.target.value = '';
+                              }}
+                              style={{
+                                padding: '5px 9px',
+                                borderRadius: 8,
+                                fontSize: 12,
+                                background: 'var(--bg-elevated)',
+                                color: 'var(--text-secondary)',
+                                border: '1px solid var(--bg-border)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <option value="">More categories…</option>
+                              {categories
+                                .filter((c) => c.type === 'income')
+                                .map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.name}
+                                  </option>
+                                ))}
+                            </select>
                           </div>
                         ) : (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
