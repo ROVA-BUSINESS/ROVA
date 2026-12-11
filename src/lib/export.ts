@@ -14,6 +14,16 @@ export function downloadCSV(filename: string, headers: string[], rows: (string |
   URL.revokeObjectURL(url);
 }
 
+export function exportToCSV(
+  rows: Record<string, string | number | null | undefined>[],
+  filename: string
+) {
+  if (!rows.length) return;
+  const headers = Object.keys(rows[0]);
+  const data = rows.map(r => headers.map(h => r[h]));
+  downloadCSV(filename.endsWith('.csv') ? filename : `${filename}.csv`, headers, data);
+}
+
 export async function downloadExcelWorkbook(
   filename: string,
   sheets: { sheetName: string; rows: (string | number | null | undefined)[][] }[]

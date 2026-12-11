@@ -6,7 +6,7 @@ import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { formatCurrency, formatDate } from '../lib/format';
-import { downloadCSV } from '../lib/export';
+import { downloadCSV, exportToCSV } from '../lib/export';
 import Button from '../components/ui/Button';
 import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
@@ -14,6 +14,9 @@ import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
 import { runTaxSavingsFinder } from '../lib/taxSavingsFinder';
 import { TaxSavingsFinderPanel } from '../components/tax/TaxSavingsFinderPanel';
+import MonthlyVatReturnModal from '../components/tax/MonthlyVatReturnModal';
+import WhtScheduleModal from '../components/tax/WhtScheduleModal';
+import CgtCalculatorModal from '../components/tax/CgtCalculatorModal';
 
 const NGN_TAX_TYPES = [
   {
@@ -133,6 +136,9 @@ export default function TaxPage() {
   const [comingSoonBtn, setComingSoonBtn] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
+  const [showVatModal, setShowVatModal] = useState(false);
+  const [showWhtModal, setShowWhtModal] = useState(false);
+  const [showCgtModal, setShowCgtModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -144,6 +150,62 @@ export default function TaxPage() {
     due_date: '',
     notes: '',
   });
+
+  function handleExportPayeTemplate(kind: 'monthly' | 'form_h1') {
+    const activeEmps = employees.filter((e) => e.status !== 'terminated');
+    const year = new Date().getFullYear();
+    const monthLabel = `${year}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+    const multiplier = kind === 'form_h1' ? 12 : 1;
+
+    const rows =
+      activeEmps.length > 0
+        ? activeEmps.map((e, idx) => {
+            const gross = (Number(e.gross_salary) || 0) * multiplier;
+            const pensionRate = Number(e.pension_rate ?? 8) / 100;
+            const payeRate = Number(e.paye_rate ?? 7.5) / 100;
+            const pension = gross * pensionRate;
+            const nhf = gross * 0.025;
+            const taxable = Math.max(0, gross - pension - nhf);
+            const paye = gross * payeRate;
+            return {
+              SN: idx + 1,
+              Staff_Name: e.full_name,
+              Payer_ID_Or_TIN: '',
+              Designation: e.role || 'Staff',
+              Department: e.department || 'General',
+              Period: kind === 'form_h1' ? `FY ${year} (Form H1)` : monthLabel,
+              Gross_Emoluments_NGN: gross.toFixed(2),
+              Pension_8Pct_NGN: pension.toFixed(2),
+              NHF_2_5Pct_NGN: nhf.toFixed(2),
+              NHIS_NGN: '0.00',
+              Life_Assurance_NGN: '0.00',
+              Taxable_Income_NGN: taxable.toFixed(2),
+              PAYE_Tax_Deducted_NGN: paye.toFixed(2),
+            };
+          })
+        : [
+            {
+              SN: 1,
+              Staff_Name: 'Sample Employee Name',
+              Payer_ID_Or_TIN: 'N-0000000',
+              Designation: 'Role',
+              Department: 'General',
+              Period: kind === 'form_h1' ? `FY ${year} (Form H1)` : monthLabel,
+              Gross_Emoluments_NGN: '0.00',
+              Pension_8Pct_NGN: '0.00',
+              NHF_2_5Pct_NGN: '0.00',
+              NHIS_NGN: '0.00',
+              Life_Assurance_NGN: '0.00',
+              Taxable_Income_NGN: '0.00',
+              PAYE_Tax_Deducted_NGN: '0.00',
+            },
+          ];
+
+    exportToCSV(
+      rows,
+      kind === 'form_h1' ? `rova-paye-form-h1-${year}` : `rova-paye-monthly-schedule-${monthLabel}`
+    );
+  }
 
   useEffect(() => {
     if (user?.id) loadData(false);
@@ -720,6 +782,139 @@ export default function TaxPage() {
         </div>
       </section>
 
+      {/* ── Section 2B: Monthly VAT, WHT, CGT & PAYE Filing Tools ── */}
+      <section style={{ marginBottom: 32 }}>
+        <h2 style={{
+          fontSize: 15,
+          fontWeight: 700,
+          color: colors.textPrimary,
+          margin: '0 0 14px',
+          letterSpacing: '-0.01em',
+        }}>
+          Monthly &amp; Statutory Tax Filing Tools
+        </h2>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+          gap: 14,
+        }}>
+          {/* Monthly VAT Return */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Monthly VAT Return (7.5%)</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>Due 21st</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Auto-pulls Output VAT from your invoices minus credit notes, offsets Input VAT on purchases, exports FIRS VAT CSV, and saves to Tax Records.
+              </p>
+            </div>
+            <div>
+              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowVatModal(true)}>
+                Open Monthly VAT Return
+              </Button>
+            </div>
+          </div>
+
+          {/* Monthly WHT Schedule */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Monthly WHT Schedule (2–10%)</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.amberBadge, color: colors.amberText }}>Due 21st</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Pulls vendor bills &amp; contractor payments using 2024 WHT Regs / NTA 2025 rates, exports FIRS/State IRS WHT CSV, and logs to Tax Records.
+              </p>
+            </div>
+            <div>
+              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowWhtModal(true)}>
+                Open WHT Schedule
+              </Button>
+            </div>
+          </div>
+
+          {/* Capital Gains Tax (CGT) */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Capital Gains Tax (CGT — 10%)</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.pillBg, color: colors.textSecondary }}>Asset Disposals</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Auto-fills from disposed Fixed Assets or manual sales (property, equipment, shares, crypto), checks exemptions, computes 10% CGT &amp; exports CSV.
+              </p>
+            </div>
+            <div>
+              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCgtModal(true)}>
+                Open CGT Calculator
+              </Button>
+            </div>
+          </div>
+
+          {/* PAYE Monthly Schedule & Annual Form H1 Templates */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>PAYE Schedule &amp; Form H1 Templates</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>State IRS</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Export pre-filled Monthly PAYE Remittance (due 10th) or Annual Form H1 (due Jan 31) CSV templates from your {employees.length} Payroll employee(s).
+              </p>
+            </div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={() => handleExportPayeTemplate('monthly')}>
+                Monthly PAYE CSV
+              </Button>
+              <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={() => handleExportPayeTemplate('form_h1')}>
+                Annual Form H1 CSV
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {showSavingsFinder && (
         <div style={{ marginBottom: 28 }}>
           <TaxSavingsFinderPanel report={taxSavingsReport} />
@@ -1062,6 +1257,9 @@ export default function TaxPage() {
           </div>
         </div>
       </Modal>
+      <MonthlyVatReturnModal open={showVatModal} onClose={() => setShowVatModal(false)} onSaved={() => loadData(true)} />
+      <WhtScheduleModal open={showWhtModal} onClose={() => setShowWhtModal(false)} onSaved={() => loadData(true)} />
+      <CgtCalculatorModal open={showCgtModal} onClose={() => setShowCgtModal(false)} onSaved={() => loadData(true)} />
     </div>
   );
 }
