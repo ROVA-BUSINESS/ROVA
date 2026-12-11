@@ -365,7 +365,7 @@ async function syncAccount(supabaseClient: any, accountId: string, accessToken: 
       console.log(`Parsed successfully:`, JSON.stringify(parsed));
 
       // Track the most recent balance
-      if (latestBalance === null && parsed.balanceAfter > 0) {
+      if (latestBalance === null && parsed.balanceAfter !== null) {
         latestBalance = parsed.balanceAfter;
       }
 
@@ -488,27 +488,27 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   // First Bank: "Cleared Balance  NGN57,744.27 CR"
   // FCMB:       "Available Balance: 9,349.81 (NGN)"
   const availableBalancePatterns = [
-    /(?:available balance|available bal)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN|\s*CR|\s*DR)?/i,
+    /(?:available balance|available bal)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN|\s*CR|\s*DR)?/i,
   ];
 
   const otherBalancePatterns = [
     // First Bank: "Cleared Balance  NGN57,744.27 CR"
-    /(?:cleared balance|ledger balance)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*CR|\s*DR)?/i,
-    /(?:new balance|current balance|account balance|palmpay balance|wallet balance|balance after|bal)[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
+    /(?:cleared balance|ledger balance)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*CR|\s*DR)?/i,
+    /(?:new balance|current balance|account balance|palmpay balance|wallet balance|balance after|bal)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
     /(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:available|balance)/i,
   ];
 
   // ---- TYPE ----
   // Check explicit credit/debit indicators first, AND prioritize PalmPay/fintech
-  // outgoing ("Your transfer... sent", "Recipient Name:") and incoming ("You received", "Sender Name:") before generic fallbacks.
+  // outgoing ("Your transfer... sent", "Recipient Name:") and incoming ("You have successfully received", "Sender:") before generic fallbacks.
   const typePatterns = [
     // 1. Explicit PalmPay / fintech outgoing transfer -> Debit (expense)
     /your transfer of\s+(?:NGN|₦)?[\d,.]+\s+has been (?:successfully\s+)?(sent)/i,
     /recipient\s*(?:name|account|bank)\s*:/i,
     // 2. Explicit PalmPay / fintech incoming transfer -> Credit (income)
-    /\byou(?:'ve|\s+have|\s+just)?\s+(received)\b/i,
-    /\b(transfer received|money received|incoming transfer|deposit successful|payment received|inward transfer)\b/i,
-    /(?:sender|payer)\s*(?:name|account|bank)\s*:/i,
+    /\byou(?:'ve|\s+have|\s+just)?(?:\s+successfully)?\s+(received)\b/i,
+    /\b(transfer received|receive transfer|money received|incoming transfer|deposit successful|payment received|inward transfer)\b/i,
+    /(?:sender|payer)(?:\s*(?:name|account|bank))?\s*:/i,
     // 3. First Bank CR/DR suffix on the amount line
     /(?:amount|transaction amount|transfer amount|txn amount)[:\s\r\n]*[\d,]+(?:\.\d{1,2})?\s*(CR|DR)\b/i,
     // 4. Labeled credit/debit field
@@ -537,8 +537,8 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
     /(?:narration|description)[ \t]*:?[ \t]*([\w][^\n\r]{3,120})/i,
     // Next-line: label on one line, value on the next
     /(?:narration|description)[ \t]*:?[ \t]*\r?\n[ \t]*([^\n\r]{3,120})/i,
-    // Wider fallback: remarks / info (same-line only)
-    /(?:remarks|info)[ \t]*:?[ \t]*([\w][^\n\r]{3,120})/i,
+    // Wider fallback: remark / remarks / info (same-line only)
+    /(?:remarks?|info)[ \t]*:?[ \t]*([\w][^\n\r]{3,120})/i,
     // Generic transfer fallback
     /(?:payment for|transfer to|transfer from)[ \t]*:?[ \t]*([^\n\r]{3,60})/i,
   ];
@@ -587,10 +587,10 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   if (isNaN(amount) || amount <= 0) return null;
 
   // Parse balance
-  let balanceAfter = 0;
+  let balanceAfter: number | null = null;
   if (balanceMatch) {
-    balanceAfter = parseFloat(balanceMatch[1].replace(/,/g, ''));
-    if (isNaN(balanceAfter)) balanceAfter = 0;
+    const parsedBal = parseFloat(balanceMatch[1].replace(/,/g, ''));
+    if (!isNaN(parsedBal)) balanceAfter = parsedBal;
   }
 
   // Parse transaction type
@@ -600,7 +600,7 @@ function parseEmailBody(body: string, bank: string, msgId: string, internalDate?
   const isCredit =
     typeRaw === 'cr' ||
     typeRaw.includes('credit') ||
-    typeRaw.includes('received') ||
+    typeRaw.includes('receive') ||
     typeRaw.includes('incoming') ||
     typeRaw.includes('deposit') ||
     typeRaw.includes('inward') ||
