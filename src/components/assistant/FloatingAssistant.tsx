@@ -1214,6 +1214,12 @@ export default function FloatingAssistant() {
               e.stopPropagation();
               return;
             }
+            if (!isMobile) {
+              setIsFloatingOpen(false);
+              setIsFloatingMinimized(false);
+              navigate('/app/assistant');
+              return;
+            }
             if (isFloatingOpen && isFloatingMinimized) {
               setIsFloatingMinimized(false);
             } else {
@@ -1226,7 +1232,7 @@ export default function FloatingAssistant() {
           onFocus={() => setShowTooltip(true)}
           onBlur={() => setShowTooltip(false)}
           aria-label="Ask ROVA AI Assistant"
-          title="Drag to move · Click to open"
+          title={isMobile ? 'Drag to move · Tap to open' : 'Click to open ROVA AI · Drag to move'}
           style={{
             width: isMobile ? 48 : 52,
             height: isMobile ? 48 : 52,
