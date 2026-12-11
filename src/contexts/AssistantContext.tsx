@@ -155,7 +155,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           .order('date', { ascending: false }),
         supabase.from('accounts').select('*').eq('user_id', effectiveUserId).eq('is_active', true),
         supabase.from('categories').select('*').or(`user_id.eq.${effectiveUserId},is_system.eq.true`),
-        supabase.from('inventory_items').select('*').eq('user_id', effectiveUserId).eq('status', 'active'),
+        supabase.from('inventory_items').select('*').eq('user_id', effectiveUserId).order('name'),
         supabase
           .from('expenses')
           .select('*, category:categories(*)')
@@ -1247,16 +1247,23 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           return index === self.findIndex((b) => b.type === a.type && (b.label || '').replace(/[^\w]/g, '').toLowerCase() === cleanLabel);
         });
 
+        const rawReply = result.reply ?? '';
+        const isStaleRefusal =
+          Boolean(docBuilder) &&
+          /(can'?t|cannot|unable to|don'?t)\s+(create|make|generate|issue)\s+(an?\s+)?(invoice|receipt)/i.test(rawReply);
+        const finalReply = isStaleRefusal
+          ? `Enter the details below to create your ${docBuilder!.type} right here (you can switch between Invoice and Receipt using the toggle):`
+          : rawReply ||
+            (docBuilder
+              ? `Enter the ${docBuilder.type} details below to generate it right away:`
+              : '');
+
         setMessages((prev) =>
           prev.map((m) =>
             m.id === assistantMsgId
               ? {
                   ...m,
-                  content:
-                    result.reply ??
-                    (docBuilder
-                      ? `Enter the ${docBuilder.type} details below to generate it right away:`
-                      : m.content),
+                  content: finalReply || m.content,
                   status: 'sent',
                   recordedTransactions: recordedTxs,
                   requiresConfirmation: result.requiresConfirmation,

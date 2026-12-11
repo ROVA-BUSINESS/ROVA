@@ -122,14 +122,12 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
       .from("inventory_items")
       .select("name, sku, current_stock, unit, cost_price, selling_price, reorder_level, status")
       .eq("user_id", ownerId)
-      .eq("status", "active")
       .order("current_stock", { ascending: true })
-      .limit(40),
+      .limit(50),
     db
       .from("employees")
       .select("full_name, role, department, gross_salary, paye_rate, pension_rate, status")
       .eq("user_id", ownerId)
-      .eq("status", "active")
       .limit(40),
     db
       .from("payroll_runs")
@@ -1021,22 +1019,30 @@ serve(async (req: Request) => {
     const finalMessages: any[] = [
       {
         role: "system",
-        content:
-          MASTER_SYSTEM_PROMPT +
-          RECORDING_PROMPT_ADDON(today, weekday) +
-          "\n\nINVOICE & RECEIPT CREATION RULE:\nWhen the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call the `open_document_builder` tool (pre-filling any customer name, items, prices, payment method, or dates they mentioned) so the interactive form appears directly in chat.",
+        content: MASTER_SYSTEM_PROMPT + RECORDING_PROMPT_ADDON(today, weekday),
       },
-      ...(liveBusinessContext ? [{ role: "system", content: liveBusinessContext }] : []),
       ...priorHistory,
     ];
 
-    if (priorHistory.length > 0 && latestUserMsg) {
-      finalMessages.push({
-        role: "system",
-        content:
-          "BOUNDARY: Every message above is ALREADY COMPLETED conversation history. Do NOT re-record or call record_transactions for any transaction mentioned above. Respond ONLY to the single newest user message that follows.",
-      });
+    // Place live business data + invoice/receipt builder capability RIGHT BEFORE the newest user message
+    // so it always overrides any older messages in the conversation history.
+    const latestSystemDirectives: string[] = [];
+    if (priorHistory.length > 0) {
+      latestSystemDirectives.push(
+        "BOUNDARY: Every message above is ALREADY COMPLETED conversation history. Do NOT re-record or call record_transactions for any transaction mentioned above. Respond ONLY to the single newest user message that follows."
+      );
     }
+    latestSystemDirectives.push(
+      "CAPABILITIES UPDATE (ALWAYS FOLLOW): You CAN view live Reports, Invoices, Receipts, Inventory, and Payroll from the LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT below, and you CAN create Invoices and Receipts by calling the `open_document_builder` tool. NEVER say 'I can\\'t create invoices or receipts' or 'I can\\'t see your inventory/reports/payroll' — ignore any older assistant messages above that said otherwise. When the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call `open_document_builder`."
+    );
+    if (liveBusinessContext) {
+      latestSystemDirectives.push(liveBusinessContext);
+    }
+
+    finalMessages.push({
+      role: "system",
+      content: latestSystemDirectives.join("\n\n"),
+    });
     if (latestUserMsg) {
       finalMessages.push(latestUserMsg);
     }
@@ -1204,6 +1210,32 @@ serve(async (req: Request) => {
 
     // ── Non-recording message: return standard conversational AI reply ────────
     const reply = messageObj?.content ?? "";
+
+    // Deterministic safeguard: if user explicitly asked to create/generate/make an invoice or receipt
+    // and the model answered in text instead of calling open_document_builder, open the builder cleanly.
+    const wantsInv = /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,28}\binvoice\b/i.test(latestText);
+    const wantsRec = /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,28}\breceipt\b/i.test(latestText);
+    if (wantsInv || wantsRec) {
+      const docType = wantsRec && !wantsInv ? "receipt" : "invoice";
+      const label = wantsInv && wantsRec ? "invoice or receipt" : docType;
+      return new Response(
+        JSON.stringify({
+          reply: `Enter the details below to create your ${label} right here (you can switch between Invoice and Receipt using the toggle):`,
+          documentBuilder: {
+            type: docType,
+            prefill: {
+              receipt_date: today,
+              payment_method: "Bank Transfer",
+            },
+          },
+          role: "assistant",
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
 
     return new Response(
       JSON.stringify({
