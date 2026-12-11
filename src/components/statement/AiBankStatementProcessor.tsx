@@ -136,7 +136,22 @@ export default function AiBankStatementProcessor({
   });
 
   const [mode, setMode] = useState<StatementClassificationMode>(initialMode);
+  const [modeConfirmed, setModeConfirmed] = useState<boolean>(false);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id || '');
+
+  const modeStorageKey = effectiveUserId ? `rova_statement_import_mode_${effectiveUserId}` : null;
+
+  const confirmAndStickMode = (chosen: StatementClassificationMode) => {
+    setMode(chosen);
+    setModeConfirmed(true);
+    if (modeStorageKey) {
+      try {
+        localStorage.setItem(modeStorageKey, chosen);
+      } catch {
+        // ignore storage errors
+      }
+    }
+  };
 
   // Upload & Password Unlock state (password is NEVER persisted)
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -203,6 +218,26 @@ export default function AiBankStatementProcessor({
             });
             if (!data.canUseFinancialRecords && data.canUsePitMode) {
               setMode('pit');
+              setModeConfirmed(true);
+            } else if (data.canUseFinancialRecords && !data.canUsePitMode) {
+              setMode('financial_records');
+              setModeConfirmed(true);
+            } else if (data.canUseFinancialRecords && data.canUsePitMode) {
+              // Restore user's previously chosen sticky mode if saved; otherwise ask them to pick one
+              let saved: string | null = null;
+              try {
+                if (effectiveUserId) {
+                  saved = localStorage.getItem(`rova_statement_import_mode_${effectiveUserId}`);
+                }
+              } catch {
+                saved = null;
+              }
+              if (saved === 'financial_records' || saved === 'pit') {
+                setMode(saved);
+                setModeConfirmed(true);
+              } else {
+                setModeConfirmed(false);
+              }
             }
           } else {
             setAccess({
@@ -570,6 +605,7 @@ export default function AiBankStatementProcessor({
         .order('row_index', { ascending: true });
       if (error) throw error;
       setMode(imp.mode || 'financial_records');
+      setModeConfirmed(true);
       setActiveImportId(imp.id);
       setImportMeta({
         fileName: imp.file_name,
@@ -858,48 +894,117 @@ export default function AiBankStatementProcessor({
             </p>
           </div>
 
-          {/* Classification Mode Switcher */}
-          <div style={{ display: 'inline-flex', padding: 3, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--bg-border)', gap: 4 }}>
-            <button
-              type="button"
-              disabled={!access.canUseFinancialRecords}
-              onClick={() => setMode('financial_records')}
-              style={{
-                padding: '7px 14px',
-                borderRadius: 8,
-                fontSize: 12.5,
-                fontWeight: mode === 'financial_records' ? 700 : 500,
-                background: mode === 'financial_records' ? 'var(--accent-primary)' : 'transparent',
-                color: mode === 'financial_records' ? '#fff' : access.canUseFinancialRecords ? 'var(--text-secondary)' : 'var(--text-disabled)',
-                border: 'none',
-                cursor: access.canUseFinancialRecords ? 'pointer' : 'not-allowed',
-              }}
-            >
-              Financial Records Mode
-            </button>
-            <button
-              type="button"
-              disabled={!access.canUsePitMode}
-              onClick={() => setMode('pit')}
-              style={{
-                padding: '7px 14px',
-                borderRadius: 8,
-                fontSize: 12.5,
-                fontWeight: mode === 'pit' ? 700 : 500,
-                background: mode === 'pit' ? 'var(--accent-primary)' : 'transparent',
-                color: mode === 'pit' ? '#fff' : 'var(--text-secondary)',
-                border: 'none',
-                cursor: 'pointer',
-              }}
-            >
-              Personal Income Tax Mode
-            </button>
-          </div>
+          {/* Locked Active Mode Badge (never flips mid-import) */}
+          {modeConfirmed && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '7px 13px',
+                  borderRadius: 10,
+                  fontSize: 12.5,
+                  fontWeight: 700,
+                  background: 'var(--accent-primary)',
+                  color: '#ffffff',
+                }}
+              >
+                <Lock size={13} />
+                {mode === 'pit' ? 'Personal Income Tax Mode' : 'Financial Records Mode'}
+              </span>
+              {!activeImportId && access.canUseFinancialRecords && access.canUsePitMode && (
+                <button
+                  type="button"
+                  onClick={() => setModeConfirmed(false)}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--bg-border)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Change Mode
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </Card>
 
-      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded) ── */}
-      {!activeImportId && (
+      {/* ── STEP 0: MODE PICKER (ask user to pick one mode and stick to it) ── */}
+      {!activeImportId && !modeConfirmed && access.canUseFinancialRecords && access.canUsePitMode && (
+        <Card>
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+              Choose Your Bank Statement Import Mode
+            </h3>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+              Pick one mode to continue. RovaFlow will stick to your chosen mode throughout this import and remember it for future imports.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+            <button
+              type="button"
+              onClick={() => confirmAndStickMode('financial_records')}
+              style={{
+                textAlign: 'left',
+                padding: '18px 20px',
+                borderRadius: 14,
+                background: 'var(--bg-elevated)',
+                border: '1.5px solid var(--bg-border)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                Financial Records Mode
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                Classify inflows, expenses, transfers, and loans directly into your main RovaFlow Accounting Ledger, Profit &amp; Loss, and Balance Sheet.
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                Select Financial Records Mode →
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => confirmAndStickMode('pit')}
+              style={{
+                textAlign: 'left',
+                padding: '18px 20px',
+                borderRadius: 14,
+                background: 'var(--bg-elevated)',
+                border: '1.5px solid var(--bg-border)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 8,
+              }}
+            >
+              <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                Personal Income Tax (PIT) Mode
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                Classify taxable vs. non-taxable inflows into your isolated PIT Statement Ledger for Nigeria Tax Act 2025 personal tax filing.
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                Select PIT Mode →
+              </div>
+            </button>
+          </div>
+        </Card>
+      )}
+
+      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded and mode is confirmed) ── */}
+      {!activeImportId && modeConfirmed && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
           <Card>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Upload Bank Statement (PDF or CSV)</h3>
