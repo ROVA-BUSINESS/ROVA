@@ -1782,38 +1782,68 @@ export default function AiBankStatementProcessor({
                         </div>
 
                         {/* AI Suggestion Confirmation Box */}
-                        {aiSug && (
-                          <div style={{ padding: '10px 12px', borderRadius: 9, background: 'rgba(168,85,247,0.1)', border: '1px solid var(--accent-border)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10 }}>
-                            <div style={{ fontSize: 12.5 }}>
-                              <strong style={{ color: 'var(--accent-light)' }}>AI Suggests: {aiSug.categoryName}</strong>
-                              <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>({Math.round((aiSug.confidence || 0.8) * 100)}% confidence)</span>
-                              <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>{aiSug.reasoning}</div>
-                            </div>
-                            <Button
-                              variant="primary"
-                              size="sm"
-                              icon={<Check size={13} />}
-                              onClick={() => {
-                                void applyClassificationToIds(activeIds, {
-                                  classificationStatus: 'confirmed',
-                                  categoryId: aiSug.categoryId,
-                                  categoryName: aiSug.categoryName,
-                                  classificationType: aiSug.classificationType,
-                                  pitBucket: aiSug.pitBucket,
-                                  isInternalTransfer: aiSug.classificationType === 'transfer',
-                                  userExplanation: groupExplanations[group.groupKey] || '',
-                                });
-                                setGroupSuggestions((prev) => {
-                                  const next = { ...prev };
-                                  delete next[group.groupKey];
-                                  return next;
-                                });
+                        {aiSug && (() => {
+                          const conf = Number(aiSug.confidence ?? 0);
+                          const isUnsure =
+                            conf < 0.75 ||
+                            /needs your confirmation|not sure|unsure|unclear|verify whether/i.test(aiSug.reasoning || '');
+                          return (
+                            <div
+                              style={{
+                                padding: '10px 12px',
+                                borderRadius: 9,
+                                background: isUnsure ? 'rgba(245,158,11,0.08)' : 'rgba(168,85,247,0.1)',
+                                border: `1px solid ${isUnsure ? 'rgba(245,158,11,0.35)' : 'var(--accent-border)'}`,
+                                display: 'flex',
+                                alignItems: 'center',
+                                justifyContent: 'space-between',
+                                flexWrap: 'wrap',
+                                gap: 10,
                               }}
                             >
-                              Confirm &amp; Apply to {activeIds.length}
-                            </Button>
-                          </div>
-                        )}
+                              <div style={{ fontSize: 12.5 }}>
+                                <strong style={{ color: isUnsure ? '#f59e0b' : 'var(--accent-light)' }}>
+                                  {isUnsure ? `AI Unsure (${Math.round(conf * 100)}% confidence)` : `AI Suggests: ${aiSug.categoryName}`}
+                                </strong>
+                                {!isUnsure && (
+                                  <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
+                                    ({Math.round(conf * 100)}% confidence)
+                                  </span>
+                                )}
+                                <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 }}>
+                                  {isUnsure
+                                    ? `${aiSug.reasoning ? `${aiSug.reasoning} ` : ''}Please pick the exact class from the buttons above.`
+                                    : aiSug.reasoning}
+                                </div>
+                              </div>
+                              {!isUnsure && (
+                                <Button
+                                  variant="primary"
+                                  size="sm"
+                                  icon={<Check size={13} />}
+                                  onClick={() => {
+                                    void applyClassificationToIds(activeIds, {
+                                      classificationStatus: 'confirmed',
+                                      categoryId: aiSug.categoryId,
+                                      categoryName: aiSug.categoryName,
+                                      classificationType: aiSug.classificationType,
+                                      pitBucket: aiSug.pitBucket,
+                                      isInternalTransfer: aiSug.classificationType === 'transfer',
+                                      userExplanation: groupExplanations[group.groupKey] || '',
+                                    });
+                                    setGroupSuggestions((prev) => {
+                                      const next = { ...prev };
+                                      delete next[group.groupKey];
+                                      return next;
+                                    });
+                                  }}
+                                >
+                                  Confirm &amp; Apply to {activeIds.length}
+                                </Button>
+                              )}
+                            </div>
+                          );
+                        })()}
                       </div>
                     )}
                   </div>
@@ -2112,33 +2142,49 @@ export default function AiBankStatementProcessor({
                                     <X size={14} />
                                   </button>
                                 </div>
-                                {unknownTxSuggestion && (
-                                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12 }}>
-                                    <div>
-                                      <strong style={{ color: 'var(--accent-light)' }}>Suggested: {unknownTxSuggestion.categoryName}</strong>
-                                      <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>{unknownTxSuggestion.reasoning}</span>
+                                {unknownTxSuggestion && (() => {
+                                  const singleConf = Number(unknownTxSuggestion.confidence ?? 0);
+                                  const singleUnsure =
+                                    singleConf < 0.75 ||
+                                    /needs your confirmation|not sure|unsure|unclear|verify whether/i.test(unknownTxSuggestion.reasoning || '');
+                                  return (
+                                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, fontSize: 12 }}>
+                                      <div>
+                                        <strong style={{ color: singleUnsure ? '#f59e0b' : 'var(--accent-light)' }}>
+                                          {singleUnsure
+                                            ? `AI Unsure (${Math.round(singleConf * 100)}% confidence)`
+                                            : `Suggested: ${unknownTxSuggestion.categoryName}`}
+                                        </strong>
+                                        <span style={{ color: 'var(--text-muted)', marginLeft: 8 }}>
+                                          {singleUnsure
+                                            ? `${unknownTxSuggestion.reasoning ? `${unknownTxSuggestion.reasoning} ` : ''}Please pick the exact class manually.`
+                                            : unknownTxSuggestion.reasoning}
+                                        </span>
+                                      </div>
+                                      {!singleUnsure && (
+                                        <Button
+                                          variant="primary"
+                                          size="sm"
+                                          icon={<Check size={12} />}
+                                          onClick={() => {
+                                            void applyClassificationToIds([item.id], {
+                                              classificationStatus: 'confirmed',
+                                              categoryId: unknownTxSuggestion.categoryId,
+                                              categoryName: unknownTxSuggestion.categoryName,
+                                              classificationType: unknownTxSuggestion.classificationType,
+                                              pitBucket: unknownTxSuggestion.pitBucket,
+                                              userExplanation: unknownTxPrompt.trim(),
+                                            });
+                                            setUnknownTxId(null);
+                                            setUnknownTxSuggestion(null);
+                                          }}
+                                        >
+                                          Confirm
+                                        </Button>
+                                      )}
                                     </div>
-                                    <Button
-                                      variant="primary"
-                                      size="sm"
-                                      icon={<Check size={12} />}
-                                      onClick={() => {
-                                        void applyClassificationToIds([item.id], {
-                                          classificationStatus: 'confirmed',
-                                          categoryId: unknownTxSuggestion.categoryId,
-                                          categoryName: unknownTxSuggestion.categoryName,
-                                          classificationType: unknownTxSuggestion.classificationType,
-                                          pitBucket: unknownTxSuggestion.pitBucket,
-                                          userExplanation: unknownTxPrompt.trim(),
-                                        });
-                                        setUnknownTxId(null);
-                                        setUnknownTxSuggestion(null);
-                                      }}
-                                    >
-                                      Confirm
-                                    </Button>
-                                  </div>
-                                )}
+                                  );
+                                })()}
                               </div>
                             )}
                           </div>
