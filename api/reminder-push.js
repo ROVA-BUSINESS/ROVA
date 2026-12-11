@@ -259,7 +259,30 @@ export default async function handler(req, res) {
         }
       }
 
-      return res.status(200).json({ success: true, watTime: timeStr, processed: results.length, results });
+      // Also trigger automatic email bank sync across all connected accounts (non-fatal)
+      let bankSyncStatus = 'skipped';
+      if (supabaseUrl && supabaseKey) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 20000);
+          const syncRes = await fetch(`${supabaseUrl}/functions/v1/email-bank-sync`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': supabaseKey,
+              'Authorization': `Bearer ${supabaseKey}`,
+            },
+            body: '{}',
+            signal: controller.signal,
+          });
+          clearTimeout(timeoutId);
+          bankSyncStatus = syncRes.ok ? 'triggered' : `http_${syncRes.status}`;
+        } catch (syncErr) {
+          bankSyncStatus = `error:${syncErr?.message || 'timeout'}`;
+        }
+      }
+
+      return res.status(200).json({ success: true, watTime: timeStr, processed: results.length, bankSyncStatus, results });
     }
 
     return res.status(400).json({ success: false, error: `Unknown action: ${action}` });
