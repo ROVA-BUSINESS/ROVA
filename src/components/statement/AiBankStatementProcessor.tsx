@@ -1488,6 +1488,13 @@ export default function AiBankStatementProcessor({
                 group.suggestedCategoryName ||
                 (group.isInternalTransfer ? 'Internal Transfer' : 'Category');
               const sampleReason = group.items.find((i) => i.aiExplanation)?.aiExplanation || '';
+              const uniqueNarrations = Array.from(
+                new Set(
+                  group.items
+                    .map((i) => (i.description || '').trim())
+                    .filter((d) => d.length > 0)
+                )
+              );
 
               return (
                 <Card
@@ -1530,7 +1537,26 @@ export default function AiBankStatementProcessor({
                               <Badge variant="warning">Suggested Category: {suggestedLabel}</Badge>
                             ) : null}
                           </div>
-                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                          {uniqueNarrations.length > 0 && (
+                            <div
+                              style={{
+                                fontSize: 12.5,
+                                color: 'var(--text-secondary)',
+                                marginTop: 4,
+                                lineHeight: 1.4,
+                                wordBreak: 'break-word',
+                              }}
+                            >
+                              <span style={{ color: 'var(--text-muted)', fontWeight: 600 }}>Narration: </span>
+                              {uniqueNarrations.slice(0, 2).join('  •  ')}
+                              {uniqueNarrations.length > 2 && (
+                                <span style={{ color: 'var(--text-muted)', fontSize: 11.5 }}>
+                                  {' '}(+{uniqueNarrations.length - 2} more)
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 3 }}>
                             {group.direction === 'in' ? 'Money In' : 'Money Out'}
                             {sampleReason && !allConfirmed ? ` · ${sampleReason}` : ''}
                             {' · '}Click to inspect {group.count} individual row{group.count === 1 ? '' : 's'}
