@@ -59,28 +59,101 @@ export interface TransactionGroup {
   isInternalTransfer: boolean;
 }
 
+const COUNTERPARTY_NOISE_WORDS = new Set([
+  'transfer', 'trf', 'nip', 'fip', 'inward', 'outward', 'from', 'to', 'by', 'via', 'for', 'of', 'the',
+  'payment', 'pymt', 'credit', 'debit', 'cr', 'dr', 'sent', 'received', 'instant', 'mobile', 'online',
+  'bank', 'opay', 'palmpay', 'moniepoint', 'kuda', 'gtb', 'gtbank', 'uba', 'zenith', 'access',
+  'firstbank', 'fbn', 'fidelity', 'wema', 'alat', 'stanbic', 'sterling', 'fcmb', 'polaris', 'union',
+  'ecobank', 'keystone', 'providus', 'vfd', 'microfinance', 'mfb', 'nigeria', 'ng', 'ngn',
+  'ref', 'trx', 'txn', 'id', 'app', 'wallet', 'account', 'acct', 'mr', 'mrs', 'miss', 'ms',
+  'chief', 'engr', 'pastor', 'alhaji', 'hajiya', 'interbank', 'electronic',
+]);
+
+const GENERIC_SERVICE_RE =
+  /(data|airtime|card|pos|web|atm|cashbox|spend|save|loan|charge|interest|refund|reversal|stamp duty|levy|electricity|unknown)/i;
+
 /**
- * Normalizes Nigerian counterparty names so name-order swaps
- * (e.g. "BOLAJI OMOTAYO OMONIYI" vs "OMONIYI BOLAJI OMOTAYO")
- * group together cleanly!
+ * Extracts clean, deduplicated alphabetic name/source tokens from a counterparty string,
+ * stripping Nigerian bank names, transfer boilerplate, honorifics, and numeric refs.
  */
-export function buildCanonicalGroupKey(counterparty: string, direction: 'in' | 'out'): string {
+function extractSourceTokens(counterparty: string): {
+  tokens: string[];
+  isGeneric: boolean;
+  cleaned: string;
+} {
   const cleaned = String(counterparty || 'unknown')
     .toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 
-  const words = cleaned.split(' ').filter((w) => w.length > 1);
-  // For 2-4 word person names (no business/service keywords), sort tokens so order swaps match
-  const isGenericService = /(data|airtime|card|pos|web|atm|cashbox|spend|save|loan|charge|interest|interbank|refund|transfer|limited|ltd|plc|enterprise|ventures|church|bookshop|cafe|trading|systems)/i.test(
-    cleaned
-  );
+  const isGeneric = GENERIC_SERVICE_RE.test(cleaned);
+  if (isGeneric) {
+    const rawWords = cleaned.split(' ').filter((w) => w.length > 1);
+    return { tokens: Array.from(new Set(rawWords)), isGeneric: true, cleaned };
+  }
+
+  const words = cleaned
+    .split(' ')
+    .filter((w) => w.length > 1 && !/^\d+$/.test(w) && !/\d{3,}/.test(w) && !COUNTERPARTY_NOISE_WORDS.has(w));
+
+  const deduped = Array.from(new Set(words));
+  return { tokens: deduped, isGeneric: false, cleaned };
+}
+
+/**
+ * Returns true if two non-generic token lists represent the same person/source:
+ * - Identical sorted token sets (handles name-order swaps: "SEGUN ERIOLUWA" vs "ERIOLUWA SEGUN")
+ * - At least 2 matching tokens (exact or >=4-char prefix match for truncated bank PDF names,
+ *   e.g. "SEGUN ERIOLUWA" vs "SEGUN ERIOLUWA OMONIYI" or "SEGUN ERIOLUW")
+ */
+function areSameSourceTokens(a: string[], b: string[]): boolean {
+  if (a.length === 0 || b.length === 0) return false;
+  if (a.length === 1 && b.length === 1) {
+    return a[0] === b[0];
+  }
+
+  const tokenMatches = (t1: string, t2: string) => {
+    if (t1 === t2) return true;
+    if (t1.length >= 4 && t2.length >= 4) {
+      return t1.startsWith(t2) || t2.startsWith(t1);
+    }
+    return false;
+  };
+
+  let matches = 0;
+  const usedB = new Set<number>();
+  for (const ta of a) {
+    const idx = b.findIndex((tb, i) => !usedB.has(i) && tokenMatches(ta, tb));
+    if (idx >= 0) {
+      usedB.add(idx);
+      matches++;
+    }
+  }
+
+  // Two or more shared name tokens (e.g. first + surname, even if middle name / bank suffix differs)
+  if (matches >= 2) return true;
+  // Exact full match for 1-token edge case when subset matches completely
+  return matches === a.length && matches === b.length;
+}
+
+/**
+ * Normalizes Nigerian counterparty names so name-order swaps, bank-name suffixes,
+ * and narration boilerplate (e.g. "TRANSFER FROM SEGUN ERIOLUWA OPAY" vs "ERIOLUWA SEGUN")
+ * group together cleanly — strictly separated by direction ('in' vs 'out').
+ */
+export function buildCanonicalGroupKey(counterparty: string, direction: 'in' | 'out'): string {
+  const { tokens, isGeneric, cleaned } = extractSourceTokens(counterparty);
+
+  if (isGeneric) {
+    const words = cleaned.split(' ').filter((w) => w.length > 1);
+    return `${direction}::${words.join('_') || 'unknown'}`;
+  }
 
   const keyCore =
-    !isGenericService && words.length >= 2 && words.length <= 4
-      ? [...words].sort().join('_')
-      : words.join('_') || 'unknown';
+    tokens.length >= 2 && tokens.length <= 5
+      ? [...tokens].sort().join('_')
+      : tokens.join('_') || cleaned.replace(/\s+/g, '_') || 'unknown';
 
   return `${direction}::${keyCore}`;
 }
@@ -273,19 +346,79 @@ export function buildStagedItemsWithPreDetection(params: {
 }
 
 /**
- * Groups staged items by counterparty & direction, sorted by frequency (highest to lowest).
+ * Groups staged items by counterparty & direction (Money In separate from Money Out),
+ * automatically merging transfers from the same source even when bank narrations vary
+ * (e.g. name order swaps, middle-name differences, bank suffixes, or truncated names),
+ * sorted by frequency (highest to lowest).
  */
 export function buildTransactionGroups(items: StagedStatementItem[]): TransactionGroup[] {
-  const map = new Map<string, StagedStatementItem[]>();
+  // Step 1: Canonical bucket pass (always keeps 'in' and 'out' strictly separate)
+  const buckets: {
+    groupKey: string;
+    direction: 'in' | 'out';
+    tokens: string[];
+    isGeneric: boolean;
+    items: StagedStatementItem[];
+  }[] = [];
+
+  const exactMap = new Map<string, number>();
+
   for (const item of items) {
-    const arr = map.get(item.groupKey) || [];
-    arr.push(item);
-    map.set(item.groupKey, arr);
+    const canonicalKey = buildCanonicalGroupKey(item.counterparty || item.description, item.direction);
+    const { tokens, isGeneric } = extractSourceTokens(item.counterparty || item.description);
+
+    // Try exact canonical key match first
+    const existingIdx = exactMap.get(canonicalKey);
+    if (existingIdx !== undefined) {
+      buckets[existingIdx].items.push(item);
+      continue;
+    }
+
+    // Step 2: Same-direction fuzzy merge for non-generic person/business counterparties
+    let mergedIdx = -1;
+    if (!isGeneric && tokens.length >= 2) {
+      for (let i = 0; i < buckets.length; i++) {
+        const b = buckets[i];
+        if (b.direction !== item.direction || b.isGeneric) continue;
+        if (areSameSourceTokens(b.tokens, tokens)) {
+          mergedIdx = i;
+          // Prefer the richer (longer) token list for better subsequent matches
+          if (tokens.length > b.tokens.length) {
+            b.tokens = tokens;
+          }
+          break;
+        }
+      }
+    }
+
+    if (mergedIdx >= 0) {
+      buckets[mergedIdx].items.push(item);
+      exactMap.set(canonicalKey, mergedIdx);
+    } else {
+      const idx = buckets.length;
+      buckets.push({
+        groupKey: canonicalKey,
+        direction: item.direction,
+        tokens,
+        isGeneric,
+        items: [item],
+      });
+      exactMap.set(canonicalKey, idx);
+    }
   }
 
   const groups: TransactionGroup[] = [];
-  for (const [groupKey, groupItems] of map.entries()) {
+  for (const bucket of buckets) {
+    const groupItems = bucket.items;
+    const groupKey = bucket.groupKey;
     const first = groupItems[0];
+    // Pick the cleanest, most readable counterparty display label in the merged group
+    const bestLabel =
+      groupItems
+        .map((i) => (i.counterparty || i.description || '').trim())
+        .filter(Boolean)
+        .sort((a, b) => b.length - a.length)[0] || first.counterparty || first.description;
+
     const totalAmount = groupItems.reduce((s, i) => s + (Number(i.amount) || 0), 0);
     const confirmedCount = groupItems.filter((i) => i.classificationStatus === 'confirmed').length;
     const autoSuggestedCount = groupItems.filter((i) => i.classificationStatus === 'auto_suggested').length;
@@ -301,7 +434,7 @@ export function buildTransactionGroups(items: StagedStatementItem[]): Transactio
 
     groups.push({
       groupKey,
-      counterparty: first.counterparty || first.description,
+      counterparty: bestLabel,
       direction: first.direction,
       items: groupItems,
       count: groupItems.length,
