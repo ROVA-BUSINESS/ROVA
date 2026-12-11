@@ -94,6 +94,8 @@ const QUICK_INCOME_KEYWORDS = [
 ];
 
 type PitIncomeProfile = 'salary_only' | 'business_owner' | 'both';
+type StatementTaxGoal = 'books' | 'cit' | 'pit';
+type WizardStage = 'purpose' | 'business_check' | 'cac_type' | 'pit_profile' | 'done';
 
 const PIT_EXPENSE_OPTIONS: {
   id: string;
@@ -178,45 +180,40 @@ export default function AiBankStatementProcessor({
 
   const [mode, setMode] = useState<StatementClassificationMode>(initialMode);
   const [modeConfirmed, setModeConfirmed] = useState<boolean>(false);
+  const [taxGoal, setTaxGoal] = useState<StatementTaxGoal>('books');
   const [pitIncomeProfile, setPitIncomeProfile] = useState<PitIncomeProfile | null>(null);
+  const [setupStage, setSetupStage] = useState<WizardStage>('purpose');
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id || '');
 
   const modeStorageKey = effectiveUserId ? `rova_statement_import_mode_${effectiveUserId}` : null;
+  const taxGoalStorageKey = effectiveUserId ? `rova_statement_tax_goal_${effectiveUserId}` : null;
   const pitProfileStorageKey = effectiveUserId ? `rova_pit_income_profile_${effectiveUserId}` : null;
 
-  const confirmAndStickMode = (chosen: StatementClassificationMode) => {
-    setMode(chosen);
+  const confirmAndStickSetup = (
+    chosenMode: StatementClassificationMode,
+    chosenGoal: StatementTaxGoal,
+    chosenPitProfile: PitIncomeProfile | null
+  ) => {
+    setMode(chosenMode);
+    setTaxGoal(chosenGoal);
+    setPitIncomeProfile(chosenPitProfile);
     setModeConfirmed(true);
-    if (modeStorageKey) {
-      try {
-        localStorage.setItem(modeStorageKey, chosen);
-      } catch {
-        // ignore storage errors
+    setSetupStage('done');
+    try {
+      if (modeStorageKey) localStorage.setItem(modeStorageKey, chosenMode);
+      if (taxGoalStorageKey) localStorage.setItem(taxGoalStorageKey, chosenGoal);
+      if (pitProfileStorageKey) {
+        if (chosenPitProfile) localStorage.setItem(pitProfileStorageKey, chosenPitProfile);
+        else localStorage.removeItem(pitProfileStorageKey);
       }
-    }
-    if (chosen === 'pit' && pitProfileStorageKey) {
-      try {
-        const savedProfile = localStorage.getItem(pitProfileStorageKey);
-        if (savedProfile === 'salary_only' || savedProfile === 'business_owner' || savedProfile === 'both') {
-          setPitIncomeProfile(savedProfile);
-        } else {
-          setPitIncomeProfile(null);
-        }
-      } catch {
-        setPitIncomeProfile(null);
-      }
+    } catch {
+      // ignore storage errors
     }
   };
 
-  const confirmPitIncomeProfile = (chosen: PitIncomeProfile) => {
-    setPitIncomeProfile(chosen);
-    if (pitProfileStorageKey) {
-      try {
-        localStorage.setItem(pitProfileStorageKey, chosen);
-      } catch {
-        // ignore
-      }
-    }
+  const resetModeSetup = () => {
+    setModeConfirmed(false);
+    setSetupStage('purpose');
   };
 
   const needsPitProfileChoice = mode === 'pit' && modeConfirmed && !pitIncomeProfile;
@@ -229,6 +226,12 @@ export default function AiBankStatementProcessor({
       : pitIncomeProfile === 'both'
       ? 'Salary + Business'
       : '';
+  const activeModeBadgeLabel =
+    mode === 'pit'
+      ? `PIT Tax Mode${pitProfileLabel ? ` · ${pitProfileLabel}` : ''}`
+      : taxGoal === 'cit'
+      ? 'Company Tax (CIT) · Financial Records'
+      : 'RovaFlow Books · Financial Records';
 
   // Upload & Password Unlock state (password is NEVER persisted)
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -311,28 +314,37 @@ export default function AiBankStatementProcessor({
               canUsePitMode: Boolean(data.canUsePitMode),
               reason: data.reason || '',
             });
-            // Load saved PIT income profile if any
+            // Load saved PIT income profile & tax goal if any
             let savedPitProf: PitIncomeProfile | null = null;
+            let savedTaxGoal: StatementTaxGoal | null = null;
             try {
               if (effectiveUserId) {
                 const rawP = localStorage.getItem(`rova_pit_income_profile_${effectiveUserId}`);
                 if (rawP === 'salary_only' || rawP === 'business_owner' || rawP === 'both') {
                   savedPitProf = rawP;
                 }
+                const rawG = localStorage.getItem(`rova_statement_tax_goal_${effectiveUserId}`);
+                if (rawG === 'books' || rawG === 'cit' || rawG === 'pit') {
+                  savedTaxGoal = rawG;
+                }
               }
             } catch {
               savedPitProf = null;
             }
             if (savedPitProf) setPitIncomeProfile(savedPitProf);
+            if (savedTaxGoal) setTaxGoal(savedTaxGoal);
 
             if (!data.canUseFinancialRecords && data.canUsePitMode) {
               setMode('pit');
+              setTaxGoal('pit');
               setModeConfirmed(true);
+              setSetupStage(savedPitProf ? 'done' : 'pit_profile');
             } else if (data.canUseFinancialRecords && !data.canUsePitMode) {
               setMode('financial_records');
+              setTaxGoal(savedTaxGoal || 'books');
               setModeConfirmed(true);
+              setSetupStage('done');
             } else if (data.canUseFinancialRecords && data.canUsePitMode) {
-              // Restore user's previously chosen sticky mode if saved; otherwise ask them to pick one
               let saved: string | null = null;
               try {
                 if (effectiveUserId) {
@@ -344,8 +356,10 @@ export default function AiBankStatementProcessor({
               if (saved === 'financial_records' || saved === 'pit') {
                 setMode(saved);
                 setModeConfirmed(true);
+                setSetupStage(saved === 'pit' && !savedPitProf ? 'pit_profile' : 'done');
               } else {
                 setModeConfirmed(false);
+                setSetupStage('purpose');
               }
             }
           } else {
@@ -1031,7 +1045,7 @@ export default function AiBankStatementProcessor({
           </div>
 
           {/* Locked Active Mode Badge (never flips mid-import) */}
-          {modeConfirmed && (
+          {modeConfirmed && !needsPitProfileChoice && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span
                 style={{
@@ -1047,14 +1061,12 @@ export default function AiBankStatementProcessor({
                 }}
               >
                 <Lock size={13} />
-                {mode === 'pit'
-                  ? `Personal Income Tax Mode${pitProfileLabel ? ` · ${pitProfileLabel}` : ''}`
-                  : 'Financial Records Mode'}
+                {activeModeBadgeLabel}
               </span>
-              {!activeImportId && mode === 'pit' && pitIncomeProfile && (
+              {!activeImportId && (access.canUseFinancialRecords || access.canUsePitMode) && (
                 <button
                   type="button"
-                  onClick={() => setPitIncomeProfile(null)}
+                  onClick={resetModeSetup}
                   style={{
                     padding: '6px 10px',
                     borderRadius: 8,
@@ -1066,25 +1078,7 @@ export default function AiBankStatementProcessor({
                     cursor: 'pointer',
                   }}
                 >
-                  Change Income Type
-                </button>
-              )}
-              {!activeImportId && access.canUseFinancialRecords && access.canUsePitMode && (
-                <button
-                  type="button"
-                  onClick={() => setModeConfirmed(false)}
-                  style={{
-                    padding: '6px 10px',
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    background: 'var(--bg-elevated)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--bg-border)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  Change Mode
+                  Change Setup
                 </button>
               )}
             </div>
@@ -1092,163 +1086,360 @@ export default function AiBankStatementProcessor({
         </div>
       </Card>
 
-      {/* ── STEP 0: MODE PICKER (ask user to pick one mode and stick to it) ── */}
-      {!activeImportId && !modeConfirmed && access.canUseFinancialRecords && access.canUsePitMode && (
+      {/* ── STEP 0: GUIDED IMPORT & NIGERIAN TAX (PIT vs CIT) DETERMINATION ── */}
+      {!activeImportId && (!modeConfirmed || needsPitProfileChoice) && (
         <Card>
-          <div style={{ marginBottom: 14 }}>
-            <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
-              Choose Your Bank Statement Import Mode
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-              Pick one mode to continue. RovaFlow will stick to your chosen mode throughout this import and remember it for future imports.
-            </p>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
-            <button
-              type="button"
-              onClick={() => confirmAndStickMode('financial_records')}
-              style={{
-                textAlign: 'left',
-                padding: '18px 20px',
-                borderRadius: 14,
-                background: 'var(--bg-elevated)',
-                border: '1.5px solid var(--bg-border)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
-                Financial Records Mode
+          {setupStage === 'purpose' && (
+            <>
+              <div style={{ marginBottom: 14 }}>
+                <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+                  What are you importing this bank statement for?
+                </h3>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                  Pick one option below — RovaFlow will guide you to the right mode (PIT, CIT, or Books) and stick to it.
+                </p>
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                Classify inflows, expenses, transfers, and loans directly into your main RovaFlow Accounting Ledger, Profit &amp; Loss, and Balance Sheet.
-              </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
-                Select Financial Records Mode →
-              </div>
-            </button>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+                <button
+                  type="button"
+                  onClick={() => setSetupStage('business_check')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '18px 20px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--accent-border)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    File Taxes (Personal Income Tax or Company Tax)
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    Not sure whether you should file <strong>PIT</strong> or <strong>CIT</strong>? Answer 2 quick questions about your business registration and we will set up the exact right tax workflow.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Start Tax Setup →
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => confirmAndStickMode('pit')}
-              style={{
-                textAlign: 'left',
-                padding: '18px 20px',
-                borderRadius: 14,
-                background: 'var(--bg-elevated)',
-                border: '1.5px solid var(--bg-border)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-              }}
-            >
-              <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
-                Personal Income Tax (PIT) Mode
+                {access.canUseFinancialRecords && (
+                  <button
+                    type="button"
+                    onClick={() => confirmAndStickSetup('financial_records', 'books', null)}
+                    style={{
+                      textAlign: 'left',
+                      padding: '18px 20px',
+                      borderRadius: 14,
+                      background: 'var(--bg-elevated)',
+                      border: '1.5px solid var(--bg-border)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 8,
+                    }}
+                  >
+                    <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                      Add Bank Transactions to My RovaFlow Books
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                      Import your inflows &amp; expenses into your main RovaFlow ledger, Profit &amp; Loss, Balance Sheet, and Cash Flow without connecting a live bank feed.
+                    </div>
+                    <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                      Import into RovaFlow Books →
+                    </div>
+                  </button>
+                )}
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-                Classify taxable vs. non-taxable inflows into your isolated PIT Statement Ledger for Nigeria Tax Act 2025 personal tax filing.
-              </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
-                Select PIT Mode →
-              </div>
-            </button>
-          </div>
-        </Card>
-      )}
+            </>
+          )}
 
-      {/* ── STEP 0B: PIT INCOME PROFILE QUESTION (Salary Earner vs Business Owner vs Both) ── */}
-      {!activeImportId && needsPitProfileChoice && (
-        <Card>
-          <div style={{ marginBottom: 14 }}>
-            <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
-              Are you purely a salary earner, a business owner, or both?
-            </h3>
-            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
-              This determines whether you need to classify Money Out (business expenses &amp; reliefs) or only Money In.
-            </p>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
-            <button
-              type="button"
-              onClick={() => confirmPitIncomeProfile('salary_only')}
-              style={{
-                textAlign: 'left',
-                padding: '16px 18px',
-                borderRadius: 14,
-                background: 'var(--bg-elevated)',
-                border: '1.5px solid var(--bg-border)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
-                Purely a Salary Earner
+          {setupStage === 'business_check' && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+                    Do you own a CAC-registered business, or are you filing as an individual?
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                    This helps us determine whether Nigerian law requires Personal Income Tax (PIT) or Company Income Tax (CIT).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSetupStage('purpose')}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--bg-border)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ← Back
+                </button>
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Classify <strong>Money In only</strong>. Everyday Money Out spending is automatically skipped so you finish faster.
-              </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
-                Select Salary Earner →
-              </div>
-            </button>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+                <button
+                  type="button"
+                  onClick={() => setSetupStage('cac_type')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '18px 20px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--bg-border)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Yes — I own a CAC-registered business
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    Next we&apos;ll check if it&apos;s a <strong>Business Name (BN)</strong> or a <strong>Limited Liability Company (RC / Ltd)</strong> so we assign PIT or CIT accurately.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Continue →
+                  </div>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => confirmPitIncomeProfile('business_owner')}
-              style={{
-                textAlign: 'left',
-                padding: '16px 18px',
-                borderRadius: 14,
-                background: 'var(--bg-elevated)',
-                border: '1.5px solid var(--bg-border)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
-                Business Owner / Freelancer
+                <button
+                  type="button"
+                  onClick={() => setSetupStage('pit_profile')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '18px 20px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--bg-border)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    No — Individual / Salary Earner / Unregistered Business
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    Individuals, salary earners, freelancers, and unregistered businesses file <strong>Personal Income Tax (PIT)</strong> with their State IRS.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Set up Personal Income Tax (PIT) →
+                  </div>
+                </button>
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Classify <strong>both Money In &amp; Money Out</strong> so allowable business expenses reduce your taxable profit.
-              </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
-                Select Business Owner →
-              </div>
-            </button>
+            </>
+          )}
 
-            <button
-              type="button"
-              onClick={() => confirmPitIncomeProfile('both')}
-              style={{
-                textAlign: 'left',
-                padding: '16px 18px',
-                borderRadius: 14,
-                background: 'var(--bg-elevated)',
-                border: '1.5px solid var(--bg-border)',
-                cursor: 'pointer',
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 6,
-              }}
-            >
-              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
-                Both (Salary + Business)
+          {setupStage === 'cac_type' && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+                    How is your business registered with CAC?
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                    In Nigeria, your CAC registration type determines whether you file PIT (State IRS) or CIT (FIRS / NRS).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSetupStage('business_check')}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--bg-border)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ← Back
+                </button>
               </div>
-              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Separate salary from business inflows and classify allowable business expenses &amp; tax reliefs on Money Out.
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
+                <button
+                  type="button"
+                  disabled={!access.canUseFinancialRecords}
+                  onClick={() => confirmAndStickSetup('financial_records', 'cit', null)}
+                  style={{
+                    textAlign: 'left',
+                    padding: '18px 20px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--accent-border)',
+                    cursor: access.canUseFinancialRecords ? 'pointer' : 'not-allowed',
+                    opacity: access.canUseFinancialRecords ? 1 : 0.55,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Limited Liability Company (RC Number — Ltd / PLC)
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    Files <strong>Company Income Tax (CIT)</strong> with FIRS / NRS. We&apos;ll classify your statement into your company ledger &amp; financial statements for CIT filing.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Use Company Tax (CIT) Mode →
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!access.canUsePitMode}
+                  onClick={() => confirmAndStickSetup('pit', 'pit', 'business_owner')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '18px 20px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--bg-border)',
+                    cursor: access.canUsePitMode ? 'pointer' : 'not-allowed',
+                    opacity: access.canUsePitMode ? 1 : 0.55,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                  }}
+                >
+                  <div style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Business Name / Enterprise (BN Number — Sole Proprietor)
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                    In Nigeria, a CAC Business Name files <strong>Personal Income Tax (PIT)</strong> — not CIT. We&apos;ll open PIT Mode with both Money In &amp; allowable business expenses enabled.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Use PIT Mode (Business Owner) →
+                  </div>
+                </button>
               </div>
-              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
-                Select Both →
+            </>
+          )}
+
+          {setupStage === 'pit_profile' && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+                    For Personal Income Tax (PIT): are you purely a salary earner, a business owner, or both?
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                    This tailors your categories and hides Money Out if you are purely a salary earner.
+                  </p>
+                </div>
+                {access.canUseFinancialRecords && (
+                  <button
+                    type="button"
+                    onClick={() => setSetupStage('business_check')}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: 'var(--bg-elevated)',
+                      color: 'var(--text-secondary)',
+                      border: '1px solid var(--bg-border)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    ← Back
+                  </button>
+                )}
               </div>
-            </button>
-          </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+                <button
+                  type="button"
+                  onClick={() => confirmAndStickSetup('pit', 'pit', 'salary_only')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '16px 18px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--bg-border)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Purely a Salary Earner
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    Classify <strong>Money In only</strong>. Everyday Money Out spending and business/inventory categories are hidden.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Select Salary Earner →
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => confirmAndStickSetup('pit', 'pit', 'business_owner')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '16px 18px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--bg-border)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Business Owner / Freelancer
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    Classify <strong>both Money In &amp; Money Out</strong> so allowable business expenses reduce your taxable profit.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Select Business Owner →
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => confirmAndStickSetup('pit', 'pit', 'both')}
+                  style={{
+                    textAlign: 'left',
+                    padding: '16px 18px',
+                    borderRadius: 14,
+                    background: 'var(--bg-elevated)',
+                    border: '1.5px solid var(--bg-border)',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 6,
+                  }}
+                >
+                  <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                    Both (Salary + Business)
+                  </div>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                    Separate salary from business inflows and classify allowable business expenses &amp; tax reliefs on Money Out.
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                    Select Both →
+                  </div>
+                </button>
+              </div>
+            </>
+          )}
         </Card>
       )}
 
@@ -1499,13 +1690,25 @@ export default function AiBankStatementProcessor({
                   )}
                 </div>
                 {finalizeResult.mode === 'pit' ? (
-                  <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
-                    Open PIT Statement Ledger
-                  </Button>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
+                      Open PIT Statement Ledger
+                    </Button>
+                    <Button variant="secondary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/pit/new')}>
+                      Start PIT Tax Wizard
+                    </Button>
+                  </div>
                 ) : (
-                  <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/transactions')}>
-                    View in Transactions
-                  </Button>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    {taxGoal === 'cit' && (
+                      <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/cit/new')}>
+                        Continue to CIT Tax Wizard
+                      </Button>
+                    )}
+                    <Button variant={taxGoal === 'cit' ? 'secondary' : 'primary'} size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/transactions')}>
+                      View in Transactions
+                    </Button>
+                  </div>
                 )}
               </div>
             )}
