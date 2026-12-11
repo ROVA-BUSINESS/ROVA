@@ -19,6 +19,7 @@ import BusinessOnboardingModal from '../onboarding/BusinessOnboardingModal';
 import ProductOnboardingTour from '../onboarding/ProductOnboardingTour';
 import { AssistantProvider } from '../../contexts/AssistantContext';
 import FloatingAssistant from '../assistant/FloatingAssistant';
+import OfflineSyncBanner from '../pwa/OfflineSyncBanner';
 import PushNotificationPrompt from '../PushNotificationPrompt';
 
 
@@ -548,6 +549,7 @@ export default function AppLayout() {
               </div>
             </div>
           )}
+          <OfflineSyncBanner />
           <Outlet />
         </main>
       </div>

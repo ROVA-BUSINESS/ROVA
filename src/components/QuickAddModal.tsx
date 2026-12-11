@@ -10,6 +10,7 @@ import {
   invalidateOnTransactionMutation,
 } from '../lib/queryClient';
 import { extractAmountFromText } from '../lib/format';
+import { enqueueOfflineTransaction, isNetworkError } from '../lib/offlineQueue';
 import { autoClassify } from '../lib/categorise';
 import { classifyTransaction } from '../lib/deepseekClient';
 import {
@@ -295,7 +296,36 @@ export default function QuickAddModal({ open, onClose }: Props) {
         notes: notesText,
       };
 
-      let { data: txData, error: err } = await supabase.from('transactions').insert(basePayload).select('id');
+      // If offline right now, save straight to the Offline Queue for automatic sync
+      if (typeof navigator !== 'undefined' && !navigator.onLine) {
+        enqueueOfflineTransaction(currentUserId, user?.id || currentUserId, basePayload);
+        setSaving(false);
+        setSuccess(true);
+        setTimeout(() => {
+          onClose();
+        }, 700);
+        return;
+      }
+
+      let txData: any = null;
+      let err: any = null;
+      try {
+        const res = await supabase.from('transactions').insert(basePayload).select('id');
+        txData = res.data;
+        err = res.error;
+      } catch (fetchErr: any) {
+        err = fetchErr;
+      }
+
+      if (err && isNetworkError(err)) {
+        enqueueOfflineTransaction(currentUserId, user?.id || currentUserId, basePayload);
+        setSaving(false);
+        setSuccess(true);
+        setTimeout(() => {
+          onClose();
+        }, 700);
+        return;
+      }
 
       if (err && (err.code === '42703' || err.code === 'PGRST204' || /classification_type/i.test(err.message || ''))) {
         const { classification_type: _omit, ...payloadWithoutClass } = basePayload;

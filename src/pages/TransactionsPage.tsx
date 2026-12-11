@@ -5,6 +5,15 @@ import { supabase, type Transaction, type Account, type Category, type Inventory
 import { useAuth } from '../contexts/AuthContext';
 import { formatCurrency, formatDate, formatTime, cleanDescription } from '../lib/format';
 import { autoClassify } from '../lib/categorise';
+import {
+  enqueueOfflineTransaction,
+  getOfflineQueue,
+  removeOfflineQueueItem,
+  subscribeOfflineQueue,
+  isNetworkError,
+  OFFLINE_SYNC_DONE_EVENT,
+  type OfflineTransactionItem,
+} from '../lib/offlineQueue';
 import { classifyTransaction } from '../lib/deepseekClient';
 import { downloadCSV } from '../lib/export';
 import {
@@ -108,6 +117,25 @@ export default function TransactionsPage() {
   );
   const [dismissUncatBanner, setDismissUncatBanner] = useState(false);
   const [txPageTab, setTxPageTab] = useState<'ledger' | 'recurring'>('ledger');
+  const [pendingOfflineTxs, setPendingOfflineTxs] = useState<OfflineTransactionItem[]>(() =>
+    getOfflineQueue(effectiveUserId)
+  );
+
+  useEffect(() => {
+    setPendingOfflineTxs(getOfflineQueue(effectiveUserId));
+    const unsub = subscribeOfflineQueue(() => {
+      setPendingOfflineTxs(getOfflineQueue(effectiveUserId));
+    });
+    const onSyncDone = () => {
+      setPendingOfflineTxs(getOfflineQueue(effectiveUserId));
+      loadData();
+    };
+    window.addEventListener(OFFLINE_SYNC_DONE_EVENT, onSyncDone);
+    return () => {
+      unsub();
+      window.removeEventListener(OFFLINE_SYNC_DONE_EVENT, onSyncDone);
+    };
+  }, [effectiveUserId]);
 
   useEffect(() => {
     if (effectiveUserId) {
@@ -452,11 +480,29 @@ export default function TransactionsPage() {
       notes: notesWithActor,
     };
 
-    let { data: insertedTx, error } = await supabase
-      .from('transactions')
-      .insert(basePayload)
-      .select()
-      .single();
+    // If offline right now, save straight to Offline Queue for automatic sync
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      enqueueOfflineTransaction(currentUserId, user?.id || currentUserId, basePayload);
+      setSaving(false);
+      setShowModal(false);
+      setSaleItems([]);
+      resetForm();
+      return;
+    }
+
+    let insertedTx: any = null;
+    let error: any = null;
+    try {
+      const res = await supabase
+        .from('transactions')
+        .insert(basePayload)
+        .select()
+        .single();
+      insertedTx = res.data;
+      error = res.error;
+    } catch (fetchErr: any) {
+      error = fetchErr;
+    }
 
     // Fallback 1: if classification_type column is not yet migrated in DB, retry without it
     if (error && (error.code === '42703' || error.code === 'PGRST204' || /classification_type/i.test(error.message || ''))) {
@@ -489,6 +535,13 @@ export default function TransactionsPage() {
 
     setSaving(false);
     if (error) {
+      if (effectiveUserId && isNetworkError(error)) {
+        enqueueOfflineTransaction(effectiveUserId, user?.id || effectiveUserId, basePayload);
+        setShowModal(false);
+        setSaleItems([]);
+        resetForm();
+        return;
+      }
       console.error('Failed to save transaction:', error);
       setFormError(`Failed to save transaction${error.message ? `: ${error.message}` : '.'}`);
       return;
@@ -966,6 +1019,72 @@ export default function TransactionsPage() {
           </Card>
         ))}
       </div>
+
+      {pendingOfflineTxs.length > 0 && (
+        <Card
+          style={{
+            marginBottom: 16,
+            padding: '12px 16px',
+            border: '1px solid rgba(245, 158, 11, 0.35)',
+            background: 'rgba(245, 158, 11, 0.06)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: '#f59e0b' }}>
+              Pending Offline Sync ({pendingOfflineTxs.length}) — will upload automatically when connected
+            </div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {pendingOfflineTxs.map((item) => {
+              const isInc = item.payload.type === 'income';
+              return (
+                <div
+                  key={item.offlineId}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 10,
+                    padding: '8px 10px',
+                    borderRadius: 10,
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--bg-border)',
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {item.payload.description || 'Offline Transaction'}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      {item.payload.date} · Queued offline
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                    <span style={{ fontSize: 13.5, fontWeight: 700, color: isInc ? 'var(--success)' : 'var(--error)' }}>
+                      {isInc ? '+' : '-'}{formatCurrency(Number(item.payload.amount || 0))}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => effectiveUserId && removeOfflineQueueItem(effectiveUserId, item.offlineId)}
+                      title="Remove queued transaction"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--text-muted)',
+                        cursor: 'pointer',
+                        padding: 4,
+                        display: 'flex',
+                      }}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      )}
 
       <Card style={{ padding: 0, overflow: 'hidden' }}>
         <div data-tour="transactions-filters" style={{ padding: '16px 20px', borderBottom: '1px solid var(--bg-border)', display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>

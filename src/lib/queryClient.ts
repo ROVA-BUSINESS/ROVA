@@ -80,12 +80,106 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 60 * 1000,
-      gcTime: 10 * 60 * 1000,
+      gcTime: 24 * 60 * 60 * 1000,
       refetchOnWindowFocus: false,
       retry: 1,
+      networkMode: 'offlineFirst',
     },
   },
 });
+
+// ── Persistent Offline Read Cache (localStorage, tenant-scoped & size-bounded) ─
+const OFFLINE_CACHE_KEY = 'rova_offline_query_cache_v1';
+const OFFLINE_CACHE_MAX_AGE_MS = 24 * 60 * 60 * 1000; // 24 hours
+const OFFLINE_CACHE_MAX_CHARS = 1_500_000; // ~1.5 MB safety cap
+const PERSISTABLE_PREFIXES = new Set([
+  'dashboard',
+  'transactions',
+  'inventory',
+  'invoices',
+  'accounts',
+  'categories',
+]);
+
+interface PersistedQueryEntry {
+  queryKey: readonly unknown[];
+  data: unknown;
+  dataUpdatedAt: number;
+}
+
+function hydrateOfflineReadCache() {
+  if (typeof window === 'undefined') return;
+  try {
+    const raw = localStorage.getItem(OFFLINE_CACHE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as { savedAt?: number; entries?: PersistedQueryEntry[] };
+    if (!parsed?.entries || !Array.isArray(parsed.entries)) return;
+    const now = Date.now();
+    if (parsed.savedAt && now - parsed.savedAt > OFFLINE_CACHE_MAX_AGE_MS) {
+      localStorage.removeItem(OFFLINE_CACHE_KEY);
+      return;
+    }
+    for (const entry of parsed.entries) {
+      if (!entry?.queryKey || entry.data === undefined) continue;
+      if (now - (entry.dataUpdatedAt || 0) > OFFLINE_CACHE_MAX_AGE_MS) continue;
+      queryClient.setQueryData(entry.queryKey, entry.data, {
+        updatedAt: entry.dataUpdatedAt || now,
+      });
+    }
+  } catch {
+    // Ignore corrupt localStorage entries
+  }
+}
+
+let persistTimer: number | null = null;
+function schedulePersistOfflineReadCache() {
+  if (typeof window === 'undefined') return;
+  if (persistTimer !== null) window.clearTimeout(persistTimer);
+  persistTimer = window.setTimeout(() => {
+    persistTimer = null;
+    try {
+      const now = Date.now();
+      const queries = queryClient.getQueryCache().getAll();
+      const entries: PersistedQueryEntry[] = [];
+      for (const q of queries) {
+        if (q.state.status !== 'success' || q.state.data === undefined) continue;
+        const prefix = String(q.queryKey?.[0] || '');
+        if (!PERSISTABLE_PREFIXES.has(prefix)) continue;
+        if (now - q.state.dataUpdatedAt > OFFLINE_CACHE_MAX_AGE_MS) continue;
+        entries.push({
+          queryKey: q.queryKey,
+          data: q.state.data,
+          dataUpdatedAt: q.state.dataUpdatedAt,
+        });
+      }
+      // Keep most recently updated entries within storage cap
+      entries.sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt);
+      const bounded: PersistedQueryEntry[] = [];
+      let totalLen = 64;
+      for (const entry of entries) {
+        const serialized = JSON.stringify(entry);
+        if (totalLen + serialized.length > OFFLINE_CACHE_MAX_CHARS) continue;
+        bounded.push(entry);
+        totalLen += serialized.length + 1;
+      }
+      localStorage.setItem(
+        OFFLINE_CACHE_KEY,
+        JSON.stringify({ savedAt: now, entries: bounded })
+      );
+    } catch {
+      // Ignore quota exceeded or private browsing errors
+    }
+  }, 1500);
+}
+
+hydrateOfflineReadCache();
+if (typeof window !== 'undefined') {
+  queryClient.getQueryCache().subscribe((event) => {
+    if (event.type === 'updated' && event.action.type === 'success') {
+      schedulePersistOfflineReadCache();
+    }
+  });
+}
 
 /**
  * Centralized, tenant-scoped & role-scoped query key registry across all 7 ROVA modules.
@@ -519,8 +613,15 @@ export function invalidateFinancialCache(ownerId?: string | null) {
 }
 
 /**
- * Wipes the entire in-memory React Query cache immediately on sign-out or user switch.
+ * Wipes the entire in-memory & persisted React Query cache immediately on sign-out or user switch.
  */
 export function clearAllCachedData() {
   queryClient.clear();
+  try {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem(OFFLINE_CACHE_KEY);
+    }
+  } catch {
+    // ignore
+  }
 }
