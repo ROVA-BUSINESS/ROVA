@@ -92,6 +92,31 @@ const QUICK_INCOME_KEYWORDS = [
   { label: 'Other Income', keys: ['other income', 'misc income'] },
 ];
 
+type PitIncomeProfile = 'salary_only' | 'business_owner' | 'both';
+
+const PIT_EXPENSE_OPTIONS: {
+  id: string;
+  value: PitBucket;
+  label: string;
+  deductible: boolean;
+  classType: StagedStatementItem['classificationType'];
+}[] = [
+  { id: 'pit_cogs', value: 'business_expense', label: 'Stock / Cost of Sales', deductible: true, classType: 'ordinary' },
+  { id: 'pit_shop_rent', value: 'business_expense', label: 'Shop / Office Rent', deductible: true, classType: 'ordinary' },
+  { id: 'pit_salaries', value: 'business_expense', label: 'Staff Salaries & Wages', deductible: true, classType: 'ordinary' },
+  { id: 'pit_utilities', value: 'business_expense', label: 'Utilities, Fuel & Power', deductible: true, classType: 'ordinary' },
+  { id: 'pit_logistics', value: 'business_expense', label: 'Transport & Logistics', deductible: true, classType: 'ordinary' },
+  { id: 'pit_marketing', value: 'business_expense', label: 'Marketing, Data & Software', deductible: true, classType: 'ordinary' },
+  { id: 'pit_other_biz', value: 'business_expense', label: 'Other Allowable Business Expense', deductible: true, classType: 'ordinary' },
+  { id: 'pit_rent_relief', value: 'tax_relief', label: 'Rent Paid (Rent Relief)', deductible: true, classType: 'ordinary' },
+  { id: 'pit_pension', value: 'tax_relief', label: 'Pension Contribution (Relief)', deductible: true, classType: 'ordinary' },
+  { id: 'pit_nhf_nhis', value: 'tax_relief', label: 'NHF / NHIS / Health Insurance', deductible: true, classType: 'ordinary' },
+  { id: 'pit_life_assurance', value: 'tax_relief', label: 'Life Assurance Premium', deductible: true, classType: 'ordinary' },
+  { id: 'pit_personal_exp', value: 'expense_excluded', label: 'Personal Expense (Not Deductible)', deductible: false, classType: 'owner_drawings' },
+  { id: 'pit_own_transfer_out', value: 'personal_transfer', label: 'Internal Transfer (Own Account)', deductible: false, classType: 'transfer' },
+  { id: 'pit_loan_repay', value: 'loan', label: 'Loan Repayment', deductible: false, classType: 'loan' },
+];
+
 const PIT_BUCKET_OPTIONS: { id: string; value: PitBucket; label: string; taxable: boolean; classType: StagedStatementItem['classificationType'] }[] = [
   { id: 'employment_income', value: 'employment_income', label: 'Employment / Salary', taxable: true, classType: 'ordinary' },
   { id: 'business_sales', value: 'business_income', label: 'Business / Sales Revenue', taxable: true, classType: 'ordinary' },
@@ -144,9 +169,11 @@ export default function AiBankStatementProcessor({
 
   const [mode, setMode] = useState<StatementClassificationMode>(initialMode);
   const [modeConfirmed, setModeConfirmed] = useState<boolean>(false);
+  const [pitIncomeProfile, setPitIncomeProfile] = useState<PitIncomeProfile | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id || '');
 
   const modeStorageKey = effectiveUserId ? `rova_statement_import_mode_${effectiveUserId}` : null;
+  const pitProfileStorageKey = effectiveUserId ? `rova_pit_income_profile_${effectiveUserId}` : null;
 
   const confirmAndStickMode = (chosen: StatementClassificationMode) => {
     setMode(chosen);
@@ -158,7 +185,41 @@ export default function AiBankStatementProcessor({
         // ignore storage errors
       }
     }
+    if (chosen === 'pit' && pitProfileStorageKey) {
+      try {
+        const savedProfile = localStorage.getItem(pitProfileStorageKey);
+        if (savedProfile === 'salary_only' || savedProfile === 'business_owner' || savedProfile === 'both') {
+          setPitIncomeProfile(savedProfile);
+        } else {
+          setPitIncomeProfile(null);
+        }
+      } catch {
+        setPitIncomeProfile(null);
+      }
+    }
   };
+
+  const confirmPitIncomeProfile = (chosen: PitIncomeProfile) => {
+    setPitIncomeProfile(chosen);
+    if (pitProfileStorageKey) {
+      try {
+        localStorage.setItem(pitProfileStorageKey, chosen);
+      } catch {
+        // ignore
+      }
+    }
+  };
+
+  const needsPitProfileChoice = mode === 'pit' && modeConfirmed && !pitIncomeProfile;
+  const pitSkipsMoneyOut = mode === 'pit' && pitIncomeProfile === 'salary_only';
+  const pitProfileLabel =
+    pitIncomeProfile === 'salary_only'
+      ? 'Salary Earner'
+      : pitIncomeProfile === 'business_owner'
+      ? 'Business Owner'
+      : pitIncomeProfile === 'both'
+      ? 'Salary + Business'
+      : '';
 
   // Upload & Password Unlock state (password is NEVER persisted)
   const [pendingFile, setPendingFile] = useState<File | null>(null);
@@ -241,6 +302,20 @@ export default function AiBankStatementProcessor({
               canUsePitMode: Boolean(data.canUsePitMode),
               reason: data.reason || '',
             });
+            // Load saved PIT income profile if any
+            let savedPitProf: PitIncomeProfile | null = null;
+            try {
+              if (effectiveUserId) {
+                const rawP = localStorage.getItem(`rova_pit_income_profile_${effectiveUserId}`);
+                if (rawP === 'salary_only' || rawP === 'business_owner' || rawP === 'both') {
+                  savedPitProf = rawP;
+                }
+              }
+            } catch {
+              savedPitProf = null;
+            }
+            if (savedPitProf) setPitIncomeProfile(savedPitProf);
+
             if (!data.canUseFinancialRecords && data.canUsePitMode) {
               setMode('pit');
               setModeConfirmed(true);
@@ -370,7 +445,9 @@ export default function AiBankStatementProcessor({
   }, [items]);
 
   const { groups, unclassifiedGroupCount, classifiedGroupCount } = useMemo(() => {
-    const all = buildTransactionGroups(items);
+    const rawAll = buildTransactionGroups(items);
+    // Purely salary earners in PIT mode do not need to classify Money Out
+    const all = pitSkipsMoneyOut ? rawAll.filter((g) => g.direction === 'in') : rawAll;
     const isGroupClassified = (g: TransactionGroup) => {
       const active = g.items.filter(
         (i) => i.classificationStatus !== 'excluded' && i.classificationStatus !== 'duplicate'
@@ -387,7 +464,7 @@ export default function AiBankStatementProcessor({
     else if (directionFilter === 'out') filtered = tabBase.filter((g) => g.direction === 'out');
     else if (directionFilter === 'attention') filtered = tabBase.filter((g) => g.needsManualAttention);
     else if (mode === 'pit') {
-      // PIT mode prioritizes Money In receipts first, while still letting users inspect Money Out if desired
+      // PIT mode prioritizes Money In receipts first, followed by Money Out for business owners
       filtered = [...tabBase].sort((a, b) => {
         if (a.direction !== b.direction) return a.direction === 'in' ? -1 : 1;
         return b.count - a.count;
@@ -399,7 +476,7 @@ export default function AiBankStatementProcessor({
       unclassifiedGroupCount: unclassifiedAll.length,
       classifiedGroupCount: classifiedAll.length,
     };
-  }, [items, classificationTab, directionFilter, mode]);
+  }, [items, classificationTab, directionFilter, mode, pitSkipsMoneyOut]);
 
   // Process uploaded PDF or CSV file
   async function processFile(file: File, passwordAttempt?: string) {
@@ -961,8 +1038,28 @@ export default function AiBankStatementProcessor({
                 }}
               >
                 <Lock size={13} />
-                {mode === 'pit' ? 'Personal Income Tax Mode' : 'Financial Records Mode'}
+                {mode === 'pit'
+                  ? `Personal Income Tax Mode${pitProfileLabel ? ` · ${pitProfileLabel}` : ''}`
+                  : 'Financial Records Mode'}
               </span>
+              {!activeImportId && mode === 'pit' && pitIncomeProfile && (
+                <button
+                  type="button"
+                  onClick={() => setPitIncomeProfile(null)}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--bg-border)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Change Income Type
+                </button>
+              )}
               {!activeImportId && access.canUseFinancialRecords && access.canUsePitMode && (
                 <button
                   type="button"
@@ -1053,8 +1150,101 @@ export default function AiBankStatementProcessor({
         </Card>
       )}
 
-      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded and mode is confirmed) ── */}
-      {!activeImportId && modeConfirmed && (
+      {/* ── STEP 0B: PIT INCOME PROFILE QUESTION (Salary Earner vs Business Owner vs Both) ── */}
+      {!activeImportId && needsPitProfileChoice && (
+        <Card>
+          <div style={{ marginBottom: 14 }}>
+            <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+              Are you purely a salary earner, a business owner, or both?
+            </h3>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+              This determines whether you need to classify Money Out (business expenses &amp; reliefs) or only Money In.
+            </p>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
+            <button
+              type="button"
+              onClick={() => confirmPitIncomeProfile('salary_only')}
+              style={{
+                textAlign: 'left',
+                padding: '16px 18px',
+                borderRadius: 14,
+                background: 'var(--bg-elevated)',
+                border: '1.5px solid var(--bg-border)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                Purely a Salary Earner
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Classify <strong>Money In only</strong>. Everyday Money Out spending is automatically skipped so you finish faster.
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                Select Salary Earner →
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => confirmPitIncomeProfile('business_owner')}
+              style={{
+                textAlign: 'left',
+                padding: '16px 18px',
+                borderRadius: 14,
+                background: 'var(--bg-elevated)',
+                border: '1.5px solid var(--bg-border)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                Business Owner / Freelancer
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Classify <strong>both Money In &amp; Money Out</strong> so allowable business expenses reduce your taxable profit.
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                Select Business Owner →
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => confirmPitIncomeProfile('both')}
+              style={{
+                textAlign: 'left',
+                padding: '16px 18px',
+                borderRadius: 14,
+                background: 'var(--bg-elevated)',
+                border: '1.5px solid var(--bg-border)',
+                cursor: 'pointer',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 6,
+              }}
+            >
+              <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                Both (Salary + Business)
+              </div>
+              <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Separate salary from business inflows and classify allowable business expenses &amp; tax reliefs on Money Out.
+              </div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--accent-light)', marginTop: 4 }}>
+                Select Both →
+              </div>
+            </button>
+          </div>
+        </Card>
+      )}
+
+      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded and mode + PIT profile are confirmed) ── */}
+      {!activeImportId && modeConfirmed && !needsPitProfileChoice && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
           <Card>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Upload Bank Statement (PDF or CSV)</h3>
@@ -1404,7 +1594,7 @@ export default function AiBankStatementProcessor({
               {[
                 { id: 'all' as const, label: `All (${groups.length})` },
                 { id: 'in' as const, label: 'Money In' },
-                { id: 'out' as const, label: 'Money Out' },
+                ...(!pitSkipsMoneyOut ? [{ id: 'out' as const, label: 'Money Out' }] : []),
                 { id: 'attention' as const, label: `Needs Attention (${stats.manualAttention})` },
               ].map((f) => (
                 <button
@@ -1644,7 +1834,73 @@ export default function AiBankStatementProcessor({
                     {/* Quick-Select Category Buttons (Requirement #6) OR PIT Buckets (Requirement #4B) */}
                     {!allConfirmed && activeIds.length > 0 && (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingTop: 6, borderTop: '1px solid var(--bg-border)' }}>
-                        {mode === 'pit' && group.direction === 'in' ? (
+                        {mode === 'pit' && group.direction === 'out' && !pitSkipsMoneyOut ? (
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            {PIT_EXPENSE_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.id}
+                                type="button"
+                                onClick={() =>
+                                  void applyClassificationToIds(activeIds, {
+                                    classificationStatus: 'confirmed',
+                                    categoryName: opt.label,
+                                    classificationType: opt.classType,
+                                    pitBucket: opt.value,
+                                    isInternalTransfer: opt.classType === 'transfer',
+                                  })
+                                }
+                                style={{
+                                  padding: '6px 11px',
+                                  borderRadius: 8,
+                                  fontSize: 12,
+                                  fontWeight: 600,
+                                  background: opt.deductible ? 'rgba(16,185,129,0.12)' : 'var(--bg-elevated)',
+                                  color: opt.deductible ? '#10b981' : 'var(--text-secondary)',
+                                  border: `1px solid ${opt.deductible ? 'rgba(16,185,129,0.35)' : 'var(--bg-border)'}`,
+                                  cursor: 'pointer',
+                                }}
+                              >
+                                {opt.label}
+                              </button>
+                            ))}
+                            <select
+                              defaultValue=""
+                              onChange={(e) => {
+                                const catId = e.target.value;
+                                if (!catId) return;
+                                const cat = categories.find((c) => c.id === catId);
+                                if (cat) {
+                                  void applyClassificationToIds(activeIds, {
+                                    classificationStatus: 'confirmed',
+                                    categoryId: cat.id,
+                                    categoryName: cat.name,
+                                    classificationType: 'ordinary',
+                                    pitBucket: 'business_expense',
+                                  });
+                                }
+                                e.target.value = '';
+                              }}
+                              style={{
+                                padding: '5px 9px',
+                                borderRadius: 8,
+                                fontSize: 12,
+                                background: 'var(--bg-elevated)',
+                                color: 'var(--text-secondary)',
+                                border: '1px solid var(--bg-border)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <option value="">More expense categories…</option>
+                              {categories
+                                .filter((c) => c.type === 'expense')
+                                .map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.name}
+                                  </option>
+                                ))}
+                            </select>
+                          </div>
+                        ) : mode === 'pit' && group.direction === 'in' ? (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                             {PIT_BUCKET_OPTIONS.map((opt) => (
                               <button

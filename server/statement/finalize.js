@@ -7,6 +7,8 @@ function computePitSummary(items) {
     employment_income: 0,
     business_income: 0,
     other_taxable_income: 0,
+    business_expense: 0,
+    tax_relief: 0,
     loan: 0,
     personal_transfer: 0,
     capital_contribution: 0,
@@ -23,12 +25,16 @@ function computePitSummary(items) {
   }
   const totalTaxableIncome =
     buckets.employment_income + buckets.business_income + buckets.other_taxable_income;
+  const totalDeductibleExpenses = buckets.business_expense + buckets.tax_relief;
+  const netTaxableIncome = Math.max(0, totalTaxableIncome - totalDeductibleExpenses);
   const totalNonTaxableReceipts =
     buckets.loan + buckets.personal_transfer + buckets.capital_contribution + buckets.refund_non_income;
 
   return {
     ...buckets,
     totalTaxableIncome: Math.round(totalTaxableIncome * 100) / 100,
+    totalDeductibleExpenses: Math.round(totalDeductibleExpenses * 100) / 100,
+    netTaxableIncome: Math.round(netTaxableIncome * 100) / 100,
     totalNonTaxableReceipts: Math.round(totalNonTaxableReceipts * 100) / 100,
     confirmedCount,
   };

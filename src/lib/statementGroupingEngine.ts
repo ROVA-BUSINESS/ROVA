@@ -8,6 +8,8 @@ export type PitBucket =
   | 'employment_income'
   | 'business_income'
   | 'other_taxable_income'
+  | 'business_expense'
+  | 'tax_relief'
   | 'loan'
   | 'personal_transfer'
   | 'capital_contribution'
