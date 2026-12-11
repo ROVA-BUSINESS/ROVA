@@ -119,11 +119,18 @@ const PIT_EXPENSE_OPTIONS: {
   { id: 'pit_loan_repay', value: 'loan', label: 'Loan Repayment', deductible: false, classType: 'loan' },
 ];
 
-const PIT_BUCKET_OPTIONS: { id: string; value: PitBucket; label: string; taxable: boolean; classType: StagedStatementItem['classificationType'] }[] = [
-  { id: 'employment_income', value: 'employment_income', label: 'Employment / Salary', taxable: true, classType: 'ordinary' },
-  { id: 'business_sales', value: 'business_income', label: 'Business / Sales Revenue', taxable: true, classType: 'ordinary' },
-  { id: 'service_freelance', value: 'business_income', label: 'Service / Consulting / Freelance', taxable: true, classType: 'ordinary' },
-  { id: 'commission_referrals', value: 'business_income', label: 'Commission & Referrals', taxable: true, classType: 'ordinary' },
+const PIT_BUCKET_OPTIONS: {
+  id: string;
+  value: PitBucket;
+  label: string;
+  taxable: boolean;
+  classType: StagedStatementItem['classificationType'];
+  profiles?: PitIncomeProfile[];
+}[] = [
+  { id: 'employment_income', value: 'employment_income', label: 'Employment / Salary', taxable: true, classType: 'ordinary', profiles: ['salary_only', 'both'] },
+  { id: 'business_sales', value: 'business_income', label: 'Business / Sales Revenue', taxable: true, classType: 'ordinary', profiles: ['business_owner', 'both'] },
+  { id: 'service_freelance', value: 'business_income', label: 'Service / Consulting / Freelance', taxable: true, classType: 'ordinary', profiles: ['business_owner', 'both'] },
+  { id: 'commission_referrals', value: 'business_income', label: 'Commission & Referrals', taxable: true, classType: 'ordinary', profiles: ['business_owner', 'both'] },
   { id: 'rental_income', value: 'other_taxable_income', label: 'Rental Income', taxable: true, classType: 'ordinary' },
   { id: 'interest_dividends', value: 'other_taxable_income', label: 'Interest & Dividends', taxable: true, classType: 'ordinary' },
   { id: 'other_taxable_income', value: 'other_taxable_income', label: 'Other Taxable Income', taxable: true, classType: 'ordinary' },
@@ -132,7 +139,7 @@ const PIT_BUCKET_OPTIONS: { id: string; value: PitBucket; label: string; taxable
   { id: 'own_account_transfer', value: 'personal_transfer', label: 'Internal Transfer (Own Account)', taxable: false, classType: 'transfer' },
   { id: 'loan_received', value: 'loan', label: 'Loan Received (Non-Taxable)', taxable: false, classType: 'loan' },
   { id: 'loan_repaid_to_me', value: 'loan', label: 'Loan Repayment Received', taxable: false, classType: 'loan' },
-  { id: 'capital_contribution', value: 'capital_contribution', label: 'Capital Contribution', taxable: false, classType: 'capital_contribution' },
+  { id: 'capital_contribution', value: 'capital_contribution', label: 'Capital Contribution', taxable: false, classType: 'capital_contribution', profiles: ['business_owner', 'both'] },
   { id: 'refund_non_income', value: 'refund_non_income', label: 'Refund / Reversal', taxable: false, classType: 'ordinary' },
 ];
 
@@ -1904,7 +1911,9 @@ export default function AiBankStatementProcessor({
                           </div>
                         ) : mode === 'pit' && group.direction === 'in' ? (
                           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                            {PIT_BUCKET_OPTIONS.map((opt) => (
+                            {PIT_BUCKET_OPTIONS.filter(
+                              (opt) => !opt.profiles || !pitIncomeProfile || opt.profiles.includes(pitIncomeProfile)
+                            ).map((opt) => (
                               <button
                                 key={opt.id}
                                 type="button"
@@ -1932,7 +1941,7 @@ export default function AiBankStatementProcessor({
                                 {opt.label}
                               </button>
                             ))}
-                            {/* Full COA Category Dropdown */}
+                            {/* Full COA Category Dropdown (filtered by PIT income profile) */}
                             <select
                               defaultValue=""
                               onChange={(e) => {
@@ -1945,7 +1954,7 @@ export default function AiBankStatementProcessor({
                                     categoryId: cat.id,
                                     categoryName: cat.name,
                                     classificationType: 'ordinary',
-                                    pitBucket: 'business_income',
+                                    pitBucket: pitIncomeProfile === 'salary_only' ? 'other_taxable_income' : 'business_income',
                                   });
                                 }
                                 e.target.value = '';
@@ -1962,7 +1971,17 @@ export default function AiBankStatementProcessor({
                             >
                               <option value="">More categories…</option>
                               {categories
-                                .filter((c) => c.type === 'income')
+                                .filter((c) => {
+                                  if (c.type !== 'income') return false;
+                                  const name = c.name.toLowerCase();
+                                  if (pitIncomeProfile === 'salary_only') {
+                                    return !/(inventory|stock|cogs|sales|business|customer|invoice|retainer|consulting|wholesale|commission|capital)/i.test(name);
+                                  }
+                                  if (pitIncomeProfile === 'business_owner') {
+                                    return !/(employment|salary|wages|payroll)/i.test(name);
+                                  }
+                                  return true;
+                                })
                                 .map((c) => (
                                   <option key={c.id} value={c.id}>
                                     {c.name}
