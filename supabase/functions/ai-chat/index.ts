@@ -108,16 +108,16 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
       .limit(400),
     db
       .from("invoices")
-      .select("invoice_number, client_name, total, amount_paid, status, due_date, issue_date")
+      .select("invoice_number, client_name, total, amount_paid, status, due_date, issue_date, created_at")
       .eq("user_id", ownerId)
       .order("created_at", { ascending: false })
-      .limit(30),
+      .limit(50),
     db
       .from("receipts")
-      .select("receipt_number, customer_name, total, amount, payment_method, receipt_date, status")
+      .select("receipt_number, customer_name, total, amount, payment_method, description, receipt_date, status, created_at")
       .eq("user_id", ownerId)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(50),
     db
       .from("inventory_items")
       .select("name, sku, current_stock, unit, cost_price, selling_price, reorder_level, status")
@@ -177,20 +177,23 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
     .join(", ");
   const unpaidBillsTotal = openBills.reduce((s: number, b: any) => s + (Number(b.amount) || 0), 0);
 
-  // 2. Invoices summary
+  // 2. Invoices summary (ordered newest first)
   const unpaidInvs = invoices.filter((i: any) => !["paid", "cancelled", "draft"].includes(String(i.status || "").toLowerCase()));
   const receivables = unpaidInvs.reduce((s: number, i: any) => s + Math.max(0, (Number(i.total) || 0) - (Number(i.amount_paid) || 0)), 0);
-  const recentInvLines = invoices.slice(0, 10).map((i: any) => {
+  const recentInvLines = invoices.slice(0, 20).map((i: any, idx: number) => {
     const bal = Math.max(0, (Number(i.total) || 0) - (Number(i.amount_paid) || 0));
-    return `${i.invoice_number} | ${i.client_name} | Total ${fmtNgn(i.total)} | Bal ${fmtNgn(bal)} | ${i.status} | Due ${i.due_date || "N/A"}`;
+    const tag = idx === 0 ? "[LATEST] " : "";
+    return `${tag}${i.invoice_number} | ${i.client_name} | Total ${fmtNgn(i.total)} | Paid ${fmtNgn(i.amount_paid)} | Bal ${fmtNgn(bal)} | ${i.status} | Issued ${i.issue_date || "N/A"} | Due ${i.due_date || "N/A"}`;
   });
 
-  // 3. Receipts summary
+  // 3. Receipts summary (ordered newest first)
   const activeReceipts = receipts.filter((r: any) => r.status !== "cancelled");
   const receiptsTotal = activeReceipts.reduce((s: number, r: any) => s + (Number(r.total ?? r.amount) || 0), 0);
-  const recentRecLines = activeReceipts.slice(0, 10).map((r: any) =>
-    `${r.receipt_number} | ${r.customer_name} | ${fmtNgn(r.total ?? r.amount)} | ${r.payment_method || "Cash"} | ${r.receipt_date || ""}`
-  );
+  const recentRecLines = activeReceipts.slice(0, 20).map((r: any, idx: number) => {
+    const tag = idx === 0 ? "[LATEST] " : "";
+    const desc = r.description ? ` | ${String(r.description).slice(0, 45)}` : "";
+    return `${tag}${r.receipt_number} | ${r.customer_name} | ${fmtNgn(r.total ?? r.amount)} | ${r.payment_method || "Cash"} | ${r.receipt_date || ""}${desc}`;
+  });
 
   // 4. Inventory summary
   const totalStockValue = inventory.reduce((s: number, it: any) => s + (Number(it.current_stock) || 0) * (Number(it.cost_price) || 0), 0);

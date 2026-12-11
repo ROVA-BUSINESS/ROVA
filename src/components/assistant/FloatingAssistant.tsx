@@ -165,7 +165,9 @@ export default function FloatingAssistant() {
     };
     isDraggingRef.current = true;
     hasMovedRef.current = false;
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    // IMPORTANT: Do NOT call setPointerCapture on pointerdown here — capturing on the parent <div>
+    // retargets desktop mouse click events away from the child <button> so clicking never opens the panel.
+    // Capture is only acquired in handlePointerMove once the user actually drags (> 5px).
   };
 
   const handlePointerMove = (e: React.PointerEvent) => {
@@ -177,6 +179,9 @@ export default function FloatingAssistant() {
       if (!hasMovedRef.current) {
         hasMovedRef.current = true;
         setIsDragging(true);
+        try {
+          (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+        } catch {}
       }
     }
 
