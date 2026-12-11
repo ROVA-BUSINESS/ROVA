@@ -1,11 +1,12 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useEffect, useState, useMemo, useRef, type ChangeEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Users, Play, Briefcase, Landmark } from 'lucide-react';
-import { type Employee, type PayrollRun, type Account } from '../../lib/supabase';
+import { Users, Play, Briefcase, Landmark, FileSpreadsheet, Download, Upload } from 'lucide-react';
+import { supabase, type Employee, type PayrollRun, type Account } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
 import Card from '../../components/ui/Card';
 import Badge from '../../components/ui/Badge';
+import Button from '../../components/ui/Button';
 import EmployeesTab from './EmployeesTab';
 import PayrollRunTab from './PayrollRunTab';
 import LiabilitiesTab from './LiabilitiesTab';
@@ -17,11 +18,16 @@ import {
   queryKeys,
 } from '../../lib/queryClient';
 import ContractorsTab from './ContractorsTab';
+import {
+  downloadRovaPayrollWorkbook,
+  parseRovaPayrollWorkbook,
+  computeNta2025MonthlyPayroll,
+} from '../../lib/rovaPayrollWorkbook';
 
 type Tab = 'employees' | 'payroll' | 'liabilities' | 'contractors';
 
 export default function PayrollPage() {
-  const { user, isStaff, staffData } = useAuth();
+  const { user, profile, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
   const location = useLocation();
   const [tab, setTab] = useState<Tab>(
@@ -31,6 +37,10 @@ export default function PayrollPage() {
   const [runs, setRuns] = useState<PayrollRun[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
+  const [exportingWorkbook, setExportingWorkbook] = useState(false);
+  const [importingWorkbook, setImportingWorkbook] = useState(false);
+  const [workbookNotice, setWorkbookNotice] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const cacheScope = useMemo(
     () => makeCacheScope(effectiveUserId, user?.id, isStaff),
@@ -54,6 +64,114 @@ export default function PayrollPage() {
 
   function handlePayrollRefresh() {
     void loadData(true);
+  }
+
+  const companyDisplayName = profile?.business_name || profile?.full_name || 'Your Company Ltd';
+
+  async function handleExportWorkbook(useSampleData: boolean) {
+    setExportingWorkbook(true);
+    setWorkbookNotice(null);
+    try {
+      await downloadRovaPayrollWorkbook({
+        companyName: companyDisplayName,
+        employees: useSampleData ? [] : employees,
+        useSampleData,
+      });
+      setWorkbookNotice(
+        useSampleData
+          ? 'Downloaded ROVA Payroll Template (.xlsx) with fresh sample figures and NTA 2025 formulas.'
+          : `Exported live ROVA Payroll Workbook (.xlsx) with ${activeEmployees.length} active staff.`
+      );
+    } catch (err) {
+      setWorkbookNotice(err instanceof Error ? err.message : 'Failed to generate Excel workbook.');
+    } finally {
+      setExportingWorkbook(false);
+    }
+  }
+
+  async function handleImportWorkbook(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !effectiveUserId) return;
+
+    setImportingWorkbook(true);
+    setWorkbookNotice(null);
+    try {
+      const parsed = await parseRovaPayrollWorkbook(file);
+      if (parsed.length === 0) {
+        setWorkbookNotice('No staff rows found in the Payroll sheet (sample rows are automatically skipped).');
+        return;
+      }
+
+      const today = new Date().toISOString().split('T')[0];
+      const existingByName = new Map(
+        employees.map((emp) => [emp.full_name.trim().toLowerCase(), emp])
+      );
+
+      let added = 0;
+      let updated = 0;
+
+      for (const row of parsed) {
+        const calc = computeNta2025MonthlyPayroll(row);
+        const effectivePayeRate =
+          row.monthlyGross > 0
+            ? Math.round((calc.payeMonthly / row.monthlyGross) * 10000) / 100
+            : 0;
+        const metaParts = [
+          row.stateOfResidence ? `[STATE:${row.stateOfResidence}]` : '',
+          row.pfa ? `[PFA:${row.pfa}]` : '',
+          row.pensionPin ? `[PIN:${row.pensionPin}]` : '',
+          row.annualRent > 0 ? `[RENT:${row.annualRent}]` : '',
+        ].filter(Boolean);
+        const notes = metaParts.join(' ');
+
+        const existing = existingByName.get(row.fullName.toLowerCase());
+        if (existing) {
+          const { error } = await supabase
+            .from('employees')
+            .update({
+              role: row.jobTitle || existing.role,
+              gross_salary: row.monthlyGross,
+              paye_rate: effectivePayeRate,
+              pension_rate: row.pensionEnabled ? 8 : 0,
+              bank_name: row.bankName || existing.bank_name,
+              bank_account: row.accountNumber || existing.bank_account,
+              notes: notes || existing.notes,
+              status: 'active',
+            })
+            .eq('id', existing.id);
+          if (!error) updated += 1;
+        } else {
+          const { error } = await supabase.from('employees').insert({
+            user_id: effectiveUserId,
+            full_name: row.fullName,
+            email: '',
+            phone: '',
+            role: row.jobTitle || 'Staff',
+            department: 'General',
+            employment_type: 'full_time',
+            start_date: today,
+            status: 'active',
+            gross_salary: row.monthlyGross,
+            paye_rate: effectivePayeRate,
+            pension_rate: row.pensionEnabled ? 8 : 0,
+            bank_name: row.bankName,
+            bank_account: row.accountNumber,
+            notes,
+          });
+          if (!error) added += 1;
+        }
+      }
+
+      setWorkbookNotice(
+        `Synced ROVA Payroll Workbook: ${added} employee${added === 1 ? '' : 's'} added, ${updated} updated.`
+      );
+      await loadData(true);
+    } catch (err) {
+      setWorkbookNotice(err instanceof Error ? err.message : 'Could not parse the uploaded .xlsx workbook.');
+    } finally {
+      setImportingWorkbook(false);
+    }
   }
 
   // Executive summary calculations matching Nigerian Payroll Specification
@@ -95,12 +213,77 @@ export default function PayrollPage() {
   return (
     <div className="mobile-p-4" style={{ padding: 24, maxWidth: 1120, animation: 'fadeIn 0.3s ease' }}>
       {/* Header */}
-      <div style={{ marginBottom: 20 }}>
-        <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>Payroll & Compensation</h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '4px 0 0' }}>
-          Nigerian statutory payroll engine — automated salary expenses, PAYE, Pension (8%), and remittance liabilities
-        </p>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14, marginBottom: 20 }}>
+        <div>
+          <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, letterSpacing: '-0.5px' }}>Payroll & Compensation</h1>
+          <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '4px 0 0' }}>
+            Nigerian statutory payroll engine — automated salary expenses, PAYE, Pension (8%), and remittance liabilities
+          </p>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".xlsx"
+            style={{ display: 'none' }}
+            onChange={handleImportWorkbook}
+          />
+          <Button
+            size="sm"
+            variant="primary"
+            icon={<FileSpreadsheet size={14} />}
+            loading={exportingWorkbook}
+            onClick={() => handleExportWorkbook(false)}
+          >
+            {activeEmployees.length > 0 ? 'Export Live Payroll (.xlsx)' : 'Download ROVA Payroll (.xlsx)'}
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Download size={14} />}
+            disabled={exportingWorkbook}
+            onClick={() => handleExportWorkbook(true)}
+          >
+            Blank Template (.xlsx)
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Upload size={14} />}
+            loading={importingWorkbook}
+            onClick={() => fileInputRef.current?.click()}
+          >
+            Import Workbook
+          </Button>
+        </div>
       </div>
+
+      {workbookNotice && (
+        <div
+          style={{
+            marginBottom: 16,
+            padding: '10px 14px',
+            borderRadius: 'var(--radius-md)',
+            background: 'rgba(124, 58, 237, 0.08)',
+            border: '1px solid rgba(124, 58, 237, 0.25)',
+            fontSize: 12.5,
+            color: 'var(--text-primary)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <span>{workbookNotice}</span>
+          <button
+            onClick={() => setWorkbookNotice(null)}
+            style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 12 }}
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
 
       {/* Top Executive Summary Cards (Section 7 Architecture) */}
       <div className="mobile-grid-1 mobile-gap-4" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 14, marginBottom: 24 }}>

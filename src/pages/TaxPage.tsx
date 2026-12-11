@@ -17,6 +17,7 @@ import { TaxSavingsFinderPanel } from '../components/tax/TaxSavingsFinderPanel';
 import MonthlyVatReturnModal from '../components/tax/MonthlyVatReturnModal';
 import WhtScheduleModal from '../components/tax/WhtScheduleModal';
 import CgtCalculatorModal from '../components/tax/CgtCalculatorModal';
+import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 
 const NGN_TAX_TYPES = [
   {
@@ -120,7 +121,7 @@ function computeTax(grossIncome: number, deductions: number, taxType: TaxRecord[
 
 export default function TaxPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const isMobile = useMobile(1024);
@@ -904,6 +905,20 @@ export default function TaxPage() {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Download size={13} />}
+                onClick={() =>
+                  void downloadRovaPayrollWorkbook({
+                    companyName: profile?.business_name || profile?.full_name || 'Your Company Ltd',
+                    employees,
+                    useSampleData: employees.filter((e) => e.status === 'active').length === 0,
+                  })
+                }
+              >
+                ROVA Payroll Workbook (.xlsx)
+              </Button>
               <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={() => handleExportPayeTemplate('monthly')}>
                 Monthly PAYE CSV
               </Button>
