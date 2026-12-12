@@ -23,6 +23,7 @@ import {
   parseRovaPayrollWorkbook,
   computeNta2025MonthlyPayroll,
 } from '../../lib/rovaPayrollWorkbook';
+import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../../lib/lirsExport';
 
 type Tab = 'employees' | 'payroll' | 'liabilities' | 'contractors';
 
@@ -255,6 +256,28 @@ export default function PayrollPage() {
             onClick={() => fileInputRef.current?.click()}
           >
             Import Workbook
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Download size={14} />}
+            onClick={() => {
+              const { exportedCount } = exportLirsMonthlyPayeCSV(employees);
+              setWorkbookNotice(`Exported official Lagos LIRS Monthly PAYE CSV (${exportedCount} active staff). Ready to upload on etax.lirs.net.`);
+            }}
+          >
+            LIRS PAYE CSV
+          </Button>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Download size={14} />}
+            onClick={() => {
+              const { exportedCount } = exportLirsAnnualFormH1CSV(employees);
+              setWorkbookNotice(`Exported official Lagos LIRS Annual Form H1 CSV (${exportedCount} staff). Ready to upload on etax.lirs.net.`);
+            }}
+          >
+            LIRS Form H1 CSV
           </Button>
         </div>
       </div>

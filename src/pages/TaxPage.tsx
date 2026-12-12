@@ -18,6 +18,7 @@ import MonthlyVatReturnModal from '../components/tax/MonthlyVatReturnModal';
 import WhtScheduleModal from '../components/tax/WhtScheduleModal';
 import CgtCalculatorModal from '../components/tax/CgtCalculatorModal';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
+import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
 
 const NGN_TAX_TYPES = [
   {
@@ -133,8 +134,7 @@ export default function TaxPage() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [fixedAssets, setFixedAssets] = useState<FixedAssetRecord[]>([]);
   const [whtNotes, setWhtNotes] = useState<WhtCreditNoteRecord[]>([]);
-  const [showSavingsFinder] = useState(false);
-  const [comingSoonBtn, setComingSoonBtn] = useState<string | null>(null);
+  const [showSavingsFinder, setShowSavingsFinder] = useState(false);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [showVatModal, setShowVatModal] = useState(false);
@@ -605,34 +605,34 @@ export default function TaxPage() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => setComingSoonBtn('cit_file')}
+                onClick={() => navigate('/app/tax/cit/new')}
                 style={{
                   flex: 1,
                   minWidth: 'fit-content',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                   padding: '10px 18px', borderRadius: 12,
-                  background: comingSoonBtn === 'cit_file' ? colors.amberBadge : colors.primaryBtnBg,
-                  color: comingSoonBtn === 'cit_file' ? colors.amberText : colors.primaryBtnText,
-                  border: comingSoonBtn === 'cit_file' ? `1px solid ${colors.amberText}` : 'none',
+                  background: colors.primaryBtnBg,
+                  color: colors.primaryBtnText,
+                  border: 'none',
                   fontSize: 13, fontWeight: 700, cursor: 'pointer',
                 }}
               >
-                <span>{comingSoonBtn === 'cit_file' ? 'Coming Soon' : 'Start CIT Filing'}</span>
-                {comingSoonBtn !== 'cit_file' && <ArrowUpRight size={15} />}
+                <span>Start CIT Filing</span>
+                <ArrowUpRight size={15} />
               </button>
 
               <button
                 type="button"
-                onClick={() => setComingSoonBtn('cit_savings')}
+                onClick={() => setShowSavingsFinder((v) => !v)}
                 style={{
                   padding: '10px 16px', borderRadius: 12,
-                  background: comingSoonBtn === 'cit_savings' ? colors.amberBadge : colors.pillBg,
-                  color: comingSoonBtn === 'cit_savings' ? colors.amberText : colors.textPrimary,
-                  border: comingSoonBtn === 'cit_savings' ? `1px solid ${colors.amberText}` : colors.pillBorder,
+                  background: showSavingsFinder ? colors.purpleBadge : colors.pillBg,
+                  color: showSavingsFinder ? colors.purpleText : colors.textPrimary,
+                  border: colors.pillBorder,
                   fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
                 }}
               >
-                {comingSoonBtn === 'cit_savings' ? 'Coming Soon' : `Tax Savings (${taxSavingsReport.opportunities.length})`}
+                {showSavingsFinder ? 'Hide Tax Savings' : `Tax Savings (${taxSavingsReport.opportunities.length})`}
               </button>
             </div>
           </div>
@@ -663,59 +663,74 @@ export default function TaxPage() {
                 Personal Income Tax (PIT)
               </h3>
               <p style={{ fontSize: 13, color: colors.textSecondary, margin: '0 0 22px', lineHeight: 1.55 }}>
-                State tax filing for individuals, employees, and sole proprietors (Lagos, Kano, FCT Abuja &amp; Rivers State).
+                State tax filing for individuals, employees, and sole proprietors (Lagos LIRS e-Tax, FCT Abuja, Ogun, Rivers &amp; all 36 states).
               </p>
             </div>
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => setComingSoonBtn('pit_file')}
+                onClick={() => navigate('/app/tax/pit/new')}
                 style={{
                   flex: 1,
                   minWidth: 'fit-content',
                   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                   padding: '10px 18px', borderRadius: 12,
-                  background: comingSoonBtn === 'pit_file' ? colors.amberBadge : colors.primaryBtnBg,
-                  color: comingSoonBtn === 'pit_file' ? colors.amberText : colors.primaryBtnText,
-                  border: comingSoonBtn === 'pit_file' ? `1px solid ${colors.amberText}` : 'none',
+                  background: colors.primaryBtnBg,
+                  color: colors.primaryBtnText,
+                  border: 'none',
                   fontSize: 13, fontWeight: 700, cursor: 'pointer',
                 }}
               >
-                <span>{comingSoonBtn === 'pit_file' ? 'Coming Soon' : 'Start PIT Filing'}</span>
-                {comingSoonBtn !== 'pit_file' && <ArrowUpRight size={15} />}
+                <span>Start PIT Filing</span>
+                <ArrowUpRight size={15} />
               </button>
 
-              <button
-                type="button"
-                onClick={() => setComingSoonBtn('pit_jurisdictions')}
+              <a
+                href="https://etax.lirs.net"
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '10px 16px', borderRadius: 12,
-                  background: comingSoonBtn === 'pit_jurisdictions' ? colors.amberBadge : colors.pillBg,
-                  color: comingSoonBtn === 'pit_jurisdictions' ? colors.amberText : colors.textPrimary,
-                  border: comingSoonBtn === 'pit_jurisdictions' ? `1px solid ${colors.amberText}` : colors.pillBorder,
-                  fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+                  background: colors.pillBg,
+                  color: colors.textPrimary,
+                  border: colors.pillBorder,
+                  fontSize: 12.5, fontWeight: 600, textDecoration: 'none',
                 }}
               >
-                {comingSoonBtn === 'pit_jurisdictions' ? 'Coming Soon' : 'Jurisdictions'}
-              </button>
+                Lagos LIRS Portal
+                <ArrowUpRight size={13} />
+              </a>
             </div>
           </div>
         </div>
 
-        {comingSoonBtn && (
-          <div style={{
-            marginTop: 14, padding: '12px 16px', borderRadius: 14,
-            background: colors.amberBadge, border: `1px solid ${isDark ? 'rgba(245,158,11,0.35)' : 'rgba(217,119,6,0.3)'}`,
-            color: colors.amberText, fontSize: 13, fontWeight: 600,
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
-          }}>
-            <span>Coming Soon — Automated CIT &amp; PIT self-filing tools are launching shortly on RovaFlow.</span>
-            <button type="button" onClick={() => setComingSoonBtn(null)} style={{ background: 'none', border: 'none', color: colors.amberText, cursor: 'pointer', padding: 2 }}>
-              <X size={15} />
-            </button>
+        {/* SME Scope & >₦100M Enterprise Management Banner */}
+        <div style={{
+          marginTop: 14,
+          padding: '14px 18px',
+          borderRadius: 16,
+          background: isDark ? 'rgba(124, 58, 237, 0.1)' : 'rgba(124, 58, 237, 0.06)',
+          border: `1px solid ${isDark ? 'rgba(139, 92, 246, 0.28)' : 'rgba(124, 58, 237, 0.2)'}`,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 12,
+        }}>
+          <div style={{ fontSize: 12.5, color: colors.textSecondary, lineHeight: 1.5, maxWidth: 680 }}>
+            <strong style={{ color: colors.textPrimary }}>Built for Nigerian SMEs (≤ ₦100M annual turnover).</strong>{' '}
+            Have annual turnover above <strong>₦100M</strong> (Large Company CIT 27.5%, 4% Dev Levy, NITDA Levy 1%, or multi-entity audits)? Contact ROVA Tax Management for dedicated hands-on filing.
           </div>
-        )}
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => navigate('/app/support')}
+          >
+            Contact Tax Management
+          </Button>
+        </div>
 
         {/* AI Bank Statement Processing (PIT Mode) & Separate PIT Statement Ledger */}
         <div style={{
@@ -883,7 +898,7 @@ export default function TaxPage() {
             </div>
           </div>
 
-          {/* PAYE Monthly Schedule & Annual Form H1 Templates */}
+          {/* PAYE Monthly Schedule & Annual Form H1 Templates (Official Lagos LIRS e-Tax Format) */}
           <div style={{
             background: colors.cardBg,
             borderRadius: 18,
@@ -897,16 +912,32 @@ export default function TaxPage() {
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <strong style={{ fontSize: 15, color: colors.textPrimary }}>PAYE Schedule &amp; Form H1 Templates</strong>
-                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>State IRS</span>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Lagos LIRS PAYE &amp; Form H1 Exports</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>LIRS e-Tax Ready</span>
               </div>
               <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
-                Export pre-filled Monthly PAYE Remittance (due 10th) or Annual Form H1 (due Jan 31) CSV templates from your {employees.length} Payroll employee(s).
+                Export official Lagos LIRS e-Tax upload CSVs (exact 23-col Monthly PAYE &amp; 14-col Annual Form H1 headers) pre-filled from your {employees.length} Payroll employee(s), or download the full 7-tab ROVA Payroll Workbook.
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button
                 variant="primary"
+                size="sm"
+                icon={<Download size={13} />}
+                onClick={() => exportLirsMonthlyPayeCSV(employees)}
+              >
+                LIRS Monthly PAYE (.csv)
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Download size={13} />}
+                onClick={() => exportLirsAnnualFormH1CSV(employees)}
+              >
+                LIRS Form H1 (.csv)
+              </Button>
+              <Button
+                variant="secondary"
                 size="sm"
                 icon={<Download size={13} />}
                 onClick={() =>
@@ -917,13 +948,10 @@ export default function TaxPage() {
                   })
                 }
               >
-                ROVA Payroll Workbook (.xlsx)
+                ROVA Workbook (.xlsx)
               </Button>
               <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={() => handleExportPayeTemplate('monthly')}>
-                Monthly PAYE CSV
-              </Button>
-              <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={() => handleExportPayeTemplate('form_h1')}>
-                Annual Form H1 CSV
+                Generic PAYE CSV
               </Button>
             </div>
           </div>

@@ -10,6 +10,8 @@ import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import { useMobile } from '../../hooks/useMobile';
 import { parseSalaryBreakdown, encodeSalaryBreakdown } from '../../lib/payrollService';
+import { parseEmployeeTaxMeta, encodeEmployeeTaxMeta } from '../../lib/lirsExport';
+import { NIGERIAN_STATES } from '../../lib/rovaPayrollWorkbook';
 
 const EMPTY_FORM = {
   full_name: '', email: '', phone: '', role: '', department: '',
@@ -23,6 +25,10 @@ const EMPTY_FORM = {
   paye_rate: '7.5',
   pension_rate: '8.0',
   bank_name: '', bank_account: '', notes: '',
+  state_of_residence: 'Lagos',
+  payer_id: '',
+  jrb_tax_id: '',
+  nationality: 'Nigerian',
 };
 
 const STATUS_VARIANT: Record<Employee['status'], 'success' | 'warning' | 'error'> = {
@@ -51,6 +57,7 @@ export default function EmployeesTab({ employees, onRefresh }: Props) {
   function openEdit(emp: Employee) {
     setEditing(emp);
     const breakdown = parseSalaryBreakdown(emp.notes, emp.gross_salary);
+    const taxMeta = parseEmployeeTaxMeta(emp.notes);
     setForm({
       full_name: emp.full_name,
       email: emp.email,
@@ -69,6 +76,10 @@ export default function EmployeesTab({ employees, onRefresh }: Props) {
       bank_name: emp.bank_name,
       bank_account: emp.bank_account,
       notes: emp.notes,
+      state_of_residence: taxMeta.stateOfResidence,
+      payer_id: taxMeta.payerId,
+      jrb_tax_id: taxMeta.jrbTaxId,
+      nationality: taxMeta.nationality,
     });
     setShowModal(true);
   }
@@ -119,11 +130,19 @@ export default function EmployeesTab({ employees, onRefresh }: Props) {
     const other = Number(form.other_allowance) || 0;
     const gross = Number(form.gross_salary) || (basic + housing + transport + other);
 
-    // Encode breakdown into notes
-    const updatedNotes = encodeSalaryBreakdown(
+    // Encode breakdown and State IRS / LIRS tax metadata into notes
+    const notesWithBreakdown = encodeSalaryBreakdown(
       { basic, housing, transport, other },
       form.notes
     );
+    const existingMeta = parseEmployeeTaxMeta(form.notes);
+    const updatedNotes = encodeEmployeeTaxMeta(notesWithBreakdown, {
+      ...existingMeta,
+      stateOfResidence: form.state_of_residence,
+      payerId: form.payer_id,
+      jrbTaxId: form.jrb_tax_id,
+      nationality: form.nationality,
+    });
 
     const payload = {
       full_name: form.full_name,
@@ -419,6 +438,40 @@ export default function EmployeesTab({ employees, onRefresh }: Props) {
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
             <Input label="Bank Name" placeholder="e.g. Zenith Bank / GTBank" value={form.bank_name} onChange={f('bank_name')} />
             <Input label="Bank Account Number" placeholder="10-digit NUBAN" value={form.bank_account} onChange={f('bank_account')} />
+          </div>
+
+          {/* State Tax & LIRS e-Tax Details */}
+          <div style={{ padding: '14px', background: 'var(--bg-elevated)', borderRadius: 'var(--radius-md)', border: '1px solid var(--bg-border)' }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
+              State IRS / Lagos LIRS Tax Filing Details (Optional)
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 10 }}>
+              <div>
+                <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 5 }}>
+                  State of Residence
+                </label>
+                <select
+                  value={form.state_of_residence}
+                  onChange={f('state_of_residence')}
+                  style={{
+                    width: '100%',
+                    padding: '9px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    border: '1px solid var(--bg-border)',
+                    background: 'var(--bg-card)',
+                    color: 'var(--text-primary)',
+                    fontSize: 13,
+                  }}
+                >
+                  {NIGERIAN_STATES.map((st) => (
+                    <option key={st} value={st}>{st}</option>
+                  ))}
+                </select>
+              </div>
+              <Input label="Nationality" placeholder="e.g. Nigerian" value={form.nationality} onChange={f('nationality')} />
+              <Input label="LIRS Payer ID" placeholder="e.g. N-1234567" value={form.payer_id} onChange={f('payer_id')} />
+              <Input label="JRB / JTB Tax ID" placeholder="e.g. 1234567890" value={form.jrb_tax_id} onChange={f('jrb_tax_id')} />
+            </div>
           </div>
 
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', paddingTop: 8 }}>
