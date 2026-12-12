@@ -19,6 +19,7 @@ import WhtScheduleModal from '../components/tax/WhtScheduleModal';
 import CgtCalculatorModal from '../components/tax/CgtCalculatorModal';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
+import TaxDeadlineBanner from '../components/tax/TaxDeadlineBanner';
 
 const NGN_TAX_TYPES = [
   {
@@ -555,17 +556,42 @@ export default function TaxPage() {
         </div>
       </section>
 
+      {/* ── Live Upcoming Nigerian Tax Deadline Reminder ── */}
+      <TaxDeadlineBanner
+        onActionClick={(deadlineId, defaultPath) => {
+          if (deadlineId.startsWith('vat-wht')) {
+            setShowVatModal(true);
+          } else if (deadlineId.startsWith('paye')) {
+            exportLirsMonthlyPayeCSV(employees);
+          } else if (deadlineId.startsWith('form-h1')) {
+            exportLirsAnnualFormH1CSV(employees);
+          } else {
+            navigate(defaultPath);
+          }
+        }}
+      />
+
       {/* ── Section 2: Self-Filing Gateways (Billing Overview 2-Col Style) ── */}
       <section style={{ marginBottom: 32 }}>
-        <h2 style={{
-          fontSize: 15,
-          fontWeight: 700,
-          color: colors.textPrimary,
-          margin: '0 0 14px',
-          letterSpacing: '-0.01em',
-        }}>
-          Self-Filing Gateways
-        </h2>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+          <h2 style={{
+            fontSize: 15,
+            fontWeight: 700,
+            color: colors.textPrimary,
+            margin: 0,
+            letterSpacing: '-0.01em',
+          }}>
+            Self-Filing Gateways
+          </h2>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Upload size={13} />}
+            onClick={() => navigate('/app/payment')}
+          >
+            Import Bank Statement First
+          </Button>
+        </div>
 
         <div style={{
           display: 'grid',
@@ -954,6 +980,42 @@ export default function TaxPage() {
                 Generic PAYE CSV
               </Button>
             </div>
+
+            {/* Inline 3-Step Upload Guide for Non-Accountant Founders */}
+            <details
+              style={{
+                marginTop: 4,
+                padding: '10px 12px',
+                borderRadius: 12,
+                background: isDark ? 'rgba(255,255,255,0.03)' : 'rgba(15,23,42,0.03)',
+                border: colors.cardBorder,
+                fontSize: 12,
+                color: colors.textSecondary,
+              }}
+            >
+              <summary style={{ cursor: 'pointer', fontWeight: 700, color: colors.textPrimary, listStyle: 'none', display: 'flex', alignItems: 'center', gap: 6 }}>
+                <BookOpen size={13} color={colors.purpleText} />
+                How to upload to Lagos LIRS e-Tax &amp; FIRS TaxPro-Max (3 steps)
+              </summary>
+              <div style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 10, lineHeight: 1.5 }}>
+                <div>
+                  <strong style={{ color: colors.textPrimary }}>Lagos LIRS e-Tax (PAYE &amp; Form H1):</strong>
+                  <ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+                    <li>Log in to <a href="https://etax.lirs.net" target="_blank" rel="noopener noreferrer" style={{ color: colors.purpleText, fontWeight: 600 }}>etax.lirs.net</a> with your Corporate Payer ID (<code>C-xxxxxxx</code>).</li>
+                    <li>Open <strong>PAYE → Monthly Remittance</strong> (by the 10th) or <strong>Annual Returns → Form H1</strong> (by Jan 31).</li>
+                    <li>Click <strong>Upload CSV</strong>, select your downloaded ROVA LIRS CSV, submit, and generate your payment Bill Reference.</li>
+                  </ol>
+                </div>
+                <div>
+                  <strong style={{ color: colors.textPrimary }}>FIRS / NRS TaxPro-Max (VAT, WHT &amp; CIT):</strong>
+                  <ol style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+                    <li>Log in to <strong>TaxPro-Max</strong> with your company TIN and select <strong>Taxes Due</strong>.</li>
+                    <li>Pick <strong>VAT / WHT</strong> (by the 21st) or <strong>CIT Self-Assessment</strong> (by Jun 30) and upload the ROVA CSV / <code>CIT_template_2026.xlsx</code>.</li>
+                    <li>Confirm figures, submit to generate your Remita RRR / filing acknowledgement, and mark the record <strong>Filed</strong> in ROVA.</li>
+                  </ol>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
       </section>

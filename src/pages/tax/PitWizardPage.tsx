@@ -231,6 +231,47 @@ export default function PitWizardPage() {
     classification === 'individual' &&
     (activities.includes('employed') || activities.includes('multiple_sources'));
 
+  // Auto-apply one-time Bank Statement PIT handoff when arriving from AiBankStatementProcessor
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem('rova_pit_statement_handoff');
+      if (!raw) return;
+      sessionStorage.removeItem('rova_pit_statement_handoff');
+      const parsed = JSON.parse(raw) as {
+        totalTaxableIncome?: number;
+        totalNonTaxableReceipts?: number;
+        pitIncomeProfile?: 'salary_only' | 'business_owner' | 'both' | null;
+      };
+      const taxable = Number(parsed.totalTaxableIncome) || 0;
+      const nonTaxable = Number(parsed.totalNonTaxableReceipts) || 0;
+      if (taxable <= 0) return;
+
+      if (parsed.pitIncomeProfile === 'salary_only') {
+        setEmployment((prev) => ({
+          ...prev,
+          annualSalary: prev.annualSalary > 0 ? prev.annualSalary : taxable,
+        }));
+      } else {
+        setBusinessFinancials((prev) => ({
+          ...prev,
+          totalAnnualSales: prev.totalAnnualSales > 0 ? prev.totalAnnualSales : taxable,
+        }));
+        setOtherIndividualIncome((prev) => ({
+          ...prev,
+          businessIncome: prev.businessIncome > 0 ? prev.businessIncome : taxable,
+        }));
+      }
+
+      setBooksHint(
+        `Synced from your classified Bank Statement: ${fmtNaira(taxable)} taxable income pre-filled` +
+          (nonTaxable > 0 ? ` (${fmtNaira(nonTaxable)} non-taxable receipts excluded automatically).` : '.')
+      );
+      setStatusMessage(`Pre-filled ${fmtNaira(taxable)} taxable income from your Bank Statement import.`);
+    } catch {
+      // Ignore malformed sessionStorage handoff
+    }
+  }, []);
+
   // Load saved draft when state/year changes after start
   useEffect(() => {
     if (!user || !started) return;

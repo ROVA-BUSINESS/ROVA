@@ -1691,18 +1691,38 @@ export default function AiBankStatementProcessor({
                 </div>
                 {finalizeResult.mode === 'pit' ? (
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
-                      Open PIT Statement Ledger
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      icon={<ArrowRight size={13} />}
+                      onClick={() => {
+                        try {
+                          sessionStorage.setItem(
+                            'rova_pit_statement_handoff',
+                            JSON.stringify({
+                              totalTaxableIncome: finalizeResult.pitSummary?.totalTaxableIncome || 0,
+                              totalNonTaxableReceipts: finalizeResult.pitSummary?.totalNonTaxableReceipts || 0,
+                              pitIncomeProfile,
+                              savedAt: Date.now(),
+                            })
+                          );
+                        } catch {
+                          // ignore storage errors
+                        }
+                        navigate('/app/tax/pit/new');
+                      }}
+                    >
+                      Continue to PIT Self-Assessment
                     </Button>
-                    <Button variant="secondary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/pit/new')}>
-                      Start PIT Tax Wizard
+                    <Button variant="secondary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
+                      Open PIT Statement Ledger
                     </Button>
                   </div>
                 ) : (
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     {taxGoal === 'cit' && (
                       <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/cit/new')}>
-                        Continue to CIT Tax Wizard
+                        Continue to CIT Self-Assessment
                       </Button>
                     )}
                     <Button variant={taxGoal === 'cit' ? 'secondary' : 'primary'} size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/transactions')}>
