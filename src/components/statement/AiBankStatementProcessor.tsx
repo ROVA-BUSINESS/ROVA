@@ -3,8 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import {
   Upload, Lock, Sparkles, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight,
   FileText, ShieldCheck, ArrowUpRight, ArrowDownLeft, Check, X, Plus,
-  FolderOpen, ArrowRight, RotateCcw,
+  FolderOpen, ArrowRight, RotateCcw, Landmark, ExternalLink, ClipboardList,
 } from 'lucide-react';
+import {
+  PIT_JURISDICTION_LIST,
+  resolvePitJurisdiction,
+  type PitJurisdictionConfig,
+} from '../../config/pitJurisdictions';
+import { NIGERIAN_STATES } from '../../lib/rovaPayrollWorkbook';
 import { supabase, type Account, type Category } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
@@ -95,7 +101,19 @@ const QUICK_INCOME_KEYWORDS = [
 
 type PitIncomeProfile = 'salary_only' | 'business_owner' | 'both';
 type StatementTaxGoal = 'books' | 'cit' | 'pit';
-type WizardStage = 'purpose' | 'business_check' | 'cac_type' | 'pit_profile' | 'done';
+type WizardStage = 'purpose' | 'business_check' | 'cac_type' | 'pit_profile' | 'state_pick' | 'done';
+
+interface GenericStateGuide {
+  stateLabel: string;
+  authorityCode: string;
+  authorityName: string;
+  portalUrl: string;
+  portalName: string;
+  statutoryDeadline: string;
+  taxIdName: string;
+  filingProcedureSteps: string[];
+  requiredDocs: string[];
+}
 
 const PIT_EXPENSE_OPTIONS: {
   id: string;
@@ -182,21 +200,34 @@ export default function AiBankStatementProcessor({
   const [modeConfirmed, setModeConfirmed] = useState<boolean>(false);
   const [taxGoal, setTaxGoal] = useState<StatementTaxGoal>('books');
   const [pitIncomeProfile, setPitIncomeProfile] = useState<PitIncomeProfile | null>(null);
+  const [filingState, setFilingState] = useState<string>('');
+  const [pendingSetup, setPendingSetup] = useState<{
+    mode: StatementClassificationMode;
+    goal: StatementTaxGoal;
+    pitProfile: PitIncomeProfile | null;
+  } | null>(null);
+  const [otherStateChoice, setOtherStateChoice] = useState<string>('Ogun');
   const [setupStage, setSetupStage] = useState<WizardStage>('purpose');
   const [selectedAccountId, setSelectedAccountId] = useState<string>(accounts[0]?.id || '');
 
   const modeStorageKey = effectiveUserId ? `rova_statement_import_mode_${effectiveUserId}` : null;
   const taxGoalStorageKey = effectiveUserId ? `rova_statement_tax_goal_${effectiveUserId}` : null;
   const pitProfileStorageKey = effectiveUserId ? `rova_pit_income_profile_${effectiveUserId}` : null;
+  const filingStateStorageKey = effectiveUserId ? `rova_statement_filing_state_${effectiveUserId}` : null;
 
   const confirmAndStickSetup = (
     chosenMode: StatementClassificationMode,
     chosenGoal: StatementTaxGoal,
-    chosenPitProfile: PitIncomeProfile | null
+    chosenPitProfile: PitIncomeProfile | null,
+    chosenState?: string
   ) => {
     setMode(chosenMode);
     setTaxGoal(chosenGoal);
     setPitIncomeProfile(chosenPitProfile);
+    if (chosenState !== undefined) {
+      setFilingState(chosenState);
+    }
+    setPendingSetup(null);
     setModeConfirmed(true);
     setSetupStage('done');
     try {
@@ -206,6 +237,10 @@ export default function AiBankStatementProcessor({
         if (chosenPitProfile) localStorage.setItem(pitProfileStorageKey, chosenPitProfile);
         else localStorage.removeItem(pitProfileStorageKey);
       }
+      if (filingStateStorageKey && chosenState !== undefined) {
+        if (chosenState) localStorage.setItem(filingStateStorageKey, chosenState);
+        else localStorage.removeItem(filingStateStorageKey);
+      }
     } catch {
       // ignore storage errors
     }
@@ -213,11 +248,22 @@ export default function AiBankStatementProcessor({
 
   const resetModeSetup = () => {
     setModeConfirmed(false);
+    setPendingSetup(null);
     setSetupStage('purpose');
   };
 
   const needsPitProfileChoice = mode === 'pit' && modeConfirmed && !pitIncomeProfile;
+  const needsPitStateChoice = mode === 'pit' && modeConfirmed && Boolean(pitIncomeProfile) && !filingState;
   const pitSkipsMoneyOut = mode === 'pit' && pitIncomeProfile === 'salary_only';
+  const resolvedPitJurisdiction: PitJurisdictionConfig | null = useMemo(
+    () => (filingState ? resolvePitJurisdiction(filingState) : null),
+    [filingState]
+  );
+  const filingStateDisplayLabel = resolvedPitJurisdiction
+    ? `${resolvedPitJurisdiction.stateLabel} (${resolvedPitJurisdiction.authorityCode})`
+    : filingState
+    ? `${filingState} State IRS`
+    : '';
   const pitProfileLabel =
     pitIncomeProfile === 'salary_only'
       ? 'Salary Earner'
@@ -228,7 +274,7 @@ export default function AiBankStatementProcessor({
       : '';
   const activeModeBadgeLabel =
     mode === 'pit'
-      ? `PIT Tax Mode${pitProfileLabel ? ` · ${pitProfileLabel}` : ''}`
+      ? `PIT Tax Mode${pitProfileLabel ? ` · ${pitProfileLabel}` : ''}${filingStateDisplayLabel ? ` · ${filingStateDisplayLabel}` : ''}`
       : taxGoal === 'cit'
       ? 'Company Tax (CIT) · Financial Records'
       : 'RovaFlow Books · Financial Records';
@@ -314,9 +360,10 @@ export default function AiBankStatementProcessor({
               canUsePitMode: Boolean(data.canUsePitMode),
               reason: data.reason || '',
             });
-            // Load saved PIT income profile & tax goal if any
+            // Load saved PIT income profile, filing state & tax goal if any
             let savedPitProf: PitIncomeProfile | null = null;
             let savedTaxGoal: StatementTaxGoal | null = null;
+            let savedFilingState = '';
             try {
               if (effectiveUserId) {
                 const rawP = localStorage.getItem(`rova_pit_income_profile_${effectiveUserId}`);
@@ -327,18 +374,21 @@ export default function AiBankStatementProcessor({
                 if (rawG === 'books' || rawG === 'cit' || rawG === 'pit') {
                   savedTaxGoal = rawG;
                 }
+                const rawS = localStorage.getItem(`rova_statement_filing_state_${effectiveUserId}`);
+                if (rawS) savedFilingState = rawS;
               }
             } catch {
               savedPitProf = null;
             }
             if (savedPitProf) setPitIncomeProfile(savedPitProf);
             if (savedTaxGoal) setTaxGoal(savedTaxGoal);
+            if (savedFilingState) setFilingState(savedFilingState);
 
             if (!data.canUseFinancialRecords && data.canUsePitMode) {
               setMode('pit');
               setTaxGoal('pit');
               setModeConfirmed(true);
-              setSetupStage(savedPitProf ? 'done' : 'pit_profile');
+              setSetupStage(!savedPitProf ? 'pit_profile' : !savedFilingState ? 'state_pick' : 'done');
             } else if (data.canUseFinancialRecords && !data.canUsePitMode) {
               setMode('financial_records');
               setTaxGoal(savedTaxGoal || 'books');
@@ -356,7 +406,13 @@ export default function AiBankStatementProcessor({
               if (saved === 'financial_records' || saved === 'pit') {
                 setMode(saved);
                 setModeConfirmed(true);
-                setSetupStage(saved === 'pit' && !savedPitProf ? 'pit_profile' : 'done');
+                setSetupStage(
+                  saved === 'pit' && !savedPitProf
+                    ? 'pit_profile'
+                    : saved === 'pit' && !savedFilingState
+                    ? 'state_pick'
+                    : 'done'
+                );
               } else {
                 setModeConfirmed(false);
                 setSetupStage('purpose');
@@ -466,6 +522,163 @@ export default function AiBankStatementProcessor({
       manualAttention,
     };
   }, [items]);
+
+  // Groups confirmed/classified statement rows into their respective accounting & tax statements
+  const statementAllocation = useMemo(() => {
+    const pit = {
+      employmentIncome: 0,
+      businessIncome: 0,
+      otherTaxableIncome: 0,
+      businessExpenses: 0,
+      taxReliefs: 0,
+      loans: 0,
+      personalTransfers: 0,
+      capitalContributions: 0,
+      refunds: 0,
+      excludedPersonalExpenses: 0,
+    };
+    const books = {
+      operatingRevenue: 0,
+      operatingExpenses: 0,
+      fixedAssetAdditions: 0,
+      loansIn: 0,
+      loansOut: 0,
+      capitalContributions: 0,
+      ownerDrawings: 0,
+      internalTransfers: 0,
+      totalCashIn: 0,
+      totalCashOut: 0,
+    };
+
+    for (const item of items) {
+      if (item.classificationStatus !== 'confirmed') continue;
+      const amt = Number(item.amount) || 0;
+
+      // PIT Statements breakdown
+      const b = item.pitBucket || (item.direction === 'out' ? 'expense_excluded' : 'other_taxable_income');
+      if (b === 'employment_income') pit.employmentIncome += amt;
+      else if (b === 'business_income') pit.businessIncome += amt;
+      else if (b === 'other_taxable_income') pit.otherTaxableIncome += amt;
+      else if (b === 'business_expense') pit.businessExpenses += amt;
+      else if (b === 'tax_relief') pit.taxReliefs += amt;
+      else if (b === 'loan') pit.loans += amt;
+      else if (b === 'personal_transfer') pit.personalTransfers += amt;
+      else if (b === 'capital_contribution') pit.capitalContributions += amt;
+      else if (b === 'refund_non_income') pit.refunds += amt;
+      else pit.excludedPersonalExpenses += amt;
+
+      // Financial Records / CIT 3-Statement breakdown (Income Statement, Balance Sheet, Cash Flow)
+      if (item.direction === 'in') books.totalCashIn += amt;
+      else books.totalCashOut += amt;
+
+      if (item.isInternalTransfer || item.classificationType === 'transfer') {
+        books.internalTransfers += amt;
+      } else if (item.classificationType === 'asset_purchase') {
+        books.fixedAssetAdditions += amt;
+      } else if (item.classificationType === 'capital_contribution') {
+        books.capitalContributions += amt;
+      } else if (item.classificationType === 'owner_drawings') {
+        books.ownerDrawings += amt;
+      } else if (item.classificationType === 'loan') {
+        if (item.direction === 'in') books.loansIn += amt;
+        else books.loansOut += amt;
+      } else if (item.direction === 'in') {
+        books.operatingRevenue += amt;
+      } else {
+        books.operatingExpenses += amt;
+      }
+    }
+
+    const pitTotalAssessableIncome = pit.employmentIncome + pit.businessIncome + pit.otherTaxableIncome;
+    const pitTotalDeductible = pit.businessExpenses + pit.taxReliefs;
+    const pitNetTaxableIncome = Math.max(0, pitTotalAssessableIncome - pitTotalDeductible);
+    const pitTotalNonTaxableReceipts = pit.loans + pit.personalTransfers + pit.capitalContributions + pit.refunds;
+
+    const booksNetProfit = books.operatingRevenue - books.operatingExpenses;
+    const booksNetCashFlow = books.totalCashIn - books.totalCashOut;
+
+    return {
+      pit: {
+        ...pit,
+        totalAssessableIncome: pitTotalAssessableIncome,
+        totalDeductible: pitTotalDeductible,
+        netTaxableIncome: pitNetTaxableIncome,
+        totalNonTaxableReceipts: pitTotalNonTaxableReceipts,
+      },
+      books: {
+        ...books,
+        netProfit: booksNetProfit,
+        netCashFlow: booksNetCashFlow,
+      },
+    };
+  }, [items]);
+
+  // Step-by-step filing guidance tailored to the state (or FIRS CIT) chosen before classifying
+  const activeStateFilingGuide: GenericStateGuide = useMemo(() => {
+    if (mode === 'financial_records' && taxGoal === 'cit') {
+      return {
+        stateLabel: filingState ? `${filingState} (Federal CIT)` : 'Nigeria (Federal CIT)',
+        authorityCode: 'FIRS / NRS',
+        authorityName: 'Federal Inland Revenue Service / Nigeria Revenue Service (FIRS / NRS)',
+        portalUrl: 'https://taxpromax.firs.gov.ng',
+        portalName: 'FIRS TaxPro-Max Portal',
+        statutoryDeadline: 'June 30 each year (for December 31 accounting year-end; within 6 months of FYE)',
+        taxIdName: 'Company TIN & CAC RC Number',
+        filingProcedureSteps: [
+          'Sign in to FIRS TaxPro-Max (taxpromax.firs.gov.ng) with your Company TIN.',
+          'Open "Taxes Due" -> "Companies Income Tax (CIT)" and select the Assessment Year.',
+          'Verify your ROVA Profit or Loss, Balance Sheet, and Cash Flow figures (or click "Continue to CIT Self-Assessment" below to auto-fill CIT_template_2026.xlsx).',
+          'Upload your Financial Statements & Self-Assessment schedules. Companies with ≤ ₦100M annual turnover are taxed at 0% CIT under NTA 2025 (nil return still required).',
+          'Submit on TaxPro-Max to download your filing acknowledgement (and Remita RRR if tax is payable).',
+        ],
+        requiredDocs: [
+          'Company TIN & CAC Incorporation Certificate (RC Number)',
+          'Audited / Certified Financial Statements (Income Statement, Balance Sheet & Cash Flow — ready in ROVA Reports)',
+          'Capital Allowance & Tax Computation Schedule (CIT_template_2026.xlsx)',
+        ],
+      };
+    }
+
+    if (resolvedPitJurisdiction) {
+      const docKey = pitIncomeProfile === 'salary_only' ? 'individual' : 'business_name';
+      return {
+        stateLabel: resolvedPitJurisdiction.stateLabel,
+        authorityCode: resolvedPitJurisdiction.authorityCode,
+        authorityName: resolvedPitJurisdiction.authorityName,
+        portalUrl: resolvedPitJurisdiction.portalUrl,
+        portalName: resolvedPitJurisdiction.portalName,
+        statutoryDeadline: resolvedPitJurisdiction.statutoryDeadline,
+        taxIdName: resolvedPitJurisdiction.individualTaxIdRequirement.idName,
+        filingProcedureSteps: resolvedPitJurisdiction.filingProcedureSteps,
+        requiredDocs: resolvedPitJurisdiction.requiredSupportingDocuments[docKey],
+      };
+    }
+
+    const stLabel = filingState || 'Your State of Residence';
+    return {
+      stateLabel: stLabel,
+      authorityCode: `${stLabel} IRS`,
+      authorityName: `${stLabel} State Internal Revenue Service`,
+      portalUrl: 'https://jtb.gov.ng',
+      portalName: 'Joint Tax Board / State IRS Directory',
+      statutoryDeadline: 'March 31 of each assessment year (covering Jan 1 – Dec 31 of the prior income year)',
+      taxIdName: 'JTB TIN / State Taxpayer ID',
+      filingProcedureSteps: [
+        `Obtain or confirm your JTB TIN / ${stLabel} State Taxpayer ID via your State IRS e-Tax portal or nearest tax station.`,
+        `Log in to ${stLabel} State IRS e-Tax portal (accessible via jtb.gov.ng) and open Annual PIT Return / Form A (Direct Assessment).`,
+        'Enter your exact Taxable Income, Allowable Business Expenses, and Tax Reliefs from your ROVA Classified Statements above (all non-taxable loans, gifts, and internal transfers are excluded).',
+        'Upload your ROVA Statement Ledger CSV/summary alongside your supporting rent, pension, or expense receipts and submit.',
+        'Download the assessment bill & Remita payment receipt, and upload your acknowledgement inside ROVA Tax Hub.',
+      ],
+      requiredDocs: [
+        'NIN & JTB TIN / State Payer ID',
+        pitIncomeProfile === 'salary_only'
+          ? 'Annual salary summary / payslips & Employer PAYE evidence'
+          : 'CAC Business Name Certificate (if registered) & Business P&L / Statement Ledger',
+        'Supporting evidence for reliefs (PFA Pension statement, Rent receipts, NHF/NHIS, Life Assurance)',
+      ],
+    };
+  }, [mode, taxGoal, filingState, resolvedPitJurisdiction, pitIncomeProfile]);
 
   const { groups, unclassifiedGroupCount, classifiedGroupCount } = useMemo(() => {
     const rawAll = buildTransactionGroups(items);
@@ -1045,7 +1258,7 @@ export default function AiBankStatementProcessor({
           </div>
 
           {/* Locked Active Mode Badge (never flips mid-import) */}
-          {modeConfirmed && !needsPitProfileChoice && (
+          {modeConfirmed && !needsPitProfileChoice && !needsPitStateChoice && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
               <span
                 style={{
@@ -1086,8 +1299,8 @@ export default function AiBankStatementProcessor({
         </div>
       </Card>
 
-      {/* ── STEP 0: GUIDED IMPORT & NIGERIAN TAX (PIT vs CIT) DETERMINATION ── */}
-      {!activeImportId && (!modeConfirmed || needsPitProfileChoice) && (
+      {/* ── STEP 0: GUIDED IMPORT & NIGERIAN TAX (PIT vs CIT) + STATE DETERMINATION ── */}
+      {!activeImportId && (!modeConfirmed || needsPitProfileChoice || needsPitStateChoice) && (
         <Card>
           {setupStage === 'purpose' && (
             <>
@@ -1273,7 +1486,7 @@ export default function AiBankStatementProcessor({
                 <button
                   type="button"
                   disabled={!access.canUseFinancialRecords}
-                  onClick={() => confirmAndStickSetup('financial_records', 'cit', null)}
+                  onClick={() => confirmAndStickSetup('financial_records', 'cit', null, filingState || 'Federal (FIRS)')}
                   style={{
                     textAlign: 'left',
                     padding: '18px 20px',
@@ -1301,7 +1514,10 @@ export default function AiBankStatementProcessor({
                 <button
                   type="button"
                   disabled={!access.canUsePitMode}
-                  onClick={() => confirmAndStickSetup('pit', 'pit', 'business_owner')}
+                  onClick={() => {
+                    setPendingSetup({ mode: 'pit', goal: 'pit', pitProfile: 'business_owner' });
+                    setSetupStage('state_pick');
+                  }}
                   style={{
                     textAlign: 'left',
                     padding: '18px 20px',
@@ -1362,7 +1578,10 @@ export default function AiBankStatementProcessor({
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 12 }}>
                 <button
                   type="button"
-                  onClick={() => confirmAndStickSetup('pit', 'pit', 'salary_only')}
+                  onClick={() => {
+                    setPendingSetup({ mode: 'pit', goal: 'pit', pitProfile: 'salary_only' });
+                    setSetupStage('state_pick');
+                  }}
                   style={{
                     textAlign: 'left',
                     padding: '16px 18px',
@@ -1388,7 +1607,10 @@ export default function AiBankStatementProcessor({
 
                 <button
                   type="button"
-                  onClick={() => confirmAndStickSetup('pit', 'pit', 'business_owner')}
+                  onClick={() => {
+                    setPendingSetup({ mode: 'pit', goal: 'pit', pitProfile: 'business_owner' });
+                    setSetupStage('state_pick');
+                  }}
                   style={{
                     textAlign: 'left',
                     padding: '16px 18px',
@@ -1414,7 +1636,10 @@ export default function AiBankStatementProcessor({
 
                 <button
                   type="button"
-                  onClick={() => confirmAndStickSetup('pit', 'pit', 'both')}
+                  onClick={() => {
+                    setPendingSetup({ mode: 'pit', goal: 'pit', pitProfile: 'both' });
+                    setSetupStage('state_pick');
+                  }}
                   style={{
                     textAlign: 'left',
                     padding: '16px 18px',
@@ -1440,11 +1665,133 @@ export default function AiBankStatementProcessor({
               </div>
             </>
           )}
+
+          {setupStage === 'state_pick' && (
+            <>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
+                <div>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, margin: '0 0 6px' }}>
+                    Which State do you file your Personal Income Tax (PIT) in?
+                  </h3>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+                    Pick your state of residence before classifying so ROVA prepares the exact step-by-step State IRS filing guide once you finish.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSetupStage('pit_profile')}
+                  style={{
+                    padding: '6px 10px',
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    background: 'var(--bg-elevated)',
+                    color: 'var(--text-secondary)',
+                    border: '1px solid var(--bg-border)',
+                    cursor: 'pointer',
+                  }}
+                >
+                  ← Back
+                </button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 12, marginBottom: 16 }}>
+                {PIT_JURISDICTION_LIST.map((j) => (
+                  <button
+                    key={j.stateCode}
+                    type="button"
+                    onClick={() =>
+                      confirmAndStickSetup(
+                        pendingSetup?.mode || 'pit',
+                        pendingSetup?.goal || 'pit',
+                        pendingSetup?.pitProfile || pitIncomeProfile || 'business_owner',
+                        j.stateCode
+                      )
+                    }
+                    style={{
+                      textAlign: 'left',
+                      padding: '15px 17px',
+                      borderRadius: 14,
+                      background: 'var(--bg-elevated)',
+                      border: '1.5px solid var(--accent-border)',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 5,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <strong style={{ fontSize: 14, color: 'var(--text-primary)' }}>{j.stateLabel}</strong>
+                      <span style={{ fontSize: 11, fontWeight: 800, color: 'var(--accent-light)' }}>{j.authorityCode}</span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                      {j.portalName} · {j.individualTaxIdRequirement.idName}
+                    </div>
+                  </button>
+                ))}
+              </div>
+
+              <div
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 12,
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--bg-border)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: '1 1 240px' }}>
+                  <Landmark size={16} color="var(--accent-light)" />
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                    Another Nigerian State:
+                  </span>
+                  <select
+                    value={otherStateChoice}
+                    onChange={(e) => setOtherStateChoice(e.target.value)}
+                    style={{
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      border: '1px solid var(--bg-border)',
+                      background: 'var(--bg-card)',
+                      color: 'var(--text-primary)',
+                      fontSize: 13,
+                    }}
+                  >
+                    {NIGERIAN_STATES.filter(
+                      (st) => !['Lagos', 'FCT Abuja', 'Kano', 'Rivers'].includes(st)
+                    ).map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() =>
+                    confirmAndStickSetup(
+                      pendingSetup?.mode || 'pit',
+                      pendingSetup?.goal || 'pit',
+                      pendingSetup?.pitProfile || pitIncomeProfile || 'business_owner',
+                      otherStateChoice
+                    )
+                  }
+                >
+                  Use {otherStateChoice} State IRS →
+                </Button>
+              </div>
+            </>
+          )}
         </Card>
       )}
 
-      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded and mode + PIT profile are confirmed) ── */}
-      {!activeImportId && modeConfirmed && !needsPitProfileChoice && (
+      {/* ── STEP 1: UPLOAD VIEW (when no active import is loaded and mode + PIT profile + state are confirmed) ── */}
+      {!activeImportId && modeConfirmed && !needsPitProfileChoice && !needsPitStateChoice && (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16 }}>
           <Card>
             <h3 style={{ fontSize: 15, fontWeight: 700, margin: '0 0 12px' }}>Upload Bank Statement (PDF or CSV)</h3>
@@ -1672,62 +2019,328 @@ export default function AiBankStatementProcessor({
               ))}
             </div>
 
-            {/* Finalization Success Banner */}
+            {/* Finalization Success + Classified Statements + State Filing Guidance */}
             {finalizeResult && (
-              <div style={{ marginTop: 14, padding: 14, borderRadius: 10, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-primary)' }}>
-                  <ShieldCheck size={18} color="#10b981" />
+              <div style={{ marginTop: 14, display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ padding: 14, borderRadius: 12, background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: 'var(--text-primary)' }}>
+                    <ShieldCheck size={18} color="#10b981" />
+                    {finalizeResult.mode === 'pit' ? (
+                      <span>
+                        <strong>Finalized to PIT Statement Ledger!</strong> Taxable Income:{' '}
+                        <strong>{formatCurrency(finalizeResult.pitSummary?.totalTaxableIncome ?? statementAllocation.pit.totalAssessableIncome)}</strong> · Net Taxable:{' '}
+                        <strong>{formatCurrency(finalizeResult.pitSummary?.netTaxableIncome ?? statementAllocation.pit.netTaxableIncome)}</strong> · Non-Taxable Excluded:{' '}
+                        <strong>{formatCurrency(finalizeResult.pitSummary?.totalNonTaxableReceipts ?? statementAllocation.pit.totalNonTaxableReceipts)}</strong>
+                      </span>
+                    ) : (
+                      <span>
+                        <strong>Import Finalized &amp; Allocated to Statements!</strong> {finalizeResult.inserted || 0} posted, {finalizeResult.updated || 0} updated, {finalizeResult.skippedDuplicates || 0} duplicates skipped.
+                      </span>
+                    )}
+                  </div>
                   {finalizeResult.mode === 'pit' ? (
-                    <span>
-                      <strong>Finalized to PIT Statement Ledger!</strong> Taxable Income:{' '}
-                      <strong>{formatCurrency(finalizeResult.pitSummary?.totalTaxableIncome || 0)}</strong> · Non-Taxable Receipts:{' '}
-                      <strong>{formatCurrency(finalizeResult.pitSummary?.totalNonTaxableReceipts || 0)}</strong>
-                    </span>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        icon={<ArrowRight size={13} />}
+                        onClick={() => {
+                          try {
+                            sessionStorage.setItem(
+                              'rova_pit_statement_handoff',
+                              JSON.stringify({
+                                totalTaxableIncome: finalizeResult.pitSummary?.totalTaxableIncome ?? statementAllocation.pit.totalAssessableIncome,
+                                totalNonTaxableReceipts: finalizeResult.pitSummary?.totalNonTaxableReceipts ?? statementAllocation.pit.totalNonTaxableReceipts,
+                                businessExpenses: finalizeResult.pitSummary?.business_expense ?? statementAllocation.pit.businessExpenses,
+                                taxReliefs: finalizeResult.pitSummary?.tax_relief ?? statementAllocation.pit.taxReliefs,
+                                pitIncomeProfile,
+                                filingState,
+                                savedAt: Date.now(),
+                              })
+                            );
+                          } catch {
+                            // ignore storage errors
+                          }
+                          const stateParam = resolvedPitJurisdiction ? `?state=${resolvedPitJurisdiction.stateCode}` : '';
+                          navigate(`/app/tax/pit/new${stateParam}`);
+                        }}
+                      >
+                        Continue to PIT Self-Assessment
+                      </Button>
+                      <Button variant="secondary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
+                        Open PIT Statement Ledger
+                      </Button>
+                    </div>
                   ) : (
-                    <span>
-                      <strong>Import Finalized!</strong> {finalizeResult.inserted || 0} posted, {finalizeResult.updated || 0} updated, {finalizeResult.skippedDuplicates || 0} duplicates skipped.
-                    </span>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                      {taxGoal === 'cit' && (
+                        <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/cit/new')}>
+                          Continue to CIT Self-Assessment
+                        </Button>
+                      )}
+                      <Button variant="secondary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/reports')}>
+                        View P&amp;L, Balance Sheet &amp; Cash Flow
+                      </Button>
+                      <Button variant={taxGoal === 'cit' ? 'secondary' : 'primary'} size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/transactions')}>
+                        View in Transactions
+                      </Button>
+                    </div>
                   )}
                 </div>
-                {finalizeResult.mode === 'pit' ? (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon={<ArrowRight size={13} />}
-                      onClick={() => {
-                        try {
-                          sessionStorage.setItem(
-                            'rova_pit_statement_handoff',
-                            JSON.stringify({
-                              totalTaxableIncome: finalizeResult.pitSummary?.totalTaxableIncome || 0,
-                              totalNonTaxableReceipts: finalizeResult.pitSummary?.totalNonTaxableReceipts || 0,
-                              pitIncomeProfile,
-                              savedAt: Date.now(),
-                            })
-                          );
-                        } catch {
-                          // ignore storage errors
-                        }
-                        navigate('/app/tax/pit/new');
-                      }}
-                    >
-                      Continue to PIT Self-Assessment
-                    </Button>
-                    <Button variant="secondary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/statement-ledger')}>
-                      Open PIT Statement Ledger
-                    </Button>
+
+                {/* ── Classified Into Respective Statements ── */}
+                <div style={{ padding: 16, borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <ClipboardList size={16} color="var(--accent-light)" />
+                      <strong style={{ fontSize: 13.5, color: 'var(--text-primary)' }}>
+                        Classified Into Your Respective Statements
+                      </strong>
+                    </div>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                      {finalizeResult.mode === 'pit'
+                        ? 'Grouped for Personal Income Tax (Form A / Direct Assessment)'
+                        : 'Allocated across Income Statement (P&L), Balance Sheet & Cash Flow'}
+                    </span>
                   </div>
-                ) : (
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    {taxGoal === 'cit' && (
-                      <Button variant="primary" size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/tax/cit/new')}>
-                        Continue to CIT Self-Assessment
-                      </Button>
-                    )}
-                    <Button variant={taxGoal === 'cit' ? 'secondary' : 'primary'} size="sm" icon={<ArrowRight size={13} />} onClick={() => navigate('/app/transactions')}>
-                      View in Transactions
-                    </Button>
+
+                  {finalizeResult.mode === 'pit' ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#10b981', marginBottom: 8 }}>
+                          1. Taxable Income Statement
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Employment / Salary</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.employment_income ?? statementAllocation.pit.employmentIncome)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Business / Freelance</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.business_income ?? statementAllocation.pit.businessIncome)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Other Taxable Income</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.other_taxable_income ?? statementAllocation.pit.otherTaxableIncome)}</strong>
+                          </div>
+                          <div style={{ borderTop: '1px solid var(--bg-border)', paddingTop: 6, marginTop: 4, display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                            <span>Total Assessable Income</span>
+                            <span style={{ color: '#10b981' }}>{formatCurrency(finalizeResult.pitSummary?.totalTaxableIncome ?? statementAllocation.pit.totalAssessableIncome)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-light)', marginBottom: 8 }}>
+                          2. Allowable Deductions &amp; Reliefs
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Allowable Business Expenses</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.business_expense ?? statementAllocation.pit.businessExpenses)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Tax Reliefs (Rent, Pension, NHF)</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.tax_relief ?? statementAllocation.pit.taxReliefs)}</strong>
+                          </div>
+                          <div style={{ borderTop: '1px solid var(--bg-border)', paddingTop: 6, marginTop: 4, display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                            <span>Net Chargeable Income</span>
+                            <span style={{ color: 'var(--accent-light)' }}>{formatCurrency(finalizeResult.pitSummary?.netTaxableIncome ?? statementAllocation.pit.netTaxableIncome)}</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#60a5fa', marginBottom: 8 }}>
+                          3. Non-Taxable &amp; Excluded Statement
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Loans Received / Repaid</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.loan ?? statementAllocation.pit.loans)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Personal Transfers &amp; Gifts</span>
+                            <strong>{formatCurrency(finalizeResult.pitSummary?.personal_transfer ?? statementAllocation.pit.personalTransfers)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Capital / Refunds / Non-Deductible</span>
+                            <strong>
+                              {formatCurrency(
+                                (finalizeResult.pitSummary?.capital_contribution ?? statementAllocation.pit.capitalContributions) +
+                                (finalizeResult.pitSummary?.refund_non_income ?? statementAllocation.pit.refunds) +
+                                (finalizeResult.pitSummary?.expense_excluded ?? statementAllocation.pit.excludedPersonalExpenses)
+                              )}
+                            </strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 12 }}>
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#10b981', marginBottom: 8 }}>
+                          1. Income Statement (Profit &amp; Loss)
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Operating Revenue</span>
+                            <strong>{formatCurrency(statementAllocation.books.operatingRevenue)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Operating Expenses</span>
+                            <strong>{formatCurrency(statementAllocation.books.operatingExpenses)}</strong>
+                          </div>
+                          <div style={{ borderTop: '1px solid var(--bg-border)', paddingTop: 6, marginTop: 4, display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                            <span>Net Operating Profit</span>
+                            <span style={{ color: statementAllocation.books.netProfit >= 0 ? '#10b981' : '#ef4444' }}>
+                              {formatCurrency(statementAllocation.books.netProfit)}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: 'var(--accent-light)', marginBottom: 8 }}>
+                          2. Balance Sheet Items (SFP)
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Fixed Assets Acquired</span>
+                            <strong>{formatCurrency(statementAllocation.books.fixedAssetAdditions)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Loans (In / Repaid)</span>
+                            <strong>{formatCurrency(statementAllocation.books.loansIn + statementAllocation.books.loansOut)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Owner Capital / Drawings</span>
+                            <strong>{formatCurrency(statementAllocation.books.capitalContributions + statementAllocation.books.ownerDrawings)}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', color: '#60a5fa', marginBottom: 8 }}>
+                          3. Cash Flow Statement Summary
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 5, fontSize: 12.5 }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Total Cash Inflows</span>
+                            <strong>{formatCurrency(statementAllocation.books.totalCashIn)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Total Cash Outflows</span>
+                            <strong>{formatCurrency(statementAllocation.books.totalCashOut)}</strong>
+                          </div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>Internal Transfers Excluded</span>
+                            <strong>{formatCurrency(statementAllocation.books.internalTransfers)}</strong>
+                          </div>
+                          <div style={{ borderTop: '1px solid var(--bg-border)', paddingTop: 6, marginTop: 4, display: 'flex', justifyContent: 'space-between', fontWeight: 800 }}>
+                            <span>Net Cash Flow</span>
+                            <span>{formatCurrency(statementAllocation.books.netCashFlow)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* ── Step-by-Step Filing Guide for Selected State (PIT) or FIRS/NRS (CIT) ── */}
+                {(finalizeResult.mode === 'pit' || taxGoal === 'cit') && (
+                  <div style={{ padding: 16, borderRadius: 12, background: 'rgba(124,58,237,0.06)', border: '1px solid rgba(124,58,237,0.24)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--accent-primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', flexShrink: 0 }}>
+                          <Landmark size={16} />
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 14, fontWeight: 800, color: 'var(--text-primary)' }}>
+                            Step-by-Step Filing Guide — {activeStateFilingGuide.stateLabel} ({activeStateFilingGuide.authorityCode})
+                          </div>
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                            {activeStateFilingGuide.authorityName} · Deadline: <strong>{activeStateFilingGuide.statutoryDeadline}</strong>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                        {finalizeResult.mode === 'pit' && (
+                          <select
+                            aria-label="Filing state"
+                            value={filingState}
+                            onChange={(e) => {
+                              const next = e.target.value;
+                              setFilingState(next);
+                              try {
+                                if (filingStateStorageKey) localStorage.setItem(filingStateStorageKey, next);
+                              } catch {
+                                // ignore storage errors
+                              }
+                            }}
+                            style={{
+                              padding: '6px 10px',
+                              borderRadius: 8,
+                              border: '1px solid var(--bg-border)',
+                              background: 'var(--bg-card)',
+                              color: 'var(--text-primary)',
+                              fontSize: 12,
+                              fontWeight: 600,
+                            }}
+                          >
+                            {PIT_JURISDICTION_LIST.map((j) => (
+                              <option key={j.stateCode} value={j.stateCode}>
+                                {j.stateLabel} ({j.authorityCode})
+                              </option>
+                            ))}
+                            {NIGERIAN_STATES.filter((st) => !['Lagos', 'FCT Abuja', 'Kano', 'Rivers'].includes(st)).map((st) => (
+                              <option key={st} value={st}>
+                                {st} State IRS
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <a
+                          href={activeStateFilingGuide.portalUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            display: 'inline-flex', alignItems: 'center', gap: 5,
+                            padding: '7px 12px', borderRadius: 8,
+                            background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
+                            color: 'var(--accent-light)', fontSize: 12, fontWeight: 700, textDecoration: 'none',
+                          }}
+                        >
+                          Open {activeStateFilingGuide.portalName}
+                          <ExternalLink size={12} />
+                        </a>
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8 }}>
+                          Follow These Steps to File ({activeStateFilingGuide.taxIdName})
+                        </div>
+                        <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                          {activeStateFilingGuide.filingProcedureSteps.map((stepText, idx) => (
+                            <li key={idx}>{stepText}</li>
+                          ))}
+                        </ol>
+                      </div>
+
+                      <div style={{ padding: 13, borderRadius: 10, background: 'var(--bg-card)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 12, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 8 }}>
+                          Documents Needed Before Submitting
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                          {activeStateFilingGuide.requiredDocs.map((doc, idx) => (
+                            <li key={idx}>{doc}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
                   </div>
                 )}
               </div>

@@ -29,6 +29,7 @@ import {
 import {
   PIT_JURISDICTION_LIST,
   PIT_JURISDICTIONS,
+  resolvePitJurisdiction,
   type PitStateCode,
   type TaxpayerClassification,
 } from '../../config/pitJurisdictions';
@@ -240,11 +241,32 @@ export default function PitWizardPage() {
       const parsed = JSON.parse(raw) as {
         totalTaxableIncome?: number;
         totalNonTaxableReceipts?: number;
+        businessExpenses?: number;
+        taxReliefs?: number;
         pitIncomeProfile?: 'salary_only' | 'business_owner' | 'both' | null;
+        filingState?: string;
       };
       const taxable = Number(parsed.totalTaxableIncome) || 0;
       const nonTaxable = Number(parsed.totalNonTaxableReceipts) || 0;
-      if (taxable <= 0) return;
+      const expenses = Number(parsed.businessExpenses) || 0;
+      const reliefs = Number(parsed.taxReliefs) || 0;
+
+      if (parsed.filingState) {
+        const matched = resolvePitJurisdiction(parsed.filingState);
+        if (matched) {
+          setPersonal((prev) => ({ ...prev, stateOfResidence: matched.stateCode }));
+        }
+        setBusinessDetails((prev) => ({
+          ...prev,
+          stateOfOperation: matched ? matched.stateLabel : parsed.filingState!,
+        }));
+      }
+
+      if (parsed.pitIncomeProfile === 'business_owner') {
+        setClassification('business_name');
+      }
+
+      if (taxable <= 0 && expenses <= 0 && reliefs <= 0) return;
 
       if (parsed.pitIncomeProfile === 'salary_only') {
         setEmployment((prev) => ({
@@ -255,6 +277,7 @@ export default function PitWizardPage() {
         setBusinessFinancials((prev) => ({
           ...prev,
           totalAnnualSales: prev.totalAnnualSales > 0 ? prev.totalAnnualSales : taxable,
+          operatingExpenses: prev.operatingExpenses > 0 ? prev.operatingExpenses : expenses,
         }));
         setOtherIndividualIncome((prev) => ({
           ...prev,
@@ -262,8 +285,16 @@ export default function PitWizardPage() {
         }));
       }
 
+      if (reliefs > 0) {
+        setDeductions((prev) => ({
+          ...prev,
+          otherRecognisedDeductions: (prev.otherRecognisedDeductions ?? 0) > 0 ? prev.otherRecognisedDeductions : reliefs,
+        }));
+      }
+
       setBooksHint(
         `Synced from your classified Bank Statement: ${fmtNaira(taxable)} taxable income pre-filled` +
+          (expenses > 0 ? `, ${fmtNaira(expenses)} allowable business expenses` : '') +
           (nonTaxable > 0 ? ` (${fmtNaira(nonTaxable)} non-taxable receipts excluded automatically).` : '.')
       );
       setStatusMessage(`Pre-filled ${fmtNaira(taxable)} taxable income from your Bank Statement import.`);
