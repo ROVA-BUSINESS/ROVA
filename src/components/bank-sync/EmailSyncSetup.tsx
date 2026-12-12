@@ -48,61 +48,49 @@ interface BankEmailGuideSection {
 
 interface BankEmailGuide {
   title: string;
+  subtitle?: string;
   sections: BankEmailGuideSection[];
 }
 
 const BANK_EMAIL_GUIDES: Record<string, BankEmailGuide> = {
   palmpay: {
-    title: 'PalmPay — Email Notification',
+    title: 'PalmPay — Turn On Email Alerts Before Connecting',
+    subtitle: 'PalmPay offers dedicated email toggles for transfers, incoming payments, and monthly summaries.',
     sections: [
       {
         steps: [
-          'Open PalmPay > Tap Me at bottom right',
-          'Tap your Profile Picture / Name at top',
-          'Tap Email Address — add your email if it is empty, then verify with the code sent to that email',
-          'Go back to Me > Tap Settings (gear icon)',
-          'Tap Notifications / Notification Settings',
-          'Turn ON Email Notifications',
-          'Turn ON Transaction Alerts (Credit + Debit)',
+          'Link your email (if you haven’t yet): Open the PalmPay app, tap Me (bottom-right), tap your profile icon/name at the top, and select Email to bind and verify your address.',
+          'Enable email alerts: Go back to Me > Security Center (or Settings) > Notification Settings.',
+          'Toggle on preferences: Look for the email notification options and switch on Transfer Notifications, Money Received Notifications, and/or Monthly Overview.',
         ],
       },
     ],
   },
   opay: {
-    title: 'OPay — Email Notification',
+    title: 'OPay — Turn On Email Alerts Before Connecting',
+    subtitle: 'OPay sends email notices primarily when an email is linked to your profile, alongside its main push and SMS alert channels.',
     sections: [
       {
         steps: [
-          'Open OPay > Tap Me at bottom right',
-          'Tap your Name at top',
-          'Tap Email Address — add or correct it, then verify with OTP',
-          'Go back to Me > Tap Settings (gear icon)',
-          'Tap SMS Alert Subscription / Manage Alerts',
-          'Keep Credit Alert and Debit Alert ON',
-          'OPay sends those same alerts to your email automatically',
+          'Link and verify your email: Open the OPay app, tap Me (bottom-right), tap your profile icon at the top, and add/verify your Email Address if it isn’t listed yet.',
+          'Check notification settings: Go to Me > Settings (gear icon at top-right) > Notification Settings (or Notifications).',
+          'Enable alerts: Toggle on Payment Notifications / Transaction Alerts (and email alerts, if listed on your app version).',
         ],
       },
     ],
   },
   moniepoint: {
-    title: 'Moniepoint — Email Notification',
+    title: 'Moniepoint — Turn On Email Alerts Before Connecting',
+    subtitle: 'Follow these steps in either the Moniepoint Personal or Business app:',
     sections: [
       {
-        heading: 'Personal App',
+        heading: 'Personal & Business App',
         steps: [
-          'Open Moniepoint > Tap Profile icon top left',
-          'Tap Settings > Notification Preferences',
-          'Turn ON Email Notifications',
-          'Turn ON Push Notifications',
-        ],
-      },
-      {
-        heading: 'Business / POS App',
-        steps: [
-          'Open Business App > Profile > Settings',
-          'Tap Manage Alerts / Notification Preferences',
-          'Turn ON Email Alerts',
-          'Confirm email is correct in Profile > Email Address',
+          'Log in to your Moniepoint mobile app (Personal or Business).',
+          'Tap your profile icon (top-left) or More (bottom menu), then select Settings.',
+          'Tap Notification Preferences.',
+          'Select Payment Credit (money coming in) and/or Payment Debit (money going out).',
+          'Switch on the toggle next to Email.',
         ],
       },
     ],
@@ -281,7 +269,7 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
                   {activeBankGuide.title}
                 </div>
                 <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.45 }}>
-                  Enable email alerts in your app first so ROVA can capture every credit and debit alert automatically.
+                  {activeBankGuide.subtitle || 'Enable email alerts in your app first so ROVA can capture every credit and debit alert automatically.'}
                 </div>
               </div>
             </div>
@@ -355,7 +343,7 @@ export default function EmailSyncSetup({ isOpen, onClose, onSuccess }: EmailSync
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 4 }}>
               <Button variant="primary" fullWidth onClick={() => setShowBankGuide(false)}>
-                Continue
+                I’ve Enabled Email Alerts — Continue
               </Button>
               <button
                 type="button"
