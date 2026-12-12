@@ -2,6 +2,12 @@ import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CalendarClock, ArrowRight, X, AlertTriangle } from 'lucide-react';
 
+/**
+ * Single switch for the Tax Hub "Coming Soon" gate.
+ * Flip to `false` once the Tax section has been tested end-to-end.
+ */
+export const TAX_SECTION_COMING_SOON = true;
+
 interface UpcomingDeadline {
   id: string;
   title: string;

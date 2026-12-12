@@ -14,7 +14,7 @@ import { formatCurrency, formatDate, cleanDescription } from '../lib/format';
 import { useNavigate } from 'react-router-dom';
 import BankConnectChoiceModal from '../components/BankConnectChoiceModal';
 import QuickAddModal from '../components/QuickAddModal';
-import TaxDeadlineBanner from '../components/tax/TaxDeadlineBanner';
+import TaxDeadlineBanner, { TAX_SECTION_COMING_SOON } from '../components/tax/TaxDeadlineBanner';
 import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
@@ -524,7 +524,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Upcoming Nigerian Statutory Tax Deadline Reminder (10th PAYE / 21st VAT & WHT / Annual) */}
-      {!isStaff && <TaxDeadlineBanner dismissible />}
+      {!isStaff && !TAX_SECTION_COMING_SOON && <TaxDeadlineBanner dismissible />}
 
       {loading ? (
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, 1fr)', gap: 18, marginBottom: 28 }}>

@@ -23,7 +23,7 @@ import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
 import TccReadinessModal from '../components/tax/TccReadinessModal';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
-import TaxDeadlineBanner from '../components/tax/TaxDeadlineBanner';
+import TaxDeadlineBanner, { TAX_SECTION_COMING_SOON } from '../components/tax/TaxDeadlineBanner';
 
 const NGN_TAX_TYPES = [
   {
@@ -150,6 +150,7 @@ export default function TaxPage() {
   const [showCacModal, setShowCacModal] = useState(false);
   const [showTccModal, setShowTccModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
+  const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     tax_type: 'VAT' as TaxRecord['tax_type'],
@@ -360,7 +361,62 @@ export default function TaxPage() {
   }
 
   return (
-    <div style={{ maxWidth: 1040, margin: '0 auto', padding: isMobile ? '16px 14px 100px' : '24px 20px 100px', animation: 'fadeIn 0.25s ease' }}>
+    <div
+      onClickCapture={(e) => {
+        if (!TAX_SECTION_COMING_SOON) return;
+        const target = e.target as HTMLElement | null;
+        if (!target || target.closest('[data-coming-soon-dismiss="true"]')) return;
+        const interactive = target.closest('button, a, summary');
+        if (interactive) {
+          e.preventDefault();
+          e.stopPropagation();
+          const label = (interactive.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+          setComingSoonNotice(
+            label
+              ? `${label} — Coming Soon. ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.`
+              : 'Coming Soon — ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.'
+          );
+        }
+      }}
+      style={{ maxWidth: 1040, margin: '0 auto', padding: isMobile ? '16px 14px 100px' : '24px 20px 100px', animation: 'fadeIn 0.25s ease' }}
+    >
+      {TAX_SECTION_COMING_SOON && comingSoonNotice && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            bottom: 24,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 1300,
+            maxWidth: 'min(560px, calc(100vw - 32px))',
+            padding: '12px 16px',
+            borderRadius: 14,
+            background: isDark ? '#271e0b' : '#fffbeb',
+            border: `1px solid ${isDark ? 'rgba(245,158,11,0.5)' : 'rgba(217,119,6,0.45)'}`,
+            color: colors.amberText,
+            boxShadow: '0 12px 32px rgba(0, 0, 0, 0.35)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 12,
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <span style={{ lineHeight: 1.4 }}>{comingSoonNotice}</span>
+          <button
+            type="button"
+            data-coming-soon-dismiss="true"
+            onClick={() => setComingSoonNotice(null)}
+            aria-label="Dismiss coming soon notice"
+            style={{ background: 'none', border: 'none', color: colors.amberText, cursor: 'pointer', padding: 2, display: 'flex', flexShrink: 0 }}
+          >
+            <X size={15} />
+          </button>
+        </div>
+      )}
       
       {/* ── Hero / Banner Header matching BillingPage ── */}
       <div style={{
