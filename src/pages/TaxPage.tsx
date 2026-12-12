@@ -17,6 +17,10 @@ import { TaxSavingsFinderPanel } from '../components/tax/TaxSavingsFinderPanel';
 import MonthlyVatReturnModal from '../components/tax/MonthlyVatReturnModal';
 import WhtScheduleModal from '../components/tax/WhtScheduleModal';
 import CgtCalculatorModal from '../components/tax/CgtCalculatorModal';
+import StampDutyModal from '../components/tax/StampDutyModal';
+import PresumptiveTaxModal from '../components/tax/PresumptiveTaxModal';
+import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
+import TccReadinessModal from '../components/tax/TccReadinessModal';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
 import TaxDeadlineBanner from '../components/tax/TaxDeadlineBanner';
@@ -141,6 +145,10 @@ export default function TaxPage() {
   const [showVatModal, setShowVatModal] = useState(false);
   const [showWhtModal, setShowWhtModal] = useState(false);
   const [showCgtModal, setShowCgtModal] = useState(false);
+  const [showStampModal, setShowStampModal] = useState(false);
+  const [showPresumptiveModal, setShowPresumptiveModal] = useState(false);
+  const [showCacModal, setShowCacModal] = useState(false);
+  const [showTccModal, setShowTccModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
@@ -1020,6 +1028,136 @@ export default function TaxPage() {
         </div>
       </section>
 
+      {/* ── Section 2C: Stamp Duties, Presumptive Tax, CAC Annual Returns & TCC ── */}
+      <section style={{ marginBottom: 32 }}>
+        <h2 style={{
+          fontSize: 15,
+          fontWeight: 700,
+          color: colors.textPrimary,
+          margin: '0 0 14px',
+          letterSpacing: '-0.01em',
+        }}>
+          Additional SME Compliance &amp; Certificates
+        </h2>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: isMobile ? '1fr' : 'repeat(2, minmax(0, 1fr))',
+          gap: 14,
+        }}>
+          {/* Stamp Duties */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Stamp Duties &amp; EMTL</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.purpleBadge, color: colors.purpleText }}>FIRS / NRS</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Calculate stamp duty on leases, contracts, share capital, and auto-estimate ₦50 EMTL across your bank transfers.
+              </p>
+            </div>
+            <div>
+              <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowStampModal(true)}>
+                Open Stamp Duty Calculator
+              </Button>
+            </div>
+          </div>
+
+          {/* Presumptive Tax */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Presumptive Tax (Micro-SMEs)</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>Informal Sector</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Simplified turnover-based assessment for micro-businesses &amp; sole traders without full audited accounts.
+              </p>
+            </div>
+            <div>
+              <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowPresumptiveModal(true)}>
+                Open Presumptive Tax Estimator
+              </Button>
+            </div>
+          </div>
+
+          {/* CAC Annual Returns */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>CAC Annual Returns</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.amberBadge, color: colors.amberText }}>Due Jun 30</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Keep your BN/RC status ACTIVE. Auto-generates your CAC financial summary &amp; filing checklist for post.cac.gov.ng.
+              </p>
+            </div>
+            <div>
+              <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCacModal(true)}>
+                Prepare CAC Annual Return
+              </Button>
+            </div>
+          </div>
+
+          {/* Tax Clearance Certificate (TCC) */}
+          <div style={{
+            background: colors.cardBg,
+            borderRadius: 18,
+            border: colors.cardBorder,
+            boxShadow: colors.cardShadow,
+            padding: '20px 22px',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 14,
+          }}>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Tax Clearance Certificate (TCC)</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.blueBadge, color: colors.blueText }}>3-Year Audit</span>
+              </div>
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
+                Check your 3-year PIT or CIT compliance status, verify missing years, and export your TCC readiness pack.
+              </p>
+            </div>
+            <div>
+              <Button variant="secondary" size="sm" icon={<CheckCircle size={13} />} onClick={() => setShowTccModal(true)}>
+                Check TCC Readiness
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
       {showSavingsFinder && (
         <div style={{ marginBottom: 28 }}>
           <TaxSavingsFinderPanel report={taxSavingsReport} />
@@ -1365,6 +1503,38 @@ export default function TaxPage() {
       <MonthlyVatReturnModal open={showVatModal} onClose={() => setShowVatModal(false)} onSaved={() => loadData(true)} />
       <WhtScheduleModal open={showWhtModal} onClose={() => setShowWhtModal(false)} onSaved={() => loadData(true)} />
       <CgtCalculatorModal open={showCgtModal} onClose={() => setShowCgtModal(false)} onSaved={() => loadData(true)} />
+      {user && (
+        <>
+          <StampDutyModal
+            open={showStampModal}
+            onClose={() => setShowStampModal(false)}
+            userId={user.id}
+            transactions={transactions}
+            onSaved={() => loadData(true)}
+          />
+          <PresumptiveTaxModal
+            open={showPresumptiveModal}
+            onClose={() => setShowPresumptiveModal(false)}
+            userId={user.id}
+            transactions={transactions}
+            onSaved={() => loadData(true)}
+          />
+          <CacAnnualReturnsModal
+            open={showCacModal}
+            onClose={() => setShowCacModal(false)}
+            userId={user.id}
+            businessName={profile?.business_name || profile?.full_name || 'Your Business'}
+            transactions={transactions}
+            onSaved={() => loadData(true)}
+          />
+        </>
+      )}
+      <TccReadinessModal
+        open={showTccModal}
+        onClose={() => setShowTccModal(false)}
+        businessName={profile?.business_name || profile?.full_name || 'Your Business'}
+        records={records}
+      />
     </div>
   );
 }
