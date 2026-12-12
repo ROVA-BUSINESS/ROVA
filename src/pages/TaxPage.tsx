@@ -152,6 +152,23 @@ export default function TaxPage() {
   const [showGuide, setShowGuide] = useState(false);
   const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+
+  function triggerComingSoon(label?: string) {
+    const clean = (label || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+    setComingSoonNotice(
+      clean
+        ? `${clean} — Coming Soon. ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.`
+        : 'Coming Soon — ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.'
+    );
+  }
+
+  function guardTaxAction(label: string, fn: () => void) {
+    if (TAX_SECTION_COMING_SOON) {
+      triggerComingSoon(label);
+      return;
+    }
+    fn();
+  }
   const [form, setForm] = useState({
     tax_type: 'VAT' as TaxRecord['tax_type'],
     period_start: new Date(new Date().getFullYear(), 0, 1).toISOString().split('T')[0],
@@ -444,16 +461,33 @@ export default function TaxPage() {
 
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'flex-end', justifyContent: 'space-between', gap: 20 }}>
           <div style={{ maxWidth: 560 }}>
-            <h1 style={{
-              fontSize: isMobile ? 28 : 34,
-              fontWeight: 800,
-              color: colors.textPrimary,
-              letterSpacing: '-0.03em',
-              margin: '0 0 8px',
-              lineHeight: 1.15,
-            }}>
-              Tax &amp; Compliance
-            </h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+              <h1 style={{
+                fontSize: isMobile ? 28 : 34,
+                fontWeight: 800,
+                color: colors.textPrimary,
+                letterSpacing: '-0.03em',
+                margin: 0,
+                lineHeight: 1.15,
+              }}>
+                Tax &amp; Compliance
+              </h1>
+              {TAX_SECTION_COMING_SOON && (
+                <span style={{
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  fontSize: 11,
+                  fontWeight: 800,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.04em',
+                  background: colors.amberBadge,
+                  color: colors.amberText,
+                  border: `1px solid ${isDark ? 'rgba(245,158,11,0.4)' : 'rgba(217,119,6,0.35)'}`,
+                }}>
+                  Coming Soon
+                </span>
+              )}
+            </div>
             <p style={{
               fontSize: 14,
               color: colors.textSecondary,
@@ -695,7 +729,7 @@ export default function TaxPage() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => navigate('/app/tax/cit/new')}
+                onClick={() => guardTaxAction('Start CIT Filing', () => navigate('/app/tax/cit/new'))}
                 style={{
                   flex: 1,
                   minWidth: 'fit-content',
@@ -713,7 +747,7 @@ export default function TaxPage() {
 
               <button
                 type="button"
-                onClick={() => setShowSavingsFinder((v) => !v)}
+                onClick={() => guardTaxAction('Tax Savings', () => setShowSavingsFinder((v) => !v))}
                 style={{
                   padding: '10px 16px', borderRadius: 12,
                   background: showSavingsFinder ? colors.purpleBadge : colors.pillBg,
@@ -760,7 +794,7 @@ export default function TaxPage() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => navigate('/app/tax/pit/new')}
+                onClick={() => guardTaxAction('Start PIT Filing', () => navigate('/app/tax/pit/new'))}
                 style={{
                   flex: 1,
                   minWidth: 'fit-content',
@@ -777,16 +811,22 @@ export default function TaxPage() {
               </button>
 
               <a
-                href="https://etax.lirs.net"
-                target="_blank"
+                href={TAX_SECTION_COMING_SOON ? undefined : 'https://etax.lirs.net'}
+                target={TAX_SECTION_COMING_SOON ? undefined : '_blank'}
                 rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (TAX_SECTION_COMING_SOON) {
+                    e.preventDefault();
+                    triggerComingSoon('Lagos LIRS Portal');
+                  }
+                }}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '10px 16px', borderRadius: 12,
                   background: colors.pillBg,
                   color: colors.textPrimary,
                   border: colors.pillBorder,
-                  fontSize: 12.5, fontWeight: 600, textDecoration: 'none',
+                  fontSize: 12.5, fontWeight: 600, textDecoration: 'none', cursor: 'pointer',
                 }}
               >
                 Lagos LIRS Portal
