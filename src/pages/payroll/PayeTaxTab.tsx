@@ -224,7 +224,8 @@ export default function PayeTaxTab({ employees }: Props) {
               style={{ width: '100%', padding: '9px 12px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)', fontSize: 13 }}
             >
               <option value="LAGOS">Lagos State (LIRS — Official e-Tax Confirmed)</option>
-              {NIGERIAN_STATES.filter((s) => s !== 'Lagos').map((st) => (
+              <option value="KANO">Kano State (KIRS — e-Tax Standard Ready)</option>
+              {NIGERIAN_STATES.filter((s) => s !== 'Lagos' && s !== 'Kano').map((st) => (
                 <option key={st} value={st}>{st} State IRS</option>
               ))}
             </select>

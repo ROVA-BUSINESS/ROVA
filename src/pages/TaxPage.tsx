@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
@@ -23,7 +23,9 @@ import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
 import TccReadinessModal from '../components/tax/TccReadinessModal';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
-import TaxDeadlineBanner, { TAX_SECTION_COMING_SOON } from '../components/tax/TaxDeadlineBanner';
+import { BUILTIN_STATE_PAYE_TEMPLATES, buildUniversalPayeDataset, exportPayeByTemplate } from '../lib/payeTemplateEngine';
+import { DEFAULT_TAX_RULE_VERSIONS } from '../lib/payrollRuleEngine';
+import TaxDeadlineBanner, { TAX_SECTION_COMING_SOON, isTaxSectionGatedForUser } from '../components/tax/TaxDeadlineBanner';
 
 const NGN_TAX_TYPES = [
   {
@@ -127,11 +129,16 @@ function computeTax(grossIncome: number, deductions: number, taxType: TaxRecord[
 
 export default function TaxPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { user, profile } = useAuth();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const isMobile = useMobile(1024);
   const isSmall = useMobile(640);
+
+  const [forcePublicPreview, setForcePublicPreview] = useState(false);
+  const isTesterUnlocked = TAX_SECTION_COMING_SOON && !isTaxSectionGatedForUser(user?.email, location.search);
+  const isComingSoonGated = forcePublicPreview || isTaxSectionGatedForUser(user?.email, location.search);
 
   const [records, setRecords] = useState<TaxRecord[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -163,11 +170,20 @@ export default function TaxPage() {
   }
 
   function guardTaxAction(label: string, fn: () => void) {
-    if (TAX_SECTION_COMING_SOON) {
+    if (isComingSoonGated) {
       triggerComingSoon(label);
       return;
     }
     fn();
+  }
+
+  function handleExportKanoPaye(kind: 'monthly_paye' | 'form_h1') {
+    const tplId = kind === 'monthly_paye' ? 'kirs-monthly-paye-standard' : 'kirs-form-h1-standard';
+    const tpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === tplId);
+    if (!tpl) return;
+    const { rows } = buildUniversalPayeDataset(employees, kind, DEFAULT_TAX_RULE_VERSIONS[0]);
+    const period = kind === 'monthly_paye' ? new Date().toISOString().slice(0, 7) : String(new Date().getFullYear());
+    exportPayeByTemplate(rows, tpl, 'csv', profile?.business_name || profile?.full_name || 'Your Company Ltd', period);
   }
   const [form, setForm] = useState({
     tax_type: 'VAT' as TaxRecord['tax_type'],
@@ -380,7 +396,7 @@ export default function TaxPage() {
   return (
     <div
       onClickCapture={(e) => {
-        if (!TAX_SECTION_COMING_SOON) return;
+        if (!isComingSoonGated) return;
         const target = e.target as HTMLElement | null;
         if (!target || target.closest('[data-coming-soon-dismiss="true"]')) return;
         const interactive = target.closest('button, a, summary');
@@ -397,7 +413,49 @@ export default function TaxPage() {
       }}
       style={{ maxWidth: 1040, margin: '0 auto', padding: isMobile ? '16px 14px 100px' : '24px 20px 100px', animation: 'fadeIn 0.25s ease' }}
     >
-      {TAX_SECTION_COMING_SOON && comingSoonNotice && (
+      {isTesterUnlocked && (
+        <div
+          data-coming-soon-dismiss="true"
+          style={{
+            marginBottom: 14,
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: isComingSoonGated ? 'rgba(245,158,11,0.12)' : 'rgba(16,185,129,0.12)',
+            border: `1px solid ${isComingSoonGated ? 'rgba(245,158,11,0.35)' : 'rgba(16,185,129,0.35)'}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 10,
+            fontSize: 12.5,
+          }}
+        >
+          <span>
+            {isComingSoonGated
+              ? 'Previewing Public "Coming Soon" Gate — all customers currently see Coming Soon on Tax Hub.'
+              : 'Tester Mode Unlocked — you can test every Tax feature below while public users still see "Coming Soon".'}
+          </span>
+          <button
+            type="button"
+            data-coming-soon-dismiss="true"
+            onClick={() => setForcePublicPreview((v) => !v)}
+            style={{
+              padding: '5px 10px',
+              borderRadius: 8,
+              border: colors.cardBorder,
+              background: colors.cardBg,
+              color: colors.textPrimary,
+              fontSize: 11.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+          >
+            {isComingSoonGated ? 'Back to Tester Mode' : 'Preview Public Coming Soon Lock'}
+          </button>
+        </div>
+      )}
+
+      {isComingSoonGated && comingSoonNotice && (
         <div
           role="status"
           aria-live="polite"
@@ -472,7 +530,7 @@ export default function TaxPage() {
               }}>
                 Tax &amp; Compliance
               </h1>
-              {TAX_SECTION_COMING_SOON && (
+              {isComingSoonGated && (
                 <span style={{
                   padding: '4px 10px',
                   borderRadius: 999,
@@ -811,11 +869,11 @@ export default function TaxPage() {
               </button>
 
               <a
-                href={TAX_SECTION_COMING_SOON ? undefined : 'https://etax.lirs.net'}
-                target={TAX_SECTION_COMING_SOON ? undefined : '_blank'}
+                href={isComingSoonGated ? undefined : 'https://etax.lirs.net'}
+                target={isComingSoonGated ? undefined : '_blank'}
                 rel="noopener noreferrer"
                 onClick={(e) => {
-                  if (TAX_SECTION_COMING_SOON) {
+                  if (isComingSoonGated) {
                     e.preventDefault();
                     triggerComingSoon('Lagos LIRS Portal');
                   }
@@ -830,6 +888,29 @@ export default function TaxPage() {
                 }}
               >
                 Lagos LIRS Portal
+                <ArrowUpRight size={13} />
+              </a>
+
+              <a
+                href={isComingSoonGated ? undefined : 'https://etax.kirs.gov.ng'}
+                target={isComingSoonGated ? undefined : '_blank'}
+                rel="noopener noreferrer"
+                onClick={(e) => {
+                  if (isComingSoonGated) {
+                    e.preventDefault();
+                    triggerComingSoon('Kano KIRS Portal');
+                  }
+                }}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  padding: '10px 16px', borderRadius: 12,
+                  background: colors.pillBg,
+                  color: colors.textPrimary,
+                  border: colors.pillBorder,
+                  fontSize: 12.5, fontWeight: 600, textDecoration: 'none', cursor: 'pointer',
+                }}
+              >
+                Kano KIRS Portal
                 <ArrowUpRight size={13} />
               </a>
             </div>
@@ -1042,11 +1123,11 @@ export default function TaxPage() {
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Lagos LIRS PAYE &amp; Form H1 Exports</strong>
-                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>LIRS e-Tax Ready</span>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Lagos (LIRS) &amp; Kano (KIRS) PAYE Exports</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>LIRS + KIRS Ready</span>
               </div>
               <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
-                Export official Lagos LIRS e-Tax upload CSVs (exact 23-col Monthly PAYE &amp; 14-col Annual Form H1 headers) pre-filled from your {employees.length} Payroll employee(s), or download the full 7-tab ROVA Payroll Workbook.
+                Export official Lagos LIRS e-Tax upload CSVs (23-col PAYE &amp; 14-col Form H1) or Kano KIRS Standard schedules pre-filled from your {employees.length} Payroll employee(s).
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1065,6 +1146,22 @@ export default function TaxPage() {
                 onClick={() => exportLirsAnnualFormH1CSV(employees)}
               >
                 LIRS Form H1 (.csv)
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={13} />}
+                onClick={() => handleExportKanoPaye('monthly_paye')}
+              >
+                Kano KIRS PAYE (.csv)
+              </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<Download size={13} />}
+                onClick={() => handleExportKanoPaye('form_h1')}
+              >
+                Kano Form H1 (.csv)
               </Button>
               <Button
                 variant="secondary"

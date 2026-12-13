@@ -206,11 +206,17 @@ test('5. Backend validator matches client payroll rule engine calculations', () 
   assert.equal(serverRes.totals.net, clientLine.netPay);
 });
 
-test('6. Universal PAYE dataset maps cleanly into LIRS 23-col Monthly & 14-col Form H1 templates', () => {
+test('6. Universal PAYE dataset maps cleanly into Lagos LIRS & Kano KIRS templates', () => {
   const monthlyTpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'lirs-monthly-paye-2026');
   const h1Tpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'lirs-form-h1-2026');
+  const kirsMonthly = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'kirs-monthly-paye-standard');
+  const kirsH1 = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'kirs-form-h1-standard');
+  const kirsH3 = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'kirs-form-h3-standard');
   assert.equal(monthlyTpl.columns.length, 23);
   assert.equal(h1Tpl.columns.length, 14);
+  assert.equal(monthlyTpl.isOfficialConfirmed, true);
+  assert.equal(kirsMonthly.isOfficialConfirmed, false);
+  assert.ok(kirsH1 && kirsH3);
   const { rows } = buildUniversalPayeDataset(SAMPLE_EMPLOYEES, 'monthly_paye', DEFAULT_TAX_RULE_VERSIONS[0]);
   assert.equal(rows.length, 2);
   const warnings = validatePayeDatasetAgainstTemplate(rows, monthlyTpl);
