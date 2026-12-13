@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "db:push": "node scripts/apply-migrations.js",
     "file-taxes": "node scripts/nrs-tax-bot.js",
-    "test:email-parser": "node scripts/test-email-parser.mjs"
+    "test:email-parser": "node scripts/test-email-parser.mjs",
+    "test:payroll": "node scripts/test-payroll-engine.mjs"
   },
   "dependencies": {
     "@mono.co/connect.js": "^2.2.0",

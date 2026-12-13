@@ -10,7 +10,7 @@ import {
   Printer,
   Info
 } from 'lucide-react';
-import { supabase, type Employee, type PayrollRun, type Payslip } from '../../lib/supabase';
+import { supabase, type Employee, type EmployeeLoanAdvance, type PayrollRun, type Payslip } from '../../lib/supabase';
 import { invalidateOnTransactionMutation } from '../../lib/queryClient';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency, formatDate } from '../../lib/format';
@@ -21,12 +21,19 @@ import Modal from '../../components/ui/Modal';
 import Input from '../../components/ui/Input';
 import { useMobile } from '../../hooks/useMobile';
 import {
-  calculateEmployeePayroll,
-  calculatePayrollRunTotals,
   parseSalaryBreakdown,
   formatPayslipWhatsApp,
-  type EmployeePayrollCalc
 } from '../../lib/payrollService';
+import {
+  buildRovaPayrollAccountingJournal,
+  calculateComprehensiveEmployeePayroll,
+  DEFAULT_TAX_RULE_VERSIONS,
+  resolveEffectiveTaxRule,
+  type ComprehensivePayrollLine,
+  type VariableEarningsInput,
+} from '../../lib/payrollRuleEngine';
+import { postBalancedJournalEntry } from '../../lib/smeAccountingService';
+import { logPayrollAudit } from '../../lib/payrollStorageHelpers';
 
 interface Props {
   employees: Employee[];
@@ -36,7 +43,9 @@ interface Props {
 }
 
 export default function PayrollRunTab({ employees, runs, onRefresh, locationState }: Props) {
-  const { user } = useAuth();
+  const { user, isStaff, staffData, can } = useAuth();
+  const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+  const canApprovePayroll = !isStaff || can('payroll.approve_payroll');
   const isMobile = useMobile(1024);
   const [showModal, setShowModal] = useState(false);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
@@ -44,13 +53,29 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
   const [processing, setProcessing] = useState(false);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
   const [activePayslip, setActivePayslip] = useState<{ slip: Payslip; emp: Employee; run: PayrollRun } | null>(null);
+  const [ruleOverride, setRuleOverride] = useState<string>('AUTO');
+  const [variableInputs, setVariableInputs] = useState<Record<string, VariableEarningsInput>>({});
+  const [activeLoans, setActiveLoans] = useState<EmployeeLoanAdvance[]>([]);
+  const [validationNotice, setValidationNotice] = useState<string | null>(null);
 
   const [period, setPeriod] = useState({
-    label: '',
-    start: '',
-    end: '',
+    label: new Date().toLocaleDateString('en-NG', { month: 'long', year: 'numeric' }),
+    start: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().split('T')[0],
+    end: new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).toISOString().split('T')[0],
     notes: '',
   });
+
+  useEffect(() => {
+    if (!effectiveUserId) return;
+    supabase
+      .from('employee_loans_advances')
+      .select('*')
+      .eq('user_id', effectiveUserId)
+      .eq('status', 'active')
+      .then(({ data }) => {
+        if (data) setActiveLoans(data as EmployeeLoanAdvance[]);
+      });
+  }, [effectiveUserId]);
 
   useEffect(() => {
     if (locationState?.openCreateModal) {
@@ -77,81 +102,251 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
 
   const activeEmployees = employees.filter(e => e.status === 'active');
 
-  // Compute calculation lines for all active employees
-  const previewCalcs: EmployeePayrollCalc[] = activeEmployees.map(emp => calculateEmployeePayroll(emp));
-  const previewTotals = calculatePayrollRunTotals(activeEmployees);
+  const resolvedRule = resolveEffectiveTaxRule(
+    period.start || new Date().toISOString().slice(0, 10),
+    DEFAULT_TAX_RULE_VERSIONS,
+    ruleOverride === 'AUTO' ? undefined : ruleOverride
+  );
 
-  async function handleProcess() {
-    if (!period.label || !period.start || !period.end || activeEmployees.length === 0) return;
+  // Merge active loans/advances & per-run variable earnings into effective-dated statutory calculations
+  const previewLines: ComprehensivePayrollLine[] = activeEmployees.map((emp) => {
+    const empAdvances = activeLoans
+      .filter((l) => l.employee_id === emp.id && l.record_type === 'advance')
+      .reduce((s, l) => s + Math.min(Number(l.balance_remaining) || 0, Number(l.monthly_repayment) || 0), 0);
+    const empLoans = activeLoans
+      .filter((l) => l.employee_id === emp.id && l.record_type === 'loan')
+      .reduce((s, l) => s + Math.min(Number(l.balance_remaining) || 0, Number(l.monthly_repayment) || 0), 0);
+
+    const overrides: VariableEarningsInput = {
+      salaryAdvanceDeduction: empAdvances,
+      loanRepaymentDeduction: empLoans,
+      ...(variableInputs[emp.id] || {}),
+    };
+    return calculateComprehensiveEmployeePayroll(emp, overrides, resolvedRule, {
+      activeStaffCount: activeEmployees.length,
+      enableNsitf: true,
+      enableItf: true,
+    });
+  });
+
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const previewTotals = previewLines.reduce(
+    (acc, l) => ({
+      gross: round2(acc.gross + l.grossSalary),
+      paye: round2(acc.paye + l.payeTax),
+      pension: round2(acc.pension + l.employeePension),
+      employerPension: round2(acc.employerPension + l.employerPension),
+      nhf: round2(acc.nhf + l.nhfDeduction),
+      nsitf: round2(acc.nsitf + l.nsitfContribution),
+      itf: round2(acc.itf + l.itfProvision),
+      otherDeductions: round2(acc.otherDeductions + l.salaryAdvanceDeduction + l.loanRepaymentDeduction + l.otherAuthorisedDeductions),
+      net: round2(acc.net + l.netPay),
+      employerCost: round2(acc.employerCost + l.totalEmployerCost),
+    }),
+    { gross: 0, paye: 0, pension: 0, employerPension: 0, nhf: 0, nsitf: 0, itf: 0, otherDeductions: 0, net: 0, employerCost: 0 }
+  );
+
+  async function handleProcess(saveAsDraft = false) {
+    if (!period.label || !period.start || !period.end || activeEmployees.length === 0 || !effectiveUserId) return;
+    if (!saveAsDraft && !canApprovePayroll) {
+      setValidationNotice('Your role does not have payroll.approve_payroll permission. Save as Draft / Pending Approval instead.');
+      return;
+    }
     setProcessing(true);
+    setValidationNotice(null);
 
     try {
-      // 1. Create the Payroll Run row (Approved / Processed status)
-      const { data: run, error } = await supabase.from('payroll_runs').insert({
-        user_id: user!.id,
+      // 1. Validate calculations on the backend (non-blocking graceful fallback if offline)
+      try {
+        const { data: sess } = await supabase.auth.getSession();
+        const token = sess.session?.access_token;
+        if (token) {
+          const valRes = await fetch('/api/payroll/validate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+            body: JSON.stringify({
+              periodDate: period.start,
+              ruleCode: resolvedRule.ruleCode,
+              activeStaffCount: activeEmployees.length,
+              lines: previewLines,
+            }),
+          });
+          if (valRes.ok) {
+            const valJson = await valRes.json();
+            if (Math.abs((valJson?.totals?.paye ?? previewTotals.paye) - previewTotals.paye) > 1) {
+              setValidationNotice('Backend verification adjusted rounding differences — please review totals before approving.');
+            }
+          }
+        }
+      } catch {
+        // Proceed when offline / local dev without serverless endpoint
+      }
+
+      // 2. Post balanced accounting journal entry when approving (not when saving draft)
+      let journalEntryId: string | null = null;
+      if (!saveAsDraft) {
+        try {
+          const journalLines = buildRovaPayrollAccountingJournal(previewLines, period.label);
+          if (journalLines.length > 0) {
+            journalEntryId = await postBalancedJournalEntry({
+              userId: effectiveUserId,
+              date: period.end,
+              description: `Approved Payroll Journal — ${period.label} (${activeEmployees.length} staff)`,
+              reference: `PAY-${period.start.slice(0, 7)}`,
+              source: 'auto',
+              lines: journalLines.map((jl) => ({
+                account_name: `${jl.account_code} ${jl.account_name}`,
+                description: jl.description,
+                debit: jl.debit,
+                credit: jl.credit,
+              })),
+            });
+          }
+        } catch (jeErr) {
+          console.error('Payroll journal posting warning:', jeErr);
+        }
+      }
+
+      // 3. Insert Payroll Run row with full statutory snapshot (safe fallback if extended cols not migrated)
+      const fullRunPayload: Record<string, any> = {
+        user_id: effectiveUserId,
         period_label: period.label,
         period_start: period.start,
         period_end: period.end,
-        status: 'processed',
+        status: saveAsDraft ? 'draft' : 'processed',
         total_gross: previewTotals.gross,
         total_paye: previewTotals.paye,
         total_pension: previewTotals.pension,
         total_net: previewTotals.net,
         employee_count: activeEmployees.length,
         notes: period.notes ? `${period.notes} [SALARY_UNPAID]` : '[SALARY_UNPAID]',
-        processed_at: new Date().toISOString(),
-      }).select().maybeSingle();
+        processed_at: saveAsDraft ? null : new Date().toISOString(),
+        tax_rule_version_id: resolvedRule.ruleCode,
+        total_employer_pension: previewTotals.employerPension,
+        total_nhf: previewTotals.nhf,
+        total_nsitf: previewTotals.nsitf,
+        total_itf_provision: previewTotals.itf,
+        total_other_deductions: previewTotals.otherDeductions,
+        total_employer_cost: previewTotals.employerCost,
+        approved_by: saveAsDraft ? null : user?.id || null,
+        approved_at: saveAsDraft ? null : new Date().toISOString(),
+        journal_entry_id: journalEntryId,
+        rule_snapshot: resolvedRule,
+      };
 
-      if (!error && run) {
-        const payslipRows: Record<string, unknown>[] = [];
+      let runRes = await supabase.from('payroll_runs').insert(fullRunPayload).select().maybeSingle();
+      if (runRes.error && String(runRes.error.message || '').toLowerCase().includes('column')) {
+        runRes = await supabase
+          .from('payroll_runs')
+          .insert({
+            user_id: effectiveUserId,
+            period_label: period.label,
+            period_start: period.start,
+            period_end: period.end,
+            status: saveAsDraft ? 'draft' : 'processed',
+            total_gross: previewTotals.gross,
+            total_paye: previewTotals.paye,
+            total_pension: previewTotals.pension,
+            total_net: previewTotals.net,
+            employee_count: activeEmployees.length,
+            notes: period.notes ? `${period.notes} [SALARY_UNPAID]` : '[SALARY_UNPAID]',
+            processed_at: saveAsDraft ? null : new Date().toISOString(),
+          })
+          .select()
+          .maybeSingle();
+      }
 
-        // Find 'Salaries & Wages' or 'Payroll' category safely (limit 1 avoids maybeSingle multi-row error)
-        const { data: catRows } = await supabase
-          .from('categories')
-          .select('id, name')
-          .or(`user_id.eq.${user!.id},user_id.is.null`)
-          .in('name', ['Salaries & Wages', 'Payroll'])
-          .limit(2);
-        const salaryCatId =
-          catRows?.find((c: any) => c.name === 'Salaries & Wages')?.id ||
-          catRows?.[0]?.id ||
-          null;
+      const run = runRes.data;
+      if (!runRes.error && run) {
+        let insertedTxs: { id: string }[] = [];
+        if (!saveAsDraft) {
+          const { data: catRows } = await supabase
+            .from('categories')
+            .select('id, name')
+            .or(`user_id.eq.${effectiveUserId},user_id.is.null`)
+            .in('name', ['Salaries & Wages', 'Payroll'])
+            .limit(2);
+          const salaryCatId =
+            catRows?.find((c: any) => c.name === 'Salaries & Wages')?.id || catRows?.[0]?.id || null;
 
-        // 2. Automated Accounting: Batch-insert all Gross Salary Expense transactions in 1 query
-        const txRows = previewCalcs.map((calc) => ({
-          user_id: user!.id,
-          amount: calc.gross,
-          type: 'expense',
-          description: `Salary Expense — ${calc.emp.full_name} (${period.label})`,
-          date: period.end,
-          category_id: salaryCatId,
-          notes: `[Payroll: ${period.label}] Gross: ${formatCurrency(calc.gross)} | PAYE: ${formatCurrency(calc.paye)} | Pension: ${formatCurrency(calc.pension)} | Net Payable: ${formatCurrency(calc.netPay)}`,
+          const txRows = previewLines.map((calc) => ({
+            user_id: effectiveUserId,
+            amount: calc.grossSalary,
+            type: 'expense',
+            description: `Salary Expense — ${calc.fullName} (${period.label})`,
+            date: period.end,
+            category_id: salaryCatId,
+            journal_entry_id: journalEntryId,
+            notes: `[Payroll: ${period.label}] Gross: ${formatCurrency(calc.grossSalary)} | PAYE: ${formatCurrency(calc.payeTax)} | Pension: ${formatCurrency(calc.employeePension)} | Net Payable: ${formatCurrency(calc.netPay)}`,
+          }));
+          const txRes = txRows.length > 0 ? await supabase.from('transactions').insert(txRows).select('id') : { data: [] };
+          insertedTxs = (txRes.data || []) as { id: string }[];
+        }
+
+        const payslipRows = previewLines.map((calc, idx) => ({
+          payroll_run_id: run.id,
+          employee_id: calc.employeeId,
+          user_id: effectiveUserId,
+          gross_salary: calc.grossSalary,
+          paye_deduction: calc.payeTax,
+          pension_deduction: calc.employeePension,
+          other_deductions: calc.salaryAdvanceDeduction + calc.loanRepaymentDeduction + calc.otherAuthorisedDeductions,
+          net_pay: calc.netPay,
+          transaction_id: insertedTxs?.[idx]?.id || null,
+          notes: `[Rule:${calc.ruleCodeUsed}] EmprPen:${calc.employerPension} NSITF:${calc.nsitfContribution}`,
         }));
 
-        const { data: insertedTxs, error: txErr } = txRows.length > 0
-          ? await supabase.from('transactions').insert(txRows).select('id')
-          : { data: [] as { id: string }[], error: null };
-        if (txErr) console.error('Failed to insert payroll transactions:', txErr);
+        await supabase.from('payslips').insert(payslipRows);
 
-        previewCalcs.forEach((calc, idx) => {
-          payslipRows.push({
-            payroll_run_id: run.id,
-            employee_id: calc.emp.id,
-            user_id: user!.id,
-            gross_salary: calc.gross,
-            paye_deduction: calc.paye,
-            pension_deduction: calc.pension,
-            other_deductions: calc.otherDeductions || 0,
-            net_pay: calc.netPay,
-            transaction_id: insertedTxs?.[idx]?.id || null,
-          });
+        // Auto-create 'prepared' (never 'submitted' or 'paid') statutory compliance records when approved
+        if (!saveAsDraft) {
+          const nextMonth10th = new Date(new Date(period.end).getFullYear(), new Date(period.end).getMonth() + 1, 10)
+            .toISOString()
+            .split('T')[0];
+          const complianceSeed: any[] = [];
+          if (previewTotals.paye > 0) {
+            complianceSeed.push({
+              user_id: effectiveUserId,
+              compliance_type: 'PAYE',
+              state_code: activeEmployees[0]?.tax_state || 'Lagos',
+              period_label: period.label,
+              due_date: nextMonth10th,
+              amount_due: previewTotals.paye,
+              amount_paid: 0,
+              status: 'prepared',
+              notes: `Auto-prepared from ${period.label} payroll run (awaiting portal submission & payment)`,
+            });
+          }
+          if (previewTotals.pension + previewTotals.employerPension > 0) {
+            complianceSeed.push({
+              user_id: effectiveUserId,
+              compliance_type: 'PENSION',
+              state_code: 'Federal (PenCom)',
+              period_label: period.label,
+              due_date: nextMonth10th,
+              amount_due: round2(previewTotals.pension + previewTotals.employerPension),
+              amount_paid: 0,
+              status: 'prepared',
+              notes: `8% Emp + 10% Empr pension prepared from ${period.label} payroll run`,
+            });
+          }
+          if (complianceSeed.length > 0) {
+            await supabase.from('payroll_compliance_records').insert(complianceSeed);
+          }
+        }
+
+        await logPayrollAudit({
+          userId: effectiveUserId,
+          actorUserId: user?.id,
+          action: saveAsDraft ? 'payroll_run_draft_saved' : 'payroll_run_approved_and_posted',
+          entityType: 'payroll_runs',
+          entityId: run.id,
+          details: { period: period.label, rule: resolvedRule.ruleCode, gross: previewTotals.gross, net: previewTotals.net },
         });
 
-        // 3. Insert individual payslips & immediately invalidate Transactions/Accounting caches
-        await supabase.from('payslips').insert(payslipRows);
-        invalidateOnTransactionMutation(user!.id);
+        invalidateOnTransactionMutation(effectiveUserId);
         setShowModal(false);
-        setPeriod({ label: '', start: '', end: '', notes: '' });
+        setVariableInputs({});
         onRefresh();
       }
     } catch (err) {
@@ -434,21 +629,40 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
       )}
 
       {/* MODAL: RUN PAYROLL WORKFLOW */}
-      <Modal open={showModal} onClose={() => setShowModal(false)} title="Calculate & Run Monthly Payroll" size="lg">
+      <Modal open={showModal} onClose={() => setShowModal(false)} title="Calculate, Review & Approve Payroll" size="lg">
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 10 }}>
-            <Input label="Period Label *" placeholder="e.g. November 2026" value={period.label} onChange={e => setPeriod(p => ({ ...p, label: e.target.value }))} required />
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(4, 1fr)', gap: 10 }}>
+            <Input label="Period Label *" placeholder="e.g. December 2026" value={period.label} onChange={e => setPeriod(p => ({ ...p, label: e.target.value }))} required />
             <Input label="Period Start Date *" type="date" value={period.start} onChange={e => setPeriod(p => ({ ...p, start: e.target.value }))} required />
             <Input label="Period End Date *" type="date" value={period.end} onChange={e => setPeriod(p => ({ ...p, end: e.target.value }))} required />
+            <div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 5 }}>Tax Rule Version</label>
+              <select
+                value={ruleOverride}
+                onChange={(e) => setRuleOverride(e.target.value)}
+                style={{ width: '100%', padding: '9px 10px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)', fontSize: 12.5 }}
+              >
+                <option value="AUTO">Auto (by Period Date: {resolvedRule.ruleCode})</option>
+                {DEFAULT_TAX_RULE_VERSIONS.map((r) => (
+                  <option key={r.ruleCode} value={r.ruleCode}>{r.ruleCode}</option>
+                ))}
+              </select>
+            </div>
           </div>
 
+          {validationNotice && (
+            <div style={{ padding: 10, borderRadius: 8, background: 'var(--warning-dim)', color: 'var(--warning)', fontSize: 12 }}>
+              {validationNotice}
+            </div>
+          )}
+
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10, flexWrap: 'wrap', gap: 6 }}>
               <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
-                Nigerian Statutory Payroll Breakdown ({activeEmployees.length} active staff)
+                Effective-Dated Statutory Breakdown ({activeEmployees.length} active staff · Rule: <strong>{resolvedRule.ruleCode}</strong>)
               </div>
               <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                Gross = Basic + Housing + Transport + Other
+                Total Employer Cost: <strong>{formatCurrency(previewTotals.employerCost)}</strong>
               </span>
             </div>
 
@@ -456,42 +670,66 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
               <table className="transaction-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
                   <tr style={{ background: 'var(--bg-elevated)' }}>
-                    {[
-                      { label: 'Employee' },
-                      { label: 'Salary Components' },
-                      { label: 'Gross Pay' },
-                      { label: 'PAYE Deducted', hideMobile: true },
-                      { label: 'Pension (8%)', hideMobile: true },
-                      { label: 'Net Take-Home' }
-                    ].map(h => (
-                      <th key={h.label} className={h.hideMobile ? 'mobile-hide' : 'mobile-tight-td'} style={{ padding: '8px 12px', textAlign: 'left', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px' }}>{h.label}</th>
+                    {['Employee', 'Bonus/Overtime (₦)', 'Other Ded. (₦)', 'Gross Pay', 'PAYE', 'Pension (8%)', 'Net Pay'].map(h => (
+                      <th key={h} style={{ padding: '8px 10px', textAlign: 'left', fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase' }}>{h}</th>
                     ))}
                   </tr>
                 </thead>
                 <tbody>
-                  {previewCalcs.map((p) => (
-                    <tr key={p.emp.id} style={{ borderTop: '1px solid var(--bg-border)' }}>
-                      <td className="mobile-tight-td" style={{ padding: '9px 12px', fontSize: 13, color: 'var(--text-primary)', fontWeight: 600 }}>
-                        <div className="mobile-desc-text" style={{ maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.emp.full_name}</div>
-                        <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{p.emp.role}</div>
-                      </td>
-                      <td style={{ padding: '9px 12px', fontSize: 11, color: 'var(--text-secondary)' }}>
-                        <div>B: {formatCurrency(p.breakdown.basic)} · H: {formatCurrency(p.breakdown.housing)}</div>
-                        <div>T: {formatCurrency(p.breakdown.transport)}{p.breakdown.other > 0 ? ` · O: ${formatCurrency(p.breakdown.other)}` : ''}</div>
-                      </td>
-                      <td className="mobile-tight-td" style={{ padding: '9px 12px', fontSize: 13, fontFamily: 'Space Grotesk', color: 'var(--text-primary)', fontWeight: 600 }}>{formatCurrency(p.gross)}</td>
-                      <td className="mobile-hide" style={{ padding: '9px 12px', fontSize: 13, fontFamily: 'Space Grotesk', color: 'var(--warning)' }}>{formatCurrency(p.paye)}</td>
-                      <td className="mobile-hide" style={{ padding: '9px 12px', fontSize: 13, fontFamily: 'Space Grotesk', color: 'var(--info)' }}>{formatCurrency(p.pension)}</td>
-                      <td className="mobile-tight-td" style={{ padding: '9px 12px', fontSize: 13.5, fontFamily: 'Space Grotesk', fontWeight: 800, color: 'var(--success)' }}>{formatCurrency(p.netPay)}</td>
-                    </tr>
-                  ))}
+                  {previewLines.map((p) => {
+                    const curVar = variableInputs[p.employeeId] || {};
+                    return (
+                      <tr key={p.employeeId} style={{ borderTop: '1px solid var(--bg-border)' }}>
+                        <td style={{ padding: '9px 10px', fontSize: 12.5, fontWeight: 600 }}>
+                          {p.fullName}
+                          <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>{p.employeeCode} · {p.paymentFrequency}</div>
+                        </td>
+                        <td style={{ padding: '6px 10px' }}>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="0"
+                            value={curVar.bonuses ?? ''}
+                            onChange={(e) =>
+                              setVariableInputs((prev) => ({
+                                ...prev,
+                                [p.employeeId]: { ...prev[p.employeeId], bonuses: Number(e.target.value) || 0 },
+                              }))
+                            }
+                            style={{ width: 88, padding: '5px 7px', borderRadius: 6, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)', fontSize: 12 }}
+                          />
+                        </td>
+                        <td style={{ padding: '6px 10px' }}>
+                          <input
+                            type="number"
+                            min="0"
+                            placeholder="0"
+                            value={curVar.otherDeductions ?? ''}
+                            onChange={(e) =>
+                              setVariableInputs((prev) => ({
+                                ...prev,
+                                [p.employeeId]: { ...prev[p.employeeId], otherDeductions: Number(e.target.value) || 0 },
+                              }))
+                            }
+                            style={{ width: 88, padding: '5px 7px', borderRadius: 6, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)', fontSize: 12 }}
+                          />
+                        </td>
+                        <td style={{ padding: '9px 10px', fontSize: 12.5, fontWeight: 600 }}>{formatCurrency(p.grossSalary)}</td>
+                        <td style={{ padding: '9px 10px', fontSize: 12.5, color: 'var(--warning)' }}>{formatCurrency(p.payeTax)}</td>
+                        <td style={{ padding: '9px 10px', fontSize: 12.5, color: 'var(--info)' }}>{formatCurrency(p.employeePension)}</td>
+                        <td style={{ padding: '9px 10px', fontSize: 13, fontWeight: 800, color: 'var(--success)' }}>{formatCurrency(p.netPay)}</td>
+                      </tr>
+                    );
+                  })}
                   <tr style={{ borderTop: '2px solid var(--bg-border)', background: 'var(--bg-elevated)' }}>
-                    <td className="mobile-tight-td" style={{ padding: '10px 12px', fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>TOTALS</td>
-                    <td style={{ padding: '10px 12px', fontSize: 11, color: 'var(--text-muted)' }}>{activeEmployees.length} Employees</td>
-                    <td className="mobile-tight-td" style={{ padding: '10px 12px', fontSize: 13.5, fontFamily: 'Space Grotesk', fontWeight: 800 }}>{formatCurrency(previewTotals.gross)}</td>
-                    <td className="mobile-hide" style={{ padding: '10px 12px', fontSize: 13.5, fontFamily: 'Space Grotesk', fontWeight: 700, color: 'var(--warning)' }}>{formatCurrency(previewTotals.paye)}</td>
-                    <td className="mobile-hide" style={{ padding: '10px 12px', fontSize: 13.5, fontFamily: 'Space Grotesk', fontWeight: 700, color: 'var(--info)' }}>{formatCurrency(previewTotals.pension)}</td>
-                    <td className="mobile-tight-td" style={{ padding: '10px 12px', fontSize: 14, fontFamily: 'Space Grotesk', fontWeight: 800, color: 'var(--success)' }}>{formatCurrency(previewTotals.net)}</td>
+                    <td style={{ padding: '10px', fontSize: 12, fontWeight: 700 }}>TOTALS</td>
+                    <td colSpan={2} style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)' }}>
+                      Empr Pension: {formatCurrency(previewTotals.employerPension)} · NSITF: {formatCurrency(previewTotals.nsitf)}
+                    </td>
+                    <td style={{ padding: '10px', fontSize: 13, fontWeight: 800 }}>{formatCurrency(previewTotals.gross)}</td>
+                    <td style={{ padding: '10px', fontSize: 13, fontWeight: 700, color: 'var(--warning)' }}>{formatCurrency(previewTotals.paye)}</td>
+                    <td style={{ padding: '10px', fontSize: 13, fontWeight: 700, color: 'var(--info)' }}>{formatCurrency(previewTotals.pension)}</td>
+                    <td style={{ padding: '10px', fontSize: 13.5, fontWeight: 800, color: 'var(--success)' }}>{formatCurrency(previewTotals.net)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -501,16 +739,21 @@ export default function PayrollRunTab({ employees, runs, onRefresh, locationStat
           <div style={{ padding: '12px 14px', borderRadius: 'var(--radius-md)', background: 'rgba(102, 45, 145, 0.08)', border: '1px solid rgba(102, 45, 145, 0.2)', fontSize: 12, color: 'var(--text-secondary)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700, color: 'var(--accent-primary)', marginBottom: 4 }}>
               <Info size={14} />
-              Automated Accounting Treatment
+              Accounting &amp; Compliance Safeguards
             </div>
-            When approved, ROVA debits <strong>Salary Expense (Gross: {formatCurrency(previewTotals.gross)})</strong> to your Profit & Loss statement, and credits <strong>PAYE ({formatCurrency(previewTotals.paye)})</strong> and <strong>Pension ({formatCurrency(previewTotals.pension)})</strong> to your Statutory Liabilities until remitted to tax authorities.
+            Approving posts balanced Double-Entry Journals (Gross Salaries + Employer Contributions as Expenses; PAYE, Pension &amp; Net Pay as Liabilities; Advance/Loan recoveries as Asset credits) and creates <strong>Prepared</strong> compliance trackers (never marked Filed/Paid automatically).
           </div>
 
-          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
             <Button variant="secondary" type="button" onClick={() => setShowModal(false)}>Cancel</Button>
-            <Button variant="primary" loading={processing} onClick={handleProcess} disabled={!period.label || !period.start || !period.end}>
-              Approve & Run Payroll
+            <Button variant="secondary" loading={processing} onClick={() => void handleProcess(true)} disabled={!period.label || !period.start || !period.end}>
+              Save Draft for Review
             </Button>
+            {canApprovePayroll && (
+              <Button variant="primary" loading={processing} onClick={() => void handleProcess(false)} disabled={!period.label || !period.start || !period.end}>
+                Approve, Verify &amp; Post Payroll
+              </Button>
+            )}
           </div>
         </div>
       </Modal>

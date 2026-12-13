@@ -294,10 +294,10 @@ export type Employee = {
   phone: string;
   role: string;
   department: string;
-  employment_type: 'full_time' | 'part_time' | 'contract';
+  employment_type: 'full_time' | 'part_time' | 'contract' | 'temporary';
   start_date: string;
   end_date: string | null;
-  status: 'active' | 'inactive' | 'terminated';
+  status: 'active' | 'inactive' | 'terminated' | 'archived';
   gross_salary: number;
   paye_rate: number;
   pension_rate: number;
@@ -305,6 +305,34 @@ export type Employee = {
   bank_account: string;
   notes: string;
   created_at: string;
+  // Extended Employee & Statutory Metadata
+  employee_code?: string;
+  date_of_birth?: string | null;
+  gender?: string;
+  residential_address?: string;
+  next_of_kin_name?: string;
+  next_of_kin_phone?: string;
+  emergency_contact_name?: string;
+  emergency_contact_phone?: string;
+  payment_frequency?: 'monthly' | 'biweekly' | 'weekly';
+  tin?: string;
+  tax_state?: string;
+  tax_jurisdiction?: string;
+  pfa_name?: string;
+  rsa_pin?: string;
+  pension_enabled?: boolean;
+  nhf_enabled?: boolean;
+  nhis_enabled?: boolean;
+  life_assurance_annual?: number;
+  annual_rent_paid?: number;
+  health_insurance_annual?: number;
+  basic_salary?: number;
+  housing_allowance?: number;
+  transport_allowance?: number;
+  utility_allowance?: number;
+  medical_allowance?: number;
+  other_allowances?: number;
+  archived_at?: string | null;
 };
 
 export type PayrollRun = {
@@ -313,7 +341,7 @@ export type PayrollRun = {
   period_label: string;
   period_start: string;
   period_end: string;
-  status: 'draft' | 'processed' | 'cancelled';
+  status: 'draft' | 'pending_approval' | 'approved' | 'processed' | 'cancelled';
   total_gross: number;
   total_paye: number;
   total_pension: number;
@@ -323,6 +351,20 @@ export type PayrollRun = {
   processed_at: string | null;
   created_at: string;
   payslips?: Payslip[];
+  payment_frequency?: 'monthly' | 'biweekly' | 'weekly';
+  tax_rule_version_id?: string;
+  total_employer_pension?: number;
+  total_nhf?: number;
+  total_nsitf?: number;
+  total_itf_provision?: number;
+  total_other_deductions?: number;
+  total_employer_cost?: number;
+  reviewed_by?: string | null;
+  reviewed_at?: string | null;
+  approved_by?: string | null;
+  approved_at?: string | null;
+  journal_entry_id?: string | null;
+  rule_snapshot?: Record<string, unknown>;
 };
 
 export type Payslip = {
@@ -339,6 +381,76 @@ export type Payslip = {
   notes: string;
   created_at: string;
   employee?: Employee;
+  basic_salary?: number;
+  housing_allowance?: number;
+  transport_allowance?: number;
+  utility_allowance?: number;
+  medical_allowance?: number;
+  other_allowances?: number;
+  bonuses?: number;
+  commissions?: number;
+  overtime_pay?: number;
+  taxable_benefits?: number;
+  nhf_deduction?: number;
+  salary_advance_deduction?: number;
+  loan_repayment_deduction?: number;
+  taxable_income?: number;
+  employer_pension?: number;
+  nsitf_contribution?: number;
+  total_employer_cost?: number;
+  calculation_snapshot?: Record<string, unknown>;
+};
+
+export type EmployeeLoanAdvance = {
+  id: string;
+  user_id: string;
+  employee_id: string;
+  record_type: 'advance' | 'loan';
+  principal_amount: number;
+  monthly_repayment: number;
+  balance_remaining: number;
+  issued_date: string;
+  status: 'active' | 'settled' | 'cancelled';
+  notes: string;
+  created_at: string;
+};
+
+export type PayrollDocumentRecord = {
+  id: string;
+  user_id: string;
+  employee_id: string | null;
+  payroll_run_id: string | null;
+  category: string;
+  doc_type: string;
+  title: string;
+  period_label: string;
+  doc_date: string;
+  rendered_html: string;
+  metadata_json: Record<string, unknown>;
+  created_by: string | null;
+  created_at: string;
+};
+
+export type PayrollComplianceRecord = {
+  id: string;
+  user_id: string;
+  compliance_type: 'PAYE' | 'FORM_H1' | 'FORM_H3' | 'PENSION' | 'NHF' | 'NSITF' | 'ITF' | 'GROUP_LIFE' | 'HMO';
+  state_code: string;
+  period_label: string;
+  due_date: string;
+  amount_due: number;
+  amount_paid: number;
+  status: 'prepared' | 'reviewed' | 'approved' | 'submitted' | 'acknowledged' | 'payment_completed' | 'payment_outstanding';
+  prepared_at: string | null;
+  reviewed_at: string | null;
+  approved_at: string | null;
+  submitted_at: string | null;
+  acknowledgement_ref: string;
+  acknowledgement_url: string;
+  payment_ref: string;
+  payment_evidence_url: string;
+  notes: string;
+  created_at: string;
 };
 
 export type AiInsight = {

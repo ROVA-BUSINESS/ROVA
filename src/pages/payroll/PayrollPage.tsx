@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo, useRef, type ChangeEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { Users, Play, Briefcase, Landmark, FileSpreadsheet, Download, Upload } from 'lucide-react';
+import { Users, Play, Briefcase, Landmark, FileSpreadsheet, Download, Upload, FileText, FolderOpen, BarChart3, ShieldCheck, Receipt } from 'lucide-react';
 import { supabase, type Employee, type PayrollRun, type Account } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
@@ -10,6 +10,11 @@ import Button from '../../components/ui/Button';
 import EmployeesTab from './EmployeesTab';
 import PayrollRunTab from './PayrollRunTab';
 import LiabilitiesTab from './LiabilitiesTab';
+import PayslipsTab from './PayslipsTab';
+import PayeTaxTab from './PayeTaxTab';
+import DocumentsCenterTab from './DocumentsCenterTab';
+import PayrollReportsTab from './PayrollReportsTab';
+import ComplianceTrackerTab from './ComplianceTrackerTab';
 import {
   fetchCachedPayrollData,
   invalidateOnPayrollMutation,
@@ -24,8 +29,18 @@ import {
   computeNta2025MonthlyPayroll,
 } from '../../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../../lib/lirsExport';
+import { calculateComprehensiveEmployeePayroll, DEFAULT_TAX_RULE_VERSIONS } from '../../lib/payrollRuleEngine';
 
-type Tab = 'employees' | 'payroll' | 'liabilities' | 'contractors';
+type Tab =
+  | 'employees'
+  | 'payroll'
+  | 'payslips'
+  | 'paye'
+  | 'liabilities'
+  | 'documents'
+  | 'reports'
+  | 'compliance'
+  | 'contractors';
 
 export default function PayrollPage() {
   const { user, profile, isStaff, staffData } = useAuth();
@@ -179,12 +194,16 @@ export default function PayrollPage() {
   const activeEmployees = useMemo(() => employees.filter(e => e.status === 'active'), [employees]);
   const totalGrossPayroll = useMemo(() => activeEmployees.reduce((s, e) => s + (e.gross_salary || 0), 0), [activeEmployees]);
   
-  // Calculate total net salaries for current active employees
+  // Calculate total net salaries for current active employees using effective-dated statutory rules
   const totalNetSalaries = useMemo(() => {
     return activeEmployees.reduce((sum, emp) => {
-      const paye = emp.gross_salary * ((emp.paye_rate ?? 7.5) / 100);
-      const pension = emp.gross_salary * ((emp.pension_rate ?? 8.0) / 100);
-      return sum + (emp.gross_salary - paye - pension);
+      const calc = calculateComprehensiveEmployeePayroll(
+        emp,
+        {},
+        DEFAULT_TAX_RULE_VERSIONS[0],
+        { activeStaffCount: activeEmployees.length }
+      );
+      return sum + calc.netPay;
     }, 0);
   }, [activeEmployees]);
 
@@ -206,8 +225,13 @@ export default function PayrollPage() {
 
   const tabs: { key: Tab; label: string; icon: React.ElementType }[] = [
     { key: 'employees', label: 'Employees', icon: Users },
-    { key: 'payroll', label: 'Payroll Runs', icon: Play },
-    { key: 'liabilities', label: 'Payroll Liabilities', icon: Landmark },
+    { key: 'payroll', label: 'Payroll', icon: Play },
+    { key: 'payslips', label: 'Payslips', icon: Receipt },
+    { key: 'paye', label: 'PAYE & Tax', icon: FileText },
+    { key: 'liabilities', label: 'Pension & Contributions', icon: Landmark },
+    { key: 'documents', label: 'Documents', icon: FolderOpen },
+    { key: 'reports', label: 'Reports', icon: BarChart3 },
+    { key: 'compliance', label: 'Compliance Tracker', icon: ShieldCheck },
     { key: 'contractors', label: 'Contractors', icon: Briefcase },
   ];
 
@@ -394,8 +418,18 @@ export default function PayrollPage() {
         <EmployeesTab employees={employees} onRefresh={handlePayrollRefresh} />
       ) : tab === 'payroll' ? (
         <PayrollRunTab employees={employees} runs={runs} onRefresh={handlePayrollRefresh} locationState={location.state} />
+      ) : tab === 'payslips' ? (
+        <PayslipsTab employees={employees} runs={runs} />
+      ) : tab === 'paye' ? (
+        <PayeTaxTab employees={employees} />
       ) : tab === 'liabilities' ? (
         <LiabilitiesTab runs={runs} accounts={accounts} onRefresh={handlePayrollRefresh} />
+      ) : tab === 'documents' ? (
+        <DocumentsCenterTab employees={employees} runs={runs} />
+      ) : tab === 'reports' ? (
+        <PayrollReportsTab employees={employees} runs={runs} />
+      ) : tab === 'compliance' ? (
+        <ComplianceTrackerTab />
       ) : (
         <ContractorsTab />
       )}
