@@ -206,17 +206,21 @@ test('5. Backend validator matches client payroll rule engine calculations', () 
   assert.equal(serverRes.totals.net, clientLine.netPay);
 });
 
-test('6. Universal PAYE dataset maps cleanly into Lagos LIRS & Kano KIRS templates', () => {
+test('6. Universal PAYE dataset maps cleanly into Lagos LIRS & Tier-1 State (Kano, FCT, Rivers, Ogun) templates', () => {
   const monthlyTpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'lirs-monthly-paye-2026');
   const h1Tpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'lirs-form-h1-2026');
-  const kirsMonthly = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'kirs-monthly-paye-standard');
-  const kirsH1 = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'kirs-form-h1-standard');
-  const kirsH3 = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === 'kirs-form-h3-standard');
   assert.equal(monthlyTpl.columns.length, 23);
   assert.equal(h1Tpl.columns.length, 14);
   assert.equal(monthlyTpl.isOfficialConfirmed, true);
-  assert.equal(kirsMonthly.isOfficialConfirmed, false);
-  assert.ok(kirsH1 && kirsH3);
+
+  for (const prefix of ['kirs', 'fctirs', 'rirs', 'ogirs']) {
+    const m = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === `${prefix}-monthly-paye-standard`);
+    const h1 = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === `${prefix}-form-h1-standard`);
+    const h3 = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === `${prefix}-form-h3-standard`);
+    assert.ok(m && h1 && h3, `Missing preset for ${prefix}`);
+    assert.equal(m.isOfficialConfirmed, false);
+  }
+
   const { rows } = buildUniversalPayeDataset(SAMPLE_EMPLOYEES, 'monthly_paye', DEFAULT_TAX_RULE_VERSIONS[0]);
   assert.equal(rows.length, 2);
   const warnings = validatePayeDatasetAgainstTemplate(rows, monthlyTpl);

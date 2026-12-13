@@ -15,7 +15,44 @@ interface CacAnnualReturnsModalProps {
   onSaved: () => void;
 }
 
-type EntityKind = 'bn' | 'rc_small';
+type EntityKind = 'bn' | 'rc_small' | 'it';
+
+const ENTITY_META: Record<
+  EntityKind,
+  {
+    label: string;
+    numberLabel: string;
+    placeholder: string;
+    fee: number;
+    deadlineLabel: (year: number) => string;
+    checklistHint: string;
+  }
+> = {
+  bn: {
+    label: 'Business Name (BN)',
+    numberLabel: 'BN Number',
+    placeholder: 'e.g. BN 3492018',
+    fee: 3000,
+    deadlineLabel: (yr) => `30 June ${yr}`,
+    checklistHint: 'Business Names file by June 30 each year using a simple Turnover & Expenses summary.',
+  },
+  rc_small: {
+    label: 'Small Private Company (RC / Ltd)',
+    numberLabel: 'RC Number',
+    placeholder: 'e.g. RC 1984210',
+    fee: 5000,
+    deadlineLabel: (yr) => `Within 42 days of AGM (${yr})`,
+    checklistHint: 'Small Companies file a simplified Statement of Financial Position — no external audit required.',
+  },
+  it: {
+    label: 'Incorporated Trustees (IT / NGO / Association)',
+    numberLabel: 'IT Number',
+    placeholder: 'e.g. CAC/IT/NO 142098',
+    fee: 5000,
+    deadlineLabel: (yr) => `30 June ${yr}`,
+    checklistHint: 'NGOs, churches & associations file Statement of Income & Expenditure + Trustees details between Jan 1 and June 30.',
+  },
+};
 
 export default function CacAnnualReturnsModal({
   open,
@@ -60,8 +97,8 @@ export default function CacAnnualReturnsModal({
     return { periodUsed, turnover, expenses, netProfit };
   }, [transactions, filingYear, currentYear]);
 
-  // Official CAC statutory base fees (excluding late penalties)
-  const estimatedCacFee = entityKind === 'bn' ? 3000 : 5000;
+  const entityConfig = ENTITY_META[entityKind];
+  const estimatedCacFee = entityConfig.fee;
   const dueDate = `${currentYear}-06-30`;
 
   function persistMeta(nextKind: EntityKind, nextReg: string, nextDate: string) {
@@ -81,15 +118,15 @@ export default function CacAnnualReturnsModal({
       [
         {
           Business_Name: businessName || 'Your Business',
-          Entity_Type: entityKind === 'bn' ? 'Business Name (BN)' : 'Small Private Company (RC / Ltd)',
-          CAC_Number: regNumber || 'Enter BN/RC Number',
+          Entity_Type: entityConfig.label,
+          CAC_Number: regNumber || `Enter ${entityConfig.numberLabel}`,
           Registration_Date: regDate || '',
           Financial_Year: financialSummary.periodUsed,
           Annual_Turnover_NGN: Math.round(financialSummary.turnover),
           Total_Expenses_NGN: Math.round(financialSummary.expenses),
           Net_Profit_Position_NGN: Math.round(financialSummary.netProfit),
           Estimated_CAC_Filing_Fee_NGN: estimatedCacFee,
-          Statutory_Deadline: entityKind === 'bn' ? `30 June ${currentYear}` : `Within 42 days of AGM (${currentYear})`,
+          Statutory_Deadline: entityConfig.deadlineLabel(currentYear),
           Portal: 'post.cac.gov.ng',
         },
       ],
@@ -113,7 +150,7 @@ export default function CacAnnualReturnsModal({
       paid_tax: 0,
       status: 'pending',
       due_date: dueDate,
-      notes: `[CAC_ANNUAL_RETURN] ${entityKind === 'bn' ? 'Business Name' : 'Small Company (Ltd)'} ${regNumber ? `(${regNumber})` : ''} · FY ${financialSummary.periodUsed}`,
+      notes: `[CAC_ANNUAL_RETURN] ${entityConfig.label} ${regNumber ? `(${regNumber})` : ''} · FY ${financialSummary.periodUsed}`,
     });
     setSaving(false);
     if (dbErr) {
@@ -142,7 +179,7 @@ export default function CacAnnualReturnsModal({
           <AlertTriangle size={16} color="#f59e0b" style={{ flexShrink: 0, marginTop: 2 }} />
           <div>
             <strong style={{ color: 'var(--text-primary)' }}>Keep Your CAC Status “ACTIVE”:</strong>{' '}
-            Missing yearly CAC Annual Returns marks your business <em>Inactive</em> (blocking bank accounts, loans, and contracts) and attracts daily late-filing penalties. Business Names file by <strong>June 30</strong>; Companies within <strong>42 days of AGM</strong>.
+            Missing yearly CAC Annual Returns marks your entity <em>Inactive</em> (blocking bank accounts, loans, and contracts) and attracts daily late-filing penalties. Business Names &amp; Incorporated Trustees file by <strong>June 30</strong>; Companies within <strong>42 days of AGM</strong>.
           </div>
         </div>
 
@@ -162,15 +199,16 @@ export default function CacAnnualReturnsModal({
             >
               <option value="bn">Business Name (BN)</option>
               <option value="rc_small">Small Private Company (RC / Ltd)</option>
+              <option value="it">Incorporated Trustees (IT / NGO)</option>
             </select>
           </div>
           <div>
             <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 5 }}>
-              BN / RC Number
+              {entityConfig.numberLabel}
             </label>
             <input
               type="text"
-              placeholder={entityKind === 'bn' ? 'e.g. BN 3492018' : 'e.g. RC 1984210'}
+              placeholder={entityConfig.placeholder}
               value={regNumber}
               onChange={(e) => setRegNumber(e.target.value)}
               style={inputStyle}
@@ -230,8 +268,8 @@ export default function CacAnnualReturnsModal({
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
           <strong style={{ color: 'var(--text-primary)' }}>Quick Filing Checklist:</strong>
           <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
-            <li>Log in to <strong>post.cac.gov.ng</strong> → select <strong>Annual Returns</strong> → enter your BN/RC number.</li>
-            <li>Copy the Turnover &amp; Net Position figures above (Small Companies file a simplified Statement of Financial Position — no external audit required).</li>
+            <li>Log in to <strong>post.cac.gov.ng</strong> → select <strong>Annual Returns</strong> → enter your {entityConfig.numberLabel}.</li>
+            <li>Copy the Income/Turnover &amp; Net Position figures above ({entityConfig.checklistHint})</li>
             <li>Pay the statutory Remita fee and download your CAC Annual Return acknowledgement.</li>
           </ul>
         </div>

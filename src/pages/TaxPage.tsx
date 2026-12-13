@@ -177,9 +177,22 @@ export default function TaxPage() {
     fn();
   }
 
-  function handleExportKanoPaye(kind: 'monthly_paye' | 'form_h1') {
-    const tplId = kind === 'monthly_paye' ? 'kirs-monthly-paye-standard' : 'kirs-form-h1-standard';
-    const tpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === tplId);
+  const [payeExportState, setPayeExportState] = useState<'LAGOS' | 'KANO' | 'FCT' | 'RIVERS' | 'OGUN'>('LAGOS');
+
+  function handleExportStatePaye(kind: 'monthly_paye' | 'form_h1') {
+    if (payeExportState === 'LAGOS') {
+      if (kind === 'monthly_paye') exportLirsMonthlyPayeCSV(employees);
+      else exportLirsAnnualFormH1CSV(employees);
+      return;
+    }
+    const prefixMap: Record<'KANO' | 'FCT' | 'RIVERS' | 'OGUN', string> = {
+      KANO: 'kirs',
+      FCT: 'fctirs',
+      RIVERS: 'rirs',
+      OGUN: 'ogirs',
+    };
+    const suffix = kind === 'monthly_paye' ? 'monthly-paye-standard' : 'form-h1-standard';
+    const tpl = BUILTIN_STATE_PAYE_TEMPLATES.find((t) => t.id === `${prefixMap[payeExportState]}-${suffix}`);
     if (!tpl) return;
     const { rows } = buildUniversalPayeDataset(employees, kind, DEFAULT_TAX_RULE_VERSIONS[0]);
     const period = kind === 'monthly_paye' ? new Date().toISOString().slice(0, 7) : String(new Date().getFullYear());
@@ -1122,46 +1135,52 @@ export default function TaxPage() {
             gap: 14,
           }}>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Lagos (LIRS) &amp; Kano (KIRS) PAYE Exports</strong>
-                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>LIRS + KIRS Ready</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8, gap: 8, flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>State PAYE &amp; Form H1 Exports</strong>
+                <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.greenBadge, color: colors.greenText }}>
+                  LIRS · KIRS · FCT · RIRS · OGIRS
+                </span>
               </div>
-              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
-                Export official Lagos LIRS e-Tax upload CSVs (23-col PAYE &amp; 14-col Form H1) or Kano KIRS Standard schedules pre-filled from your {employees.length} Payroll employee(s).
+              <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: '0 0 10px', lineHeight: 1.5 }}>
+                Export official Lagos LIRS CSVs or ROVA Standard PAYE schedules for Kano, Abuja FCT, Rivers, &amp; Ogun pre-filled from your {employees.length} Payroll employee(s).
               </p>
+              <select
+                value={payeExportState}
+                onChange={(e) => setPayeExportState(e.target.value as 'LAGOS' | 'KANO' | 'FCT' | 'RIVERS' | 'OGUN')}
+                style={{
+                  width: '100%',
+                  padding: '8px 10px',
+                  borderRadius: 10,
+                  border: colors.cardBorder,
+                  background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(15,23,42,0.03)',
+                  color: colors.textPrimary,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                }}
+              >
+                <option value="LAGOS">Lagos State (LIRS — Official e-Tax CSV)</option>
+                <option value="KANO">Kano State (KIRS — ROVA Standard CSV)</option>
+                <option value="FCT">Abuja FCT (FCT-IRS — ROVA Standard CSV)</option>
+                <option value="RIVERS">Rivers State (RIRS — ROVA Standard CSV)</option>
+                <option value="OGUN">Ogun State (OGIRS — ROVA Standard CSV)</option>
+              </select>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button
                 variant="primary"
                 size="sm"
                 icon={<Download size={13} />}
-                onClick={() => exportLirsMonthlyPayeCSV(employees)}
+                onClick={() => handleExportStatePaye('monthly_paye')}
               >
-                LIRS Monthly PAYE (.csv)
+                {payeExportState} Monthly PAYE (.csv)
               </Button>
               <Button
                 variant="primary"
                 size="sm"
                 icon={<Download size={13} />}
-                onClick={() => exportLirsAnnualFormH1CSV(employees)}
+                onClick={() => handleExportStatePaye('form_h1')}
               >
-                LIRS Form H1 (.csv)
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Download size={13} />}
-                onClick={() => handleExportKanoPaye('monthly_paye')}
-              >
-                Kano KIRS PAYE (.csv)
-              </Button>
-              <Button
-                variant="secondary"
-                size="sm"
-                icon={<Download size={13} />}
-                onClick={() => handleExportKanoPaye('form_h1')}
-              >
-                Kano Form H1 (.csv)
+                {payeExportState} Form H1 (.csv)
               </Button>
               <Button
                 variant="secondary"

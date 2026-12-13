@@ -225,7 +225,10 @@ export default function PayeTaxTab({ employees }: Props) {
             >
               <option value="LAGOS">Lagos State (LIRS — Official e-Tax Confirmed)</option>
               <option value="KANO">Kano State (KIRS — e-Tax Standard Ready)</option>
-              {NIGERIAN_STATES.filter((s) => s !== 'Lagos' && s !== 'Kano').map((st) => (
+              <option value="FCT">FCT Abuja (FCT-IRS — Standard Ready)</option>
+              <option value="RIVERS">Rivers State (RIRS — RIVTAMIS Standard Ready)</option>
+              <option value="OGUN">Ogun State (OGIRS — Standard Ready)</option>
+              {NIGERIAN_STATES.filter((s) => !['Lagos', 'Kano', 'FCT Abuja', 'Rivers', 'Ogun'].includes(s)).map((st) => (
                 <option key={st} value={st}>{st} State IRS</option>
               ))}
             </select>
