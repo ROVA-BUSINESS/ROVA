@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
+import { useAuth } from '../../contexts/AuthContext';
 import { clearAllCachedData } from '../../lib/queryClient';
 import { CheckCircle2, AlertCircle } from 'lucide-react';
 
 export default function GmailCallbackPage() {
+  const { loading: authLoading } = useAuth();
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -12,7 +14,7 @@ export default function GmailCallbackPage() {
   const exchangedRef = useRef(false);
 
   useEffect(() => {
-    if (exchangedRef.current) return;
+    if (authLoading || exchangedRef.current) return;
     exchangedRef.current = true;
 
     async function handleCallback() {
@@ -52,7 +54,19 @@ export default function GmailCallbackPage() {
               redirectUri,
             },
           });
-          if (selarErr) throw new Error(selarErr.message || 'Failed to link Selar Gmail');
+          if (selarErr) {
+            let detail = selarErr.message || 'Failed to link Selar Gmail';
+            try {
+              const ctx = (selarErr as any)?.context;
+              if (ctx && typeof ctx.json === 'function') {
+                const body = await ctx.json();
+                if (body?.error) detail = body.error;
+              }
+            } catch {
+              // ignore
+            }
+            throw new Error(detail);
+          }
           if (selarData?.error) throw new Error(selarData.error);
 
           setStatus('success');
@@ -107,7 +121,7 @@ export default function GmailCallbackPage() {
     }
 
     handleCallback();
-  }, [searchParams, navigate]);
+  }, [authLoading, searchParams, navigate]);
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-base)', padding: 16 }}>
