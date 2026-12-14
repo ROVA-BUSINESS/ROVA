@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { RefreshCw, CheckCircle2, AlertTriangle, ShieldAlert, Search } from 'lucide-react';
+import { RefreshCw, CheckCircle2, AlertTriangle, ShieldAlert, Search, Mail } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
 import Button from '../../components/ui/Button';
 
@@ -11,6 +11,7 @@ interface SelarSyncState {
   last_error_message: string | null;
   last_emails_scanned: number;
   last_orders_saved: number;
+  merchant_gmail_email?: string | null;
 }
 
 interface SelarStats {
@@ -115,6 +116,18 @@ export default function AdminSelarPage() {
     }
   }
 
+  function handleConnectSelarGmail() {
+    const clientId =
+      import.meta.env.VITE_GMAIL_CLIENT_ID ||
+      ('171458072202-' + '719a77v3e8paplevqouq3a5io0a4b7h4.apps.googleusercontent.com');
+    const redirectUri = window.location.origin.includes('localhost')
+      ? `${window.location.origin}/auth/callback/gmail`
+      : 'https://rovabusiness.com/auth/callback/gmail';
+    const state = encodeURIComponent(JSON.stringify({ mode: 'selar_merchant' }));
+    const scope = encodeURIComponent('https://www.googleapis.com/auth/gmail.readonly');
+    window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri)}&response_type=code&scope=${scope}&access_type=offline&prompt=consent&state=${state}`;
+  }
+
   useEffect(() => {
     loadOverview();
   }, []);
@@ -141,9 +154,14 @@ export default function AdminSelarPage() {
             Tracks merchant receipt verification, renewals, refunds, and unmatched orders.
           </p>
         </div>
-        <Button variant="primary" onClick={handleRunSync} disabled={syncing} icon={<RefreshCw size={15} />}>
-          {syncing ? 'Syncing...' : 'Sync Selar Emails Now'}
-        </Button>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Button variant="secondary" onClick={handleConnectSelarGmail} icon={<Mail size={15} />}>
+            {syncState?.merchant_gmail_email ? `Reconnect Gmail (${syncState.merchant_gmail_email})` : 'Connect Selar Gmail'}
+          </Button>
+          <Button variant="primary" onClick={handleRunSync} disabled={syncing} icon={<RefreshCw size={15} />}>
+            {syncing ? 'Syncing...' : 'Sync Selar Emails Now'}
+          </Button>
+        </div>
       </div>
 
       {feedback && (
@@ -171,6 +189,10 @@ export default function AdminSelarPage() {
         gap: 20,
         fontSize: 13,
       }}>
+        <div>
+          <span style={{ color: 'var(--text-muted)' }}>Merchant Gmail: </span>
+          <strong>{syncState?.merchant_gmail_email || 'Not linked yet'}</strong>
+        </div>
         <div>
           <span style={{ color: 'var(--text-muted)' }}>Sync Status: </span>
           <strong>{syncState?.is_running ? 'Running' : 'Idle'}</strong>
@@ -326,3 +348,4 @@ export default function AdminSelarPage() {
     </div>
   );
 }
+

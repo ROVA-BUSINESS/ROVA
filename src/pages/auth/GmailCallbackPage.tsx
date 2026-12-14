@@ -33,21 +33,39 @@ export default function GmailCallbackPage() {
       }
 
       try {
-        let parsedState: { accountId?: string } = {};
+        let parsedState: { accountId?: string; mode?: string } = {};
         try {
           parsedState = JSON.parse(state);
         } catch {
           parsedState = JSON.parse(decodeURIComponent(state));
         }
 
+        const redirectUri = window.location.origin.includes('localhost')
+          ? `${window.location.origin}/auth/callback/gmail`
+          : 'https://rovabusiness.com/auth/callback/gmail';
+
+        if (parsedState.mode === 'selar_merchant') {
+          const { error: selarErr, data: selarData } = await supabase.functions.invoke('selar-email-sync', {
+            body: {
+              action: 'exchange_merchant_token',
+              code,
+              redirectUri,
+            },
+          });
+          if (selarErr) throw new Error(selarErr.message || 'Failed to link Selar Gmail');
+          if (selarData?.error) throw new Error(selarData.error);
+
+          setStatus('success');
+          setTimeout(() => {
+            navigate('/app/admin/selar');
+          }, 1500);
+          return;
+        }
+
         const accountId = parsedState.accountId;
         if (!accountId) {
           throw new Error('Invalid OAuth state: missing account reference.');
         }
-
-        const redirectUri = window.location.origin.includes('localhost')
-          ? `${window.location.origin}/auth/callback/gmail`
-          : 'https://rovabusiness.com/auth/callback/gmail';
 
         // Invoke edge function to exchange code for token
         const { error: invokeError, data } = await supabase.functions.invoke('email-bank-sync', {

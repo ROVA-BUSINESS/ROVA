@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS public.selar_sync_state (
   last_emails_scanned        INTEGER NOT NULL DEFAULT 0,
   last_orders_saved          INTEGER NOT NULL DEFAULT 0,
   merchant_gmail_account_id  UUID,
+  merchant_gmail_email       TEXT,
+  merchant_refresh_token     TEXT,
   updated_at                 TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -47,3 +49,4 @@ CREATE TRIGGER trg_selar_sync_state_updated_at
   BEFORE UPDATE ON public.selar_sync_state
   FOR EACH ROW
   EXECUTE FUNCTION update_updated_at_column();
+

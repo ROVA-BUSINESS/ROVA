@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { decryptText } from "./crypto.ts";
+import { decryptText, encryptText } from "./crypto.ts";
 import { parseSelarEmail } from "./parser.ts";
 
 const corsHeaders = {
@@ -270,7 +270,7 @@ serve(async (req) => {
     // ---------------------------------------------------------------
     // ADMIN ACTIONS (Strictly require verified Admin JWT)
     // ---------------------------------------------------------------
-    if (action === "admin_overview" || action === "admin_reconcile") {
+    if (action === "admin_overview" || action === "admin_reconcile" || action === "exchange_merchant_token") {
       const authHeader = req.headers.get("Authorization") ?? "";
       const token = authHeader.replace(/^Bearer\s+/i, "").trim();
       if (!token) {
@@ -288,9 +288,69 @@ serve(async (req) => {
         });
       }
 
+      if (action === "exchange_merchant_token") {
+        const code = String(body.code || "").trim();
+        const redirectUri = String(body.redirectUri || "").trim();
+        const clientId = Deno.env.get("GMAIL_CLIENT_ID");
+        const clientSecret = Deno.env.get("GMAIL_CLIENT_SECRET");
+        const ENCRYPTION_SECRET =
+          Deno.env.get("ENCRYPTION_KEY") ||
+          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ||
+          "default_fallback_secret_key_rova_32_chars";
+
+        if (!code || !redirectUri) {
+          return new Response(JSON.stringify({ error: "Missing code or redirectUri" }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+            status: 400,
+          });
+        }
+        if (!clientId || !clientSecret) {
+          throw new Error("Missing GMAIL_CLIENT_ID or GMAIL_CLIENT_SECRET");
+        }
+
+        const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            code,
+            client_id: clientId,
+            client_secret: clientSecret,
+            redirect_uri: redirectUri,
+            grant_type: "authorization_code",
+          }),
+        });
+        const tokenData = await tokenResponse.json();
+        if (tokenData.error || !tokenData.refresh_token) {
+          throw new Error(tokenData.error_description || "Google did not return a refresh_token. Please try again.");
+        }
+
+        const profileRes = await fetch("https://gmail.googleapis.com/gmail/v1/users/me/profile", {
+          headers: { Authorization: `Bearer ${tokenData.access_token}` },
+        });
+        const profileData = await profileRes.json().catch(() => ({}));
+        const gmailEmail = String(profileData?.emailAddress || authData.user.email || "").toLowerCase();
+        const encryptedRefresh = await encryptText(tokenData.refresh_token, ENCRYPTION_SECRET);
+
+        await supabaseAdmin.from("selar_sync_state").upsert({
+          id: "default",
+          merchant_gmail_email: gmailEmail,
+          merchant_refresh_token: encryptedRefresh,
+          last_error_message: null,
+        });
+
+        return new Response(JSON.stringify({ success: true, email: gmailEmail }), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        });
+      }
+
       if (action === "admin_overview") {
         const [{ data: syncState }, { data: orders }] = await Promise.all([
-          supabaseAdmin.from("selar_sync_state").select("*").eq("id", "default").maybeSingle(),
+          supabaseAdmin
+            .from("selar_sync_state")
+            .select("id, is_running, lock_acquired_at, last_sync_started_at, last_success_at, last_error_at, last_error_message, last_emails_scanned, last_orders_saved, merchant_gmail_account_id, merchant_gmail_email, updated_at")
+            .eq("id", "default")
+            .maybeSingle(),
           supabaseAdmin
             .from("selar_orders")
             .select(
@@ -447,33 +507,38 @@ serve(async (req) => {
         throw new Error("Missing GMAIL_CLIENT_ID or GMAIL_CLIENT_SECRET");
       }
 
-      // Discover ONLY admin/merchant Gmail sync credentials (never ordinary customer tokens)
-      const { data: settingsRows } = await supabaseAdmin
-        .from("bank_email_sync_settings")
-        .select("*")
-        .not("refresh_token", "is", null);
+      // Prefer dedicated Selar merchant Gmail token; fallback to admin bank_email_sync_settings
+      let encryptedMerchantToken: string | null = syncState?.merchant_refresh_token || null;
 
-      let merchantSetting: any = null;
-      if (syncState?.merchant_gmail_account_id) {
-        merchantSetting = (settingsRows || []).find(
-          (s: any) => s.account_id === syncState.merchant_gmail_account_id
-        );
-      }
-      if (!merchantSetting) {
-        for (const s of settingsRows || []) {
-          const { data: uData } = await supabaseAdmin.auth.admin.getUserById(s.user_id);
-          if (isAdminEmail(uData?.user?.email)) {
-            merchantSetting = s;
-            break;
+      if (!encryptedMerchantToken) {
+        const { data: settingsRows } = await supabaseAdmin
+          .from("bank_email_sync_settings")
+          .select("*")
+          .not("refresh_token", "is", null);
+
+        let merchantSetting: any = null;
+        if (syncState?.merchant_gmail_account_id) {
+          merchantSetting = (settingsRows || []).find(
+            (s: any) => s.account_id === syncState.merchant_gmail_account_id
+          );
+        }
+        if (!merchantSetting) {
+          for (const s of settingsRows || []) {
+            const { data: uData } = await supabaseAdmin.auth.admin.getUserById(s.user_id);
+            if (isAdminEmail(uData?.user?.email)) {
+              merchantSetting = s;
+              break;
+            }
           }
         }
+        encryptedMerchantToken = merchantSetting?.refresh_token || null;
       }
 
-      if (!merchantSetting) {
-        throw new Error("No admin/merchant Gmail OAuth connection found for Selar receipt sync.");
+      if (!encryptedMerchantToken) {
+        throw new Error("No Selar merchant Gmail connected yet. Connect it at /app/admin/selar.");
       }
 
-      const decryptedRefreshToken = await decryptText(merchantSetting.refresh_token, ENCRYPTION_SECRET);
+      const decryptedRefreshToken = await decryptText(encryptedMerchantToken, ENCRYPTION_SECRET);
       const tokenRes = await fetchWithBackoff("https://oauth2.googleapis.com/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
@@ -653,3 +718,4 @@ serve(async (req) => {
     });
   }
 });
+
