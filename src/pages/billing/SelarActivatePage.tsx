@@ -337,7 +337,7 @@ export default function SelarActivatePage() {
                     placeholder="email-used-on-selar@example.com"
                     value={selarEmail}
                     onChange={(e) => setSelarEmail(e.target.value)}
-                    icon={<Mail size={15} />}
+                    prefix={<Mail size={15} />}
                   />
                   <Input
                     label="Selar Order / Reference ID"
@@ -345,7 +345,7 @@ export default function SelarActivatePage() {
                     placeholder="e.g. SLR_123456"
                     value={orderRef}
                     onChange={(e) => setOrderRef(e.target.value)}
-                    icon={<Hash size={15} />}
+                    prefix={<Hash size={15} />}
                   />
                   <Button
                     variant="secondary"
