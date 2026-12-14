@@ -38,6 +38,10 @@ CREATE TABLE IF NOT EXISTS public.selar_sync_state (
   updated_at                 TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.selar_sync_state
+  ADD COLUMN IF NOT EXISTS merchant_gmail_email TEXT,
+  ADD COLUMN IF NOT EXISTS merchant_refresh_token TEXT;
+
 INSERT INTO public.selar_sync_state (id)
 VALUES ('default')
 ON CONFLICT (id) DO NOTHING;

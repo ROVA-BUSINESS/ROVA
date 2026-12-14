@@ -331,12 +331,13 @@ serve(async (req) => {
         const gmailEmail = String(profileData?.emailAddress || authData.user.email || "").toLowerCase();
         const encryptedRefresh = await encryptText(tokenData.refresh_token, ENCRYPTION_SECRET);
 
-        await supabaseAdmin.from("selar_sync_state").upsert({
+        const { error: upsertErr } = await supabaseAdmin.from("selar_sync_state").upsert({
           id: "default",
           merchant_gmail_email: gmailEmail,
           merchant_refresh_token: encryptedRefresh,
           last_error_message: null,
         });
+        if (upsertErr) throw new Error(`Database error saving token: ${upsertErr.message}`);
 
         return new Response(JSON.stringify({ success: true, email: gmailEmail }), {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -345,7 +346,7 @@ serve(async (req) => {
       }
 
       if (action === "admin_overview") {
-        const [{ data: syncState }, { data: orders }] = await Promise.all([
+        const [{ data: syncState, error: syncStateErr }, { data: orders, error: ordersErr }] = await Promise.all([
           supabaseAdmin
             .from("selar_sync_state")
             .select("id, is_running, lock_acquired_at, last_sync_started_at, last_success_at, last_error_at, last_error_message, last_emails_scanned, last_orders_saved, merchant_gmail_account_id, merchant_gmail_email, updated_at")
@@ -359,6 +360,15 @@ serve(async (req) => {
             .order("created_at", { ascending: false })
             .limit(100),
         ]);
+
+        if (syncStateErr || ordersErr) {
+          return new Response(
+            JSON.stringify({
+              error: `Database tables not ready: ${syncStateErr?.message || ordersErr?.message}. Please run both Selar SQL migrations in Supabase SQL Editor.`,
+            }),
+            { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 500 }
+          );
+        }
 
         const list = orders || [];
         const stats = {
