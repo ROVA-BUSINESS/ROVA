@@ -158,7 +158,9 @@ serve(async (req) => {
         .select("*")
         .eq("selar_order_ref", orderRef)
         .ilike("buyer_email", emailToMatch)
-        .eq("status", "paid");
+        .eq("status", "paid")
+        .eq("payment_status", "successful")
+        .eq("currency", "NGN");
 
       if (qErr) throw qErr;
       pendingOrders = matched || [];
@@ -169,6 +171,8 @@ serve(async (req) => {
         .select("*")
         .ilike("buyer_email", userEmail)
         .eq("status", "paid")
+        .eq("payment_status", "successful")
+        .eq("currency", "NGN")
         .order("created_at", { ascending: true });
 
       if (qErr) throw qErr;
@@ -198,16 +202,23 @@ serve(async (req) => {
     let redeemedCount = 0;
 
     for (const order of pendingOrders) {
-      // Atomic guard: only claim if still 'paid'
+      const amt = Number(order.amount_naira);
+      if (amt !== 3000 && amt !== 15000) continue;
+
+      // Atomic guard: only claim if still 'paid' and 'successful'
       const { data: claimed, error: claimErr } = await supabaseAdmin
         .from("selar_orders")
         .update({
           status: "redeemed",
+          reconciliation_status: "matched",
           redeemed_by_user_id: user.id,
           redeemed_at: new Date().toISOString(),
+          processed_timestamp: new Date().toISOString(),
+          error_details: null,
         })
         .eq("id", order.id)
         .eq("status", "paid")
+        .eq("payment_status", "successful")
         .select()
         .maybeSingle();
 
@@ -250,3 +261,4 @@ serve(async (req) => {
     });
   }
 });
+

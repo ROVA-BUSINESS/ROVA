@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CheckCircle2,
@@ -16,61 +16,118 @@ import { useSubscription } from '../../contexts/SubscriptionContext';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 
+type VerifyUiState = 'pending' | 'retrying' | 'confirmed' | 'problem';
+
+const MAX_POLL_ATTEMPTS = 22; // ~88 seconds at 4s intervals
+const POLL_INTERVAL_MS = 4000;
+
 export default function SelarActivatePage() {
   const { user, loading: authLoading } = useAuth();
   const { refresh } = useSubscription();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
-  const [checking, setChecking] = useState(false);
+  const [uiState, setUiState] = useState<VerifyUiState>('pending');
   const [activatedPlan, setActivatedPlan] = useState<string | null>(null);
-  const [errorMsg, setErrorMsg] = useState('');
   const [showManualForm, setShowManualForm] = useState(false);
   const [selarEmail, setSelarEmail] = useState(() => searchParams.get('email') || '');
   const [orderRef, setOrderRef] = useState(() => searchParams.get('ref') || searchParams.get('order_id') || '');
+  const [manualLoading, setManualLoading] = useState(false);
 
-  async function redeemSelarOrder(manual = false) {
+  const pollTimerRef = useRef<number | null>(null);
+  const attemptsRef = useRef(0);
+  const stoppedRef = useRef(false);
+
+  function stopPolling() {
+    stoppedRef.current = true;
+    if (pollTimerRef.current !== null) {
+      window.clearTimeout(pollTimerRef.current);
+      pollTimerRef.current = null;
+    }
+  }
+
+  async function runVerificationCheck(manual = false) {
     if (!user) return;
-    setChecking(true);
-    setErrorMsg('');
+    if (manual) setManualLoading(true);
+
     try {
+      // 1. Trigger on-demand merchant receipt sync (throttled server-side to prevent API abuse)
+      await supabase.functions.invoke('selar-email-sync', {
+        body: { action: 'sync' },
+      });
+
+      // 2. Attempt atomic redemption for the authenticated user
       const payload = manual
         ? { orderRef: orderRef.trim(), selarEmail: selarEmail.trim() }
-        : { silentCheck: false };
+        : { silentCheck: true };
 
       const { data, error } = await supabase.functions.invoke('selar-redeem', {
         body: payload,
       });
 
-      if (error) {
-        throw new Error(error.message || 'Could not verify Selar purchase');
+      if (!error && data?.success) {
+        stopPolling();
+        setActivatedPlan(
+          data.plan === 'business_monthly' ? 'RovaFlow Business (₦15,000/mo)' : 'RovaFlow Basic (₦3,000/mo)'
+        );
+        setUiState('confirmed');
+        await refresh();
+        return;
       }
 
-      if (data?.success) {
-        setActivatedPlan(
-          data.plan === 'business_monthly' ? 'ROVA Business (₦15,000/mo)' : 'ROVA Basic (₦3,000/mo)'
-        );
-        await refresh();
-        setTimeout(() => navigate('/app/dashboard'), 1600);
+      if (manual) {
+        setUiState('problem');
       } else {
-        setErrorMsg(data?.error || 'No unredeemed Selar payment found yet for your email.');
-        if (!manual) setShowManualForm(true);
+        attemptsRef.current += 1;
+        if (attemptsRef.current >= MAX_POLL_ATTEMPTS) {
+          stopPolling();
+          setUiState('problem');
+          setShowManualForm(true);
+        } else {
+          setUiState('retrying');
+          pollTimerRef.current = window.setTimeout(() => {
+            if (!stoppedRef.current) runVerificationCheck(false);
+          }, POLL_INTERVAL_MS);
+        }
       }
-    } catch (err: any) {
-      setErrorMsg(err?.message || 'Unable to verify your Selar purchase right now.');
-      if (!manual) setShowManualForm(true);
+    } catch {
+      if (manual) {
+        setUiState('problem');
+      } else {
+        attemptsRef.current += 1;
+        if (attemptsRef.current >= MAX_POLL_ATTEMPTS) {
+          stopPolling();
+          setUiState('problem');
+          setShowManualForm(true);
+        } else {
+          setUiState('retrying');
+          pollTimerRef.current = window.setTimeout(() => {
+            if (!stoppedRef.current) runVerificationCheck(false);
+          }, POLL_INTERVAL_MS);
+        }
+      }
     } finally {
-      setChecking(false);
+      if (manual) setManualLoading(false);
     }
   }
 
-  useEffect(() => {
-    if (!authLoading && user && !activatedPlan) {
-      redeemSelarOrder(false);
-    }
-  }, [authLoading, user?.id]);
+  function handleRetryPolling() {
+    stopPolling();
+    stoppedRef.current = false;
+    attemptsRef.current = 0;
+    setUiState('pending');
+    runVerificationCheck(false);
+  }
 
-  const currentStep = activatedPlan ? 3 : user ? 2 : 2;
+  useEffect(() => {
+    if (!authLoading && user && uiState !== 'confirmed') {
+      stoppedRef.current = false;
+      attemptsRef.current = 0;
+      setUiState('pending');
+      runVerificationCheck(false);
+    }
+    return () => stopPolling();
+  }, [authLoading, user?.id]);
 
   return (
     <div style={{
@@ -84,7 +141,6 @@ export default function SelarActivatePage() {
       position: 'relative',
       overflow: 'hidden',
     }}>
-      {/* Ambient radial glow matching ROVA auth pages */}
       <div style={{
         position: 'absolute',
         top: '-18%',
@@ -97,7 +153,6 @@ export default function SelarActivatePage() {
       }} />
 
       <div style={{ width: '100%', maxWidth: 460, position: 'relative', zIndex: 1 }}>
-        {/* Header with official ROVA Logo */}
         <div style={{ textAlign: 'center', marginBottom: 24 }}>
           <div style={{
             width: 68,
@@ -114,7 +169,7 @@ export default function SelarActivatePage() {
           }}>
             <img
               src="/icons/icon-192x192.png"
-              alt="ROVA Logo"
+              alt="RovaFlow Logo"
               style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
             />
           </div>
@@ -137,49 +192,13 @@ export default function SelarActivatePage() {
           </div>
 
           <h1 style={{ fontSize: 25, fontWeight: 800, marginBottom: 8, color: 'var(--text-primary)' }}>
-            Activate Your ROVA Plan
+            RovaFlow Subscription Activation
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-muted)', lineHeight: 1.6, margin: 0 }}>
-            Link your Selar subscription to your ROVA workspace. Monthly renewals extend automatically.
+            We verify every Selar payment on our server before unlocking your workspace.
           </p>
         </div>
 
-        {/* 3-Step Progress Bar */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr 1fr',
-          gap: 8,
-          marginBottom: 18,
-        }}>
-          {[
-            { step: 1, label: 'Paid on Selar', done: true },
-            { step: 2, label: 'Link Account', done: Boolean(activatedPlan) || Boolean(user), active: currentStep === 2 },
-            { step: 3, label: 'Plan Active', done: Boolean(activatedPlan), active: currentStep === 3 },
-          ].map((item) => (
-            <div key={item.step} style={{
-              padding: '8px 10px',
-              borderRadius: 'var(--radius-lg, 12px)',
-              background: item.done
-                ? 'rgba(16, 185, 129, 0.08)'
-                : item.active
-                  ? 'var(--accent-dim, rgba(124, 58, 237, 0.08))'
-                  : 'var(--bg-card)',
-              border: item.done
-                ? '1px solid rgba(16, 185, 129, 0.28)'
-                : item.active
-                  ? '1px solid var(--accent-border, rgba(124, 58, 237, 0.3))'
-                  : '1px solid var(--bg-border)',
-              textAlign: 'center',
-              fontSize: 12,
-              fontWeight: 600,
-              color: item.done ? '#10b981' : item.active ? 'var(--accent-light, #7c3aed)' : 'var(--text-muted)',
-            }}>
-              {item.done ? '✓ ' : `${item.step}. `}{item.label}
-            </div>
-          ))}
-        </div>
-
-        {/* Main Card */}
         <div style={{
           background: 'var(--bg-card)',
           border: '1px solid var(--bg-border)',
@@ -190,7 +209,7 @@ export default function SelarActivatePage() {
           {authLoading ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '24px 0', color: 'var(--text-secondary)' }}>
               <Loader2 size={20} className="animate-spin" />
-              <span style={{ fontSize: 14, fontWeight: 500 }}>Checking your ROVA session...</span>
+              <span style={{ fontSize: 14, fontWeight: 500 }}>Checking your RovaFlow session...</span>
             </div>
           ) : !user ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -204,8 +223,8 @@ export default function SelarActivatePage() {
                 lineHeight: 1.6,
                 textAlign: 'left',
               }}>
-                <strong style={{ color: 'var(--text-primary)' }}>One quick step:</strong> Create your ROVA account (or sign in) using the{' '}
-                <strong style={{ color: 'var(--text-primary)' }}>same email address</strong> you paid with on Selar — your 30-day plan unlocks automatically.
+                <strong style={{ color: 'var(--text-primary)' }}>Sign in or create an account</strong> using the{' '}
+                <strong style={{ color: 'var(--text-primary)' }}>same email address</strong> you used on Selar so we can verify and activate your subscription.
               </div>
 
               <Link to="/signup" style={{ textDecoration: 'none' }}>
@@ -214,7 +233,7 @@ export default function SelarActivatePage() {
                   style={{ width: '100%', justifyContent: 'center', padding: '12px 16px', fontSize: 14, fontWeight: 700 }}
                   icon={<ArrowRight size={16} />}
                 >
-                  Create ROVA Account
+                  Create RovaFlow Account
                 </Button>
               </Link>
 
@@ -227,20 +246,35 @@ export default function SelarActivatePage() {
                 </Button>
               </Link>
             </div>
-          ) : activatedPlan ? (
-            <div style={{
-              padding: 20,
-              borderRadius: 'var(--radius-lg, 14px)',
-              background: 'rgba(16, 185, 129, 0.09)',
-              border: '1px solid rgba(16, 185, 129, 0.3)',
-              color: '#10b981',
-              textAlign: 'center',
-            }}>
-              <CheckCircle2 size={32} style={{ margin: '0 auto 10px' }} />
-              <div style={{ fontWeight: 800, fontSize: 17 }}>{activatedPlan} Activated!</div>
-              <div style={{ fontSize: 13, marginTop: 6, color: 'var(--text-secondary)' }}>
-                Redirecting you to your ROVA Dashboard...
+          ) : uiState === 'confirmed' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+              <div style={{
+                padding: 20,
+                borderRadius: 'var(--radius-lg, 14px)',
+                background: 'rgba(16, 185, 129, 0.09)',
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+                color: '#10b981',
+                textAlign: 'center',
+              }}>
+                <CheckCircle2 size={34} style={{ margin: '0 auto 10px' }} />
+                <div style={{ fontWeight: 800, fontSize: 17 }}>
+                  Payment confirmed. Your RovaFlow subscription is now active.
+                </div>
+                {activatedPlan && (
+                  <div style={{ fontSize: 13, marginTop: 6, color: 'var(--text-secondary)', fontWeight: 600 }}>
+                    Active Plan: {activatedPlan}
+                  </div>
+                )}
               </div>
+
+              <Button
+                variant="primary"
+                onClick={() => navigate('/app/dashboard')}
+                style={{ width: '100%', justifyContent: 'center', padding: '12px 16px', fontWeight: 700 }}
+                icon={<ArrowRight size={16} />}
+              >
+                Continue to Dashboard
+              </Button>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -256,50 +290,65 @@ export default function SelarActivatePage() {
                 justifyContent: 'space-between',
                 gap: 8,
               }}>
-                <span>Signed in as</span>
+                <span>Account</span>
                 <strong style={{ color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                   {user.email}
                 </strong>
               </div>
 
-              {checking && (
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, padding: '12px 0', color: 'var(--text-secondary)' }}>
-                  <Loader2 size={18} className="animate-spin" />
-                  <span style={{ fontSize: 14 }}>Verifying your Selar payment...</span>
-                </div>
-              )}
-
-              {errorMsg && (
+              {(uiState === 'pending' || uiState === 'retrying') && (
                 <div style={{
+                  padding: '16px',
+                  borderRadius: 'var(--radius-lg, 12px)',
+                  background: 'var(--accent-dim, rgba(124, 58, 237, 0.08))',
+                  border: '1px solid var(--accent-border, rgba(124, 58, 237, 0.22))',
                   display: 'flex',
                   alignItems: 'flex-start',
-                  gap: 10,
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md, 10px)',
-                  background: 'var(--danger-dim, rgba(239, 68, 68, 0.08))',
-                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                  color: 'var(--danger, #ef4444)',
-                  fontSize: 13,
-                  lineHeight: 1.5,
+                  gap: 12,
                   textAlign: 'left',
                 }}>
-                  <AlertCircle size={16} style={{ flexShrink: 0, marginTop: 2 }} />
-                  <span>{errorMsg}</span>
+                  <Loader2 size={20} className="animate-spin" style={{ color: 'var(--accent-light, #7c3aed)', flexShrink: 0, marginTop: 2 }} />
+                  <div style={{ fontSize: 13.5, lineHeight: 1.55, color: 'var(--text-primary)' }}>
+                    {uiState === 'pending'
+                      ? 'Your payment is being verified. This usually takes a short time. Please keep this page open.'
+                      : "We haven't confirmed your payment yet. Please wait while we check again."}
+                  </div>
                 </div>
               )}
 
-              {!checking && (
-                <Button
-                  variant="primary"
-                  onClick={() => redeemSelarOrder(false)}
-                  style={{ width: '100%', justifyContent: 'center', padding: '12px 16px', fontWeight: 700 }}
-                  icon={<RefreshCw size={15} />}
-                >
-                  Verify &amp; Activate Subscription
-                </Button>
+              {uiState === 'problem' && (
+                <>
+                  <div style={{
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                    padding: '14px',
+                    borderRadius: 'var(--radius-md, 10px)',
+                    background: 'var(--danger-dim, rgba(239, 68, 68, 0.08))',
+                    border: '1px solid rgba(239, 68, 68, 0.25)',
+                    color: 'var(--danger, #ef4444)',
+                    fontSize: 13,
+                    lineHeight: 1.55,
+                    textAlign: 'left',
+                  }}>
+                    <AlertCircle size={17} style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>
+                      We&apos;re currently unable to verify your payment. Your payment has not been confirmed in RovaFlow. Please contact support if the issue continues.
+                    </span>
+                  </div>
+
+                  <Button
+                    variant="primary"
+                    onClick={handleRetryPolling}
+                    style={{ width: '100%', justifyContent: 'center', padding: '12px 16px', fontWeight: 700 }}
+                    icon={<RefreshCw size={15} />}
+                  >
+                    Check Again
+                  </Button>
+                </>
               )}
 
-              {!showManualForm && !checking && (
+              {!showManualForm && (
                 <button
                   type="button"
                   onClick={() => setShowManualForm(true)}
@@ -349,21 +398,17 @@ export default function SelarActivatePage() {
                   />
                   <Button
                     variant="secondary"
-                    disabled={checking || !orderRef.trim()}
-                    onClick={() => redeemSelarOrder(true)}
+                    disabled={manualLoading || !orderRef.trim()}
+                    onClick={() => runVerificationCheck(true)}
                     style={{ width: '100%', justifyContent: 'center', padding: '11px 16px' }}
                   >
-                    Verify Order Reference
+                    {manualLoading ? 'Verifying...' : 'Verify Order Reference'}
                   </Button>
                 </div>
               )}
             </div>
           )}
         </div>
-
-        <p style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', marginTop: 18 }}>
-          Need help? Contact ROVA Support from your dashboard or WhatsApp.
-        </p>
       </div>
     </div>
   );

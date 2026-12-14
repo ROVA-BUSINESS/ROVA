@@ -280,6 +280,25 @@ export default async function handler(req, res) {
         } catch (syncErr) {
           bankSyncStatus = `error:${syncErr?.message || 'timeout'}`;
         }
+
+        // Also trigger Selar receipt email sync for automatic renewals
+        try {
+          const selarCtrl = new AbortController();
+          const selarTimeout = setTimeout(() => selarCtrl.abort(), 15000);
+          await fetch(`${supabaseUrl}/functions/v1/selar-email-sync`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'apikey': supabaseKey,
+              'Authorization': `Bearer ${supabaseKey}`,
+            },
+            body: JSON.stringify({ action: 'sync' }),
+            signal: selarCtrl.signal,
+          });
+          clearTimeout(selarTimeout);
+        } catch {
+          // Non-fatal
+        }
       }
 
       return res.status(200).json({ success: true, watTime: timeStr, processed: results.length, bankSyncStatus, results });

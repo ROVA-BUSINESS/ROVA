@@ -91,6 +91,7 @@ const BudgetsPage = lazyWithRetry(() => import('./pages/accounting/BudgetsPage')
 const OpeningBalancesPage = lazyWithRetry(() => import('./pages/accounting/OpeningBalancesPage'));
 const ReferralsPage = lazyWithRetry(() => import('./pages/ReferralsPage'));
 const AdminReferralsPage = lazyWithRetry(() => import('./pages/admin/AdminReferralsPage'));
+const AdminSelarPage = lazyWithRetry(() => import('./pages/admin/AdminSelarPage'));
 const PartnerPortalPage = lazyWithRetry(() => import('./pages/partner/PartnerPortalPage'));
 const ReferralRedirectPage = lazyWithRetry(() => import('./pages/partner/ReferralRedirectPage'));
 import { isReferralSubdomain } from './lib/referralService';
@@ -309,6 +310,7 @@ export default function App() {
             <Route path="billing" element={<AdminRoute><BillingPage /></AdminRoute>} />
             <Route path="referrals" element={<AdminRoute><ReferralsPage /></AdminRoute>} />
             <Route path="admin/referrals" element={<AdminRoute><AdminReferralsPage /></AdminRoute>} />
+            <Route path="admin/selar" element={<AdminRoute><AdminSelarPage /></AdminRoute>} />
             <Route path="support" element={<SupportPage />} />
 
             {/* Financial Reports & Accounting — Owner or authorized Accountant */}
