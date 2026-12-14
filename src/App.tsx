@@ -78,6 +78,7 @@ const CompanyPage = lazyWithRetry(() => import('./pages/CompanyPage'));
 const PricingPage = lazyWithRetry(() => import('./pages/PricingPage'));
 const BillingPage = lazyWithRetry(() => import('./pages/billing/BillingPage'));
 const NoSubscriptionPage = lazyWithRetry(() => import('./pages/billing/NoSubscriptionPage'));
+const SelarActivatePage = lazyWithRetry(() => import('./pages/billing/SelarActivatePage'));
 const AutomationStudioPage = lazyWithRetry(() => import('./pages/admin/AutomationStudioPage'));
 const PublicCheckoutPage = lazyWithRetry(() => import('./pages/payment/PublicCheckoutPage'));
 const PublicInvoicePaymentPage = lazyWithRetry(() => import('./pages/payment/PublicInvoicePaymentPage'));
@@ -262,6 +263,7 @@ export default function App() {
           <Route path="/signup" element={<GuestRoute><SignupPage /></GuestRoute>} />
           <Route path="/register" element={<GuestRoute><SignupPage /></GuestRoute>} />
           <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          <Route path="/selar/activate" element={<SelarActivatePage />} />
           <Route path="/onboarding" element={<ProtectedRoute allowOnboarding><WelcomeOnboardingPage /></ProtectedRoute>} />
           <Route path="/auth/callback/gmail" element={<ProtectedRoute><GmailCallbackPage /></ProtectedRoute>} />
           <Route path="/pay/invoice/:id" element={<PublicInvoicePaymentPage />} />

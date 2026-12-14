@@ -131,6 +131,20 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       }
     }
 
+    // Auto-claim any paid Selar order matching the user's email
+    if (!activeSub && !isStaff) {
+      try {
+        const { data: selarRes } = await supabase.functions.invoke('selar-redeem', {
+          body: { silentCheck: true },
+        });
+        if (selarRes?.success && selarRes?.subscription) {
+          activeSub = selarRes.subscription;
+        }
+      } catch (err) {
+        console.error('Selar auto-claim check error:', err);
+      }
+    }
+
     setSubscription(activeSub);
     setServicePayments(svcRes.data ?? []);
     setPaymentHistory(histRes.data ?? []);
