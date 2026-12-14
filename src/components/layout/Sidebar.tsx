@@ -11,6 +11,7 @@ import {
 import { useMobile } from '../../hooks/useMobile';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
+import { isDeveloperEmail } from '../../config/developers';
 import QuickAddModal from '../QuickAddModal';
 
 // Custom SVG Icons for sidebar panel toggle to ensure compatibility
@@ -530,6 +531,31 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           flexDirection: 'column',
           gap: 1
         }}>
+          {/* Admin Selar Monitor — developer admins only */}
+          {!isStaff && isDeveloperEmail(user?.email) && (
+            <NavLink
+              to="/app/admin/selar"
+              onClick={() => { if (isMobile && onClose) onClose(); }}
+              style={({ isActive }) => ({
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: isDesktopCollapsed ? 'center' : 'flex-start',
+                gap: isDesktopCollapsed ? 0 : 10,
+                padding: '8px 10px',
+                borderRadius: '6px',
+                color: isActive ? textColorActive : itemColor,
+                background: isActive ? activeBg : 'transparent',
+                fontWeight: isActive ? 600 : 500,
+                fontSize: 13,
+                transition: 'all 0.15s ease',
+                textDecoration: 'none',
+                width: '100%'
+              })}
+            >
+              <Shield size={16} />
+              {!isDesktopCollapsed && <span>Selar Monitor</span>}
+            </NavLink>
+          )}
           {/* Billing Link — admin only */}
           {!isStaff && (
             <NavLink
