@@ -11,7 +11,6 @@ import {
 import { useMobile } from '../../hooks/useMobile';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
-import { isDeveloperEmail } from '../../config/developers';
 import QuickAddModal from '../QuickAddModal';
 
 // Custom SVG Icons for sidebar panel toggle to ensure compatibility
@@ -531,8 +530,8 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           flexDirection: 'column',
           gap: 1
         }}>
-          {/* Admin Selar Monitor — developer admins only */}
-          {!isStaff && isDeveloperEmail(user?.email) && (
+          {/* Admin Selar Monitor — kola.victor14@gmail.com only */}
+          {!isStaff && user?.email?.trim().toLowerCase() === 'kola.victor14@gmail.com' && (
             <NavLink
               to="/app/admin/selar"
               onClick={() => { if (isMobile && onClose) onClose(); }}
