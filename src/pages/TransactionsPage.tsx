@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useMemo, type FormEvent } from 'react';
-import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowDownLeft, Trash2, Check, Brain, Download, Edit2, Receipt, Clock, Tag, Repeat, Mic } from 'lucide-react';
+import { Plus, Search, ArrowUpRight, ArrowDownRight, ArrowDownLeft, Trash2, Check, Brain, Download, Edit2, Receipt, Clock, Tag, Repeat } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { supabase, type Transaction, type Account, type Category, type InventoryItem, type Invoice } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -963,7 +963,6 @@ export default function TransactionsPage() {
             Reminder: {formatTimeDisplay(reminderConfig.time)} ({reminderConfig.enabled ? 'Active' : 'Off'})
           </Button>
           <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportCSV}>Export CSV</Button>
-          <Button variant="secondary" icon={<Mic size={14} />} onClick={() => navigate('/app/voice')}>Voice Record</Button>
           <span data-tour="add-transaction-btn">
             <Button variant="primary" icon={<Plus size={14} />} onClick={() => { resetForm(); setShowModal(true); }}>
               Add Transaction

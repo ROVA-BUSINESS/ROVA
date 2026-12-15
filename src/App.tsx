@@ -58,7 +58,6 @@ const FinancialNotesPage = lazyWithRetry(() => import('./pages/statements/Financ
 const NotesPage = lazyWithRetry(() => import('./pages/notes/NotesPage'));
 const PayrollPage = lazyWithRetry(() => import('./pages/payroll/PayrollPage'));
 const AssistantPage = lazyWithRetry(() => import('./pages/AssistantPage'));
-const VoiceDictationPage = lazyWithRetry(() => import('./pages/VoiceDictationPage'));
 const InventoryPage = lazyWithRetry(() => import('./pages/inventory/InventoryPage'));
 const TeamPage = lazyWithRetry(() => import('./pages/team/TeamPage'));
 const OnboardingPage = lazyWithRetry(() => import('./pages/team/OnboardingPage'));
@@ -305,7 +304,7 @@ export default function App() {
             <Route path="expenses" element={<SubscriptionRoute><PermissionRoute permission="finance.view_expenses"><ExpensesPage /></PermissionRoute></SubscriptionRoute>} />
             <Route path="bills" element={<Navigate to="/app/expenses?tab=bills" replace />} />
             <Route path="assistant" element={<SubscriptionRoute><AssistantPage /></SubscriptionRoute>} />
-            <Route path="voice" element={<SubscriptionRoute><VoiceDictationPage /></SubscriptionRoute>} />
+            <Route path="voice" element={<Navigate to="/app/assistant?mode=voice" replace />} />
             <Route path="notes" element={<SubscriptionRoute><AdminRoute><NotesPage /></AdminRoute></SubscriptionRoute>} />
             <Route path="settings" element={<SubscriptionRoute><SettingsPage /></SubscriptionRoute>} />
             <Route path="notifications" element={<SubscriptionRoute><AdminRoute><NotificationsPage /></AdminRoute></SubscriptionRoute>} />

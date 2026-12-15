@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
+  MessageSquare,
   Mic,
   NotebookPen,
   Plus,
@@ -15,30 +16,30 @@ import {
   Trash2,
   Volume2,
 } from 'lucide-react';
-import { useAuth } from '../contexts/AuthContext';
-import { useMobile } from '../hooks/useMobile';
-import { AudioRecorder, transcribeAudioBlob } from '../lib/aiMediaService';
-import { classifyTransaction } from '../lib/deepseekClient';
-import { formatCurrency } from '../lib/format';
-import { enqueueOfflineTransaction, isNetworkError } from '../lib/offlineQueue';
+import { useAuth } from '../../contexts/AuthContext';
+import { useMobile } from '../../hooks/useMobile';
+import { AudioRecorder, transcribeAudioBlob } from '../../lib/aiMediaService';
+import { classifyTransaction } from '../../lib/deepseekClient';
+import { formatCurrency } from '../../lib/format';
+import { enqueueOfflineTransaction, isNetworkError } from '../../lib/offlineQueue';
 import {
   fetchCachedAccounts,
   fetchCachedCategories,
   invalidateOnTransactionMutation,
   makeCacheScope,
-} from '../lib/queryClient';
+} from '../../lib/queryClient';
 import {
   getAccountingLockDate,
   getLockErrorMessage,
   isDateLocked,
-} from '../lib/smeAccountingService';
-import { supabase, type Account, type BusinessNote, type Category } from '../lib/supabase';
+} from '../../lib/smeAccountingService';
+import { supabase, type Account, type BusinessNote, type Category } from '../../lib/supabase';
 import {
   parseVoiceTranscriptToDrafts,
   type ParsedVoiceDraft,
-} from '../lib/voiceTranscriptParser';
-import Button from '../components/ui/Button';
-import Card from '../components/ui/Card';
+} from '../../lib/voiceTranscriptParser';
+import Button from '../ui/Button';
+import Card from '../ui/Card';
 
 interface DraftFormRow extends ParsedVoiceDraft {
   category_id: string;
@@ -54,6 +55,10 @@ interface SavedSessionItem {
   savedAt: string;
 }
 
+interface VoiceDictationStudioProps {
+  onSendToChat?: (text: string) => void;
+}
+
 const SAMPLE_PROMPTS = [
   'Sold 3 bags of rice for 195,000 transfer, then paid 12k cash for generator fuel',
   'Customer paid 85,000 bank transfer for shop items today',
@@ -62,7 +67,7 @@ const SAMPLE_PROMPTS = [
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default function VoiceDictationPage() {
+export default function VoiceDictationStudio({ onSendToChat }: VoiceDictationStudioProps) {
   const { user, isStaff, staffData, isAdmin, can } = useAuth();
   const isMobile = useMobile();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
@@ -96,7 +101,6 @@ export default function VoiceDictationPage() {
   const sessionFinalRef = useRef('');
   const audioRecorderRef = useRef<AudioRecorder | null>(null);
 
-  // Load cached accounts & categories
   useEffect(() => {
     if (!effectiveUserId) return;
     const scope = makeCacheScope(effectiveUserId, user?.id, isStaff);
@@ -106,7 +110,6 @@ export default function VoiceDictationPage() {
     });
   }, [effectiveUserId, user?.id, isStaff]);
 
-  // Setup Web Speech API recognizer when available
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const SpeechRec = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
@@ -300,7 +303,6 @@ export default function VoiceDictationPage() {
       return;
     }
 
-    // Fallback: AudioRecorder + /api/ai/transcribe for browsers without Web Speech API
     if (isAudioRecording && audioRecorderRef.current) {
       setIsAudioRecording(false);
       setIsTranscribing(true);
@@ -538,7 +540,7 @@ export default function VoiceDictationPage() {
           entity_type: 'transaction',
           entity_id: insertedId,
           entity_label: `${payload.description} — ₦${payload.amount.toLocaleString()} (Voice Dictation)`,
-          metadata: { amount: payload.amount, type: row.type, source: 'voice_dictation_page' },
+          metadata: { amount: payload.amount, type: row.type, source: 'ai_assistant_voice_dictation' },
         });
       } catch {
         // non-fatal
@@ -595,7 +597,7 @@ export default function VoiceDictationPage() {
       const list = raw ? JSON.parse(raw) : [];
       localStorage.setItem(storageKey, JSON.stringify([noteObj, ...(Array.isArray(list) ? list : [])]));
     } catch {
-      // ignore localStorage failure
+      // ignore
     }
 
     try {
@@ -629,25 +631,25 @@ export default function VoiceDictationPage() {
   };
 
   return (
-    <div style={{ padding: isMobile ? 16 : 24, maxWidth: 980, margin: '0 auto', animation: 'fadeIn 0.25s ease' }}>
+    <div style={{ padding: isMobile ? 16 : 24, maxWidth: 920, margin: '0 auto', animation: 'fadeIn 0.25s ease' }}>
       {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 18 }}>
         <div>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--accent-light)', marginBottom: 4 }}>
             <Mic size={13} /> Hands-Free Dictation Recorder
           </div>
-          <h1 style={{ fontSize: 23, fontWeight: 800, margin: 0 }}>Voice-to-Speech Recording</h1>
+          <h2 style={{ fontSize: 21, fontWeight: 800, margin: 0 }}>Speak to Record Transactions</h2>
           <p style={{ color: 'var(--text-secondary)', fontSize: 13, margin: '4px 0 0' }}>
-            Speak your sales, expenses, or business notes naturally instead of typing — ROVA extracts structured entries ready to save.
+            Dictate sales, expenses, or business notes instead of typing — ROVA extracts structured entries ready to save.
           </p>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <label style={{ fontSize: 12, color: 'var(--text-muted)' }} htmlFor="voice-lang-select">
+          <label style={{ fontSize: 12, color: 'var(--text-muted)' }} htmlFor="assistant-voice-lang">
             Accent:
           </label>
           <select
-            id="voice-lang-select"
+            id="assistant-voice-lang"
             value={speechLang}
             onChange={(e) => setSpeechLang(e.target.value as 'en-NG' | 'en-GB' | 'en-US')}
             style={{ ...inputStyle, width: 'auto', padding: '6px 10px', fontSize: 12.5 }}
@@ -660,7 +662,7 @@ export default function VoiceDictationPage() {
       </div>
 
       {/* Main Recorder Card */}
-      <Card style={{ padding: isMobile ? 16 : 22, marginBottom: 20 }}>
+      <Card style={{ padding: isMobile ? 16 : 22, marginBottom: 18 }}>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14, textAlign: 'center', paddingBottom: 18, borderBottom: '1px solid var(--bg-border)' }}>
           <button
             type="button"
@@ -713,7 +715,6 @@ export default function VoiceDictationPage() {
             )}
           </div>
 
-          {/* Sample prompts */}
           <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 6, maxWidth: 760 }}>
             {SAMPLE_PROMPTS.map((sample) => (
               <button
@@ -793,8 +794,19 @@ export default function VoiceDictationPage() {
                 disabled={!transcript.trim()}
                 onClick={handleSaveAsNote}
               >
-                Save Transcript as Note
+                Save as Note
               </Button>
+              {onSendToChat && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<MessageSquare size={14} />}
+                  disabled={!transcript.trim()}
+                  onClick={() => onSendToChat(transcript.trim())}
+                >
+                  Send to AI Chat
+                </Button>
+              )}
             </div>
             <Button
               variant="secondary"
@@ -829,14 +841,13 @@ export default function VoiceDictationPage() {
         </div>
       )}
 
-      {/* Extracted Editable Drafts */}
       {(drafts.length > 0 || transcript.trim()) && (
-        <Card style={{ padding: isMobile ? 16 : 20, marginBottom: 20 }}>
+        <Card style={{ padding: isMobile ? 16 : 20, marginBottom: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
             <div>
-              <h2 style={{ fontSize: 16, fontWeight: 700, margin: 0 }}>
+              <h3 style={{ fontSize: 15.5, fontWeight: 700, margin: 0 }}>
                 Ready to Save ({drafts.length} {drafts.length === 1 ? 'entry' : 'entries'})
-              </h2>
+              </h3>
               <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
                 Money In: <strong style={{ color: '#10b981' }}>{formatCurrency(activeTotal.inSum)}</strong> · Money Out:{' '}
                 <strong style={{ color: '#ef4444' }}>{formatCurrency(activeTotal.outSum)}</strong>
@@ -860,7 +871,7 @@ export default function VoiceDictationPage() {
           </div>
 
           {drafts.length === 0 ? (
-            <div style={{ padding: 16, borderRadius: 10, background: 'var(--bg-elevated)', fontSize: 13, color: 'var(--text-muted)' }}>
+            <div style={{ padding: 14, borderRadius: 10, background: 'var(--bg-elevated)', fontSize: 13, color: 'var(--text-muted)' }}>
               No amount detected yet. Include a Naira amount (like &ldquo;25,000&rdquo; or &ldquo;50k&rdquo;) and click <strong>Extract Transactions</strong>, or click <strong>Add Row</strong>.
             </div>
           ) : (
@@ -1035,13 +1046,12 @@ export default function VoiceDictationPage() {
         </Card>
       )}
 
-      {/* Session Saved History */}
       {savedItems.length > 0 && (
         <Card style={{ padding: isMobile ? 16 : 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-            <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>
               Saved This Session ({savedItems.length})
-            </h2>
+            </h3>
             <Link
               to="/app/transactions"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 13, fontWeight: 600, color: 'var(--accent-light)', textDecoration: 'none' }}

@@ -2,6 +2,8 @@ import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import RobotIcon from "../components/ui/RobotIcon";
 import FormattedAiMessage from '../components/assistant/FormattedAiMessage';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import VoiceDictationStudio from '../components/assistant/VoiceDictationStudio';
 import {
   Send,
   Plus,
@@ -262,6 +264,14 @@ function renderFormattedContent(text: string) {
 }
 
 export default function AssistantPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [assistantTab, setAssistantTab] = useState<'chat' | 'voice'>(() =>
+    searchParams.get('mode') === 'voice' ? 'voice' : 'chat'
+  );
+  useEffect(() => {
+    if (searchParams.get('mode') === 'voice') setAssistantTab('voice');
+  }, [searchParams]);
+
   const [waPromoComingSoon, setWaPromoComingSoon] = useState(false);
   const isMobile = useMobile(900);
 
@@ -331,9 +341,9 @@ export default function AssistantPage() {
       recognition.maxAlternatives = 1;
 
       try {
-        recognition.lang = navigator.language || 'en-US';
+        recognition.lang = navigator.language || 'en-NG';
       } catch {
-        recognition.lang = 'en-US';
+        recognition.lang = 'en-NG';
       }
 
       recognition.onresult = (event: any) => {
@@ -948,6 +958,65 @@ export default function AssistantPage() {
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            {/* Mode Switcher: AI Chat vs Voice Dictation */}
+            <div
+              style={{
+                display: 'inline-flex',
+                padding: 3,
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--bg-border)',
+                gap: 2,
+              }}
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  setAssistantTab('chat');
+                  setSearchParams({});
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: 'none',
+                  background: assistantTab === 'chat' ? 'var(--accent-primary)' : 'transparent',
+                  color: assistantTab === 'chat' ? '#ffffff' : 'var(--text-secondary)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <MessageSquare size={12} />
+                <span>AI Chat</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setAssistantTab('voice');
+                  setSearchParams({ mode: 'voice' });
+                }}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 5,
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  border: 'none',
+                  background: assistantTab === 'voice' ? 'var(--accent-primary)' : 'transparent',
+                  color: assistantTab === 'voice' ? '#ffffff' : 'var(--text-secondary)',
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <Mic size={12} />
+                <span>Voice Dictation</span>
+              </button>
+            </div>
+
             <button
               onClick={handleRefresh}
               title="Refresh financial data snapshot"
@@ -969,6 +1038,20 @@ export default function AssistantPage() {
             </button>
           </div>
         </header>
+
+        {assistantTab === 'voice' ? (
+          <div style={{ flex: 1, overflowY: 'auto' }}>
+            <VoiceDictationStudio
+              onSendToChat={(dictated) => {
+                setInput((prev) => (prev.trim() ? `${prev.trim()} ${dictated}` : dictated));
+                setAssistantTab('chat');
+                setSearchParams({});
+                setTimeout(() => textareaRef.current?.focus(), 60);
+              }}
+            />
+          </div>
+        ) : (
+        <>
 
         {/* Messages Thread Container */}
         <div
@@ -1812,6 +1895,8 @@ export default function AssistantPage() {
 
           </div>
         </div>
+        </>
+        )}
       </main>
 
       {/* Global animations */}
