@@ -480,8 +480,14 @@ async function main() {
         <ul>
           <li>Zero banking passwords or ATM PINs required — read-only bank email alerts and CSV/PDF statement imports.</li>
           <li>Balanced double-entry ledger separating revenue, operating expenses, assets, and withheld PAYE/Pension liabilities.</li>
-          <li>Offline-resilient PWA caching and deployment recovery built for slow or fluctuating mobile networks.</li>
-          <li>Database-isolated workspaces, role-based staff permissions, and transparent CSV/Excel/PDF exports.</li>
+          <li>Offline-resilient PWA caching, WhatsApp AI/voice capture, and automatic deployment chunk recovery built for weak Nigerian networks.</li>
+          <li>Database-isolated workspaces, role-based staff permissions, audit logs, and transparent CSV/Excel/PDF exports.</li>
+        </ul>
+        <h2>Module-Level Checks &amp; Business Continuity</h2>
+        <ul>
+          <li>AI Bank Statement classification blocks blind confirmations on uncertain transfers, merges counterparties by Inflow/Outflow direction, and keeps narrations visible.</li>
+          <li>Payroll uses effective-dated rule engines (PITA_2011 and NTA_2025) validated on the server before approval.</li>
+          <li>Lost phone or device change restores your full encrypted cloud ledger immediately on login.</li>
         </ul>
       </main>`,
     })

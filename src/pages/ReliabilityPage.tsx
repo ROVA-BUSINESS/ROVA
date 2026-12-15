@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowRight,
+  CheckCircle2,
   ChevronDown,
   Cloud,
   Database,
   FileCheck2,
+  Layers,
   Lock,
+  Mail,
   Menu,
   MessageSquare,
   RefreshCw,
+  Server,
   ShieldCheck,
+  Smartphone,
+  Users,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -78,6 +85,107 @@ const TIMELINE = [
   },
 ];
 
+const WORKFLOW_SAFEGUARDS = [
+  {
+    icon: Layers,
+    module: 'Bank Statements & AI Classification',
+    title: 'AI never guesses silently when unsure',
+    points: [
+      'Repeated transfers from the same sender are grouped separately for Money In vs. Money Out.',
+      'Full bank narrations and sender descriptions stay visible—nothing important is hidden behind summaries.',
+      'Low-confidence items block blind Confirm & Apply and highlight suggested options for human verification.',
+    ],
+  },
+  {
+    icon: Server,
+    module: 'Payroll & NTA 2025 Engine',
+    title: 'Server-validated calculations & effective-dated history',
+    points: [
+      'Payroll deductions (PAYE, 8% employee / 10% employer pension, NHF, Rent Relief) use effective-dated rule versions.',
+      'Backend validation verifies totals before approval so browser bugs cannot alter statutory deductions.',
+      'Withheld PAYE and Pension post to liability accounts—never double-counted as extra business expenses.',
+    ],
+  },
+  {
+    icon: CheckCircle2,
+    module: 'Invoices, Receipts & Settlements',
+    title: 'Verified cash vs. credit separation',
+    points: [
+      'Invoices stay tracked under receivables until real payment or verified Paystack settlement arrives.',
+      'Receipts, invoices, and credit notes connect cleanly to inventory quantities and customer balances.',
+      'No manual cash confusion: walk-in cash, POS settlements, and bank transfers reconcile side by side.',
+    ],
+  },
+  {
+    icon: Users,
+    module: 'Teams, Permissions & Audit Logs',
+    title: 'Accountability across owners, managers, and accountants',
+    points: [
+      'Invite staff with specific role permissions instead of sharing the business owner password.',
+      'Sensitive payroll salaries, edits, approvals, and generated documents maintain traceable audit trails.',
+      'Archive departing staff anytime without deleting historical transactions they handled.',
+    ],
+  },
+];
+
+const RECOVERY_SCENARIOS = [
+  {
+    icon: Smartphone,
+    scenario: 'Your phone is stolen, broken, or resets',
+    protection:
+      'Your ledger is safely stored in encrypted cloud infrastructure, not trapped in one handset. Sign in on another phone or laptop and your full history, debtors, and stock reappear immediately.',
+  },
+  {
+    icon: WifiOff,
+    scenario: 'Network drops in the shop or power goes out',
+    protection:
+      'Local PWA caching keeps core screens responsive, voice/text & WhatsApp AI let you record quickly on minimal data, and bank email alerts + CSV statements catch up any missed afternoon entries.',
+  },
+  {
+    icon: AlertTriangle,
+    scenario: 'A RovaFlow software update deploys mid-workday',
+    protection:
+      'Automatic chunk-recovery detects old cached scripts after live updates and refreshes smoothly—preventing broken white screens or stuck login errors.',
+  },
+  {
+    icon: FileCheck2,
+    scenario: 'You switch accountants or leave RovaFlow',
+    protection:
+      'Zero data lock-in. Export your Trial Balance, General Ledger, P&L, Balance Sheet, payslips, payroll Excel (.xlsx) workbook, and state PAYE CSVs cleanly anytime.',
+  },
+];
+
+const RELIABILITY_COMPARISON = [
+  {
+    area: 'Survives phone loss, fire, or water damage',
+    paper: 'No — records lost permanently',
+    excel: 'Only if manually backed up',
+    foreign: 'Yes (cloud hosted)',
+    rova: 'Yes — encrypted cloud ledger + instant restore',
+  },
+  {
+    area: 'OPay, PalmPay, Moniepoint & Nigerian bank alerts',
+    paper: 'No — manual writing',
+    excel: 'Manual copy & paste',
+    foreign: 'Mostly unsupported in Nigeria',
+    rova: 'Built-in alert guides + CSV/PDF AI grouping',
+  },
+  {
+    area: 'Weak Nigerian mobile data resilience',
+    paper: 'Offline only',
+    excel: 'Hard to edit on phone',
+    foreign: 'Heavy pages fail on slow 3G/4G',
+    rova: 'PWA cache + WhatsApp AI + voice + CSV sync',
+  },
+  {
+    area: 'True double-entry & NTA 2025 / PAYE readiness',
+    paper: 'No double-entry or tax math',
+    excel: 'Formulas break easily',
+    foreign: 'Foreign tax logic (IRS / HMRC)',
+    rova: 'Balanced COA + NTA 2025 rules & LIRS/State exports',
+  },
+];
+
 const RELIABILITY_FAQS = [
   {
     question: 'When did RovaFlow start, and who operates it?',
@@ -103,6 +211,21 @@ const RELIABILITY_FAQS = [
     question: 'How does RovaFlow prevent accounting mistakes in payroll and tax filings?',
     answer:
       'Core calculations use effective-dated rule engines validated on the backend, employee tax/pension withholdings post as liabilities rather than double-counted business expenses, and statutory trackers require explicit user verification and proof before marking any return filed or paid.',
+  },
+  {
+    question: 'What if the AI is not sure how to classify a bank statement transfer?',
+    answer:
+      'RovaFlow never forces blind automation on uncertain transfers. When AI confidence is uncertain, it leaves confirmation explicit, shows the bank narrations alongside grouped counterparties, and keeps Money In and Money Out separate so you stay in control.',
+  },
+  {
+    question: 'Can multiple staff members record sales at the same time without seeing sensitive salaries?',
+    answer:
+      'Yes. On RovaFlow Business, owners assign role-based permissions so shop staff can log daily transactions or view allowed modules while financial reports, settings, and payroll salaries remain restricted.',
+  },
+  {
+    question: 'Will historical 2025 payroll or tax records change when new 2026 rules apply?',
+    answer:
+      'No. Payroll calculations resolve by effective-date rule version (preserving historical PITA_2011 rules alongside NTA_2025 rules), so past runs remain reproducible for audits.',
   },
 ];
 
@@ -468,6 +591,174 @@ export default function ReliabilityPage() {
           </div>
         </section>
 
+        {/* Workflow-Level Operational Reliability (Black) */}
+        <section className="rva-sec-black" style={{ padding: '72px 0' }}>
+          <div className="rva-wrap">
+            <div style={{ maxWidth: 720, marginBottom: 34 }}>
+              <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#c4b5fd', marginBottom: 10 }}>
+                Module-by-Module Safeguards
+              </div>
+              <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 12 }}>
+                Built-in accuracy checks across every RovaFlow module
+              </h2>
+              <p style={{ color: 'var(--muted-dark-bg)', fontSize: 15.5, lineHeight: 1.65, margin: 0 }}>
+                Software reliability is only half the story—financial reliability means every naira across banking, invoicing, payroll, and taxes adds up cleanly without silent errors.
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+                gap: 18,
+              }}
+            >
+              {WORKFLOW_SAFEGUARDS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.module}
+                    style={{
+                      padding: '24px 22px',
+                      borderRadius: 16,
+                      background: '#16161b',
+                      border: '1px solid rgba(255,255,255,0.12)',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 10,
+                          background: 'rgba(196,181,253,0.12)',
+                          border: '1px solid rgba(196,181,253,0.28)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          color: '#c4b5fd',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Icon size={17} />
+                      </div>
+                      <span style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: '#c4b5fd' }}>
+                        {item.module}
+                      </span>
+                    </div>
+                    <h3 style={{ fontSize: 18, fontWeight: 600, color: '#ffffff', margin: 0 }}>
+                      {item.title}
+                    </h3>
+                    <ul style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 8, color: 'var(--muted-dark-bg)', fontSize: 13.8, lineHeight: 1.6 }}>
+                      {item.points.map((pt) => (
+                        <li key={pt}>{pt}</li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Failure Recovery & Comparison Table (White) */}
+        <section className="rva-sec-white" style={{ padding: '72px 0' }}>
+          <div className="rva-wrap">
+            <div style={{ maxWidth: 700, marginBottom: 32 }}>
+              <h2 className="rva-h2" style={{ marginBottom: 10 }}>
+                What happens when things go wrong in real life?
+              </h2>
+              <p style={{ color: 'var(--muted-light-bg)', fontSize: 15.5, margin: 0, lineHeight: 1.65 }}>
+                Devices break, power goes out, and teams change. RovaFlow is designed so real-world disruptions in Nigeria never erase your financial records.
+              </p>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+                gap: 16,
+                marginBottom: 48,
+              }}
+            >
+              {RECOVERY_SCENARIOS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.scenario}
+                    style={{
+                      padding: '22px 20px',
+                      borderRadius: 14,
+                      background: '#fafafa',
+                      border: '1px solid #e4e4e7',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 10,
+                        background: '#ffffff',
+                        border: '1px solid #e4e4e7',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#5b21b6',
+                        marginBottom: 12,
+                      }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <h3 style={{ fontSize: 16.5, fontWeight: 600, color: '#111113', margin: '0 0 8px' }}>
+                      {item.scenario}
+                    </h3>
+                    <p style={{ fontSize: 13.8, color: '#52525b', lineHeight: 1.6, margin: 0 }}>
+                      {item.protection}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Side-by-side Reliability Comparison */}
+            <div style={{ marginBottom: 14 }}>
+              <h3 style={{ fontFamily: 'Instrument Sans, Geist, sans-serif', fontSize: 22, fontWeight: 600, color: '#111113', margin: '0 0 6px' }}>
+                How RovaFlow compares on day-to-day Nigerian reliability
+              </h3>
+              <p style={{ color: '#52525b', fontSize: 14.5, margin: '0 0 18px' }}>
+                Comparing everyday dependability across paper notebooks, spreadsheets, foreign USD software, and RovaFlow.
+              </p>
+            </div>
+            <div style={{ overflowX: 'auto', borderRadius: 14, border: '1px solid #e4e4e7' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, minWidth: 680 }}>
+                <thead>
+                  <tr style={{ background: '#f4f4f6', textAlign: 'left', color: '#111113' }}>
+                    <th style={{ padding: '13px 16px', fontWeight: 700, borderBottom: '1px solid #e4e4e7' }}>Reliability Area</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 600, borderBottom: '1px solid #e4e4e7' }}>Paper Books</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 600, borderBottom: '1px solid #e4e4e7' }}>Spreadsheets</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 600, borderBottom: '1px solid #e4e4e7' }}>Foreign USD Apps</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 700, borderBottom: '1px solid #e4e4e7', color: '#5b21b6' }}>RovaFlow</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {RELIABILITY_COMPARISON.map((row) => (
+                    <tr key={row.area} style={{ background: '#ffffff' }}>
+                      <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113', borderBottom: '1px solid #e4e4e7' }}>{row.area}</td>
+                      <td style={{ padding: '13px 16px', color: '#52525b', borderBottom: '1px solid #e4e4e7' }}>{row.paper}</td>
+                      <td style={{ padding: '13px 16px', color: '#52525b', borderBottom: '1px solid #e4e4e7' }}>{row.excel}</td>
+                      <td style={{ padding: '13px 16px', color: '#52525b', borderBottom: '1px solid #e4e4e7' }}>{row.foreign}</td>
+                      <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113', background: '#faf5ff', borderBottom: '1px solid #e4e4e7' }}>{row.rova}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         {/* Reliability FAQ */}
         <section className="rva-sec-black" style={{ padding: '68px 0' }}>
           <div className="rva-wrap" style={{ maxWidth: 860 }}>
@@ -475,7 +766,7 @@ export default function ReliabilityPage() {
               Common questions about RovaFlow reliability
             </h2>
             <p style={{ color: 'var(--muted-dark-bg)', fontSize: 15, margin: '0 0 28px' }}>
-              Straightforward answers on how we started, how your data is protected, and what happens offline.
+              Straightforward answers on how we started in early 2026, how your data is protected, and what happens offline.
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -528,6 +819,42 @@ export default function ReliabilityPage() {
                   </div>
                 );
               })}
+            </div>
+
+            <div
+              style={{
+                marginTop: 28,
+                padding: '20px 22px',
+                borderRadius: 14,
+                background: '#16161b',
+                border: '1px solid rgba(255,255,255,0.14)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 14,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600, color: '#ffffff' }}>
+                  Need to verify a specific accounting or security question?
+                </div>
+                <div style={{ fontSize: 13.5, color: 'var(--muted-dark-bg)', marginTop: 4 }}>
+                  Reach our Lagos team directly on WhatsApp (09138810246) or by email.
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                <a
+                  href="mailto:Officialrovabusiness@gmail.com"
+                  className="rva-btn"
+                  style={{ borderColor: 'rgba(255,255,255,0.22)', color: '#ffffff' }}
+                >
+                  <Mail size={14} /> Email Support
+                </a>
+                <Link to="/blog" className="rva-btn rva-btn-white">
+                  Read 30 SME Guides
+                </Link>
+              </div>
             </div>
           </div>
         </section>
