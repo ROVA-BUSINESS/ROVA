@@ -6,7 +6,7 @@ import {
   Settings, LogOut, BookOpen,
   ChevronDown, ChevronRight, ChevronsUpDown,
   Users, Package, Shield, X, NotebookPen, Gift,
-  TrendingDown, LifeBuoy
+  TrendingDown, LifeBuoy, Mic
 } from 'lucide-react';
 import { useMobile } from '../../hooks/useMobile';
 import { useAuth } from '../../contexts/AuthContext';
@@ -80,6 +80,7 @@ const mainNavItems: NavGroupItem[] = [
   { type: 'link', to: '/app/expenses', icon: TrendingDown, label: 'Bills & Expenses' },
   { type: 'link', to: '/app/reports', icon: BarChart2, label: 'Reports Hub' },
   { type: 'link', to: '/app/assistant', icon: RobotIcon, label: 'AI Assistant' },
+  { type: 'link', to: '/app/voice', icon: Mic, label: 'Voice Record' },
   { type: 'link', to: '/app/notes', icon: NotebookPen, label: 'Notes Pad' },
   { type: 'link', to: '/app/referrals', icon: Gift, label: 'Refer & Earn' },
   { type: 'link', to: '/app/accounting', icon: BookOpen, label: 'Accounting Hub' },
@@ -146,6 +147,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
         if (item.to === '/app/reports') return can('finance.view_reports') ? item : null;
         if (item.to === '/app/accounting') return can('finance.view_reports') || can('finance.view_profit_loss') || can('assets.view') ? item : null;
         if (item.to === '/app/assistant') return item;
+        if (item.to === '/app/voice') return can('transactions.create') || can('transactions.view') ? item : null;
         return null;
       }
       if (item.key === 'operations') {
