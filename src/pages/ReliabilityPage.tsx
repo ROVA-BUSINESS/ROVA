@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  Activity,
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
@@ -8,13 +9,16 @@ import {
   Cloud,
   Database,
   FileCheck2,
+  KeyRound,
   Layers,
   Lock,
   Mail,
   Menu,
   MessageSquare,
   RefreshCw,
+  Scale,
   Server,
+  ShieldAlert,
   ShieldCheck,
   Smartphone,
   Users,
@@ -152,6 +156,72 @@ const RECOVERY_SCENARIOS = [
     scenario: 'You switch accountants or leave RovaFlow',
     protection:
       'Zero data lock-in. Export your Trial Balance, General Ledger, P&L, Balance Sheet, payslips, payroll Excel (.xlsx) workbook, and state PAYE CSVs cleanly anytime.',
+  },
+];
+
+const SERVICE_COMPONENTS = [
+  {
+    subsystem: 'Core Web App & Mobile PWA',
+    role: 'Dashboard, invoicing, inventory, ledger & reports',
+    control: 'Edge CDN delivery, local shell caching & automatic versioned chunk recovery',
+    verification: 'Built cleanly via Vite + React with error boundary fallback',
+  },
+  {
+    subsystem: 'Database & Workspace Isolation',
+    role: 'Transactions, journals, customers, payroll & tax records',
+    control: 'PostgreSQL Row-Level Security (RLS) isolating every business workspace by auth ID',
+    verification: 'TLS encrypted transit + per-table user-scoped policies',
+  },
+  {
+    subsystem: 'Bank Sync & AI Statement Parser',
+    role: 'Alert email ingestion + CSV/PDF statement classification',
+    control: 'Read-only access (zero banking passwords), direction-aware counterparty grouping',
+    verification: 'Explicit human confirmation required on low-confidence items',
+  },
+  {
+    subsystem: 'Paystack Checkout & Webhooks',
+    role: 'Subscription billing & public invoice payment links',
+    control: 'PCI-DSS card/transfer processing delegated directly to Paystack',
+    verification: 'Cryptographic signature verification & duplicate-reference protection',
+  },
+  {
+    subsystem: 'Payroll & NTA 2025 Compliance Engine',
+    role: 'Employee salaries, PAYE, Pension (8%/10%), NHF, NSITF, ITF & 72 docs',
+    control: 'Effective-dated rules (PITA_2011 & NTA_2025) + backend calculation validation',
+    verification: 'Balanced double-entry COA journal posting + audit logs',
+  },
+  {
+    subsystem: 'Multi-Channel Capture (WhatsApp AI & Voice)',
+    role: 'Low-data sales/expense logging & quick balance questions',
+    control: 'Lightweight mobile & messaging paths so slow 3G/4G never stalls shop capture',
+    verification: 'Synced into the same central ledger as web & bank statements',
+  },
+];
+
+const DATA_GOVERNANCE = [
+  {
+    icon: Lock,
+    title: 'Encryption in Transit & Zero Credential Custody',
+    detail:
+      'All communication between your device, RovaFlow APIs, and cloud storage runs over HTTPS/TLS encryption. RovaFlow never requests, sees, or stores your bank internet login password, ATM PIN, or transfer token.',
+  },
+  {
+    icon: KeyRound,
+    title: 'Database-Enforced Least Privilege (RLS + RBAC)',
+    detail:
+      'Row-Level Security policies ensure Workspace A can never read or modify Workspace B. Within Business accounts, role-based access controls restrict sensitive payroll salaries, tax tools, and owner settings.',
+  },
+  {
+    icon: Scale,
+    title: 'NDPA Privacy Alignment & 6-Year Record Retention',
+    detail:
+      'Built for Nigerian statutory record-keeping expectations: keep financial statements, invoices, receipts, and payroll archives accessible and exportable for multi-year Nigerian tax & CAC audits in line with our Privacy Policy.',
+  },
+  {
+    icon: ShieldAlert,
+    title: 'Responsible Security & Issue Escalation',
+    detail:
+      'If you suspect unauthorized account access, spot a calculation discrepancy, or need to report a security concern, our engineering team investigates reports sent to Officialrovabusiness@gmail.com.',
   },
 ];
 
@@ -421,6 +491,43 @@ export default function ReliabilityPage() {
                   Read safety &amp; bank-sync guide
                 </Link>
               </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  gap: 8,
+                  marginTop: 22,
+                  paddingTop: 18,
+                  borderTop: '1px solid #e4e4e7',
+                  fontSize: 12.5,
+                }}
+              >
+                {[
+                  { href: '#track-record', label: 'Early 2026 Track Record' },
+                  { href: '#architecture', label: 'Architecture Pillars' },
+                  { href: '#module-safeguards', label: 'Module Safeguards' },
+                  { href: '#service-matrix', label: 'Service Matrix & Governance' },
+                  { href: '#recovery', label: 'Recovery & Comparison' },
+                  { href: '#reliability-faq', label: 'FAQ & Disclosure' },
+                ].map((anchor) => (
+                  <a
+                    key={anchor.href}
+                    href={anchor.href}
+                    style={{
+                      padding: '5px 11px',
+                      borderRadius: 999,
+                      background: '#f4f4f6',
+                      border: '1px solid #e4e4e7',
+                      color: '#27272a',
+                      textDecoration: 'none',
+                      fontWeight: 500,
+                    }}
+                  >
+                    {anchor.label}
+                  </a>
+                ))}
+              </div>
             </div>
 
             <div
@@ -460,7 +567,7 @@ export default function ReliabilityPage() {
         </section>
 
         {/* Origin & Timeline */}
-        <section className="rva-sec-black" style={{ padding: '68px 0' }}>
+        <section id="track-record" className="rva-sec-black" style={{ padding: '68px 0' }}>
           <div className="rva-wrap">
             <div style={{ maxWidth: 720, marginBottom: 34 }}>
               <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#c4b5fd', marginBottom: 10 }}>
@@ -507,7 +614,7 @@ export default function ReliabilityPage() {
         </section>
 
         {/* Architecture & Reliability Pillars */}
-        <section className="rva-sec-white" style={{ padding: '72px 0' }}>
+        <section id="architecture" className="rva-sec-white" style={{ padding: '72px 0' }}>
           <div className="rva-wrap">
             <div style={{ maxWidth: 680, marginBottom: 34 }}>
               <h2 className="rva-h2" style={{ marginBottom: 10 }}>
@@ -592,7 +699,7 @@ export default function ReliabilityPage() {
         </section>
 
         {/* Workflow-Level Operational Reliability (Black) */}
-        <section className="rva-sec-black" style={{ padding: '72px 0' }}>
+        <section id="module-safeguards" className="rva-sec-black" style={{ padding: '72px 0' }}>
           <div className="rva-wrap">
             <div style={{ maxWidth: 720, marginBottom: 34 }}>
               <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#c4b5fd', marginBottom: 10 }}>
@@ -664,8 +771,94 @@ export default function ReliabilityPage() {
           </div>
         </section>
 
-        {/* Failure Recovery & Comparison Table (White) */}
-        <section className="rva-sec-white" style={{ padding: '72px 0' }}>
+        {/* Platform Component Matrix & Security Governance (White -> Black alternating via cards + clean layout) */}
+        <section id="service-matrix" className="rva-sec-white" style={{ padding: '72px 0', borderBottom: '1px solid var(--border-light)' }}>
+          <div className="rva-wrap">
+            <div style={{ maxWidth: 740, marginBottom: 28 }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, letterSpacing: '0.07em', textTransform: 'uppercase', color: '#5b21b6', marginBottom: 8 }}>
+                <Activity size={14} /> Platform Architecture &amp; Controls
+              </div>
+              <h2 className="rva-h2" style={{ marginBottom: 10 }}>
+                Service coverage matrix &amp; data governance standards
+              </h2>
+              <p style={{ color: 'var(--muted-light-bg)', fontSize: 15.5, margin: 0, lineHeight: 1.65 }}>
+                Every subsystem inside RovaFlow is designed around isolation, verifiable calculations, and zero credential custody.
+              </p>
+            </div>
+
+            <div style={{ overflowX: 'auto', borderRadius: 14, border: '1px solid #e4e4e7', marginBottom: 42 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13.5, minWidth: 720 }}>
+                <thead>
+                  <tr style={{ background: '#f4f4f6', textAlign: 'left', color: '#111113' }}>
+                    <th style={{ padding: '13px 16px', fontWeight: 700, borderBottom: '1px solid #e4e4e7' }}>Platform Component</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 600, borderBottom: '1px solid #e4e4e7' }}>What It Handles</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 600, borderBottom: '1px solid #e4e4e7' }}>Reliability &amp; Isolation Control</th>
+                    <th style={{ padding: '13px 16px', fontWeight: 600, borderBottom: '1px solid #e4e4e7' }}>Verification Standard</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {SERVICE_COMPONENTS.map((comp) => (
+                    <tr key={comp.subsystem} style={{ background: '#ffffff' }}>
+                      <td style={{ padding: '13px 16px', fontWeight: 600, color: '#111113', borderBottom: '1px solid #e4e4e7' }}>{comp.subsystem}</td>
+                      <td style={{ padding: '13px 16px', color: '#52525b', borderBottom: '1px solid #e4e4e7' }}>{comp.role}</td>
+                      <td style={{ padding: '13px 16px', color: '#52525b', borderBottom: '1px solid #e4e4e7' }}>{comp.control}</td>
+                      <td style={{ padding: '13px 16px', color: '#111113', fontWeight: 500, background: '#faf5ff', borderBottom: '1px solid #e4e4e7' }}>{comp.verification}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+                gap: 16,
+              }}
+            >
+              {DATA_GOVERNANCE.map((gov) => {
+                const Icon = gov.icon;
+                return (
+                  <div
+                    key={gov.title}
+                    style={{
+                      padding: '22px 20px',
+                      borderRadius: 14,
+                      background: '#fafafa',
+                      border: '1px solid #e4e4e7',
+                    }}
+                  >
+                    <div
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 10,
+                        background: '#ffffff',
+                        border: '1px solid #e4e4e7',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        color: '#5b21b6',
+                        marginBottom: 12,
+                      }}
+                    >
+                      <Icon size={18} />
+                    </div>
+                    <h3 style={{ fontSize: 16.5, fontWeight: 600, color: '#111113', margin: '0 0 8px' }}>
+                      {gov.title}
+                    </h3>
+                    <p style={{ fontSize: 13.8, color: '#52525b', lineHeight: 1.65, margin: 0 }}>
+                      {gov.detail}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Failure Recovery & Comparison Table */}
+        <section id="recovery" className="rva-sec-white" style={{ padding: '72px 0' }}>
           <div className="rva-wrap">
             <div style={{ maxWidth: 700, marginBottom: 32 }}>
               <h2 className="rva-h2" style={{ marginBottom: 10 }}>
@@ -760,7 +953,7 @@ export default function ReliabilityPage() {
         </section>
 
         {/* Reliability FAQ */}
-        <section className="rva-sec-black" style={{ padding: '68px 0' }}>
+        <section id="reliability-faq" className="rva-sec-black" style={{ padding: '68px 0' }}>
           <div className="rva-wrap" style={{ maxWidth: 860 }}>
             <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 10 }}>
               Common questions about RovaFlow reliability
@@ -824,7 +1017,7 @@ export default function ReliabilityPage() {
             <div
               style={{
                 marginTop: 28,
-                padding: '20px 22px',
+                padding: '22px 24px',
                 borderRadius: 14,
                 background: '#16161b',
                 border: '1px solid rgba(255,255,255,0.14)',
@@ -832,27 +1025,29 @@ export default function ReliabilityPage() {
                 alignItems: 'center',
                 justifyContent: 'space-between',
                 flexWrap: 'wrap',
-                gap: 14,
+                gap: 16,
               }}
             >
-              <div>
-                <div style={{ fontSize: 15, fontWeight: 600, color: '#ffffff' }}>
-                  Need to verify a specific accounting or security question?
+              <div style={{ maxWidth: 520 }}>
+                <div style={{ fontSize: 15.5, fontWeight: 600, color: '#ffffff' }}>
+                  Need to verify a security control or report an issue?
                 </div>
-                <div style={{ fontSize: 13.5, color: 'var(--muted-dark-bg)', marginTop: 4 }}>
-                  Reach our Lagos team directly on WhatsApp (09138810246) or by email.
+                <div style={{ fontSize: 13.5, color: 'var(--muted-dark-bg)', marginTop: 5, lineHeight: 1.6 }}>
+                  Reach our Lagos team via WhatsApp (09138810246) or email <strong style={{ color: '#e4e4e7' }}>Officialrovabusiness@gmail.com</strong>. Full legal terms and privacy commitments live in our{' '}
+                  <Link to="/privacy" style={{ color: '#c4b5fd', textDecoration: 'underline' }}>Privacy Policy</Link> and{' '}
+                  <Link to="/terms" style={{ color: '#c4b5fd', textDecoration: 'underline' }}>Terms of Service</Link>.
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <a
-                  href="mailto:Officialrovabusiness@gmail.com"
+                  href="mailto:Officialrovabusiness@gmail.com?subject=Security%20%26%20Reliability%20Inquiry%20-%20RovaFlow"
                   className="rva-btn"
                   style={{ borderColor: 'rgba(255,255,255,0.22)', color: '#ffffff' }}
                 >
-                  <Mail size={14} /> Email Support
+                  <Mail size={14} /> Report / Inquire
                 </a>
                 <Link to="/blog" className="rva-btn rva-btn-white">
-                  Read 30 SME Guides
+                  Read SME Guides
                 </Link>
               </div>
             </div>
