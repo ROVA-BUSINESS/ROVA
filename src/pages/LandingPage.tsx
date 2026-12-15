@@ -1246,6 +1246,7 @@ export default function LandingPage() {
               <h4>Company</h4>
               <ul>
                 <li><Link to="/company">About ROVA</Link></li>
+                <li><Link to="/reliability">Reliability &amp; Trust</Link></li>
                 <li><Link to="/privacy">Privacy Policy</Link></li>
                 <li><Link to="/terms">Terms of Service</Link></li>
               </ul>

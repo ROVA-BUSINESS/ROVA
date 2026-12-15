@@ -178,6 +178,7 @@ export default function CompanyPage() {
             <Link to="/features" className="cp-nav-link cp-hide-mobile">Features</Link>
             <Link to="/solutions" className="cp-nav-link cp-hide-mobile">Solutions</Link>
             <Link to="/pricing" className="cp-nav-link cp-hide-mobile">Pricing</Link>
+            <Link to="/reliability" className="cp-nav-link cp-hide-mobile">Reliability</Link>
             <Link to="/company" className="cp-nav-link active">About</Link>
             <Link to="/login" className="cp-nav-link">Sign in</Link>
             <Link to="/signup" className="cp-btn-black" style={{ padding: '8px 16px', fontSize: 13.5 }}>
@@ -281,6 +282,7 @@ export default function CompanyPage() {
           <div className="cp-wrap" style={{ marginTop: 40, paddingTop: 24, borderTop: '1px solid rgba(255,255,255,0.12)', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, fontSize: 12.5, color: '#71717a' }}>
             <span>© 2026 ROVA SOFTWARE LIMITED. All rights reserved.</span>
             <div style={{ display: 'flex', gap: 16 }}>
+              <Link to="/reliability" style={{ color: '#a1a1aa', textDecoration: 'none' }}>Reliability &amp; Trust</Link>
               <Link to="/privacy" style={{ color: '#a1a1aa', textDecoration: 'none' }}>Privacy Policy</Link>
               <Link to="/terms" style={{ color: '#a1a1aa', textDecoration: 'none' }}>Terms of Service</Link>
               <Link to="/referrals" style={{ color: '#a1a1aa', textDecoration: 'none' }}>Refer &amp; Earn</Link>

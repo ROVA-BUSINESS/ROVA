@@ -9,6 +9,7 @@ import { BLOG_CUSTOMERS_DEBTS_ARTICLES } from './blogCustomersDebts';
 import { BLOG_EXPENSES_ARTICLES } from './blogExpenses';
 import { BLOG_NIGERIAN_BUSINESS_ARTICLES } from './blogNigerianBusiness';
 import { BLOG_AUTOMATION_ARTICLES } from './blogAutomation';
+import { BLOG_APPS_NIGERIA_ARTICLES } from './blogAppsNigeria';
 
 export type { BlogArticleDef, BlogCategory };
 
@@ -20,6 +21,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
 ];
 
 export const BLOG_ARTICLES: BlogArticleDef[] = [
+  ...BLOG_APPS_NIGERIA_ARTICLES,
   ...BLOG_BOOKKEEPING_ARTICLES,
   ...BLOG_PROFIT_ARTICLES,
   ...BLOG_DAILY_SALES_ARTICLES,

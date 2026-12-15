@@ -75,6 +75,7 @@ const BlogArticlePage = lazyWithRetry(() => import('./pages/BlogArticlePage'));
 import { SEO_SOFTWARE_PAGES } from './data/seoSoftwarePages';
 const SolutionsPage = lazyWithRetry(() => import('./pages/SolutionsPage'));
 const CompanyPage = lazyWithRetry(() => import('./pages/CompanyPage'));
+const ReliabilityPage = lazyWithRetry(() => import('./pages/ReliabilityPage'));
 const PricingPage = lazyWithRetry(() => import('./pages/PricingPage'));
 const BillingPage = lazyWithRetry(() => import('./pages/billing/BillingPage'));
 const NoSubscriptionPage = lazyWithRetry(() => import('./pages/billing/NoSubscriptionPage'));
@@ -249,6 +250,7 @@ export default function App() {
           <Route path="/solutions" element={<SolutionsPage />} />
           <Route path="/pricing" element={<PricingPage />} />
           <Route path="/company" element={<CompanyPage />} />
+          <Route path="/reliability" element={<ReliabilityPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsOfServicePage />} />
           {SEO_SOFTWARE_PAGES.map((seoPage) => (

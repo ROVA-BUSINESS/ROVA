@@ -446,6 +446,49 @@ async function main() {
   sitemapEntries.push({ loc: `${BASE_URL}/company`, changefreq: 'monthly', priority: '0.7' });
   count++;
 
+  // 5B. Prerender /reliability
+  writeRouteHtml(
+    '/reliability',
+    buildHtmlPage(template, {
+      title: 'RovaFlow Reliability & Trust | Built in Nigeria Since Early 2026',
+      description:
+        'How RovaFlow keeps Nigerian SME financial records safe, accurate, and accessible—started in early 2026 by ROVA SOFTWARE LIMITED with double-entry integrity, read-only bank sync, and offline resilience.',
+      canonicalPath: '/reliability',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Reliability & Trust', path: '/reliability' },
+          ]),
+          {
+            '@type': 'WebPage',
+            name: 'RovaFlow Reliability & Trust',
+            url: `${BASE_URL}/reliability`,
+            publisher: { '@id': `${BASE_URL}/#organization` },
+            description:
+              'We started in early 2026 under ROVA SOFTWARE LIMITED in Lagos, Nigeria to give SMEs reliable double-entry accounting, read-only bank alert sync, offline resilience, and NTA 2025 tax readiness.',
+          },
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Reliability &amp; Trust</nav>
+        <h1>RovaFlow Reliability &amp; Trust (Established Early 2026)</h1>
+        <p>We started in early 2026 in Lagos, Nigeria under ROVA SOFTWARE LIMITED to build financial books Nigerian entrepreneurs can depend on every day.</p>
+        <h2>Core Reliability Safeguards</h2>
+        <ul>
+          <li>Zero banking passwords or ATM PINs required — read-only bank email alerts and CSV/PDF statement imports.</li>
+          <li>Balanced double-entry ledger separating revenue, operating expenses, assets, and withheld PAYE/Pension liabilities.</li>
+          <li>Offline-resilient PWA caching and deployment recovery built for slow or fluctuating mobile networks.</li>
+          <li>Database-isolated workspaces, role-based staff permissions, and transparent CSV/Excel/PDF exports.</li>
+        </ul>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/reliability`, changefreq: 'monthly', priority: '0.8' });
+  count++;
+
   // 6. Prerender /referrals (Public Partner Portal)
   writeRouteHtml(
     '/referrals',

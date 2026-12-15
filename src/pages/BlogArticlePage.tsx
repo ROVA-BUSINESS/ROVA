@@ -767,7 +767,7 @@ export default function BlogArticlePage() {
                   textDecoration: 'none',
                 }}
               >
-                <ArrowLeft size={14} /> All 25 guides
+                <ArrowLeft size={14} /> All {BLOG_ARTICLES.length} guides
               </Link>
             </div>
 
@@ -837,8 +837,9 @@ export default function BlogArticlePage() {
               <span style={{ color: 'var(--muted-dark-bg)', fontSize: 13 }}>
                 © {new Date().getFullYear()} RovaFlow. Built for Nigerian businesses.
               </span>
-              <div style={{ display: 'flex', gap: 18, fontSize: 13 }}>
+              <div style={{ display: 'flex', gap: 18, fontSize: 13, flexWrap: 'wrap' }}>
                 <Link to="/" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Home</Link>
+                <Link to="/reliability" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Reliability</Link>
                 <Link to="/blog" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Blog</Link>
                 <Link to="/best-bookkeeping-software-in-nigeria" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Bookkeeping Software</Link>
                 <Link to="/pricing" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Pricing</Link>

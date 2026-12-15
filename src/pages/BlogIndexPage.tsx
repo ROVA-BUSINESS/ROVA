@@ -27,7 +27,7 @@ export default function BlogIndexPage() {
     };
 
     const desc =
-      'Practical guides answering 25 essential questions on Nigerian small business bookkeeping, profit calculation, inventory control, freelance finances, and 2026 Nigerian business taxes.';
+      `Practical guides answering ${BLOG_ARTICLES.length} essential questions on Nigerian small business bookkeeping, accounting apps, profit calculation, inventory control, freelance finances, and 2026 Nigerian business taxes.`;
     setMeta('name', 'description', desc);
     setMeta('property', 'og:title', document.title);
     setMeta('property', 'og:description', desc);
@@ -91,6 +91,7 @@ export default function BlogIndexPage() {
               <Link to="/#platform">Platform</Link>
               <Link to="/features">Features</Link>
               <Link to="/pricing">Pricing</Link>
+              <Link to="/reliability">Reliability</Link>
               <Link to="/blog" style={{ color: '#111113', fontWeight: 600 }}>Blog</Link>
             </nav>
           </div>
@@ -159,7 +160,7 @@ export default function BlogIndexPage() {
               <h1 className="rva-h1" style={{ marginBottom: 14 }}>
                 Business finance, bookkeeping, and tax guides.
                 <span className="rva-h1-muted" style={{ display: 'block', marginTop: 4 }}>
-                  Clear answers to the 25 questions every Nigerian business owner asks.
+                  Clear answers to the {BLOG_ARTICLES.length} questions every Nigerian business owner asks.
                 </span>
               </h1>
 
@@ -333,8 +334,9 @@ export default function BlogIndexPage() {
               <span style={{ color: 'var(--muted-dark-bg)', fontSize: 13 }}>
                 © {new Date().getFullYear()} RovaFlow. Built for Nigerian businesses.
               </span>
-              <div style={{ display: 'flex', gap: 18, fontSize: 13 }}>
+              <div style={{ display: 'flex', gap: 18, fontSize: 13, flexWrap: 'wrap' }}>
                 <Link to="/" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Home</Link>
+                <Link to="/reliability" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Reliability</Link>
                 <Link to="/best-bookkeeping-software-in-nigeria" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Bookkeeping Software</Link>
                 <Link to="/pricing" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Pricing</Link>
                 <Link to="/privacy" style={{ color: 'var(--muted-dark-bg)', textDecoration: 'none' }}>Privacy</Link>
