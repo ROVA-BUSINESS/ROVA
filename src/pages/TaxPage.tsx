@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen } from 'lucide-react';
+import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen, MapPin } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -21,6 +21,8 @@ import StampDutyModal from '../components/tax/StampDutyModal';
 import PresumptiveTaxModal from '../components/tax/PresumptiveTaxModal';
 import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
 import TccReadinessModal from '../components/tax/TccReadinessModal';
+import StateTaxGuideModal from '../components/tax/StateTaxGuideModal';
+import type { FilingGuideCategory } from '../config/stateTaxDirectory';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
 import { BUILTIN_STATE_PAYE_TEMPLATES, buildUniversalPayeDataset, exportPayeByTemplate } from '../lib/payeTemplateEngine';
@@ -156,6 +158,7 @@ export default function TaxPage() {
   const [showPresumptiveModal, setShowPresumptiveModal] = useState(false);
   const [showCacModal, setShowCacModal] = useState(false);
   const [showTccModal, setShowTccModal] = useState(false);
+  const [showStateGuideModal, setShowStateGuideModal] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -583,6 +586,20 @@ export default function TaxPage() {
               }}
             >
               <Info size={14} /> Tax Guide
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowStateGuideModal(true)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                padding: '9px 14px', borderRadius: 12,
+                background: isDark ? 'rgba(20,20,23,0.75)' : 'rgba(255,255,255,0.85)',
+                border: colors.cardBorder, color: colors.textPrimary,
+                fontSize: 12.5, fontWeight: 600, cursor: 'pointer', backdropFilter: 'blur(6px)',
+              }}
+            >
+              <MapPin size={14} color={colors.purpleText} /> State Filing Guides (37 States)
             </button>
 
             <button
@@ -1746,6 +1763,24 @@ export default function TaxPage() {
         onClose={() => setShowTccModal(false)}
         businessName={profile?.business_name || profile?.full_name || 'Your Business'}
         records={records}
+      />
+      <StateTaxGuideModal
+        open={showStateGuideModal}
+        onClose={() => setShowStateGuideModal(false)}
+        onLaunchTool={(cat: FilingGuideCategory) => {
+          setShowStateGuideModal(false);
+          if (cat === 'pit_annual') {
+            guardTaxAction('Start PIT Filing', () => navigate('/app/tax/pit/new'));
+          } else if (cat === 'paye') {
+            guardTaxAction('Open Payroll PAYE', () => navigate('/app/payroll'));
+          } else if (cat === 'state_levies') {
+            guardTaxAction('Open WHT Schedule', () => setShowWhtModal(true));
+          } else if (cat === 'federal_taxes') {
+            guardTaxAction('Start CIT Filing', () => navigate('/app/tax/cit/new'));
+          } else if (cat === 'cac_returns') {
+            guardTaxAction('Prepare CAC Annual Return', () => setShowCacModal(true));
+          }
+        }}
       />
     </div>
   );

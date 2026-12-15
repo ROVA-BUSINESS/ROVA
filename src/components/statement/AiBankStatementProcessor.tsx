@@ -10,6 +10,7 @@ import {
   resolvePitJurisdiction,
   type PitJurisdictionConfig,
 } from '../../config/pitJurisdictions';
+import { buildStateFilingGuides, resolveStateTaxGuide } from '../../config/stateTaxDirectory';
 import { NIGERIAN_STATES } from '../../lib/rovaPayrollWorkbook';
 import { supabase, type Account, type Category } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -654,29 +655,19 @@ export default function AiBankStatementProcessor({
       };
     }
 
-    const stLabel = filingState || 'Your State of Residence';
+    const stLabel = filingState || 'Lagos';
+    const stateEntry = resolveStateTaxGuide(stLabel);
+    const pitStepGuide = buildStateFilingGuides(stateEntry.stateName).pit_annual;
     return {
-      stateLabel: stLabel,
-      authorityCode: `${stLabel} IRS`,
-      authorityName: `${stLabel} State Internal Revenue Service`,
-      portalUrl: 'https://jtb.gov.ng',
-      portalName: 'Joint Tax Board / State IRS Directory',
-      statutoryDeadline: 'March 31 of each assessment year (covering Jan 1 – Dec 31 of the prior income year)',
-      taxIdName: 'JTB TIN / State Taxpayer ID',
-      filingProcedureSteps: [
-        `Obtain or confirm your JTB TIN / ${stLabel} State Taxpayer ID via your State IRS e-Tax portal or nearest tax station.`,
-        `Log in to ${stLabel} State IRS e-Tax portal (accessible via jtb.gov.ng) and open Annual PIT Return / Form A (Direct Assessment).`,
-        'Enter your exact Taxable Income, Allowable Business Expenses, and Tax Reliefs from your ROVA Classified Statements above (all non-taxable loans, gifts, and internal transfers are excluded).',
-        'Upload your ROVA Statement Ledger CSV/summary alongside your supporting rent, pension, or expense receipts and submit.',
-        'Download the assessment bill & Remita payment receipt, and upload your acknowledgement inside ROVA Tax Hub.',
-      ],
-      requiredDocs: [
-        'NIN & JTB TIN / State Payer ID',
-        pitIncomeProfile === 'salary_only'
-          ? 'Annual salary summary / payslips & Employer PAYE evidence'
-          : 'CAC Business Name Certificate (if registered) & Business P&L / Statement Ledger',
-        'Supporting evidence for reliefs (PFA Pension statement, Rent receipts, NHF/NHIS, Life Assurance)',
-      ],
+      stateLabel: stateEntry.stateName,
+      authorityCode: stateEntry.authorityCode,
+      authorityName: stateEntry.authorityName,
+      portalUrl: stateEntry.portalUrl,
+      portalName: stateEntry.portalName,
+      statutoryDeadline: pitStepGuide.deadline,
+      taxIdName: stateEntry.taxIdName,
+      filingProcedureSteps: pitStepGuide.steps,
+      requiredDocs: pitStepGuide.requiredDocuments,
     };
   }, [mode, taxGoal, filingState, resolvedPitJurisdiction, pitIncomeProfile]);
 

@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from 'react';
-import { Download, Upload, AlertTriangle, CheckCircle2, FileSpreadsheet } from 'lucide-react';
+import { Download, Upload, AlertTriangle, CheckCircle2, FileSpreadsheet, ExternalLink, MapPin } from 'lucide-react';
+import { buildStateFilingGuides, resolveStateTaxGuide } from '../../config/stateTaxDirectory';
 import type { Employee } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
@@ -97,6 +98,8 @@ export default function PayeTaxTab({ employees }: Props) {
   };
 
   const activeTemplate = matchedTemplate || fallbackStandardTemplate;
+  const stateGuideEntry = resolveStateTaxGuide(selectedState);
+  const payeStateSteps = buildStateFilingGuides(stateGuideEntry.stateName).paye;
   const { rows } = buildUniversalPayeDataset(employees, returnType, activeRule);
   const warnings = validatePayeDatasetAgainstTemplate(rows, activeTemplate);
   const periodLabel = returnType === 'monthly_paye'
@@ -320,6 +323,48 @@ export default function PayeTaxTab({ employees }: Props) {
             </tbody>
           </table>
         </div>
+      </Card>
+
+      {/* State PAYE & Annual Form H1 Filing Guide */}
+      <Card style={{ padding: 18 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+          <div>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 700, color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+              <MapPin size={13} /> {stateGuideEntry.authorityName}
+            </div>
+            <h3 style={{ fontSize: 15, fontWeight: 700, margin: '3px 0 0' }}>
+              Step-by-Step PAYE &amp; Annual Returns Guide — {stateGuideEntry.stateName}
+            </h3>
+          </div>
+          <a
+            href={payeStateSteps.portalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              padding: '6px 12px',
+              borderRadius: 8,
+              background: 'var(--accent-dim)',
+              border: '1px solid var(--accent-border)',
+              color: 'var(--accent-light)',
+              fontSize: 12,
+              fontWeight: 600,
+              textDecoration: 'none',
+            }}
+          >
+            Open {payeStateSteps.portalName} <ExternalLink size={12} />
+          </a>
+        </div>
+        <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8 }}>
+          <strong>Deadline:</strong> {payeStateSteps.deadline} · <strong>Required ID:</strong> {stateGuideEntry.taxIdName}
+        </div>
+        <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 6, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+          {payeStateSteps.steps.map((step, i) => (
+            <li key={i}>{step}</li>
+          ))}
+        </ol>
       </Card>
 
       {/* Configurable State Template Uploader & Column Mapper */}
