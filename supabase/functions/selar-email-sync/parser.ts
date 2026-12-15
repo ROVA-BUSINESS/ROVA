@@ -80,13 +80,14 @@ export function parseSelarEmail(
     if (!isNaN(parsedAmt)) amountNaira = parsedAmt;
   }
 
-  // Require at least an amount or an explicit status change (refund/fail) to treat as a transaction
-  if (amountNaira <= 0 && paymentStatus === 'successful') {
+  const receiptUrlMatch = combined.match(/selar\.com\/receipt\/([A-Z0-9_\-]{5,40})/i);
+
+  // Require either a parsed amount (>0 or explicit receipt URL) or an explicit non-successful status
+  if (!receiptUrlMatch && amountNaira <= 0 && paymentStatus === 'successful') {
     return null;
   }
 
   // Extract Order Reference — prefer exact Receipt URL (/receipt/<REF>), then explicit labels
-  const receiptUrlMatch = combined.match(/selar\.com\/receipt\/([A-Z0-9_\-]{5,40})/i);
   const refMatch =
     receiptUrlMatch ||
     combined.match(/(?:order\s*(?:id|no|number|ref|reference)|transaction\s*(?:id|ref|reference)|receipt\s*(?:no|id))[:\s#\r\n]*([A-Z0-9][A-Z0-9_\-]{3,40})/i) ||
