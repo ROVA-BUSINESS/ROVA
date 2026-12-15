@@ -21,7 +21,7 @@ export interface ParsedSelarEmail {
   validationError: string | null;
 }
 
-const MERCHANT_EXCLUDED_EMAIL_DOMAINS = ['@selar.co', '@selar.com', '@rovabusiness.com'];
+const MERCHANT_EXCLUDED_EMAIL_DOMAINS = ['@selar.co', '@selar.com'];
 
 /**
  * Parses a Selar merchant notification email into a structured, validated payment record.
@@ -85,18 +85,26 @@ export function parseSelarEmail(
     return null;
   }
 
-  // Extract Order Reference
+  // Extract Order Reference — prefer exact Receipt URL (/receipt/<REF>), then explicit labels
+  const receiptUrlMatch = combined.match(/selar\.com\/receipt\/([A-Z0-9_\-]{5,40})/i);
   const refMatch =
-    combined.match(/(?:order\s*(?:id|no|number|ref|reference)|transaction\s*(?:id|ref|reference)|reference|receipt\s*(?:no|id))[:\s#\r\n]*([A-Z0-9][A-Z0-9_\-]{3,40})/i) ||
+    receiptUrlMatch ||
+    combined.match(/(?:order\s*(?:id|no|number|ref|reference)|transaction\s*(?:id|ref|reference)|receipt\s*(?:no|id))[:\s#\r\n]*([A-Z0-9][A-Z0-9_\-]{3,40})/i) ||
+    combined.match(/\breference\b[:\s#\r\n]+(?!receipt\b)([A-Z0-9][A-Z0-9_\-]{3,40})/i) ||
     combined.match(/order\s*#\s*([A-Z0-9_\-]{4,40})/i);
   const orderRef = refMatch ? refMatch[1].trim() : `SELAR-GMAIL-${msgId}`;
 
-  // Extract Customer / Buyer Email
+  // Extract Customer / Buyer Email — prefer Customer Information / Billable block, then explicit labels, then fallback
   let buyerEmail = '';
+  const customerBlockMatch = combined.match(
+    /(?:customer\s*information|billable)[\s\S]{0,160}?([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/i
+  );
   const labeledEmailMatch = combined.match(
     /(?:customer\s*email|buyer\s*email|subscriber\s*email|client\s*email|email(?:\s*address)?)[:\s\r\n]*([a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,})/i
   );
-  if (labeledEmailMatch) {
+  if (customerBlockMatch) {
+    buyerEmail = customerBlockMatch[1].trim().toLowerCase();
+  } else if (labeledEmailMatch) {
     buyerEmail = labeledEmailMatch[1].trim().toLowerCase();
   } else {
     const allEmails = combined.match(/[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}/g) || [];
@@ -106,16 +114,22 @@ export function parseSelarEmail(
     if (candidate) buyerEmail = candidate.toLowerCase();
   }
 
-  // Extract Buyer Name
-  const nameMatch = combined.match(
-    /(?:customer\s*name|buyer\s*name|subscriber\s*name|customer|buyer)[:\s\r\n]+([A-Za-z][A-Za-z\s.'\-]{1,60})/i
+  // Extract Buyer Name (handles "Billable\n<Name>" and "Customer Name: <Name>")
+  const billableNameMatch = combined.match(
+    /billable[\r\n]+[ \t]*([A-Za-z][A-Za-z0-9 .'\-]{1,60})/i
   );
+  const nameMatch =
+    billableNameMatch ||
+    combined.match(
+      /(?:customer\s*name|buyer\s*name|subscriber\s*name|buyer):[ \t]*([A-Za-z][A-Za-z .'\-]{1,60})/i
+    );
   const buyerName = nameMatch ? nameMatch[1].trim() : null;
 
-  // Extract Product Name & Optional Product ID
-  const prodMatch = combined.match(
-    /(?:product(?:\s*name)?|item|plan|subscription)[:\s\r\n]+([^\n\r]{2,100})/i
-  );
+  // Extract Product Name (handles "1x ROVA Basic Monthly" in Purchase Summary and "Product: ...") & Optional Product ID
+  const qtyProdMatch = combined.match(/\b\d+x\s+([^\n\r₦]{2,100}?)(?=\s*(?:₦|NGN|\n|\r|$))/i);
+  const prodMatch =
+    qtyProdMatch ||
+    combined.match(/(?:product(?:\s*name)?|item|plan|subscription)[:\s\r\n]+([^\n\r]{2,100})/i);
   const productName = prodMatch ? prodMatch[1].trim() : subject || 'Selar Subscription';
 
   const prodIdMatch = combined.match(/product\s*id[:\s#\r\n]*([A-Za-z0-9_\-]{3,40})/i);
@@ -160,3 +174,4 @@ export function parseSelarEmail(
     validationError,
   };
 }
+

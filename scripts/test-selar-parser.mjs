@@ -115,6 +115,34 @@ Amount Paid: USD 3,000.00`,
     },
   },
   {
+    name: 'Real Selar Email Format — New Sale (with Receipt URL & Customer Information Billable block)',
+    subject: 'New Sale: ROVA Basic Monthly',
+    body: `Hi Rova flow,
+You made a sale 🚀
+Payment Date (GMT+1)
+December 15th, 2026
+Reference Receipt URL
+SWVDLUT7TZUUCOSF https://selar.com/receipt/SWVDLUT7TZUUCOSF?receipt=123
+Purchase Summary
+1x ROVA Basic Monthly ₦3,000
+Subtotal ₦3,000
+Total ₦3,000
+Customer Information
+Billable
+Rova flow
+buyer@rovabusiness.com
++2348000000001`,
+    check: (r) => {
+      assert.equal(r.orderRef, 'SWVDLUT7TZUUCOSF');
+      assert.equal(r.buyerEmail, 'buyer@rovabusiness.com');
+      assert.equal(r.buyerName, 'Rova flow');
+      assert.equal(r.productName, 'ROVA Basic Monthly');
+      assert.equal(r.amountNaira, 3000);
+      assert.equal(r.plan, 'basic_monthly');
+      assert.equal(r.validationError, null);
+    },
+  },
+  {
     name: 'Non-Selar email ignored',
     subject: 'Your weekly newsletter',
     body: `Here is your weekly digest for NGN 3,000.00`,
@@ -130,3 +158,4 @@ for (const c of CASES) {
   passed++;
 }
 console.log(`\nSelar parser tests: ${passed}/${CASES.length} passed.`);
+
