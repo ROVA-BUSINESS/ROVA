@@ -1,98 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Check, Minus, ArrowRight } from 'lucide-react';
-
-interface FeatureRow {
-  label: string;
-  basic: string | boolean;
-  business: string | boolean;
-  enterprise: string | boolean;
-}
-
-interface FeatureSection {
-  title: string;
-  rows: FeatureRow[];
-}
-
-const FEATURE_SECTIONS: FeatureSection[] = [
-  {
-    title: 'Seats, access & collaboration',
-    rows: [
-      { label: 'User seats included', basic: '1 owner', business: 'Owner + staff seats', enterprise: 'Unlimited seats' },
-      { label: 'Role-based staff permissions & financial privacy controls', basic: false, business: true, enterprise: true },
-      { label: 'Staff visibility thresholds (hide sensitive totals from staff)', basic: false, business: true, enterprise: true },
-      { label: 'Guided staff invite onboarding & activity audit logs', basic: false, business: true, enterprise: true },
-      { label: 'Dedicated onboarding & account support', basic: 'Standard', business: 'Priority', enterprise: 'Dedicated advisor' },
-    ],
-  },
-  {
-    title: 'AI bookkeeping, voice & banking',
-    rows: [
-      { label: 'Income & expense recording (Money In / Money Out + Quick Add)', basic: true, business: true, enterprise: true },
-      { label: 'Voice dictation & plain-English text transaction logging (ROVA AI)', basic: true, business: true, enterprise: true },
-      { label: 'Silent AI auto-categorisation & movable floating AI assistant', basic: true, business: true, enterprise: true },
-      { label: 'Receipt & document photo/PDF OCR expense logging', basic: true, business: true, enterprise: true },
-      { label: 'Special transaction classifications (Assets, Loans, Drawings, Capital, Transfers)', basic: true, business: true, enterprise: true },
-      { label: 'One-click transaction verification checkmarks & large-transaction undo/guard', basic: true, business: true, enterprise: true },
-      { label: 'Gmail bank-alert auto-sync (PalmPay, OPay, Moniepoint & Nigerian banks)', basic: true, business: true, enterprise: true },
-      { label: 'Mono open-banking connection & protected synced bank balances', basic: true, business: true, enterprise: true },
-      { label: 'AI Bank Statement Engine (PDF & CSV + password-protected PDFs)', basic: false, business: true, enterprise: true },
-      { label: 'Smart counterparty grouping & internal transfer / loan detection', basic: false, business: true, enterprise: true },
-      { label: 'WhatsApp AI bookkeeper, voice notes & receipt scanning', basic: false, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Inventory & stock control',
-    rows: [
-      { label: 'Product & SKU catalog with cost price, selling price & automatic COGS', basic: true, business: true, enterprise: true },
-      { label: 'Multi-item Sales Picker linked directly to stock quantities', basic: true, business: true, enterprise: true },
-      { label: 'Anti-theft Monthly Stock Audit reconciliation (Opening + Stock-In − Sales vs. Closing)', basic: true, business: true, enterprise: true },
-      { label: 'Stock-in expense posting, low-stock alerts & real-time valuation', basic: true, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Invoicing, customers & payables',
-    rows: [
-      { label: 'Branded PDF invoices & official payment receipts (WhatsApp / Email / SMS)', basic: true, business: true, enterprise: true },
-      { label: 'Sequential invoice numbering, discounts, VAT & partial payment tracking', basic: true, business: true, enterprise: true },
-      { label: 'Auto-deduct incoming customer payments directly from open invoices', basic: true, business: true, enterprise: true },
-      { label: 'Paystack online payment links with direct bank settlement', basic: true, business: true, enterprise: true },
-      { label: 'Customer CRM directory, purchase history, follow-up reminders & Statements of Account', basic: true, business: true, enterprise: true },
-      { label: 'Credit Notes for customer refunds, returns & invoice adjustments', basic: true, business: true, enterprise: true },
-      { label: 'Vendor bills, partial bill payments, recurring schedules & overdue reminders', basic: true, business: true, enterprise: true },
-      { label: 'SME Budgeting (Actual vs. Budget variance tracking & spending alerts)', basic: true, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Accounting & financial statements',
-    rows: [
-      { label: 'Automated double-entry Journal, General Ledger & Trial Balance', basic: true, business: true, enterprise: true },
-      { label: 'Live Profit & Loss, Balance Sheet, Cash Flow, Equity & Financial Notes', basic: true, business: true, enterprise: true },
-      { label: 'Complete IFRS/GAAP Chart of Accounts & Opening Balances migration (Auto-Balance)', basic: true, business: true, enterprise: true },
-      { label: 'Fixed Asset Register, capitalisation policy & automatic monthly depreciation', basic: true, business: true, enterprise: true },
-      { label: 'Accounting period lock & full Excel (.xlsx) / CSV financial workbook exports', basic: true, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Payroll & Nigerian tax compliance',
-    rows: [
-      { label: 'Employee profiles, automated monthly payroll runs & downloadable payslips', basic: false, business: true, enterprise: true },
-      { label: 'Automatic Nigerian PAYE & statutory payroll deductions', basic: false, business: true, enterprise: true },
-      { label: 'Nigeria Tax Act 2025 tools (VAT, WHT, CIT, CGT & PIT) + Tax Savings Finder', basic: true, business: true, enterprise: true },
-      { label: 'Personal Income Tax (PIT) Mode & isolated PIT Statement Ledger', basic: 'With Tax Filing', business: true, enterprise: true },
-      { label: 'Managed FIRS / NRS & State IRS Tax Filing service', basic: 'Optional add-on', business: 'Optional add-on', enterprise: 'Dedicated advisor' },
-    ],
-  },
-  {
-    title: 'Mobile app, productivity & rewards',
-    rows: [
-      { label: 'Installable Mobile PWA (Android & iOS) with offline shell caching', basic: true, business: true, enterprise: true },
-      { label: 'Scheduled lock-screen Web Push daily transaction reminders', basic: true, business: true, enterprise: true },
-      { label: 'Interactive step-by-step contextual feature walkthroughs & replay hub', basic: true, business: true, enterprise: true },
-      { label: 'Global quick search across transactions, invoices, customers & reports', basic: true, business: true, enterprise: true },
-      { label: 'Dark & Light mode + Partner & Referral Rewards dashboard', basic: true, business: true, enterprise: true },
-    ],
-  },
-];
+import { ROVA_PLAN_FEATURE_SECTIONS as FEATURE_SECTIONS } from '../data/planFeatureMatrix';
 
 function renderCellValue(val: string | boolean, highlight = false) {
   if (val === true) {
@@ -369,6 +277,7 @@ export default function FeaturesPage() {
             <Link to="/features" className="fp-nav-link active">Features</Link>
             <Link to="/solutions" className="fp-nav-link tp-hide-mobile fp-hide-mobile">Solutions</Link>
             <Link to="/pricing" className="fp-nav-link fp-hide-mobile">Pricing</Link>
+            <Link to="/reliability" className="fp-nav-link fp-hide-mobile">Reliability</Link>
             <Link to="/blog" className="fp-nav-link fp-hide-mobile">Blog</Link>
             <Link to="/login" className="fp-nav-link">Sign in</Link>
             <Link
@@ -479,6 +388,35 @@ export default function FeaturesPage() {
               </div>
             ))}
           </div>
+        </div>
+
+        {/* Done-for-you Callout + Optional Managed Tax Filing Highlight */}
+        <div
+          style={{
+            marginTop: 22,
+            padding: '16px 24px',
+            borderRadius: 12,
+            background: '#faf5ff',
+            border: '1px solid #ddd6fe',
+            fontSize: 14,
+            color: '#374151',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <span>
+            Need someone to run your tax filings for you? See{' '}
+            <Link to="/pricing" style={{ color: '#6d28d9', fontWeight: 700, textDecoration: 'underline' }}>
+              Managed Tax Filing
+            </Link>{' '}
+            — expert Nigerian tax filing on top of RovaFlow.
+          </span>
+          <Link to="/reliability" style={{ fontSize: 13.5, fontWeight: 600, color: '#111827', textDecoration: 'none' }}>
+            Read RovaFlow Reliability →
+          </Link>
         </div>
 
         {/* Optional Managed Tax Filing Highlight (No Price) */}

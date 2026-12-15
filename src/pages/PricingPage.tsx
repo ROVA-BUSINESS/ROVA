@@ -1,70 +1,9 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Minus, ArrowRight } from 'lucide-react';
+import { ROVA_PLAN_FEATURE_SECTIONS as COMPARISON_SECTIONS } from '../data/planFeatureMatrix';
 
 type BillingMode = 'monthly' | 'daily';
-
-interface ComparisonRow {
-  label: string;
-  basic: string | boolean;
-  business: string | boolean;
-  enterprise: string | boolean;
-}
-
-interface ComparisonSection {
-  title: string;
-  rows: ComparisonRow[];
-}
-
-const COMPARISON_SECTIONS: ComparisonSection[] = [
-  {
-    title: 'Seats and usage',
-    rows: [
-      { label: 'User seats included', basic: '1 owner', business: 'Owner + staff seats', enterprise: 'Unlimited seats' },
-      { label: 'Role-based staff permissions & privacy controls', basic: false, business: true, enterprise: true },
-      { label: 'Billing flexibility', basic: '₦100/day or ₦3,000/mo', business: '₦500/day or ₦15,000/mo', enterprise: 'Custom annual / invoice' },
-      { label: 'Staff activity audit logs', basic: false, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Core bookkeeping & banking',
-    rows: [
-      { label: 'Income & expense recording (In / Out)', basic: true, business: true, enterprise: true },
-      { label: 'ROVA AI auto-categorisation & chat bookkeeping', basic: true, business: true, enterprise: true },
-      { label: 'Bank & Gmail alert auto-sync', basic: true, business: true, enterprise: true },
-      { label: 'CSV bank statement import', basic: true, business: true, enterprise: true },
-      { label: 'Budgets & recurring schedules', basic: true, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Invoicing, sales & payables',
-    rows: [
-      { label: 'Branded invoices & customer receipts (PDF / WhatsApp)', basic: true, business: true, enterprise: true },
-      { label: 'Paystack online payment links', basic: true, business: true, enterprise: true },
-      { label: 'Customer directory, statements & credit notes', basic: true, business: true, enterprise: true },
-      { label: 'Vendor bills & partial payment tracking', basic: true, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Accounting & financial statements',
-    rows: [
-      { label: 'Double-entry Journal, General Ledger & Trial Balance', basic: true, business: true, enterprise: true },
-      { label: 'Profit & Loss, Balance Sheet & Cash Flow statements', basic: true, business: true, enterprise: true },
-      { label: 'Chart of Accounts, Opening Balances & Fixed Assets', basic: true, business: true, enterprise: true },
-      { label: 'Accounting period lock', basic: true, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Operations, payroll & tax',
-    rows: [
-      { label: 'Inventory & stock control (adjustments & COGS)', basic: true, business: true, enterprise: true },
-      { label: 'Payroll runs, PAYE calculations & payslips', basic: false, business: true, enterprise: true },
-      { label: 'Team onboarding & access management', basic: false, business: true, enterprise: true },
-      { label: 'VAT, WHT, CIT & PIT tax compliance tools', basic: true, business: true, enterprise: true },
-      { label: 'Managed FIRS / NRS Tax Filing service', basic: '₦5,000 add-on', business: '₦5,000 add-on', enterprise: 'Dedicated advisor' },
-    ],
-  },
-];
 
 const FAQ = [
   {
@@ -409,6 +348,7 @@ export default function PricingPage() {
             <Link to="/features" className="tp-nav-link tp-hide-mobile">Features</Link>
             <Link to="/solutions" className="tp-nav-link tp-hide-mobile">Solutions</Link>
             <Link to="/pricing" className="tp-nav-link active">Pricing</Link>
+            <Link to="/reliability" className="tp-nav-link tp-hide-mobile">Reliability</Link>
             <Link to="/blog" className="tp-nav-link tp-hide-mobile">Blog</Link>
             <Link to="/login" className="tp-nav-link">Sign in</Link>
             <Link
