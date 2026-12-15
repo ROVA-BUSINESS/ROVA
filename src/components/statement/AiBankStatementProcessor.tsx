@@ -56,6 +56,7 @@ interface Props {
   accounts: Account[];
   categories: Category[];
   initialMode?: StatementClassificationMode;
+  surface?: 'banking' | 'tax' | 'auto';
   onFinalized?: () => void;
 }
 
@@ -177,6 +178,7 @@ export default function AiBankStatementProcessor({
   accounts,
   categories: initialCategories,
   initialMode = 'financial_records',
+  surface = 'auto',
   onFinalized,
 }: Props) {
   const navigate = useNavigate();
@@ -250,7 +252,7 @@ export default function AiBankStatementProcessor({
   const resetModeSetup = () => {
     setModeConfirmed(false);
     setPendingSetup(null);
-    setSetupStage('purpose');
+    setSetupStage(surface === 'tax' ? 'business_check' : 'purpose');
   };
 
   const needsPitProfileChoice = mode === 'pit' && modeConfirmed && !pitIncomeProfile;
@@ -385,7 +387,35 @@ export default function AiBankStatementProcessor({
             if (savedTaxGoal) setTaxGoal(savedTaxGoal);
             if (savedFilingState) setFilingState(savedFilingState);
 
-            if (!data.canUseFinancialRecords && data.canUsePitMode) {
+            if (surface === 'banking') {
+              // Banking & Payments: strictly normal bookkeeping statement import & classification
+              setMode('financial_records');
+              setTaxGoal('books');
+              setPitIncomeProfile(null);
+              setModeConfirmed(true);
+              setSetupStage('done');
+            } else if (surface === 'tax') {
+              // Tax section: PIT & CIT financial statement classification workflow
+              if (savedTaxGoal === 'cit' && data.canUseFinancialRecords) {
+                setMode('financial_records');
+                setTaxGoal('cit');
+                setModeConfirmed(true);
+                setSetupStage('done');
+              } else if (data.canUsePitMode) {
+                setMode('pit');
+                setTaxGoal('pit');
+                if (savedPitProf && savedFilingState) {
+                  setModeConfirmed(true);
+                  setSetupStage('done');
+                } else {
+                  setModeConfirmed(false);
+                  setSetupStage(!savedPitProf ? 'business_check' : 'state_pick');
+                }
+              } else {
+                setModeConfirmed(false);
+                setSetupStage('business_check');
+              }
+            } else if (!data.canUseFinancialRecords && data.canUsePitMode) {
               setMode('pit');
               setTaxGoal('pit');
               setModeConfirmed(true);
@@ -1240,50 +1270,75 @@ export default function AiBankStatementProcessor({
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
               <Sparkles size={18} color="var(--accent-light)" />
               <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>
-                AI Bank Statement Processing &amp; Classification
+                {surface === 'tax'
+                  ? 'Tax Bank Statement & Financial Statement Classification (PIT / CIT)'
+                  : 'AI Bank Statement Processing & Classification'}
               </h2>
             </div>
             <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: 0 }}>
-              Upload a PDF or CSV bank statement (including password-protected PDFs). ROVA groups repeated counterparties so you classify 100s of rows in minutes.
+              {surface === 'banking'
+                ? 'Upload a PDF or CSV bank statement to classify bank inflows & expenses and sync directly into your main RovaFlow books.'
+                : 'Upload a PDF or CSV bank statement (including password-protected PDFs). ROVA groups repeated counterparties so you classify 100s of rows into tax & financial statements in minutes.'}
             </p>
           </div>
 
           {/* Locked Active Mode Badge (never flips mid-import) */}
           {modeConfirmed && !needsPitProfileChoice && !needsPitStateChoice && (
             <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 13px',
-                  borderRadius: 10,
-                  fontSize: 12.5,
-                  fontWeight: 700,
-                  background: 'var(--accent-primary)',
-                  color: '#ffffff',
-                }}
-              >
-                <Lock size={13} />
-                {activeModeBadgeLabel}
-              </span>
-              {!activeImportId && (access.canUseFinancialRecords || access.canUsePitMode) && (
+              {surface === 'banking' ? (
                 <button
                   type="button"
-                  onClick={resetModeSetup}
+                  onClick={() => navigate('/app/tax/statement-ledger?tab=import')}
                   style={{
-                    padding: '6px 10px',
+                    padding: '6px 11px',
                     borderRadius: 8,
                     fontSize: 12,
                     fontWeight: 600,
                     background: 'var(--bg-elevated)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--bg-border)',
+                    color: 'var(--accent-light)',
+                    border: '1px solid var(--accent-border)',
                     cursor: 'pointer',
                   }}
                 >
-                  Change Setup
+                  Filing PIT or CIT? Open Tax Statement Import →
                 </button>
+              ) : (
+                <>
+                  <span
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '7px 13px',
+                      borderRadius: 10,
+                      fontSize: 12.5,
+                      fontWeight: 700,
+                      background: 'var(--accent-primary)',
+                      color: '#ffffff',
+                    }}
+                  >
+                    <Lock size={13} />
+                    {activeModeBadgeLabel}
+                  </span>
+                  {!activeImportId && (access.canUseFinancialRecords || access.canUsePitMode) && (
+                    <button
+                      type="button"
+                      onClick={resetModeSetup}
+                      style={{
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        background: 'var(--bg-elevated)',
+                        color: 'var(--text-secondary)',
+                        border: '1px solid var(--bg-border)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Change Setup
+                    </button>
+                  )}
+                </>
               )}
             </div>
           )}
@@ -1372,22 +1427,24 @@ export default function AiBankStatementProcessor({
                     This helps us determine whether Nigerian law requires Personal Income Tax (PIT) or Company Income Tax (CIT).
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSetupStage('purpose')}
-                  style={{
-                    padding: '6px 10px',
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    background: 'var(--bg-elevated)',
-                    color: 'var(--text-secondary)',
-                    border: '1px solid var(--bg-border)',
-                    cursor: 'pointer',
-                  }}
-                >
-                  ← Back
-                </button>
+                {surface !== 'tax' && (
+                  <button
+                    type="button"
+                    onClick={() => setSetupStage('purpose')}
+                    style={{
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      background: 'var(--bg-elevated)',
+                      color: 'var(--text-secondary)',
+                      border: '1px solid var(--bg-border)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    ← Back
+                  </button>
+                )}
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
                 <button

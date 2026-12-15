@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, type FormEvent } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CreditCard,
   Link as LinkIcon,
@@ -70,12 +70,18 @@ export default function PaymentPage() {
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
 
   const location = useLocation();
+  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
 
   // Tabs
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
-  const importModeParam: 'financial_records' | 'pit' =
-    searchParams.get('mode') === 'pit' ? 'pit' : 'financial_records';
+
+  // Legacy links requesting PIT mode belong strictly in the Tax section
+  useEffect(() => {
+    if (searchParams.get('mode') === 'pit') {
+      navigate('/app/tax/statement-ledger?tab=import', { replace: true });
+    }
+  }, [searchParams, navigate]);
 
   // Handle incoming redirect from Invoices page, Tax page, or external links
   useEffect(() => {
@@ -1851,7 +1857,8 @@ export default function PaymentPage() {
         <AiBankStatementProcessor
           accounts={accounts}
           categories={categories}
-          initialMode={importModeParam}
+          initialMode="financial_records"
+          surface="banking"
           onFinalized={() => void loadAllData(true)}
         />
       )}

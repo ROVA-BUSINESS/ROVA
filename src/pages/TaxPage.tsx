@@ -773,9 +773,9 @@ export default function TaxPage() {
             variant="secondary"
             size="sm"
             icon={<Upload size={13} />}
-            onClick={() => navigate('/app/payment')}
+            onClick={() => guardTaxAction('Import Statement for Tax', () => navigate('/app/tax/statement-ledger?tab=import'))}
           >
-            Import Bank Statement First
+            Import Statement for Tax (PIT / CIT)
           </Button>
         </div>
 
@@ -1013,7 +1013,7 @@ export default function TaxPage() {
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', flexShrink: 0, width: isMobile ? '100%' : 'auto' }}>
             <button
               type="button"
-              onClick={() => navigate('/app/payment?tab=import&mode=pit')}
+              onClick={() => guardTaxAction('Upload Statement (PIT / Tax Mode)', () => navigate('/app/tax/statement-ledger?tab=import'))}
               style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 padding: '10px 18px', borderRadius: 12,
@@ -1021,11 +1021,11 @@ export default function TaxPage() {
                 color: '#ffffff', border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer',
               }}
             >
-              <Upload size={14} /> Upload Statement (PIT Mode)
+              <Upload size={14} /> Upload Statement (PIT / Tax Mode)
             </button>
             <button
               type="button"
-              onClick={() => navigate('/app/tax/statement-ledger')}
+              onClick={() => guardTaxAction('Open PIT Statement Ledger', () => navigate('/app/tax/statement-ledger'))}
               style={{
                 display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 7,
                 padding: '10px 16px', borderRadius: 12,

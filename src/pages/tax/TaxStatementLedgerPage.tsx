@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -15,9 +15,15 @@ import {
   Upload,
   AlertCircle,
 } from 'lucide-react';
-import { supabase } from '../../lib/supabase';
+import { supabase, type Account, type Category } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
-import { queryClient } from '../../lib/queryClient';
+import {
+  fetchCachedAccounts,
+  fetchCachedCategories,
+  makeCacheScope,
+  queryClient,
+} from '../../lib/queryClient';
+import AiBankStatementProcessor from '../../components/statement/AiBankStatementProcessor';
 import { formatCurrency, formatDate } from '../../lib/format';
 import { downloadCSV } from '../../lib/export';
 import Card from '../../components/ui/Card';
@@ -92,8 +98,31 @@ const PIT_BUCKET_META: Record<string, { label: string; taxable: boolean; tone: '
 
 export default function TaxStatementLedgerPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
+
+  const [viewMode, setViewMode] = useState<'ledger' | 'import'>(() =>
+    searchParams.get('tab') === 'import' || searchParams.get('action') === 'import' ? 'import' : 'ledger'
+  );
+  const [accounts, setAccounts] = useState<Account[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+
+  useEffect(() => {
+    const tab = searchParams.get('tab') || searchParams.get('action');
+    if (tab === 'import') {
+      setViewMode('import');
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!effectiveUserId) return;
+    const scope = makeCacheScope(effectiveUserId, user?.id, isStaff);
+    Promise.all([fetchCachedAccounts(scope), fetchCachedCategories(scope)]).then(([accs, cats]) => {
+      setAccounts(accs);
+      setCategories(cats);
+    });
+  }, [effectiveUserId, user?.id, isStaff]);
 
   const [loading, setLoading] = useState(true);
   const [imports, setImports] = useState<StatementImportRecord[]>([]);
@@ -326,14 +355,27 @@ export default function TaxStatementLedgerPage() {
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
           <Button
-            variant="outline"
+            variant={viewMode === 'import' ? 'primary' : 'outline'}
             icon={<Upload size={14} />}
-            onClick={() => navigate('/app/payment?tab=import&mode=pit')}
+            onClick={() => {
+              setViewMode('import');
+              setSearchParams({ tab: 'import' });
+            }}
           >
-            Import Bank Statement (PIT)
+            Import Statement (PIT / CIT)
           </Button>
           <Button
-            variant="primary"
+            variant={viewMode === 'ledger' ? 'primary' : 'outline'}
+            icon={<BookOpen size={14} />}
+            onClick={() => {
+              setViewMode('ledger');
+              setSearchParams({});
+            }}
+          >
+            Saved Tax Ledgers ({imports.length})
+          </Button>
+          <Button
+            variant="secondary"
             icon={<Landmark size={14} />}
             onClick={() => navigate('/app/tax/pit/new')}
           >
@@ -341,6 +383,21 @@ export default function TaxStatementLedgerPage() {
           </Button>
         </div>
       </div>
+
+      {viewMode === 'import' ? (
+        <AiBankStatementProcessor
+          accounts={accounts}
+          categories={categories}
+          initialMode="pit"
+          surface="tax"
+          onFinalized={() => {
+            void loadPitImports();
+            setViewMode('ledger');
+            setSearchParams({});
+          }}
+        />
+      ) : (
+        <>
 
       {/* Notice banner */}
       {notice && (
@@ -392,9 +449,12 @@ export default function TaxStatementLedgerPage() {
           <Button
             variant="primary"
             icon={<Upload size={15} />}
-            onClick={() => navigate('/app/payment?tab=import&mode=pit')}
+            onClick={() => {
+              setViewMode('import');
+              setSearchParams({ tab: 'import' });
+            }}
           >
-            Upload Bank Statement (PIT Mode)
+            Upload Bank Statement (PIT / CIT Mode)
           </Button>
         </Card>
       ) : (
@@ -736,6 +796,8 @@ export default function TaxStatementLedgerPage() {
               </Button>
             </div>
           </Card>
+        </>
+      )}
         </>
       )}
     </div>
