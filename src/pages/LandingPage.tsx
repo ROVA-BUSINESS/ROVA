@@ -347,6 +347,8 @@ export default function LandingPage() {
               <Link to="/features">Features</Link>
               <a href="#whatsapp">WhatsApp AI</a>
               <Link to="/pricing">Pricing</Link>
+              <Link to="/reliability">Reliability</Link>
+              <Link to="/blog">Blog</Link>
             </nav>
           </div>
 
@@ -390,6 +392,12 @@ export default function LandingPage() {
             </a>
             <Link to="/pricing" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
               Pricing
+            </Link>
+            <Link to="/reliability" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
+              Reliability
+            </Link>
+            <Link to="/blog" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none' }}>
+              Blog
             </Link>
             <Link to="/signup" onClick={() => setMobileOpen(false)} style={{ color: '#111113', textDecoration: 'none', fontWeight: 600 }}>
               Sign up
