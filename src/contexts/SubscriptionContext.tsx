@@ -18,6 +18,7 @@ interface SubscriptionContextValue {
   isBasic: boolean;
   isBusiness: boolean;
   isDeveloper: boolean;
+  hasTaxFilingPayment: boolean;
   planKey: PlanKey | null;
   refresh: () => Promise<void>;
   activateByReference: (reference: string, planKey?: PlanKey) => Promise<{ success: boolean; error?: string }>;
@@ -34,6 +35,7 @@ const SubscriptionContext = createContext<SubscriptionContextValue>({
   isBasic: false,
   isBusiness: false,
   isDeveloper: false,
+  hasTaxFilingPayment: false,
   planKey: null,
   refresh: async () => {},
   activateByReference: async () => ({ success: false, error: 'Not initialized' }),
@@ -238,6 +240,12 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   // Active status strictly requires valid non-expired access (staff inherit owner access even if RLS hides owner's sub row)
   const isActive = isDeveloper || Boolean(activeBypassPlan) || (isStaffCovered && !isExpired) || (subscription?.status === 'active' && !isExpired);
+  const hasTaxFilingPayment = servicePayments.some((sp) => {
+    const sType = String(sp.service_type || '').toLowerCase();
+    const isTax = !sType || sType.includes('tax') || sType === 'tax_filing';
+    const isPaid = sp.payment_status === 'paid' || sp.payment_status === 'processing' || sp.payment_status === 'filed';
+    return isTax && isPaid;
+  });
   const planKey = (
     (isDeveloper || isStaffCovered) && !subscription?.plan ? 'business_monthly' : (activeBypassPlan ?? subscription?.plan ?? null)
   ) as PlanKey | null;
@@ -256,6 +264,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
         isBasic,
         isBusiness,
         isDeveloper,
+        hasTaxFilingPayment,
         planKey,
         refresh: load,
         activateByReference,

@@ -177,11 +177,14 @@ function PermissionRoute({ permission, children }: { permission: PermissionKey; 
 /** Gates all app pages behind an active subscription.
  *  The billing page itself is always accessible so users can subscribe. */
 function SubscriptionRoute({ children }: { children: React.ReactNode }) {
-  const { isActive, loading } = useSubscription();
+  const { isActive, hasTaxFilingPayment, loading } = useSubscription();
   const location = useLocation();
   if (loading) return null;
   // Always allow billing page through
   if (location.pathname === '/app/billing') return <>{children}</>;
+  // Allow Tax Hub & PIT Statement Ledger routes for users who paid the ₦5,000 Tax Filing fee
+  const isTaxRoute = location.pathname === '/app/tax' || location.pathname.startsWith('/app/tax/');
+  if (hasTaxFilingPayment && isTaxRoute) return <>{children}</>;
   if (!isActive) return <NoSubscriptionPage />;
   return <>{children}</>;
 }

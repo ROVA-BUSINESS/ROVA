@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, CheckCircle2, Lock, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, CheckCircle2, FileText, Lock, ShieldCheck } from 'lucide-react';
 import { useSubscription } from '../../contexts/SubscriptionContext';
+import { TAX_FILING_AMOUNT } from '../../lib/paystack';
+import { formatCurrency } from '../../lib/format';
+import TaxFilingPaymentModal from '../../components/payment/TaxFilingPaymentModal';
 
 const BASIC_PERKS = [
   'Daily income & expense tracking',
@@ -21,12 +24,14 @@ const BUSINESS_PERKS = [
 
 export default function NoSubscriptionPage() {
   const navigate = useNavigate();
-  const { activateByReference } = useSubscription();
+  const { activateByReference, hasTaxFilingPayment } = useSubscription();
   const [refInput, setRefInput] = useState('');
   const [showRefInput, setShowRefInput] = useState(false);
   const [activating, setActivating] = useState(false);
   const [refError, setRefError] = useState('');
   const [refSuccess, setRefSuccess] = useState(false);
+  const [showTaxFilingModal, setShowTaxFilingModal] = useState(false);
+  const [taxPaidNotice, setTaxPaidNotice] = useState<string | null>(null);
 
   async function handleActivateRef() {
     if (!refInput.trim()) return;
@@ -234,6 +239,109 @@ export default function NoSubscriptionPage() {
           </div>
         </div>
 
+        {/* One-Time Tax Filing Payment Option */}
+        <div
+          style={{
+            padding: '24px 32px',
+            borderBottom: '1px solid #eef0f4',
+            background: '#ffffff',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 20,
+          }}
+        >
+          <div style={{ flex: '1 1 380px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '4px 11px',
+                  borderRadius: 999,
+                  background: '#fef3c7',
+                  color: '#b45309',
+                  fontSize: 12,
+                  fontWeight: 600,
+                }}
+              >
+                <FileText size={12} /> Managed Tax Filing · One-Time
+              </span>
+              {(hasTaxFilingPayment || taxPaidNotice) && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    background: '#ecfdf5',
+                    color: '#059669',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                  }}
+                >
+                  <CheckCircle2 size={12} /> Tax Filing Unlocked
+                </span>
+              )}
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 6 }}>
+              <span style={{ fontSize: 17, fontWeight: 700, color: '#111113' }}>
+                Taxes &amp; Filing Payment
+              </span>
+              <span style={{ fontFamily: "'Space Grotesk', 'Geist', sans-serif", fontSize: 22, fontWeight: 700, color: '#111113' }}>
+                {formatCurrency(TAX_FILING_AMOUNT)}
+                <span style={{ fontSize: 13, fontWeight: 500, color: '#71717a' }}> / filing (no plan required)</span>
+              </span>
+            </div>
+
+            <p style={{ fontSize: 13, color: '#52525b', margin: '0 0 10px', lineHeight: 1.55 }}>
+              Only need tax filing? Pay one-time for CIT, PIT, VAT, PAYE, WHT, or Annual Returns preparation and immediately unlock Personal Income Tax (PIT) Bank Statement Mode.
+            </p>
+
+            {taxPaidNotice && (
+              <div
+                style={{
+                  marginTop: 8,
+                  padding: '8px 12px',
+                  borderRadius: 8,
+                  background: '#ecfdf5',
+                  border: '1px solid #a7f3d0',
+                  color: '#065f46',
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                }}
+              >
+                {taxPaidNotice}
+              </div>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minWidth: 230 }}>
+            <button
+              type="button"
+              className="ns-btn-outline"
+              style={{ borderColor: '#111113', paddingInline: 18 }}
+              onClick={() => setShowTaxFilingModal(true)}
+            >
+              Pay {formatCurrency(TAX_FILING_AMOUNT)} for Tax Filing <ArrowRight size={14} />
+            </button>
+            {(hasTaxFilingPayment || taxPaidNotice) && (
+              <button
+                type="button"
+                className="ns-btn-black"
+                style={{ paddingInline: 18 }}
+                onClick={() => navigate('/app/tax/statement-ledger?tab=import')}
+              >
+                Open PIT Statement Hub <ArrowRight size={14} />
+              </button>
+            )}
+          </div>
+        </div>
+
         {/* Footer: Restore Payment / Reference */}
         <div className="ns-foot">
           {!showRefInput ? (
@@ -305,6 +413,16 @@ export default function NoSubscriptionPage() {
           </div>
         </div>
       </div>
+
+      <TaxFilingPaymentModal
+        open={showTaxFilingModal}
+        onClose={() => setShowTaxFilingModal(false)}
+        onSuccess={({ reference, taxYear, filingType }) => {
+          setTaxPaidNotice(
+            `Confirmed for ${taxYear} ${filingType} (Ref: ${reference}). You can open the PIT Statement Hub or Tax Hub now.`
+          );
+        }}
+      />
     </div>
   );
 }
