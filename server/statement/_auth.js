@@ -91,7 +91,7 @@ export async function verifyStatementAccess(req) {
       .limit(3),
     supabase
       .from('rova_service_payments')
-      .select('id, service_type, amount, status')
+      .select('id, service_type, amount, payment_status, filing_status')
       .eq('user_id', effectiveOwnerId)
       .order('created_at', { ascending: false })
       .limit(10),
@@ -110,7 +110,7 @@ export async function verifyStatementAccess(req) {
 
   const hasBusinessPlan = Boolean(businessSub);
   const hasTaxFilingPayment = (svcRes.data || []).some((svc) => {
-    const st = String(svc.status || '').toLowerCase();
+    const st = String(svc.payment_status || svc.status || '').toLowerCase();
     const sType = String(svc.service_type || '').toLowerCase();
     const amt = Number(svc.amount) || 0;
     const validStatus = st === 'paid' || st === 'completed' || st === 'success' || st === 'active';

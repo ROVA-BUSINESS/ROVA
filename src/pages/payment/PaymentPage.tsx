@@ -21,8 +21,10 @@ import {
   Calendar,
   Layers,
   Building2,
+  FileText,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 import { supabase, type Account, type Category } from '../../lib/supabase';
 import {
   fetchCachedAccounts,
@@ -49,9 +51,11 @@ import {
   getSettlementAccounts,
   recordDirectPayment,
 } from '../../lib/paymentService';
-import { generatePaymentRef, openPaystackPopup } from '../../lib/paystack';
+import { TAX_FILING_AMOUNT, generatePaymentRef, openPaystackPopup } from '../../lib/paystack';
 import SettlementAccountSection from '../../components/payment/SettlementAccountSection';
 import MyBankingTab from '../../components/payment/MyBankingTab';
+import TaxFilingPaymentModal from '../../components/payment/TaxFilingPaymentModal';
+import TaxFilingPaymentSection from '../../components/payment/TaxFilingPaymentSection';
 import AiBankStatementProcessor from '../../components/statement/AiBankStatementProcessor';
 import type {
   PaymentProvider,
@@ -62,11 +66,12 @@ import type {
   SettlementAccount,
 } from '../../types/payment';
 
-type ActiveTab = 'overview' | 'providers' | 'links' | 'transactions' | 'import' | 'banking';
+type ActiveTab = 'overview' | 'providers' | 'links' | 'transactions' | 'import' | 'banking' | 'tax_filing';
 type DateFilter = 'today' | '7days' | 'month' | 'custom';
 
 export default function PaymentPage() {
   const { user, isStaff, staffData } = useAuth();
+  const { servicePayments } = useSubscription();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
 
   const location = useLocation();
@@ -75,6 +80,15 @@ export default function PaymentPage() {
 
   // Tabs
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
+
+  const taxFilingPayments = useMemo(
+    () =>
+      servicePayments.filter((sp) => {
+        const st = String(sp.service_type || '').toLowerCase();
+        return !st || st.includes('tax') || st === 'tax_filing';
+      }),
+    [servicePayments]
+  );
 
   // Legacy links requesting PIT mode belong strictly in the Tax section
   useEffect(() => {
@@ -88,11 +102,17 @@ export default function PaymentPage() {
     const locState = (location.state as any) || {};
     const tabParam = searchParams.get('tab') || locState.tab;
     const shouldOpenModal = locState.openCreateLink || searchParams.get('create') === 'true';
+    const shouldOpenTaxFiling =
+      locState.openTaxFiling ||
+      searchParams.get('pay') === 'tax_filing' ||
+      searchParams.get('action') === 'tax_filing';
     const invoice = locState.invoice;
     const invId = searchParams.get('invoice_id') || locState.invoiceId || invoice?.id;
 
     if (tabParam === 'links' || shouldOpenModal || invId) {
       setActiveTab('links');
+    } else if (tabParam === 'tax_filing' || shouldOpenTaxFiling) {
+      setActiveTab('tax_filing');
     } else if (
       tabParam === 'overview' ||
       tabParam === 'providers' ||
@@ -101,6 +121,11 @@ export default function PaymentPage() {
       tabParam === 'banking'
     ) {
       setActiveTab(tabParam);
+    }
+
+    if (shouldOpenTaxFiling) {
+      setTaxFilingDefaults({});
+      setShowTaxFilingModal(true);
     }
 
     if (shouldOpenModal) {
@@ -159,6 +184,8 @@ export default function PaymentPage() {
   const [showShareModal, setShowShareModal] = useState<PaymentLink | null>(null);
   const [showTxDetailsModal, setShowTxDetailsModal] = useState<PaymentTransaction | null>(null);
   const [showReconcileModal, setShowReconcileModal] = useState<PaymentTransaction | null>(null);
+  const [showTaxFilingModal, setShowTaxFilingModal] = useState(false);
+  const [taxFilingDefaults, setTaxFilingDefaults] = useState<{ taxYear?: number; filingType?: string }>({});
 
   // Settlement & Banking states
   const [settlementAccounts, setSettlementAccounts] = useState<SettlementAccount[]>([]);
@@ -847,6 +874,17 @@ export default function PaymentPage() {
             My Banking
           </Button>
           <Button
+            variant="secondary"
+            size="sm"
+            icon={<FileText size={14} />}
+            onClick={() => {
+              setTaxFilingDefaults({});
+              setShowTaxFilingModal(true);
+            }}
+          >
+            Pay Tax Filing ({formatCurrency(TAX_FILING_AMOUNT)})
+          </Button>
+          <Button
             variant="primary"
             size="sm"
             icon={<Plus size={14} />}
@@ -882,6 +920,7 @@ export default function PaymentPage() {
           { id: 'transactions', label: 'Transactions', icon: Clock, count: totalTxCount },
           { id: 'import', label: 'Import Statements', icon: Upload },
           { id: 'banking', label: 'My Banking', icon: Building2, count: settlementAccounts.length ? settlementAccounts.length : undefined },
+          { id: 'tax_filing', label: 'Tax Filing', icon: FileText, count: taxFilingPayments.length ? taxFilingPayments.length : undefined },
         ].map(tab => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -1254,6 +1293,72 @@ export default function PaymentPage() {
               )}
             </Card>
           </div>
+
+          {/* Tax Filing Payment Quick Card */}
+          <Card
+            style={{
+              padding: 20,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              flexWrap: 'wrap',
+              gap: 16,
+              border: '1px solid var(--accent-border)',
+              background: 'linear-gradient(135deg, rgba(124, 58, 237, 0.06), rgba(16, 185, 129, 0.02))',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14, flex: '1 1 320px' }}>
+              <div
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: 12,
+                  background: 'rgba(124, 58, 237, 0.14)',
+                  color: 'var(--accent-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                }}
+              >
+                <FileText size={20} />
+              </div>
+              <div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <span style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
+                    ROVA Tax Filing Payment
+                  </span>
+                  <Badge variant="purple">{formatCurrency(TAX_FILING_AMOUNT)} One-Time</Badge>
+                </div>
+                <p style={{ margin: '4px 0 0', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                  Pay for FIRS / NRS &amp; State IRS tax filing support (CIT, PIT, VAT, PAYE, WHT, Annual Returns) via Paystack and unlock PIT Bank Statement Mode.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <Button variant="outline" size="sm" onClick={() => setActiveTab('tax_filing')}>
+                {taxFilingPayments.length > 0 ? `View Filings (${taxFilingPayments.length})` : 'Tax Filing Details'}
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<CreditCard size={14} />}
+                onClick={() => {
+                  setTaxFilingDefaults({});
+                  setShowTaxFilingModal(true);
+                }}
+                style={{
+                  background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                  borderColor: 'var(--accent-primary)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                }}
+              >
+                Pay {formatCurrency(TAX_FILING_AMOUNT)}
+              </Button>
+            </div>
+          </Card>
         </div>
       )}
 
@@ -1883,6 +1988,18 @@ export default function PaymentPage() {
           {/* Section 2: Official Internet Banking Directory */}
           <MyBankingTab />
         </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {/* TAB 7: TAX FILING PAYMENT                                           */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {activeTab === 'tax_filing' && (
+        <TaxFilingPaymentSection
+          onPayClick={(taxYear, filingType) => {
+            setTaxFilingDefaults({ taxYear, filingType });
+            setShowTaxFilingModal(true);
+          }}
+        />
       )}
 
 
@@ -2692,6 +2809,23 @@ export default function PaymentPage() {
           </form>
         )}
       </Modal>
+
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      {/* MODAL: TAX FILING PAYMENT (PAYSTACK)                                */}
+      {/* ─────────────────────────────────────────────────────────────────── */}
+      <TaxFilingPaymentModal
+        open={showTaxFilingModal}
+        initialTaxYear={taxFilingDefaults.taxYear}
+        initialFilingType={taxFilingDefaults.filingType}
+        onClose={() => setShowTaxFilingModal(false)}
+        onSuccess={({ reference, taxYear, filingType }) => {
+          showNotice(
+            'success',
+            `Tax Filing payment confirmed for ${taxYear} ${filingType} (Ref: ${reference}).`
+          );
+          setActiveTab('tax_filing');
+        }}
+      />
     </div>
   );
 }
