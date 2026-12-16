@@ -12,6 +12,7 @@ import { BLOG_AUTOMATION_ARTICLES } from './blogAutomation';
 import { BLOG_APPS_NIGERIA_ARTICLES } from './blogAppsNigeria';
 import { BLOG_NIGERIAN_TAX_BASICS_ARTICLES } from './blogNigerianTaxBasics';
 import { BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES } from './blogNigerianTaxCompliance';
+import { BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES } from './blogNigerianTaxDeepDive';
 
 export type { BlogArticleDef, BlogCategory };
 
@@ -23,6 +24,7 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
 ];
 
 export const BLOG_ARTICLES: BlogArticleDef[] = [
+  ...BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES,
   ...BLOG_NIGERIAN_TAX_BASICS_ARTICLES,
   ...BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES,
   ...BLOG_APPS_NIGERIA_ARTICLES,
