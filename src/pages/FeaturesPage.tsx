@@ -172,6 +172,8 @@ export default function FeaturesPage() {
           width: 100%;
           max-width: 210px;
           height: 44px;
+          margin-top: auto;
+          box-sizing: border-box;
           border-radius: 8px;
           background: #6d28d9;
           color: #ffffff;
@@ -192,6 +194,8 @@ export default function FeaturesPage() {
           width: 100%;
           max-width: 210px;
           height: 44px;
+          margin-top: auto;
+          box-sizing: border-box;
           border-radius: 8px;
           background: #ffffff;
           color: #111827;
