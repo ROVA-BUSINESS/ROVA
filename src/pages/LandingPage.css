@@ -288,18 +288,162 @@
 /* ── Headings ── */
 .rva-page .rva-h1 {
   font-family: 'Instrument Sans', 'Geist', sans-serif;
-  font-size: clamp(32px, 4.4vw, 52px) !important;
+  font-size: clamp(34px, 4.8vw, 60px) !important;
   font-weight: 500;
-  line-height: 1.09;
-  letter-spacing: -0.032em;
+  line-height: 1.06;
+  letter-spacing: -0.035em;
   color: var(--text-light-bg);
-  margin: 0;
+  margin: 0 auto;
+  max-width: 100%;
+  text-align: center;
+}
+
+.rva-hero-sub {
+  margin: 22px auto 0;
+  max-width: 960px;
+  font-family: 'Geist', 'Inter', sans-serif;
+  font-size: clamp(16px, 1.5vw, 19px);
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  color: #27272a;
+  text-align: center;
+}
+
+.rva-hero-lead {
+  margin: 10px auto 0;
+  max-width: 960px;
+  font-family: 'Geist', 'Inter', sans-serif;
+  font-size: clamp(15px, 1.35vw, 17.5px);
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: -0.008em;
+  color: #717580;
+  text-align: center;
+}
+
+.rva-hero-slot-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 22px;
 }
 
 .rva-h1-muted {
   display: block;
   color: var(--muted-light-bg);
   font-weight: 400;
+}
+
+.rva-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.rva-slot-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  padding: 14px 28px;
+  border-radius: 10px;
+  background-color: var(--slot-bg, #662d91);
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(0, 0, 0, 0.18) 100%
+  );
+  color: #ffffff;
+  font-family: 'Instrument Sans', 'Geist', sans-serif;
+  font-size: clamp(14.5px, 1.45vw, 18px);
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  box-shadow:
+    0 12px 28px -10px var(--slot-shadow, rgba(102, 45, 145, 0.48)),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition:
+    background-color 540ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 540ms cubic-bezier(0.22, 1, 0.36, 1);
+  cursor: default;
+}
+
+@media (max-width: 540px) {
+  .rva-slot-pill {
+    padding: 12px 18px;
+  }
+}
+
+.rva-slot-window {
+  display: inline-grid;
+  align-items: center;
+  justify-items: center;
+  position: relative;
+  overflow: hidden;
+  padding: 2px 0;
+}
+
+.rva-slot-sizer {
+  grid-area: 1 / 1;
+  visibility: hidden;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.rva-slot-phrase {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+  will-change: transform, opacity;
+}
+
+.rva-slot-phrase.is-out {
+  animation: rva-slot-out 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.rva-slot-phrase.is-in {
+  animation: rva-slot-in 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes rva-slot-out {
+  0% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(0, -118%, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes rva-slot-in {
+  0% {
+    transform: translate3d(0, 118%, 0);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rva-slot-pill {
+    transition: none;
+  }
+  .rva-slot-phrase.is-in,
+  .rva-slot-phrase.is-out {
+    animation: none !important;
+  }
+  .rva-slot-phrase.is-out {
+    display: none;
+  }
 }
 
 .rva-h2 {
@@ -314,7 +458,7 @@
 /* ── 1. WHITE: Hero + 4-Corner Moving Purple Light + Architectural Canvas ── */
 .rva-hero {
   background: var(--white);
-  padding: 58px 0 80px;
+  padding: 120px 0 116px;
   position: relative;
   overflow: hidden;
 }
@@ -326,69 +470,6 @@
   border-radius: 10px;
   pointer-events: none;
   z-index: 1;
-}
-
-/* ── Angled Drifting Background Feature Ribbons (Black Text) ── */
-.rva-hero-drifters {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  z-index: 2;
-  opacity: 0.78;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 7%, #000 93%, transparent 100%);
-}
-
-.rva-drift-lane {
-  position: absolute;
-  left: -12%;
-  width: 124%;
-  white-space: nowrap;
-  will-change: transform;
-}
-
-.rva-drift-track {
-  display: inline-flex;
-  align-items: center;
-  gap: 44px;
-  width: max-content;
-  animation: rva-drift-left 34s linear infinite;
-}
-
-.rva-drift-track.is-reverse {
-  animation-name: rva-drift-right;
-}
-
-.rva-drift-pill {
-  display: inline-block;
-  padding: 2px 0;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  color: #000000;
-  font-family: 'Instrument Sans', 'Geist', sans-serif;
-  font-size: 14px;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-}
-
-.rva-hero-head {
-  position: relative;
-  background: #ffffff;
-  padding: 22px 28px;
-  border-radius: 0 16px 16px 0;
-}
-
-.rva-hero-head::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 100%;
-  width: 50vw;
-  background: #ffffff;
-  pointer-events: none;
 }
 
 /* ── Compact Editorial Reviews Section (Cowrywise-inspired) ── */
@@ -491,30 +572,6 @@
   .rva-reviews-grid {
     grid-template-columns: 1fr;
     gap: 24px;
-  }
-}
-
-@keyframes rva-drift-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-@keyframes rva-drift-right {
-  0% {
-    transform: translate3d(-50%, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rva-drift-track {
-    animation: none;
   }
 }
 
@@ -684,15 +741,17 @@
 }
 
 .rva-hero-head {
-  max-width: 820px;
-  margin-bottom: 40px;
+  max-width: 100%;
+  margin: 0 auto 88px;
+  text-align: center;
 }
 
 .rva-hero-ctas {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  margin-top: 26px;
+  margin-top: 22px;
   flex-wrap: wrap;
 }
 
@@ -1313,6 +1372,14 @@
 
   .rva-mobile-btn {
     display: inline-flex;
+  }
+
+  .rva-hero {
+    padding: 72px 0 76px;
+  }
+
+  .rva-hero-head {
+    margin-bottom: 48px;
   }
 
   .rva-sec-white,

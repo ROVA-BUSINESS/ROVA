@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -207,64 +207,40 @@ const HERO_FIREWORKS = [
   { top: '11%', left: '91%', fdur: '4.6s', fdelay: '2.9s', dist: '24px', colors: ['#da70d6', '#c4b5fd', '#7c3aed', '#a855f7'] },
 ];
 
-const HERO_DRIFT_TRACKS: {
-  top: string;
-  angle: string;
-  duration: string;
-  reverse?: boolean;
-  items: string[];
-}[] = [
-  {
-    top: '3%',
-    angle: '-4.5deg',
-    duration: '32s',
-    items: [
-      'Turn Messy Bank Statements into Clean Books in Minutes',
-      'Classify 40 Transfers with One Click',
-      'Run Your Business Finances Straight from WhatsApp & Voice Notes',
-      'Snap a Receipt, Done — Zero Manual Typing',
-      'Send Branded Invoices & Receipts in Seconds',
-    ],
-  },
-  {
-    top: '13%',
-    angle: '3.5deg',
-    duration: '36s',
-    reverse: true,
-    items: [
-      'Nigeria Tax Act 2025 Ready — VAT, CIT, PIT/PAYE, WHT & CGT Calculated Before the Taxman Calls',
-      'Never Pay Tax on Loans or Your Own Transfers Again',
-      'Instant Personal Income Tax Breakdown',
-      'Talk to Your Books in Plain English',
-      'Get Paid Faster with Instant Payment Links Straight to Your Bank',
-    ],
-  },
-  {
-    top: '24%',
-    angle: '-3deg',
-    duration: '34s',
-    items: [
-      'Real-Time Profit, Cash Flow & Balance Sheet on Autopilot',
-      'Accountant-Grade Books Without Knowing Accounting',
-      'Put Recurring Bills & Expenses on Autopilot',
-      "Know What's in Stock Before You Run Out",
-      'Pay Your Team Without Spreadsheet Headaches',
-    ],
-  },
-  {
-    top: '35%',
-    angle: '4deg',
-    duration: '38s',
-    reverse: true,
-    items: [
-      'Track Every Customer & Who Still Owes You',
-      'Track Your Business Equipment & Asset Value Automatically',
-      'Set Spending Budgets That Keep Your Cash Safe',
-      'Add Staff & Accountants Without Losing Control',
-      'Auto-Chase Unpaid Invoices While You Sleep',
-    ],
-  },
-];
+const HERO_ROTATING_PHRASES = [
+  'Prepare branded invoices in 60s',
+  'Get paid instantly via Paystack',
+  'Turn bank alerts into clean books',
+  'Sort bank statements in minutes',
+  'Log sales via WhatsApp & voice',
+  'Snap receipts with zero typing',
+  'Stop stock theft with smart audits',
+  'Track real profit & cash flow live',
+  'Run payroll & PAYE in one click',
+  'Send bulk PDF payslips easily',
+  'Calculate VAT, WHT & CIT fast',
+  'File Nigerian taxes without stress',
+  'Prep CAC annual returns in minutes',
+  'Auto-chase overdue customer debts',
+  'Set budgets with live spend alerts',
+  'Record offline, auto-sync later',
+  'Manage multi-branch teams easily',
+  'Protect payroll & ledger privacy',
+  'Generate 72 HR & offer templates',
+  'Export audit-ready books anytime',
+] as const;
+
+const SLOT_PALETTES = [
+  { bg: '#662d91', shadow: 'rgba(102, 45, 145, 0.48)' }, // Rova Purple
+  { bg: '#2563eb', shadow: 'rgba(37, 99, 235, 0.46)' },  // Royal Blue
+  { bg: '#c2410c', shadow: 'rgba(194, 65, 12, 0.48)' },  // Burnt Orange
+  { bg: '#be123c', shadow: 'rgba(190, 18, 60, 0.48)' },  // Crimson Rose
+  { bg: '#0369a1', shadow: 'rgba(3, 105, 161, 0.46)' },  // Ocean Blue
+  { bg: '#b45309', shadow: 'rgba(180, 83, 9, 0.46)' },   // Warm Amber
+  { bg: '#a21caf', shadow: 'rgba(162, 28, 175, 0.48)' }, // Vibrant Magenta
+] as const;
+
+const SLOT_INTERVAL_MS = 2800;
 
 const REVIEWS = [
   {
@@ -306,9 +282,37 @@ export default function LandingPage() {
   const [waIdx, setWaIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(0);
   const [openReview, setOpenReview] = useState<number | null>(null);
+  const [slotState, setSlotState] = useState({ index: 0, prevIndex: 0, tick: 0 });
+  const [slotPaused, setSlotPaused] = useState(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      : false
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReducedMotion || slotPaused) return;
+    const timer = window.setInterval(() => {
+      setSlotState((prev) => ({
+        index: (prev.index + 1) % HERO_ROTATING_PHRASES.length,
+        prevIndex: prev.index,
+        tick: prev.tick + 1,
+      }));
+    }, SLOT_INTERVAL_MS);
+    return () => window.clearInterval(timer);
+  }, [prefersReducedMotion, slotPaused]);
 
   const demo = ALERT_DEMOS[demoIdx];
   const stmt = STATEMENTS[stmtTab];
+  const slotPalette = SLOT_PALETTES[slotState.index % SLOT_PALETTES.length];
 
   const selectDemo = (idx: number) => {
     setDemoIdx(idx);
@@ -414,29 +418,6 @@ export default function LandingPage() {
         <section className="rva-hero">
           <div className="rva-hero-perimeter" aria-hidden="true" />
           <div className="rva-corner-light" aria-hidden="true" />
-          <div className="rva-hero-drifters" aria-hidden="true">
-            {HERO_DRIFT_TRACKS.map((track, tIdx) => (
-              <div
-                key={`drift-${tIdx}`}
-                className="rva-drift-lane"
-                style={{
-                  top: track.top,
-                  transform: `rotate(${track.angle})`,
-                }}
-              >
-                <div
-                  className={`rva-drift-track ${track.reverse ? 'is-reverse' : ''}`}
-                  style={{ animationDuration: track.duration }}
-                >
-                  {[...track.items, ...track.items].map((label, iIdx) => (
-                    <span key={`pill-${tIdx}-${iIdx}`} className="rva-drift-pill">
-                      {label}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
           <div className="rva-hero-confetti" aria-hidden="true">
             {HERO_CONFETTI.map((p, idx) => (
               <span
@@ -482,10 +463,49 @@ export default function LandingPage() {
             <div className="rva-hero-head">
               <h1 className="rva-h1">
                 One platform for all of business finance.
-                <span className="rva-h1-muted">
-                  AI bookkeeping, invoicing, payroll, and taxes—working 24/7.
-                </span>
               </h1>
+              <p className="rva-hero-sub">
+                Record daily sales, track expenses, and stay tax-ready in one place.
+              </p>
+              <p className="rva-hero-lead">Manage your business</p>
+              <div className="rva-hero-slot-wrap">
+                <span
+                  className="rva-slot-pill"
+                  style={{
+                    ['--slot-bg' as string]: slotPalette.bg,
+                    ['--slot-shadow' as string]: slotPalette.shadow,
+                  }}
+                  onMouseEnter={() => setSlotPaused(true)}
+                  onMouseLeave={() => setSlotPaused(false)}
+                >
+                  <span className="rva-sr-only">
+                    {HERO_ROTATING_PHRASES[slotState.index]}
+                  </span>
+                  <span className="rva-slot-window" aria-hidden="true">
+                    {HERO_ROTATING_PHRASES.map((phrase) => (
+                      <span key={phrase} className="rva-slot-sizer">
+                        {phrase}
+                      </span>
+                    ))}
+                    {slotState.tick > 0 && !prefersReducedMotion && (
+                      <span
+                        key={`out-${slotState.tick}`}
+                        className="rva-slot-phrase is-out"
+                      >
+                        {HERO_ROTATING_PHRASES[slotState.prevIndex]}
+                      </span>
+                    )}
+                    <span
+                      key={`in-${slotState.tick}`}
+                      className={`rva-slot-phrase ${
+                        slotState.tick > 0 && !prefersReducedMotion ? 'is-in' : ''
+                      }`}
+                    >
+                      {HERO_ROTATING_PHRASES[slotState.index]}
+                    </span>
+                  </span>
+                </span>
+              </div>
               <div className="rva-hero-ctas">
                 <Link to="/signup" className="rva-btn rva-btn-black">
                   Start now
