@@ -1,7 +1,8 @@
 import WhatsAppIcon from '../ui/WhatsAppIcon';
 import { registerServiceWorker, subscribeToPush, isPushSupported, syncReminderScheduleToDatabase } from '../../lib/webPush.ts';
-import { useEffect, useState, type FormEvent } from 'react';
+import { Suspense, useEffect, useState, type FormEvent } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { prefetchRoute, scheduleCoreRoutePrefetch } from '../../lib/routePrefetch';
 import {
   Bell, Search, ArrowLeft, Sun, Moon, Home, ArrowLeftRight, Receipt, Package, LayoutGrid, Clock, X,
   Landmark, FileText, Users, FileMinus, Wallet, Repeat, BookOpen, BarChart3, Sparkles, Calculator,
@@ -137,6 +138,10 @@ export default function AppLayout() {
   useEffect(() => {
     registerServiceWorker();
   }, []);
+
+  useEffect(() => {
+    return scheduleCoreRoutePrefetch(isStaff);
+  }, [isStaff]);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -550,7 +555,31 @@ export default function AppLayout() {
             </div>
           )}
           <OfflineSyncBanner />
-          <Outlet />
+          <Suspense
+            fallback={
+              <div style={{
+                minHeight: '55vh',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 12,
+                padding: 32,
+              }}>
+                <div style={{
+                  width: 28,
+                  height: 28,
+                  border: '2.5px solid var(--bg-border)',
+                  borderTopColor: 'var(--accent-primary)',
+                  borderRadius: '50%',
+                  animation: 'spin 0.7s linear infinite',
+                }} />
+                <span style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Loading page...</span>
+              </div>
+            }
+          >
+            <Outlet />
+          </Suspense>
         </main>
       </div>
 
@@ -646,6 +675,9 @@ export default function AppLayout() {
                   <button
                     key={app.path}
                     type="button"
+                    onMouseEnter={() => prefetchRoute(app.path)}
+                    onFocus={() => prefetchRoute(app.path)}
+                    onTouchStart={() => prefetchRoute(app.path)}
                     onClick={() => {
                       setIsMoreGridOpen(false);
                       navigate(app.path);

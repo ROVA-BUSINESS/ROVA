@@ -11,7 +11,7 @@ import {
 import { useMobile } from '../../hooks/useMobile';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../../contexts/ThemeContext';
-import QuickAddModal from '../QuickAddModal';
+import { prefetchRoute } from '../../lib/routePrefetch';
 
 // Custom SVG Icons for sidebar panel toggle to ensure compatibility
 const PanelLeftCloseIcon = ({ size = 16 }: { size?: number }) => (
@@ -115,7 +115,6 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
   const { theme } = useTheme();
   const isMobile = useMobile();
   const navigate = useNavigate();
-  const [showQuickAdd, setShowQuickAdd] = useState(false);
   const [isDesktopCollapsed, setIsDesktopCollapsed] = useState(false);
   const [showHeaderDropdown, setShowHeaderDropdown] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<Set<string>>(new Set(['accounting', 'compliance', 'operations']));
@@ -125,10 +124,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
     navigate('/login');
   }
 
-  function toggleGroup(key: string) {
+  function toggleGroup(key: string, items?: NavItem[]) {
     setCollapsedGroups(prev => {
       const next = new Set(prev);
-      if (next.has(key)) next.delete(key); else next.add(key);
+      if (next.has(key)) {
+        next.delete(key);
+        items?.forEach(sub => prefetchRoute(sub.to));
+      } else {
+        next.add(key);
+      }
       return next;
     });
   }
@@ -404,12 +408,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                     margin: '1px 0'
                   })}
                   onMouseEnter={e => {
+                    prefetchRoute(item.to);
                     const el = e.currentTarget as HTMLElement;
                     if (!el.getAttribute('aria-current')) {
                       el.style.background = hoverBg;
                       el.style.color = textColorActive;
                     }
                   }}
+                  onFocus={() => prefetchRoute(item.to)}
+                  onTouchStart={() => prefetchRoute(item.to)}
                   onMouseLeave={e => {
                     const el = e.currentTarget as HTMLElement;
                     if (!el.getAttribute('aria-current')) {
@@ -430,7 +437,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               return (
                 <div key={item.key} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                   <button
-                    onClick={() => toggleGroup(item.key)}
+                    onClick={() => toggleGroup(item.key, item.items)}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
@@ -449,6 +456,7 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                       margin: '1px 0'
                     }}
                     onMouseEnter={e => {
+                      item.items.forEach(sub => prefetchRoute(sub.to));
                       (e.currentTarget as HTMLElement).style.background = hoverBg;
                       (e.currentTarget as HTMLElement).style.color = textColorActive;
                     }}
@@ -492,12 +500,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                             margin: '1px 0'
                           })}
                           onMouseEnter={e => {
+                            prefetchRoute(to);
                             const el = e.currentTarget as HTMLElement;
                             if (!el.getAttribute('aria-current')) {
                               el.style.background = hoverBg;
                               el.style.color = textColorActive;
                             }
                           }}
+                          onFocus={() => prefetchRoute(to)}
+                          onTouchStart={() => prefetchRoute(to)}
                           onMouseLeave={e => {
                             const el = e.currentTarget as HTMLElement;
                             if (!el.getAttribute('aria-current')) {
@@ -518,9 +529,6 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
           })}
         </nav>
 
-        {/* Quick Add Modal component */}
-        <QuickAddModal open={showQuickAdd} onClose={() => setShowQuickAdd(false)} />
-
         {/* Bottom Section - Settings & Sign Out */}
         <div style={{
           padding: '8px 10px 0',
@@ -535,6 +543,9 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
             <NavLink
               to="/app/admin/selar"
               onClick={() => { if (isMobile && onClose) onClose(); }}
+              onMouseEnter={() => prefetchRoute('/app/admin/selar')}
+              onFocus={() => prefetchRoute('/app/admin/selar')}
+              onTouchStart={() => prefetchRoute('/app/admin/selar')}
               style={({ isActive }) => ({
                 display: 'flex',
                 alignItems: 'center',
@@ -576,12 +587,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
                 width: '100%'
               })}
               onMouseEnter={e => {
+                prefetchRoute('/app/billing');
                 const el = e.currentTarget as HTMLElement;
                 if (!el.getAttribute('aria-current')) {
                   el.style.background = hoverBg;
                   el.style.color = textColorActive;
                 }
               }}
+              onFocus={() => prefetchRoute('/app/billing')}
+              onTouchStart={() => prefetchRoute('/app/billing')}
               onMouseLeave={e => {
                 const el = e.currentTarget as HTMLElement;
                 if (!el.getAttribute('aria-current')) {
@@ -615,12 +629,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               width: '100%'
             })}
             onMouseEnter={e => {
+              prefetchRoute('/app/support');
               const el = e.currentTarget as HTMLElement;
               if (!el.getAttribute('aria-current')) {
                 el.style.background = hoverBg;
                 el.style.color = textColorActive;
               }
             }}
+            onFocus={() => prefetchRoute('/app/support')}
+            onTouchStart={() => prefetchRoute('/app/support')}
             onMouseLeave={e => {
               const el = e.currentTarget as HTMLElement;
               if (!el.getAttribute('aria-current')) {
@@ -653,12 +670,15 @@ export default function Sidebar({ isOpen = false, onClose }: SidebarProps) {
               width: '100%'
             })}
             onMouseEnter={e => {
+              prefetchRoute('/app/settings');
               const el = e.currentTarget as HTMLElement;
               if (!el.getAttribute('aria-current')) {
                 el.style.background = hoverBg;
                 el.style.color = textColorActive;
               }
             }}
+            onFocus={() => prefetchRoute('/app/settings')}
+            onTouchStart={() => prefetchRoute('/app/settings')}
             onMouseLeave={e => {
               const el = e.currentTarget as HTMLElement;
               if (!el.getAttribute('aria-current')) {

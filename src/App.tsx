@@ -8,6 +8,7 @@ import { SubscriptionProvider, useSubscription } from './contexts/SubscriptionCo
 import AppLayout from './components/layout/AppLayout';
 import PwaInstallPrompt from './components/pwa/PwaInstallPrompt';
 import { triggerChunkReload } from './lib/chunkRecovery';
+import { ROUTE_IMPORTS } from './lib/routePrefetch';
 
 // Resilient lazy loader: silently reloads once if a new Vercel deploy replaced an old chunk hash
 function lazyWithRetry<T extends ComponentType<any>>(factory: () => Promise<{ default: T }>) {
@@ -29,40 +30,40 @@ function lazyWithRetry<T extends ComponentType<any>>(factory: () => Promise<{ de
   );
 }
 
-// Route-level code splitting: pages load on-demand instead of bloating the initial bundle
+// Route-level code splitting: app routes share factories with routePrefetch for instant sidebar transitions
 const LoginPage = lazyWithRetry(() => import('./pages/auth/LoginPage'));
 const SignupPage = lazyWithRetry(() => import('./pages/auth/SignupPage'));
 const WelcomeOnboardingPage = lazyWithRetry(() => import('./pages/auth/WelcomeOnboardingPage'));
-const DashboardPage = lazyWithRetry(() => import('./pages/DashboardPage'));
-const PaymentPage = lazyWithRetry(() => import('./pages/payment/PaymentPage'));
-const TransactionsPage = lazyWithRetry(() => import('./pages/TransactionsPage'));
-const ReportsPage = lazyWithRetry(() => import('./pages/ReportsPage'));
-const TaxPage = lazyWithRetry(() => import('./pages/TaxPage'));
-const NrsCitWizardPage = lazyWithRetry(() => import('./pages/tax/NrsCitWizardPage'));
-const PitWizardPage = lazyWithRetry(() => import('./pages/tax/PitWizardPage'));
-const PitAdminDashboardPage = lazyWithRetry(() => import('./pages/tax/PitAdminDashboardPage'));
-const TaxStatementLedgerPage = lazyWithRetry(() => import('./pages/tax/TaxStatementLedgerPage'));
-const InvoicesPage = lazyWithRetry(() => import('./pages/InvoicesPage'));
-const ReceiptsPage = lazyWithRetry(() => import('./pages/ReceiptsPage'));
-const SettingsPage = lazyWithRetry(() => import('./pages/SettingsPage'));
-const AccountingHubPage = lazyWithRetry(() => import('./pages/accounting/AccountingHubPage'));
-const GeneralLedgerPage = lazyWithRetry(() => import('./pages/accounting/GeneralLedgerPage'));
-const ChartOfAccountsPage = lazyWithRetry(() => import('./pages/accounting/ChartOfAccountsPage'));
-const JournalEntriesPage = lazyWithRetry(() => import('./pages/accounting/JournalEntriesPage'));
-const TrialBalancePage = lazyWithRetry(() => import('./pages/accounting/TrialBalancePage'));
-const ProfitLossPage = lazyWithRetry(() => import('./pages/statements/ProfitLossPage'));
-const BalanceSheetPage = lazyWithRetry(() => import('./pages/statements/BalanceSheetPage'));
-const CashFlowPage = lazyWithRetry(() => import('./pages/statements/CashFlowPage'));
-const ChangesInEquityPage = lazyWithRetry(() => import('./pages/statements/ChangesInEquityPage'));
-const FinancialNotesPage = lazyWithRetry(() => import('./pages/statements/FinancialNotesPage'));
-const NotesPage = lazyWithRetry(() => import('./pages/notes/NotesPage'));
-const PayrollPage = lazyWithRetry(() => import('./pages/payroll/PayrollPage'));
-const AssistantPage = lazyWithRetry(() => import('./pages/AssistantPage'));
-const InventoryPage = lazyWithRetry(() => import('./pages/inventory/InventoryPage'));
-const TeamPage = lazyWithRetry(() => import('./pages/team/TeamPage'));
-const OnboardingPage = lazyWithRetry(() => import('./pages/team/OnboardingPage'));
-const NotificationsPage = lazyWithRetry(() => import('./pages/notifications/NotificationsPage'));
-const ExpensesPage = lazyWithRetry(() => import('./pages/ExpensesPage'));
+const DashboardPage = lazyWithRetry(ROUTE_IMPORTS['/app/dashboard']);
+const PaymentPage = lazyWithRetry(ROUTE_IMPORTS['/app/payment']);
+const TransactionsPage = lazyWithRetry(ROUTE_IMPORTS['/app/transactions']);
+const ReportsPage = lazyWithRetry(ROUTE_IMPORTS['/app/reports']);
+const TaxPage = lazyWithRetry(ROUTE_IMPORTS['/app/tax']);
+const NrsCitWizardPage = lazyWithRetry(ROUTE_IMPORTS['/app/tax/cit/new']);
+const PitWizardPage = lazyWithRetry(ROUTE_IMPORTS['/app/tax/pit/new']);
+const PitAdminDashboardPage = lazyWithRetry(ROUTE_IMPORTS['/app/tax/pit/admin']);
+const TaxStatementLedgerPage = lazyWithRetry(ROUTE_IMPORTS['/app/tax/statement-ledger']);
+const InvoicesPage = lazyWithRetry(ROUTE_IMPORTS['/app/invoices']);
+const ReceiptsPage = lazyWithRetry(ROUTE_IMPORTS['/app/receipts']);
+const SettingsPage = lazyWithRetry(ROUTE_IMPORTS['/app/settings']);
+const AccountingHubPage = lazyWithRetry(ROUTE_IMPORTS['/app/accounting']);
+const GeneralLedgerPage = lazyWithRetry(ROUTE_IMPORTS['/app/ledger']);
+const ChartOfAccountsPage = lazyWithRetry(ROUTE_IMPORTS['/app/chart-of-accounts']);
+const JournalEntriesPage = lazyWithRetry(ROUTE_IMPORTS['/app/journal-entries']);
+const TrialBalancePage = lazyWithRetry(ROUTE_IMPORTS['/app/trial-balance']);
+const ProfitLossPage = lazyWithRetry(ROUTE_IMPORTS['/app/profit-loss']);
+const BalanceSheetPage = lazyWithRetry(ROUTE_IMPORTS['/app/balance-sheet']);
+const CashFlowPage = lazyWithRetry(ROUTE_IMPORTS['/app/cash-flow']);
+const ChangesInEquityPage = lazyWithRetry(ROUTE_IMPORTS['/app/changes-in-equity']);
+const FinancialNotesPage = lazyWithRetry(ROUTE_IMPORTS['/app/financial-notes']);
+const NotesPage = lazyWithRetry(ROUTE_IMPORTS['/app/notes']);
+const PayrollPage = lazyWithRetry(ROUTE_IMPORTS['/app/payroll']);
+const AssistantPage = lazyWithRetry(ROUTE_IMPORTS['/app/assistant']);
+const InventoryPage = lazyWithRetry(ROUTE_IMPORTS['/app/inventory']);
+const TeamPage = lazyWithRetry(ROUTE_IMPORTS['/app/team']);
+const OnboardingPage = lazyWithRetry(ROUTE_IMPORTS['/app/team/onboard']);
+const NotificationsPage = lazyWithRetry(ROUTE_IMPORTS['/app/notifications']);
+const ExpensesPage = lazyWithRetry(ROUTE_IMPORTS['/app/expenses']);
 const LandingPage = lazyWithRetry(() => import('./pages/LandingPage'));
 const FeaturesPage = lazyWithRetry(() => import('./pages/FeaturesPage'));
 const AcceptInvitePage = lazyWithRetry(() => import('./pages/auth/AcceptInvitePage'));
@@ -77,22 +78,22 @@ const SolutionsPage = lazyWithRetry(() => import('./pages/SolutionsPage'));
 const CompanyPage = lazyWithRetry(() => import('./pages/CompanyPage'));
 const ReliabilityPage = lazyWithRetry(() => import('./pages/ReliabilityPage'));
 const PricingPage = lazyWithRetry(() => import('./pages/PricingPage'));
-const BillingPage = lazyWithRetry(() => import('./pages/billing/BillingPage'));
+const BillingPage = lazyWithRetry(ROUTE_IMPORTS['/app/billing']);
 const NoSubscriptionPage = lazyWithRetry(() => import('./pages/billing/NoSubscriptionPage'));
 const SelarActivatePage = lazyWithRetry(() => import('./pages/billing/SelarActivatePage'));
-const AutomationStudioPage = lazyWithRetry(() => import('./pages/admin/AutomationStudioPage'));
+const AutomationStudioPage = lazyWithRetry(ROUTE_IMPORTS['/app/tax/automation-studio']);
 const PublicCheckoutPage = lazyWithRetry(() => import('./pages/payment/PublicCheckoutPage'));
 const PublicInvoicePaymentPage = lazyWithRetry(() => import('./pages/payment/PublicInvoicePaymentPage'));
-const SupportPage = lazyWithRetry(() => import('./pages/SupportPage'));
-const CustomersPage = lazyWithRetry(() => import('./pages/CustomersPage'));
-const CreditNotesPage = lazyWithRetry(() => import('./pages/CreditNotesPage'));
-const RecurringSchedulesPage = lazyWithRetry(() => import('./pages/accounting/RecurringSchedulesPage'));
-const FixedAssetsPage = lazyWithRetry(() => import('./pages/accounting/FixedAssetsPage'));
-const BudgetsPage = lazyWithRetry(() => import('./pages/accounting/BudgetsPage'));
-const OpeningBalancesPage = lazyWithRetry(() => import('./pages/accounting/OpeningBalancesPage'));
-const ReferralsPage = lazyWithRetry(() => import('./pages/ReferralsPage'));
-const AdminReferralsPage = lazyWithRetry(() => import('./pages/admin/AdminReferralsPage'));
-const AdminSelarPage = lazyWithRetry(() => import('./pages/admin/AdminSelarPage'));
+const SupportPage = lazyWithRetry(ROUTE_IMPORTS['/app/support']);
+const CustomersPage = lazyWithRetry(ROUTE_IMPORTS['/app/customers']);
+const CreditNotesPage = lazyWithRetry(ROUTE_IMPORTS['/app/credit-notes']);
+const RecurringSchedulesPage = lazyWithRetry(ROUTE_IMPORTS['/app/recurring']);
+const FixedAssetsPage = lazyWithRetry(ROUTE_IMPORTS['/app/fixed-assets']);
+const BudgetsPage = lazyWithRetry(ROUTE_IMPORTS['/app/budgets']);
+const OpeningBalancesPage = lazyWithRetry(ROUTE_IMPORTS['/app/opening-balances']);
+const ReferralsPage = lazyWithRetry(ROUTE_IMPORTS['/app/referrals']);
+const AdminReferralsPage = lazyWithRetry(ROUTE_IMPORTS['/app/admin/referrals']);
+const AdminSelarPage = lazyWithRetry(ROUTE_IMPORTS['/app/admin/selar']);
 const PartnerPortalPage = lazyWithRetry(() => import('./pages/partner/PartnerPortalPage'));
 const ReferralRedirectPage = lazyWithRetry(() => import('./pages/partner/ReferralRedirectPage'));
 import { isReferralSubdomain } from './lib/referralService';
@@ -223,7 +224,7 @@ export default function App() {
   if (onReferralSubdomain) {
     return (
       <QueryClientProvider client={queryClient}>
-        <BrowserRouter>
+        <BrowserRouter unstable_useTransitions={false}>
           <AuthProvider>
             <Suspense fallback={<RouteLoader />}>
               <Routes>
@@ -241,7 +242,7 @@ export default function App() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter unstable_useTransitions={false}>
         <AuthProvider>
           <Suspense fallback={<RouteLoader />}>
             <Routes>

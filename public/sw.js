@@ -1,5 +1,5 @@
 // ROVA Service Worker - PWA Offline Shell + Web Push Notifications & Background Reminders
-const CACHE_VERSION = 'rova-pwa-v8';
+const CACHE_VERSION = 'rova-pwa-v9';
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const ASSET_CACHE = `${CACHE_VERSION}-assets`;
 
@@ -108,9 +108,14 @@ self.addEventListener('fetch', (event) => {
 
     if (isStaticAsset) {
       const isCodeAsset = /\.(?:js|mjs|css)$/i.test(url.pathname);
+      const isImmutableHashedAsset = url.pathname.startsWith('/assets/') && isCodeAsset;
       event.respondWith(
         caches.open(ASSET_CACHE).then(async (cache) => {
           const cached = await cache.match(request);
+          if (isImmutableHashedAsset && cached) {
+            return cached;
+          }
+
           const networkPromise = fetch(request)
             .then((networkRes) => {
               const contentType = networkRes?.headers?.get('content-type') || '';

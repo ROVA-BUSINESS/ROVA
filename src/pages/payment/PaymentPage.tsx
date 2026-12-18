@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, type FormEvent } from 'react';
+import { lazy, Suspense, useState, useEffect, useMemo, type FormEvent } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   CreditCard,
@@ -56,7 +56,7 @@ import SettlementAccountSection from '../../components/payment/SettlementAccount
 import MyBankingTab from '../../components/payment/MyBankingTab';
 import TaxFilingPaymentModal from '../../components/payment/TaxFilingPaymentModal';
 import TaxFilingPaymentSection from '../../components/payment/TaxFilingPaymentSection';
-import AiBankStatementProcessor from '../../components/statement/AiBankStatementProcessor';
+const AiBankStatementProcessor = lazy(() => import('../../components/statement/AiBankStatementProcessor'));
 import type {
   PaymentProvider,
   PaymentProviderConfig,
@@ -1959,13 +1959,21 @@ export default function PaymentPage() {
       {/* TAB 5: AI BANK STATEMENT PROCESSING & CLASSIFICATION                */}
       {/* ─────────────────────────────────────────────────────────────────── */}
       {activeTab === 'import' && (
-        <AiBankStatementProcessor
-          accounts={accounts}
-          categories={categories}
-          initialMode="financial_records"
-          surface="banking"
-          onFinalized={() => void loadAllData(true)}
-        />
+        <Suspense
+          fallback={
+            <div style={{ padding: 48, textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+              Loading AI Bank Statement Engine...
+            </div>
+          }
+        >
+          <AiBankStatementProcessor
+            accounts={accounts}
+            categories={categories}
+            initialMode="financial_records"
+            surface="banking"
+            onFinalized={() => void loadAllData(true)}
+          />
+        </Suspense>
       )}
 
       {/* ─────────────────────────────────────────────────────────────────── */}

@@ -137,39 +137,48 @@ function schedulePersistOfflineReadCache() {
   if (persistTimer !== null) window.clearTimeout(persistTimer);
   persistTimer = window.setTimeout(() => {
     persistTimer = null;
-    try {
-      const now = Date.now();
-      const queries = queryClient.getQueryCache().getAll();
-      const entries: PersistedQueryEntry[] = [];
-      for (const q of queries) {
-        if (q.state.status !== 'success' || q.state.data === undefined) continue;
-        const prefix = String(q.queryKey?.[0] || '');
-        if (!PERSISTABLE_PREFIXES.has(prefix)) continue;
-        if (now - q.state.dataUpdatedAt > OFFLINE_CACHE_MAX_AGE_MS) continue;
-        entries.push({
-          queryKey: q.queryKey,
-          data: q.state.data,
-          dataUpdatedAt: q.state.dataUpdatedAt,
-        });
+    const flush = () => {
+      try {
+        const now = Date.now();
+        const queries = queryClient.getQueryCache().getAll();
+        const entries: PersistedQueryEntry[] = [];
+        for (const q of queries) {
+          if (q.state.status !== 'success' || q.state.data === undefined) continue;
+          const prefix = String(q.queryKey?.[0] || '');
+          if (!PERSISTABLE_PREFIXES.has(prefix)) continue;
+          if (now - q.state.dataUpdatedAt > OFFLINE_CACHE_MAX_AGE_MS) continue;
+          entries.push({
+            queryKey: q.queryKey,
+            data: q.state.data,
+            dataUpdatedAt: q.state.dataUpdatedAt,
+          });
+        }
+        // Keep most recently updated entries within storage cap
+        entries.sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt);
+        const bounded: PersistedQueryEntry[] = [];
+        let totalLen = 64;
+        for (const entry of entries) {
+          const serialized = JSON.stringify(entry);
+          if (totalLen + serialized.length > OFFLINE_CACHE_MAX_CHARS) continue;
+          bounded.push(entry);
+          totalLen += serialized.length + 1;
+        }
+        localStorage.setItem(
+          OFFLINE_CACHE_KEY,
+          JSON.stringify({ savedAt: now, entries: bounded })
+        );
+      } catch {
+        // Ignore quota exceeded or private browsing errors
       }
-      // Keep most recently updated entries within storage cap
-      entries.sort((a, b) => b.dataUpdatedAt - a.dataUpdatedAt);
-      const bounded: PersistedQueryEntry[] = [];
-      let totalLen = 64;
-      for (const entry of entries) {
-        const serialized = JSON.stringify(entry);
-        if (totalLen + serialized.length > OFFLINE_CACHE_MAX_CHARS) continue;
-        bounded.push(entry);
-        totalLen += serialized.length + 1;
-      }
-      localStorage.setItem(
-        OFFLINE_CACHE_KEY,
-        JSON.stringify({ savedAt: now, entries: bounded })
-      );
-    } catch {
-      // Ignore quota exceeded or private browsing errors
+    };
+
+    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    if (typeof ric === 'function') {
+      ric(flush, { timeout: 2500 });
+    } else {
+      flush();
     }
-  }, 1500);
+  }, 3000);
 }
 
 hydrateOfflineReadCache();
