@@ -140,9 +140,13 @@ function buildHtmlPage(template, { title, description, canonicalPath, jsonLd, bo
   // Inject plain semantic HTML inside <div id="root">...</div> on dedicated subpages only
   // (Root dist/index.html stays clean so SPA fallback routes like /app/* and /r/* never flash homepage text)
   if (bodyHtml) {
+    const antiFlashSnippet =
+      `<script>document.documentElement.classList.add('rova-js');</script>\n` +
+      `  <style>.rova-js .rova-seo-fallback{display:none!important}.rova-seo-fallback h1,.rova-seo-fallback h2,.rova-seo-fallback h3{color:#111827!important}</style>`;
+    html = html.replace('</head>', `  ${antiFlashSnippet}\n</head>`);
     html = html.replace(
       '<div id="root"></div>',
-      `<div id="root"><div style="min-height:100vh;background:#ffffff;color:#111113">${bodyHtml}</div></div>`
+      `<div id="root"><div class="rova-seo-fallback" style="min-height:100vh;background:#ffffff;color:#111113">${bodyHtml}</div></div>`
     );
   }
 
