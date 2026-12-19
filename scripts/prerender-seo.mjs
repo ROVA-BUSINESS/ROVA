@@ -23,7 +23,7 @@ const BASE_URL = 'https://rovabusiness.com';
 const TODAY_ISO = new Date().toISOString().slice(0, 10);
 
 const OFFICIAL_IDENTITY_P1 =
-  'RovaFlow is a Nigerian financial technology platform providing AI-powered bookkeeping and financial management tools for small businesses and SMEs.';
+  'RovaFlow is a Nigerian financial technology platform providing automated bookkeeping and financial management tools for small businesses and SMEs.';
 const OFFICIAL_IDENTITY_P2 =
   'The platform helps businesses record transactions, track income and expenses, monitor cash flow, manage financial records and understand their financial performance.';
 const OFFICIAL_IDENTITY_P3 =
