@@ -165,6 +165,10 @@ export default function BlogArticlePage() {
   return (
     <div className="rva-page rva-blog-article">
       <style>{`
+        .rva-blog-article .rva-h1,
+        .rva-blog-article .rva-h2 {
+          text-align: left !important;
+        }
         .rva-blog-article main p,
         .rva-blog-article main li span,
         .rva-blog-article .rva-mistake-text,
@@ -245,7 +249,7 @@ export default function BlogArticlePage() {
         {/* 1. WHITE HERO + E-E-A-T BYLINE + DIRECT AI OVERVIEW ANSWER BOX */}
         <section className="rva-sec-white" style={{ padding: '58px 0 56px', borderBottom: '1px solid var(--border-light)' }}>
           <div className="rva-wrap">
-            <div style={{ maxWidth: 820 }}>
+            <div style={{ maxWidth: 820, margin: '0 auto' }}>
               <nav aria-label="Breadcrumb" style={{ fontSize: 12.5, color: 'var(--muted-light-bg)', marginBottom: 16 }}>
                 <Link to="/" style={{ color: 'var(--muted-light-bg)', textDecoration: 'none' }}>Home</Link>
                 <span style={{ margin: '0 8px' }}>/</span>
@@ -324,7 +328,7 @@ export default function BlogArticlePage() {
         {/* 2. WHITE MAIN ARTICLE BODY: CONCEPT + STEPS + PRACTICAL NIGERIAN EXAMPLE TABLE */}
         <section className="rva-sec-white" style={{ padding: '64px 0' }}>
           <div className="rva-wrap">
-            <article style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 48 }}>
+            <article style={{ maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 48 }}>
               {/* Core Concept */}
               <div>
                 <h2 className="rva-h2" style={{ fontSize: 28, marginBottom: 16 }}>
@@ -564,7 +568,7 @@ export default function BlogArticlePage() {
         {/* 3. BLACK SECTION: COMMON MISTAKES */}
         <section className="rva-sec-black" style={{ padding: '68px 0' }}>
           <div className="rva-wrap">
-            <div style={{ maxWidth: 820 }}>
+            <div style={{ maxWidth: 820, margin: '0 auto' }}>
               <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 24 }}>
                 {article.mistakesHeading}
               </h2>
@@ -594,7 +598,7 @@ export default function BlogArticlePage() {
         {/* 4. WHITE SECTION: HOW ROVAFLOW HELPS + PRICING + AUTHOR BOX */}
         <section className="rva-sec-white" style={{ padding: '68px 0' }}>
           <div className="rva-wrap">
-            <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column', gap: 40 }}>
+            <div style={{ maxWidth: 820, margin: '0 auto', display: 'flex', flexDirection: 'column', gap: 40 }}>
               {/* Why Good Records Matter for Nigerian Tax, CAC & Finance */}
               {deep && (
                 <div style={{ paddingBottom: 32, borderBottom: '1px solid var(--border-light)' }}>
@@ -697,10 +701,11 @@ export default function BlogArticlePage() {
         {/* 5. BLACK FAQ SECTION */}
         <section className="rva-sec-black" style={{ padding: '68px 0' }}>
           <div className="rva-wrap">
-            <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 24 }}>
-              Frequently asked questions
-            </h2>
-            <div style={{ maxWidth: 820, display: 'flex', flexDirection: 'column' }}>
+            <div style={{ maxWidth: 820, margin: '0 auto' }}>
+              <h2 className="rva-h2" style={{ color: '#ffffff', marginBottom: 24 }}>
+                Frequently asked questions
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
               {allFaqs.map((faq, idx) => {
                 const isOpen = openFaq === idx;
                 return (
@@ -749,6 +754,7 @@ export default function BlogArticlePage() {
                   </div>
                 );
               })}
+              </div>
             </div>
           </div>
         </section>

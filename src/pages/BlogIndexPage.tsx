@@ -66,6 +66,10 @@ export default function BlogIndexPage() {
   return (
     <div className="rva-page rva-blog-index">
       <style>{`
+        .rva-blog-index .rva-h1,
+        .rva-blog-index .rva-h2 {
+          text-align: left !important;
+        }
         .rva-blog-index main p {
           text-align: justify !important;
           text-justify: inter-word;
