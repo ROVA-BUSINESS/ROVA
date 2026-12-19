@@ -1277,6 +1277,9 @@ export default function LandingPage() {
                 <li><Link to="/reliability">Reliability &amp; Trust</Link></li>
                 <li><Link to="/privacy">Privacy Policy</Link></li>
                 <li><Link to="/terms">Terms of Service</Link></li>
+                <li><Link to="/eula">End-User License (EULA)</Link></li>
+                <li><Link to="/dpa">Data Processing (DPA)</Link></li>
+                <li><Link to="/cookies">Cookie Policy</Link></li>
               </ul>
             </div>
             <div>

@@ -1,296 +1,207 @@
 import { Link } from 'react-router-dom';
-import { Mail, MessageSquare } from 'lucide-react';
+import LegalDocumentLayout, { type LegalSection } from '../components/legal/LegalDocumentLayout';
 
-export default function PrivacyPolicyPage() {
-  const sections = [
-    {
-      number: '01',
-      title: 'Introduction',
-      content: (
-        <>
-          <p>Welcome to ROVA. ROVA is an AI-powered accounting and business management platform designed to help businesses manage invoices, inventory, expenses, payments, and financial records.</p>
-          <p style={{ marginTop: 12 }}>Your privacy is important to us. This Privacy Policy explains how we collect, use, store, and protect your information.</p>
-        </>
-      ),
-    },
-    {
-      number: '02',
-      title: 'Information We Collect',
-      content: (
-        <>
-          <p>We may collect:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[
-              'Full name', 'Email address', 'Phone number', 'Business name', 'Business address',
-              'User account credentials', 'Accounting records', 'Sales and purchase transactions',
-              'Inventory information', 'Invoice and receipt data', 'Device information',
-              'IP address', 'Browser information', 'Usage analytics',
-            ].map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <p style={{ marginTop: 14 }}>With your permission, we may also receive financial transaction information through secure third-party providers such as open banking services.</p>
-          <p style={{ marginTop: 10, fontWeight: 600, color: '#111113' }}>ROVA does not collect your online banking passwords.</p>
-        </>
-      ),
-    },
-    {
-      number: '03',
-      title: 'Google API & OAuth Disclosures',
-      content: (
-        <>
-          <p style={{ fontWeight: 600, color: '#111113' }}>Gmail OAuth Synchronization Scopes &amp; Security</p>
-          <p style={{ marginTop: 10 }}>ROVA offers an optional feature that synchronizes with your Google account via OAuth. By linking your Google Account, you grant ROVA permission to read emails matching specific transaction patterns (such as receipt confirmations, bank alerts, and invoices) from your designated corporate mailbox.</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <li><strong style={{ color: '#111113' }}>Minimal Scope Access:</strong> We request the minimum OAuth scope (<code>https://www.googleapis.com/auth/gmail.readonly</code>) necessary to read bank transaction alert emails from user-selected Nigerian bank senders.</li>
-            <li><strong style={{ color: '#111113' }}>Data Accessed &amp; Used:</strong> ROVA accesses only read-only email metadata and message bodies matching your configured bank sender addresses to extract transaction amount, debit/credit type, date, reference, and account balance into your accounting ledger.</li>
-            <li><strong style={{ color: '#111113' }}>Limited Use Compliance:</strong> The use of raw or derived user data received from Google Workspace APIs will adhere to the <a href="https://developers.google.com/terms/api-services-user-data-policy#key-requirements" target="_blank" rel="noreferrer" style={{ color: '#6d28d9', textDecoration: 'underline' }}>Google API Services User Data Policy</a>, including the Limited Use requirements.</li>
-            <li><strong style={{ color: '#111113' }}>AI/ML Model Training Restrictions:</strong> ROVA does not use raw or aggregated/anonymized data obtained from Google Workspace APIs (including Gmail) to develop, improve, or train generalized AI/ML models, nor do we transfer such data to third-party AI/ML services for model training.</li>
-            <li><strong style={{ color: '#111113' }}>No Third-Party Distribution:</strong> We strictly do not share, sell, or rent any data fetched from Google APIs with marketing channels, ad networks, or data brokers, and we do not use it for targeted advertising or lending purposes.</li>
-            <li><strong style={{ color: '#111113' }}>Data Protection, Retention &amp; Deletion:</strong> Gmail OAuth refresh tokens are encrypted at rest and used solely for automated bookkeeping sync. You can disconnect your Google Account inside ROVA Settings or revoke access via Google&apos;s Third-party Apps permissions page at any time; disconnecting deletes the stored OAuth token and stops all Gmail access, and you may request deletion of imported records at any time.</li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      number: '04',
-      title: 'Bank Sync Disclosures (Mono Integration)',
-      content: (
-        <>
-          <p>To display a unified operational dashboard, ROVA integrates with bank aggregation protocols (such as Mono.co).</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            <li><strong style={{ color: '#111113' }}>Read-Only Transaction Pulls:</strong> Bank credentials are never saved or stored directly by ROVA. All connections are routed through the secure, licensed aggregation partner (Mono), which provides read-only token keys.</li>
-            <li><strong style={{ color: '#111113' }}>Bookkeeping Automation:</strong> Synced banking data is solely used to automate double-entry bookkeeping ledger logs, map profit and loss charts, and flag pending invoices.</li>
-          </ul>
-        </>
-      ),
-    },
-    {
-      number: '05',
-      title: 'How We Use Your Information',
-      content: (
-        <>
-          <p>We use your information to:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[
-              'Create and manage your account',
-              'Generate invoices and receipts',
-              'Maintain accounting records',
-              'Produce financial reports',
-              'Provide AI-powered bookkeeping assistance',
-              'Improve our services',
-              'Prevent fraud',
-              'Protect user accounts',
-              'Comply with legal obligations',
-            ].map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </>
-      ),
-    },
-    {
-      number: '06',
-      title: 'Sharing Information',
-      content: (
-        <>
-          <p style={{ fontWeight: 600, color: '#111113' }}>We do not sell your personal information.</p>
-          <p style={{ marginTop: 10 }}>We may share information with:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[
-              'Payment service providers',
-              'Banking integration partners',
-              'Cloud hosting providers',
-              'Analytics providers',
-              'Government authorities where legally required',
-            ].map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <p style={{ marginTop: 12 }}>All partners are expected to maintain appropriate security standards.</p>
-        </>
-      ),
-    },
-    {
-      number: '07',
-      title: 'Data Security',
-      content: (
-        <>
-          <p>We use reasonable technical and organizational measures to protect your information, including:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[
-              'Encryption where appropriate',
-              'Secure authentication',
-              'Access controls',
-              'Secure cloud infrastructure',
-              'Continuous monitoring',
-            ].map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-          <p style={{ marginTop: 12 }}>No system is completely secure, but we continuously improve our security practices.</p>
-        </>
-      ),
-    },
-    {
-      number: '08',
-      title: 'Data Retention',
-      content: (
-        <p>We retain your information only as long as necessary to provide our services, comply with legal obligations, resolve disputes, and enforce our agreements.</p>
-      ),
-    },
-    {
-      number: '09',
-      title: 'Your Rights',
-      content: (
-        <>
-          <p>Depending on applicable law, you may have the right to:</p>
-          <ul style={{ marginTop: 10, paddingLeft: 20, display: 'flex', flexDirection: 'column', gap: 6 }}>
-            {[
-              'Access your information',
-              'Correct inaccurate information',
-              'Request deletion of your information',
-              'Withdraw consent where applicable',
-              'Request a copy of your data',
-            ].map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-        </>
-      ),
-    },
-    {
-      number: '10',
-      title: 'Cookies',
-      content: (
-        <p>ROVA uses cookies and similar technologies to improve user experience, maintain secure sessions, analyze website performance, and remember preferences.</p>
-      ),
-    },
-    {
-      number: '11',
-      title: "Children's Privacy",
-      content: (
-        <p>ROVA is intended for businesses and individuals who are legally permitted to use our services. We do not knowingly collect personal information from children.</p>
-      ),
-    },
-    {
-      number: '12',
-      title: 'Changes to this Policy',
-      content: (
-        <p>We may update this Privacy Policy from time to time. Significant changes will be communicated through our website or application.</p>
-      ),
-    },
-  ];
-
-  return (
-    <div style={{ minHeight: '100vh', background: '#ffffff', color: '#111113', fontFamily: "'Geist', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif", WebkitFontSmoothing: 'antialiased' }}>
-      {/* Top White Nav */}
-      <nav style={{
-        height: 68, background: 'rgba(255,255,255,0.96)', backdropFilter: 'blur(12px)',
-        borderBottom: '1px solid #e4e4e7', position: 'sticky', top: 0, zIndex: 60,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        <div style={{ width: '100%', maxWidth: 1180, padding: '0 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16 }}>
-          <Link to="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, textDecoration: 'none' }}>
-            <img src="/rova-logo-transparent.png" alt="RovaFlow" style={{ width: 26, height: 26, objectFit: 'contain' }} />
-            <span style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 20, fontWeight: 600, color: '#111113', letterSpacing: '-0.03em' }}>
-              rova<span style={{ fontWeight: 400, color: '#6b6f7a' }}>flow</span>
-            </span>
-          </Link>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 20 }}>
-            <Link to="/features" style={{ fontSize: 14, fontWeight: 500, color: '#52525b', textDecoration: 'none' }}>Features</Link>
-            <Link to="/pricing" style={{ fontSize: 14, fontWeight: 500, color: '#52525b', textDecoration: 'none' }}>Pricing</Link>
-            <Link to="/terms" style={{ fontSize: 14, fontWeight: 500, color: '#52525b', textDecoration: 'none' }}>Terms</Link>
-            <Link to="/signup" style={{ padding: '8px 16px', borderRadius: 8, background: '#111113', color: '#ffffff', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}>
-              Get started
-            </Link>
-          </div>
-        </div>
-      </nav>
-
-      {/* Editorial Header */}
-      <header style={{ borderBottom: '1px solid #e4e4e7', padding: '64px 24px 48px', background: '#fafafa' }}>
-        <div style={{ maxWidth: 820, margin: '0 auto' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: '#6d28d9', marginBottom: 12 }}>
-            Privacy &amp; Data Protection
-          </div>
-          <h1 style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 'clamp(30px, 4vw, 44px)', fontWeight: 600, letterSpacing: '-0.03em', margin: '0 0 10px', color: '#111113' }}>
-            Privacy Policy
-          </h1>
-          <p style={{ color: '#52525b', fontSize: 14.5, margin: 0 }}>
-            Effective Date: <strong style={{ color: '#111113' }}>August 4, 2026</strong> · ROVA SOFTWARE LIMITED
-          </p>
-        </div>
-      </header>
-
-      {/* Sections */}
-      <main style={{ maxWidth: 820, margin: '0 auto', padding: '44px 24px 84px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-          {sections.map((section) => (
-            <section key={section.number} style={{
-              background: '#ffffff',
-              border: '1px solid #e4e4e7',
-              borderRadius: 12,
-              padding: '26px 28px',
-            }}>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 12 }}>
-                <span style={{ fontSize: 12.5, fontWeight: 700, color: '#6d28d9', fontFamily: "'Space Grotesk', monospace" }}>
-                  {section.number}
-                </span>
-                <h2 style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 18, fontWeight: 600, margin: 0, color: '#111113', letterSpacing: '-0.015em' }}>
-                  {section.title}
-                </h2>
-              </div>
-              <div style={{ fontSize: 14.5, lineHeight: 1.75, color: '#3f3f46' }}>
-                {section.content}
-              </div>
-            </section>
-          ))}
-
-          {/* Contact Section */}
-          <div style={{
-            background: '#0a0a0c',
-            color: '#ffffff',
-            borderRadius: 12,
-            padding: '28px 32px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            flexWrap: 'wrap',
-            gap: 16,
-          }}>
-            <div>
-              <div style={{ fontFamily: "'Instrument Sans', 'Geist', sans-serif", fontSize: 18, fontWeight: 600, marginBottom: 4 }}>
-                13 · Contact Us
-              </div>
-              <div style={{ fontSize: 13.5, color: '#a1a1aa' }}>
-                ROVA SOFTWARE LIMITED · Officialrovabusiness@gmail.com · 09138810246
-              </div>
-            </div>
-            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-              <a
-                href="mailto:Officialrovabusiness@gmail.com"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 8, background: '#ffffff', color: '#111113', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}
-              >
-                <Mail size={14} /> Email us
-              </a>
-              <a
-                href="https://wa.me/2349138810246?text=Hello%20ROVA%2C%20I%20have%20a%20privacy%20question."
-                target="_blank"
-                rel="noreferrer"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '9px 16px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.22)', color: '#ffffff', fontSize: 13.5, fontWeight: 600, textDecoration: 'none' }}
-              >
-                <MessageSquare size={14} /> WhatsApp Support
-              </a>
-            </div>
-          </div>
-        </div>
-
-        <p style={{ textAlign: 'center', marginTop: 40, fontSize: 12.5, color: '#71717a' }}>
-          © 2026 ROVA SOFTWARE LIMITED. All rights reserved. ·{' '}
-          <Link to="/terms" style={{ color: '#52525b', textDecoration: 'underline' }}>Terms of Service</Link>
+const PRIVACY_SECTIONS: LegalSection[] = [
+  {
+    number: '01',
+    title: 'Scope & Data Controller',
+    content: (
+      <>
+        <p>
+          This Privacy Policy explains how <strong>ROVA SOFTWARE LIMITED</strong> (&ldquo;ROVA&rdquo;, &ldquo;RovaFlow&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) collects, uses, stores, transfers, and protects personal data when you visit <strong>rovabusiness.com</strong>, use the RovaFlow web application, progressive web app (PWA), mobile application, or WhatsApp AI bookkeeping assistant.
         </p>
-      </main>
-    </div>
+        <p>
+          Where ROVA determines the purposes and means of processing (such as your account credentials, billing details, and workspace administration), ROVA SOFTWARE LIMITED acts as a <strong>Data Controller</strong> under the <strong>Nigeria Data Protection Act 2023 (NDPA)</strong> and, where applicable to residents of the EEA or UK, the <strong>GDPR / UK GDPR</strong>. Where you upload third-party employee, customer, or vendor records into your workspace, you act as the Data Controller and ROVA processes that data on your behalf as a <strong>Data Processor</strong> under our <Link to="/dpa">Data Processing Agreement (DPA)</Link>.
+        </p>
+      </>
+    ),
+  },
+  {
+    number: '02',
+    title: 'Information We Collect',
+    content: (
+      <>
+        <p>We collect only the information needed to operate, secure, and improve RovaFlow:</p>
+        <ul>
+          <li><strong>Account &amp; Profile Information:</strong> Full name, email address, phone number, business name, CAC/TIN registration details (if entered), role permissions, and password or OAuth identifiers.</li>
+          <li><strong>Financial, Accounting &amp; Tax Records:</strong> Bank statements (PDF/CSV), transaction descriptions, invoices, receipts, customer/supplier directories, inventory items, fixed assets, journal entries, and statutory tax schedules (VAT, WHT, PAYE, CIT, PIT).</li>
+          <li><strong>Payroll &amp; HR Data:</strong> Staff profiles, salary structures, pension/NHF/NSITF/ITF identifiers, and payslips uploaded or generated within your workspace.</li>
+          <li><strong>Connected Integrations:</strong> Read-only bank feed metadata synced via <strong>Mono</strong> (with your explicit authorization), payment and payout webhook confirmations via <strong>Paystack</strong>, optional <strong>Gmail</strong> transaction-alert forwarding emails, and messages or voice notes sent to our <strong>WhatsApp</strong> AI channel.</li>
+          <li><strong>Technical &amp; Usage Telemetry:</strong> IP address, browser/device type, operating system, session identifiers, error logs, and feature performance telemetry.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    number: '03',
+    title: 'Lawful Bases for Processing (NDPA 2023 & GDPR)',
+    content: (
+      <>
+        <p>We rely on the following lawful bases to process personal data:</p>
+        <ul>
+          <li><strong>Contractual Necessity:</strong> To create and maintain your RovaFlow workspace, execute bookkeeping, invoicing, payroll, and bank reconciliation workflows, and deliver customer support.</li>
+          <li><strong>Legal &amp; Statutory Obligation:</strong> To comply with Nigerian tax, corporate, accounting, anti-money-laundering, and regulatory record-keeping obligations (including statutory tax audit windows).</li>
+          <li><strong>Consent:</strong> When you optionally connect Gmail bank-alert forwarding, Mono Open Banking feeds, WhatsApp AI channels, push notifications, or marketing communications. You may withdraw consent at any time without affecting prior lawful processing.</li>
+          <li><strong>Legitimate Interests:</strong> To prevent fraud, enforce security, maintain service reliability, debug technical issues, and improve core product ergonomics in ways that do not override your fundamental privacy rights.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    number: '04',
+    title: 'How We Use Personal Information',
+    content: (
+      <>
+        <p>Your information is used strictly to:</p>
+        <ul>
+          <li>Provide, personalize, and maintain RovaFlow&rsquo;s accounting, invoicing, inventory, payroll, and tax readiness features;</li>
+          <li>Authenticate users, enforce multi-tenant workspace isolation, and process subscription payments;</li>
+          <li>Automate transaction categorization, receipt OCR, counterparty grouping, and voice-to-bookkeeping workflows;</li>
+          <li>Communicate transactional notices, security alerts, compliance reminders, and support responses;</li>
+          <li>Monitor stability, prevent abuse or unauthorized access, and comply with enforceable legal requests.</li>
+        </ul>
+        <p>We do <strong>not</strong> sell, rent, or trade your personal or financial data to third-party data brokers or advertisers.</p>
+      </>
+    ),
+  },
+  {
+    number: '05',
+    title: 'Bank Connections, Payments & Google API Limited Use',
+    content: (
+      <>
+        <p>
+          <strong>Open Banking (Mono):</strong> When you link a bank account via Mono, ROVA receives read-only transaction history and balance snapshots authorized through Mono&rsquo;s regulated widget. ROVA never asks for or stores your online banking passwords or transaction PINs.
+        </p>
+        <p>
+          <strong>Payments (Paystack):</strong> Subscription billing and customer invoice settlements are processed by Paystack in accordance with PCI-DSS standards. ROVA stores payment references and settlement status, not raw card numbers or CVV codes.
+        </p>
+        <p>
+          <strong>Google Workspace / Gmail API Services:</strong> If you enable optional Gmail bank-alert ingestion, RovaFlow&rsquo;s use and transfer to any other app of information received from Google APIs will adhere to the <strong>Google API Services User Data Policy</strong>, including the <strong>Limited Use requirements</strong>. Gmail data is used solely to extract user-authorized bank/payment alerts into your ledger and is never used for advertising or shared with third-party data brokers.
+        </p>
+      </>
+    ),
+  },
+  {
+    number: '06',
+    title: 'AI Features & Automated Processing',
+    content: (
+      <p>
+        RovaFlow offers AI-assisted categorization, receipt extraction, bank statement parsing, and conversational financial insights. Inputs sent to AI features are processed strictly to return results to your workspace. We do not permit external AI model providers used via our commercial APIs to train public foundation models on your workspace financial records, and no legal or credit decisions having solely automated legal effect are made about you without human review controls inside your ledger.
+      </p>
+    ),
+  },
+  {
+    number: '07',
+    title: 'Third-Party Sub-Processors & Data Sharing',
+    content: (
+      <>
+        <p>
+          We share personal data only with vetted infrastructure and integration partners bound by confidentiality and data-processing obligations: cloud hosting and database providers (Supabase, Vercel), payment processors (Paystack), regulated open-banking partners (Mono), messaging/email providers (Meta WhatsApp Cloud API, Google Gmail APIs when enabled), and AI inference providers.
+        </p>
+        <p>
+          A current list of sub-processors and processing safeguards is maintained in our <Link to="/dpa">Data Processing Agreement (DPA)</Link>. We may also disclose data where strictly required by Nigerian law, court order, or valid regulatory mandate.
+        </p>
+      </>
+    ),
+  },
+  {
+    number: '08',
+    title: 'International Data Transfers & Safeguards',
+    content: (
+      <p>
+        RovaFlow operates globally distributed cloud infrastructure (such as Supabase, Vercel, and integrated APIs), which means personal data originating in Nigeria, the EEA, or the UK may be processed in jurisdictions outside your country of residence. Whenever we transfer personal data internationally, ROVA implements appropriate safeguards required under the <strong>NDPA 2023</strong> (adequate protection assessments or binding contractual safeguards) and, where GDPR/UK GDPR applies, <strong>Standard Contractual Clauses (SCCs)</strong>, encryption in transit (TLS 1.2+) and at rest (AES-256), and strict workspace access controls.
+      </p>
+    ),
+  },
+  {
+    number: '09',
+    title: 'Data Security Measures',
+    content: (
+      <p>
+        We implement technical and organizational safeguards including TLS encryption in transit, encrypted database storage at rest, row-level multi-tenant workspace isolation, role-based staff access permissions, audit trails on payroll and financial edits, and regular security reviews. While no internet service can guarantee absolute immunity, we maintain incident-response procedures to detect, investigate, and notify affected customers and regulators without undue delay where legally required.
+      </p>
+    ),
+  },
+  {
+    number: '10',
+    title: 'Data Retention Schedule (6-Year Standard)',
+    content: (
+      <>
+        <p>We retain data only as long as necessary for the purpose collected and to satisfy statutory accounting obligations:</p>
+        <ul>
+          <li><strong>Financial, Accounting &amp; Tax Records:</strong> Retained for up to <strong>6 years</strong> from the relevant financial year to support statutory Nigerian tax and corporate audit obligations unless you initiate an earlier verified deletion request not restricted by law.</li>
+          <li><strong>Active Account &amp; Profile Data:</strong> Retained for the lifetime of your active RovaFlow account.</li>
+          <li><strong>Cancelled Accounts &amp; Deletion Requests:</strong> Following workspace closure or verified erasure request, active workspace data is queued for deletion or irreversible anonymization within <strong>30–90 days</strong> (subject to any mandatory legal hold or statutory retention requirement).</li>
+          <li><strong>Security &amp; Audit Logs:</strong> Retained for security monitoring and fraud prevention for up to 12–24 months.</li>
+        </ul>
+      </>
+    ),
+  },
+  {
+    number: '11',
+    title: 'Your Privacy Rights (NDPA 2023 & GDPR)',
+    content: (
+      <>
+        <p>Subject to applicable data protection law (including the Nigeria Data Protection Act 2023 and GDPR/UK GDPR), you have the right to:</p>
+        <ul>
+          <li><strong>Right of Access:</strong> Request confirmation of whether we process your personal data and obtain a copy of it.</li>
+          <li><strong>Right to Rectification:</strong> Request correction of inaccurate or incomplete personal information.</li>
+          <li><strong>Right to Erasure (&ldquo;Right to be Forgotten&rdquo;):</strong> Request deletion of your personal data where no overriding legal retention requirement applies.</li>
+          <li><strong>Right to Restrict or Object to Processing:</strong> Request limitation of processing or object to processing based on legitimate interests or direct marketing.</li>
+          <li><strong>Right to Data Portability:</strong> Export your accounting, invoice, payroll, and ledger data in structured formats (CSV, Excel `.xlsx`, PDF).</li>
+          <li><strong>Right to Withdraw Consent:</strong> Disconnect Mono, Gmail forwarding, or optional notifications at any time from Settings.</li>
+          <li><strong>Right to Lodge a Complaint:</strong> File a complaint with the <strong>Nigeria Data Protection Commission (NDPC)</strong> or, for EEA/UK users, your local data protection supervisory authority.</li>
+        </ul>
+        <p>
+          To exercise any right, email <a href="mailto:Officialrovabusiness@gmail.com">Officialrovabusiness@gmail.com</a> with the subject line &ldquo;Privacy Rights Request&rdquo;. We respond to verified requests within <strong>30 days</strong>.
+        </p>
+      </>
+    ),
+  },
+  {
+    number: '12',
+    title: 'Cookies & Local Storage Technologies',
+    content: (
+      <p>
+        RovaFlow uses essential authentication cookies, service worker caches, and local storage to keep you signed in, enable offline bookkeeping sync, and remember interface preferences. Full details on categories and browser controls are available in our <Link to="/cookies">Cookie Policy</Link>.
+      </p>
+    ),
+  },
+  {
+    number: '13',
+    title: "Children's Privacy",
+    content: (
+      <p>
+        RovaFlow is built strictly for businesses, founders, and authorized adult personnel (18 years or older, or the age of majority in your jurisdiction). We do not knowingly collect personal information from minors. If you believe a minor has provided personal data to us, contact us immediately so we can delete it.
+      </p>
+    ),
+  },
+  {
+    number: '14',
+    title: 'Changes to This Policy & Contact',
+    content: (
+      <p>
+        We may update this Privacy Policy to reflect product, regulatory, or sub-processor changes. Material updates will be posted on this page with an updated date and, where appropriate, notified inside the app or by email. For all privacy or Data Protection enquiries, contact <strong>ROVA SOFTWARE LIMITED</strong> at <a href="mailto:Officialrovabusiness@gmail.com">Officialrovabusiness@gmail.com</a> or +2349138810246.
+      </p>
+    ),
+  },
+];
+
+/**
+ * Public Privacy Policy page aligned with NDPA 2023 and GDPR disclosure requirements.
+ */
+export default function PrivacyPolicyPage() {
+  return (
+    <LegalDocumentLayout
+      activePath="/privacy"
+      badge="Privacy & Data Protection"
+      title="RovaFlow Privacy Policy"
+      effectiveDate="August 4, 2026"
+      lastUpdated="December 19, 2026"
+      subtitle="How ROVA SOFTWARE LIMITED collects, secures, processes, and protects your business and personal information under the Nigeria Data Protection Act 2023 (NDPA) and GDPR standards."
+      sections={PRIVACY_SECTIONS}
+      contactTitle="Privacy & Data Protection Officer Contact"
+      contactNote="Submit NDPA/GDPR data access, export, correction, or deletion requests directly to ROVA SOFTWARE LIMITED. Verified requests are processed within 30 days."
+    />
   );
 }

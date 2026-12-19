@@ -582,6 +582,87 @@ async function main() {
   sitemapEntries.push({ loc: `${BASE_URL}/terms`, changefreq: 'yearly', priority: '0.3' });
   count++;
 
+  writeRouteHtml(
+    '/eula',
+    buildHtmlPage(template, {
+      title: 'End-User License Agreement (EULA) | RovaFlow (ROVA SOFTWARE LIMITED)',
+      description:
+        'Read the RovaFlow End-User License Agreement covering software licensing, offline sync, mobile app store terms, and permitted usage for ROVA SOFTWARE LIMITED.',
+      canonicalPath: '/eula',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'EULA', path: '/eula' },
+          ]),
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / End-User License Agreement</nav>
+        <h1>RovaFlow End-User License Agreement (EULA)</h1>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. Software licensing, offline sync, and App Store / Google Play disclosures. Contact: Officialrovabusiness@gmail.com.</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/eula`, changefreq: 'yearly', priority: '0.3' });
+  count++;
+
+  writeRouteHtml(
+    '/dpa',
+    buildHtmlPage(template, {
+      title: 'Data Processing Agreement (DPA) | RovaFlow (ROVA SOFTWARE LIMITED)',
+      description:
+        'Review RovaFlow Data Processing Agreement (DPA), NDPA 2023 and GDPR processor safeguards, 6-year financial retention alignment, and authorized sub-processors.',
+      canonicalPath: '/dpa',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Data Processing Agreement', path: '/dpa' },
+          ]),
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Data Processing Agreement</nav>
+        <h1>RovaFlow Data Processing Agreement (DPA)</h1>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. NDPA 2023 and GDPR processor terms, security measures, and sub-processors (Supabase, Vercel, Paystack, Mono, Google, Meta). Contact: Officialrovabusiness@gmail.com.</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/dpa`, changefreq: 'yearly', priority: '0.3' });
+  count++;
+
+  writeRouteHtml(
+    '/cookies',
+    buildHtmlPage(template, {
+      title: 'Cookie & Storage Policy | RovaFlow (ROVA SOFTWARE LIMITED)',
+      description:
+        'Learn how RovaFlow uses strictly necessary authentication tokens, PWA offline caches, and preference storage across web and mobile.',
+      canonicalPath: '/cookies',
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@graph': [
+          ORG_NODE,
+          makeBreadcrumb([
+            { name: 'Home', path: '/' },
+            { name: 'Cookie Policy', path: '/cookies' },
+          ]),
+        ],
+      },
+      bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
+        <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Cookie Policy</nav>
+        <h1>RovaFlow Cookie &amp; Storage Policy</h1>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. Essential session tokens, PWA offline cache, and preference storage disclosures. Contact: Officialrovabusiness@gmail.com.</p>
+      </main>`,
+    })
+  );
+  sitemapEntries.push({ loc: `${BASE_URL}/cookies`, changefreq: 'yearly', priority: '0.3' });
+  count++;
+
   // 8. Prerender /blog hub
   const blogLinksHtml = BLOG_ARTICLES.map(
     (a) => `<li><a href="/blog/${escapeHtml(a.slug)}">${escapeHtml(a.title)}</a> — ${escapeHtml(a.metaDescription)}</li>`

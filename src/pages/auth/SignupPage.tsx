@@ -20,6 +20,7 @@ export default function SignupPage() {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [referralCode, setReferralCode] = useState('');
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -37,6 +38,11 @@ export default function SignupPage() {
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
+
+    if (!agreedToTerms) {
+      setError('Please accept the Terms of Service, Privacy Policy, and EULA to create your account.');
+      return;
+    }
 
     if (password.length < 6) {
       setError('Password must be at least 6 characters.');
@@ -201,6 +207,49 @@ export default function SignupPage() {
               </div>
             )}
 
+            <label
+              style={{
+                display: 'flex',
+                alignItems: 'flex-start',
+                gap: 10,
+                fontSize: 12.5,
+                lineHeight: 1.5,
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                marginTop: 2,
+                userSelect: 'none',
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={agreedToTerms}
+                onChange={(e) => setAgreedToTerms(e.target.checked)}
+                style={{
+                  marginTop: 3,
+                  width: 15,
+                  height: 15,
+                  accentColor: '#6d28d9',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              />
+              <span>
+                I agree to ROVA SOFTWARE LIMITED&apos;s{' '}
+                <Link to="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+                  Terms of Service
+                </Link>
+                ,{' '}
+                <Link to="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+                  Privacy Policy
+                </Link>
+                , and{' '}
+                <Link to="/eula" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-primary)', fontWeight: 600, textDecoration: 'underline' }}>
+                  EULA
+                </Link>
+                .
+              </span>
+            </label>
+
             <Button
               variant="primary"
               size="lg"
@@ -221,6 +270,10 @@ export default function SignupPage() {
             type="button"
             onClick={async () => {
               setError('');
+              if (!agreedToTerms) {
+                setError('Please accept the Terms of Service, Privacy Policy, and EULA before continuing with Google.');
+                return;
+              }
               try { sessionStorage.setItem('rova_just_signed_up', '1'); } catch {}
               const { error } = await signInWithGoogle();
               if (error) setError(error.message || 'Google sign-up failed.');

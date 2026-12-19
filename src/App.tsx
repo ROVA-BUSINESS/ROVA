@@ -70,6 +70,9 @@ const AcceptInvitePage = lazyWithRetry(() => import('./pages/auth/AcceptInvitePa
 const GmailCallbackPage = lazyWithRetry(() => import('./pages/auth/GmailCallbackPage'));
 const PrivacyPolicyPage = lazyWithRetry(() => import('./pages/PrivacyPolicyPage'));
 const TermsOfServicePage = lazyWithRetry(() => import('./pages/TermsOfServicePage'));
+const EulaPage = lazyWithRetry(() => import('./pages/EulaPage'));
+const DpaPage = lazyWithRetry(() => import('./pages/DpaPage'));
+const CookiePolicyPage = lazyWithRetry(() => import('./pages/CookiePolicyPage'));
 const SeoSoftwarePage = lazyWithRetry(() => import('./pages/SeoSoftwarePage'));
 const BlogIndexPage = lazyWithRetry(() => import('./pages/BlogIndexPage'));
 const BlogArticlePage = lazyWithRetry(() => import('./pages/BlogArticlePage'));
@@ -257,6 +260,9 @@ export default function App() {
           <Route path="/reliability" element={<ReliabilityPage />} />
           <Route path="/privacy" element={<PrivacyPolicyPage />} />
           <Route path="/terms" element={<TermsOfServicePage />} />
+          <Route path="/eula" element={<EulaPage />} />
+          <Route path="/dpa" element={<DpaPage />} />
+          <Route path="/cookies" element={<CookiePolicyPage />} />
           {SEO_SOFTWARE_PAGES.map((seoPage) => (
             <Route
               key={seoPage.slug}
