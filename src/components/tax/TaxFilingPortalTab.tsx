@@ -715,7 +715,7 @@ export default function TaxFilingPortalTab({
               }}
             >
               <PanelRightOpen size={15} />
-              {guideActive ? 'Re-open Portal ↗' : 'Open Portal & Start Step-by-Step'}
+              {guideActive ? 'Re-open Portal ↗' : 'Start Filing Now ↗'}
             </button>
 
             {portal.secondaryLinks?.map((sec) => (
@@ -789,7 +789,7 @@ export default function TaxFilingPortalTab({
                     gap: 8,
                   }}
                 >
-                  Open Portal &amp; Start Step 1 <ArrowRight size={15} />
+                  Start Filing (Step 1) <ArrowRight size={15} />
                 </button>
               </div>
             </div>

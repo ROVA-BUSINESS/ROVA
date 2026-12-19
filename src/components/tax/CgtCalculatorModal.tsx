@@ -258,7 +258,7 @@ export default function CgtCalculatorModal({ open, onClose, onSaved, onOpenPorta
                 }
               }}
             >
-              Open TaxPro-Max &amp; Step-by-Step Guide ↗
+              File CGT ↗
             </Button>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

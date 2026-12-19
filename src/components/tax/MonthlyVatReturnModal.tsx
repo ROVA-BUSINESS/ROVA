@@ -426,7 +426,7 @@ export default function MonthlyVatReturnModal({ open, onClose, onSaved, onOpenPo
                 }
               }}
             >
-              Open TaxPro-Max &amp; Step-by-Step Guide ↗
+              File VAT ↗
             </Button>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

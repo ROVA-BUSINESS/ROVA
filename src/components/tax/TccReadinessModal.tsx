@@ -191,7 +191,7 @@ export default function TccReadinessModal({ open, onClose, businessName, records
               }
             }}
           >
-            Open {track === 'pit' ? 'State IRS (LIRS)' : 'FIRS TaxPro-Max'} &amp; Step-by-Step Guide
+            File {track === 'pit' ? 'State PIT' : 'Federal CIT'} TCC
           </Button>
           <Button variant="primary" size="sm" icon={<Download size={13} />} onClick={handleExportPack}>
             Export 3-Year TCC Readiness CSV

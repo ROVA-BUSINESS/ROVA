@@ -376,7 +376,7 @@ export default function WhtScheduleModal({ open, onClose, onSaved, onOpenPortal 
                 }
               }}
             >
-              Open TaxPro-Max &amp; Step-by-Step Guide ↗
+              File WHT ↗
             </Button>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

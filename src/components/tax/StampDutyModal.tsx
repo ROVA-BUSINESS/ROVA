@@ -247,7 +247,7 @@ export default function StampDutyModal({ open, onClose, userId, transactions, on
             }}
           >
             <PanelRightOpen size={13} />
-            Open stampduty.gov.ng &amp; Step-by-Step Guide
+            File Stamp Duty
             <ExternalLink size={12} />
           </button>
         </div>

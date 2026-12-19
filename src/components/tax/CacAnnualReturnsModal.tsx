@@ -279,7 +279,7 @@ export default function CacAnnualReturnsModal({
               }}
             >
               <PanelRightOpen size={13} />
-              Open CAC Portal Side-by-Side
+              File CAC Annual Returns
               <ExternalLink size={12} />
             </button>
           </div>

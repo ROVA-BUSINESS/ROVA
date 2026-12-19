@@ -946,7 +946,7 @@ export default function TaxPage() {
                   fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
                 }}
               >
-                Open TaxPro-Max Side-by-Side <ArrowUpRight size={13} />
+                File CIT <ArrowUpRight size={13} />
               </button>
             </div>
           </div>
@@ -1012,7 +1012,7 @@ export default function TaxPage() {
                   fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
                 }}
               >
-                Lagos LIRS Portal
+                File Lagos PIT (LIRS)
                 <ArrowUpRight size={13} />
               </button>
 
@@ -1028,7 +1028,7 @@ export default function TaxPage() {
                   fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
                 }}
               >
-                Kano KIRS Portal
+                File Kano PIT (KIRS)
                 <ArrowUpRight size={13} />
               </button>
             </div>
@@ -1169,7 +1169,7 @@ export default function TaxPage() {
                 Open Monthly VAT Return
               </Button>
               <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
-                Open TaxPro-Max Side-by-Side
+                File VAT
               </Button>
             </div>
           </div>
@@ -1200,7 +1200,7 @@ export default function TaxPage() {
                 Open WHT Schedule
               </Button>
               <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
-                Open TaxPro-Max Side-by-Side
+                File WHT
               </Button>
             </div>
           </div>
@@ -1230,8 +1230,8 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCgtModal(true)}>
                 Open CGT Calculator
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
-                Open TaxPro-Max Side-by-Side
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cgt_stamp', 'https://taxpromax.firs.gov.ng')}>
+                File CGT
               </Button>
             </div>
           </div>
@@ -1329,7 +1329,7 @@ export default function TaxPage() {
                   launchGuidedPortal('state_irs', chosen.url, chosen.state);
                 }}
               >
-                Open {payeExportState} Portal Side-by-Side
+                File {payeExportState} PAYE
               </Button>
             </div>
 
@@ -1414,7 +1414,7 @@ export default function TaxPage() {
                 Open Stamp Duty Calculator
               </Button>
               <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cgt_stamp', 'https://www.stampduty.gov.ng')}>
-                Open stampduty.gov.ng Side-by-Side
+                File Stamp Duty
               </Button>
             </div>
           </div>
@@ -1444,8 +1444,8 @@ export default function TaxPage() {
               <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowPresumptiveModal(true)}>
                 Open Presumptive Tax Estimator
               </Button>
-              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => setTaxView('portal')}>
-                Open State Portal Side-by-Side
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('state_irs', 'https://etax.lirs.net', 'Lagos')}>
+                File Presumptive Tax
               </Button>
             </div>
           </div>
@@ -1476,7 +1476,7 @@ export default function TaxPage() {
                 Prepare CAC Annual Return
               </Button>
               <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cac_returns', 'https://post.cac.gov.ng')}>
-                Open CAC Portal Side-by-Side
+                File CAC Annual Returns
               </Button>
             </div>
           </div>
@@ -1506,8 +1506,8 @@ export default function TaxPage() {
               <Button variant="secondary" size="sm" icon={<CheckCircle size={13} />} onClick={() => setShowTccModal(true)}>
                 Check TCC Readiness
               </Button>
-              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
-                Open TaxPro-Max Side-by-Side
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cit_nrs', 'https://taxpromax.firs.gov.ng')}>
+                File TCC Application
               </Button>
             </div>
           </div>

@@ -214,7 +214,7 @@ export default function PresumptiveTaxModal({ open, onClose, userId, transaction
               }
             }}
           >
-            Open {state} IRS &amp; Step-by-Step Guide
+            File {state} Presumptive Tax
           </Button>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportCSV}>
