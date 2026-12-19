@@ -22,7 +22,7 @@ import PresumptiveTaxModal from '../components/tax/PresumptiveTaxModal';
 import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
 import TccReadinessModal from '../components/tax/TccReadinessModal';
 import StateTaxGuideModal from '../components/tax/StateTaxGuideModal';
-import TaxFilingPortalTab from '../components/tax/TaxFilingPortalTab';
+import TaxFilingPortalTab, { type PortalId } from '../components/tax/TaxFilingPortalTab';
 import { openTaxPortalSideBySide } from '../lib/taxPortalLauncher';
 import type { FilingGuideCategory } from '../config/stateTaxDirectory';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
@@ -162,6 +162,18 @@ export default function TaxPage() {
   const [showTccModal, setShowTccModal] = useState(false);
   const [showStateGuideModal, setShowStateGuideModal] = useState(false);
   const [taxView, setTaxView] = useState<'overview' | 'portal'>('overview');
+  const [selectedPortalId, setSelectedPortalId] = useState<PortalId>('cit_nrs');
+  const [selectedPortalState, setSelectedPortalState] = useState<string>('');
+  const [portalAutoStart, setPortalAutoStart] = useState<boolean>(false);
+
+  function launchGuidedPortal(portalId: PortalId, portalUrl: string, stateName?: string) {
+    setSelectedPortalId(portalId);
+    if (stateName) setSelectedPortalState(stateName);
+    setPortalAutoStart(true);
+    setTaxView('portal');
+    openTaxPortalSideBySide(portalUrl);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
   const [showGuide, setShowGuide] = useState(false);
   const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -710,7 +722,9 @@ export default function TaxPage() {
             isDark={isDark}
             businessName={profile?.business_name || profile?.full_name || ''}
             tin={(profile as any)?.tin || (profile as any)?.tax_id || ''}
-            defaultState={(profile as any)?.state || ''}
+            defaultState={selectedPortalState || (profile as any)?.state || ''}
+            initialPortalId={selectedPortalId}
+            autoStartStep={portalAutoStart}
             totalIncome={totalIncome}
             totalExpenses={totalExpense}
             netProfit={netProfit}
@@ -922,7 +936,7 @@ export default function TaxPage() {
 
               <button
                 type="button"
-                onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}
+                onClick={() => launchGuidedPortal('cit_nrs', 'https://taxpromax.firs.gov.ng')}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '10px 14px', borderRadius: 12,
@@ -1168,7 +1182,7 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowVatModal(true)}>
                 Open Monthly VAT Return
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
                 Open TaxPro-Max Side-by-Side
               </Button>
             </div>
@@ -1199,7 +1213,7 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowWhtModal(true)}>
                 Open WHT Schedule
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
                 Open TaxPro-Max Side-by-Side
               </Button>
             </div>
@@ -1230,7 +1244,7 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCgtModal(true)}>
                 Open CGT Calculator
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
                 Open TaxPro-Max Side-by-Side
               </Button>
             </div>
@@ -1318,14 +1332,15 @@ export default function TaxPage() {
                 size="sm"
                 icon={<ArrowUpRight size={13} />}
                 onClick={() => {
-                  const urls: Record<string, string> = {
-                    LAGOS: 'https://etax.lirs.net',
-                    KANO: 'https://kirs.gov.ng',
-                    FCT: 'https://fctirs.gov.ng',
-                    RIVERS: 'https://rivtamis.riversbirs.gov.ng',
-                    OGUN: 'https://ogirs.ogunstate.gov.ng',
+                  const urls: Record<string, { url: string; state: string }> = {
+                    LAGOS: { url: 'https://etax.lirs.net', state: 'Lagos' },
+                    KANO: { url: 'https://kirs.gov.ng', state: 'Kano' },
+                    FCT: { url: 'https://fctirs.gov.ng', state: 'FCT Abuja' },
+                    RIVERS: { url: 'https://rivtamis.riversbirs.gov.ng', state: 'Rivers' },
+                    OGUN: { url: 'https://ogirs.ogunstate.gov.ng', state: 'Ogun' },
                   };
-                  openTaxPortalSideBySide(urls[payeExportState] || 'https://etax.lirs.net');
+                  const chosen = urls[payeExportState] || urls.LAGOS;
+                  launchGuidedPortal('state_irs', chosen.url, chosen.state);
                 }}
               >
                 Open {payeExportState} Portal Side-by-Side
@@ -1412,7 +1427,7 @@ export default function TaxPage() {
               <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowStampModal(true)}>
                 Open Stamp Duty Calculator
               </Button>
-              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://www.stampduty.gov.ng')}>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cgt_stamp', 'https://www.stampduty.gov.ng')}>
                 Open stampduty.gov.ng Side-by-Side
               </Button>
             </div>
@@ -1474,7 +1489,7 @@ export default function TaxPage() {
               <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCacModal(true)}>
                 Prepare CAC Annual Return
               </Button>
-              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://post.cac.gov.ng')}>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cac_returns', 'https://post.cac.gov.ng')}>
                 Open CAC Portal Side-by-Side
               </Button>
             </div>
