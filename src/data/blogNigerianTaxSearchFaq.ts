@@ -15,10 +15,10 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'No—OPay, Moniepoint, PalmPay, Kuda, and traditional banks (GTBank, Access, Zenith, UBA) do **NOT** automatically deduct Personal Income Tax or Company Income Tax from your account balance or daily transfers. The only standard government deduction banks apply automatically is the flat **₦50 Electronic Money Transfer Levy (EMTL) / Stamp Duty** on qualifying electronic transfers of ₦10,000 and above (plus standard 10% WHT solely on savings interest they pay you).',
+      'No—OPay, Moniepoint, PalmPay, Kuda, and traditional banks (GTBank, Access, Zenith, UBA) do NOT automatically deduct Personal Income Tax or Company Income Tax from your account balance or daily transfers. The only standard government deduction banks apply automatically is the flat ₦50 Electronic Money Transfer Levy (EMTL) / Stamp Duty on qualifying electronic transfers of ₦10,000 and above (plus standard 10% WHT solely on savings interest they pay you).',
     conceptHeading: 'Why WhatsApp broadcasts claim fintechs will "deduct 20% tax"',
     conceptParagraphs: [
-      'Every time tax reform hits the news, panic posts claim OPay or Moniepoint will start sweeping percentages out of customer transfers. That confuses two completely separate things: **banking transaction levies** (like the ₦50 EMTL on ₦10,000+ inflows) versus **annual income taxes** (PIT or CIT), which are assessed on your net profit when you file returns.',
+      'Every time tax reform hits the news, panic posts claim OPay or Moniepoint will start sweeping percentages out of customer transfers. That confuses two completely separate things: banking transaction levies (like the ₦50 EMTL on ₦10,000+ inflows) versus annual income taxes (PIT or CIT), which are assessed on your net profit when you file returns.',
       'Your fintech wallet is a payment channel, not the tax collector for your business profits. Only when you receive an unpaid government recovery order (power of substitution) after ignoring formal demand notices can a bank touch principal funds—never routinely.',
     ],
     stepsHeading: 'What banks and fintechs ACTUALLY deduct vs what you file yourself',
@@ -61,7 +61,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Turn OPay, Moniepoint, PalmPay & Kuda alerts into clean books',
     rovaParagraphs: [
-      'RovaFlow supports dedicated **OPay, Moniepoint, and PalmPay** email alert sync plus instant PDF/CSV bank statement imports—grouping repeated senders cleanly and flagging ₦50 bank charges automatically.',
+      'RovaFlow supports dedicated OPay, Moniepoint, and PalmPay email alert sync plus instant PDF/CSV bank statement imports—grouping repeated senders cleanly and flagging ₦50 bank charges automatically.',
       'Your net profit stays documented cleanly so you never fear bank alert myths.',
     ],
     faqs: [
@@ -92,7 +92,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'No—collecting your rotational **Ajo, Esusu, Adashi, or office cooperative thrift savings** payout is **NOT taxable income** in Nigeria, because you are simply receiving back pooled contributions you saved out of already-taxed money. Only genuine **new profit** (such as annual cooperative surplus/dividend payout or interest earned above what you contributed, or fees earned if you run commercial thrift collection as a paid business) can carry tax consequences.',
+      'No—collecting your rotational Ajo, Esusu, Adashi, or office cooperative thrift savings payout is NOT taxable income in Nigeria, because you are simply receiving back pooled contributions you saved out of already-taxed money. Only genuine new profit (such as annual cooperative surplus/dividend payout or interest earned above what you contributed, or fees earned if you run commercial thrift collection as a paid business) can carry tax consequences.',
     conceptHeading: 'Why rotational savings payouts confuse bank statements',
     conceptParagraphs: [
       'Millions of Nigerian traders, civil servants, and artisans save every month through *Ajo*, *Esusu*, *Adashi*, or staff cooperatives. When it is your turn to pack the ₦1,200,000 or ₦3,000,000 pot, a single huge transfer hits your bank account.',
@@ -137,7 +137,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Mark Ajo, Esusu & non-taxable inflows in one click with RovaFlow',
     rovaParagraphs: [
-      'When importing statements in RovaFlow’s PIT Statement Mode, you can tag inflows as **Personal Transfer / Cooperative / Non-Taxable** with notes, keeping returned savings completely separate from taxable business sales.',
+      'When importing statements in RovaFlow’s PIT Statement Mode, you can tag inflows as Personal Transfer / Cooperative / Non-Taxable with notes, keeping returned savings completely separate from taxable business sales.',
     ],
     faqs: [
       {
@@ -167,11 +167,11 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'If you earn a regular salary (where your employer already deducts monthly **PAYE**) AND run a side business or freelance gig in Nigeria, you declare **total combined annual income** on your annual Personal Income Tax (Direct Assessment) return by March 31—deducting your side-hustle business expenses, claiming your reliefs, computing total tax due on combined chargeable income, and **subtracting 100% of PAYE your employer already remitted** so you only pay tax on the net side-hustle profit (zero double taxation).',
+      'If you earn a regular salary (where your employer already deducts monthly PAYE) AND run a side business or freelance gig in Nigeria, you declare total combined annual income on your annual Personal Income Tax (Direct Assessment) return by March 31—deducting your side-hustle business expenses, claiming your reliefs, computing total tax due on combined chargeable income, and subtracting 100% of PAYE your employer already remitted so you only pay tax on the net side-hustle profit (zero double taxation).',
     conceptHeading: 'Why you don’t get taxed twice on your 9–5 salary',
     conceptParagraphs: [
       'Many Nigerian professionals with a 9–5 job think: *"My employer already deducts PAYE, so either my side hustle is invisible, OR filing Direct Assessment will charge me twice on my salary!"* Both assumptions are wrong.',
-      'Because Personal Income Tax uses **progressive bands** (starting at 0% on the first ₦800,000), your salary already utilized your lower tax-free band and reliefs. Therefore, net profit from your side business sits on top of your salary income—and every naira your employer already remitted via PAYE is credited against your final calculation!',
+      'Because Personal Income Tax uses progressive bands (starting at 0% on the first ₦800,000), your salary already utilized your lower tax-free band and reliefs. Therefore, net profit from your side business sits on top of your salary income—and every naira your employer already remitted via PAYE is credited against your final calculation!',
     ],
     stepsHeading: 'How salaried professionals with side hustles file cleanly',
     steps: [
@@ -214,7 +214,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Dedicated "Both (Salary + Business)" mode built right into RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s PIT Statement Importer and PIT Filing Wizard explicitly ask whether you are a **Salary Earner, Business Owner, or Both (Salary + Business)**—automatically isolating employer salary inflows, applying your PAYE remittance credit, and tallying side-business deductions cleanly.',
+      'RovaFlow’s PIT Statement Importer and PIT Filing Wizard explicitly ask whether you are a Salary Earner, Business Owner, or Both (Salary + Business)—automatically isolating employer salary inflows, applying your PAYE remittance credit, and tallying side-business deductions cleanly.',
     ],
     faqs: [
       {
@@ -244,10 +244,10 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'To confirm whether your employer actually remitted monthly PAYE deducted from your salary, log into your **State IRS portal** (such as **etax.lirs.net** in Lagos using your `N-` Individual Payer ID and NIN/BVN) and inspect your **Tax Payment / Statement Ledger** or request an official PAYE Remittance Confirmation / Employee Tax Deduction Certificate from HR showing Remita/e-Tax receipt references linked to your Taxpayer ID.',
+      'To confirm whether your employer actually remitted monthly PAYE deducted from your salary, log into your State IRS portal (such as etax.lirs.net in Lagos using your `N-` Individual Payer ID and NIN/BVN) and inspect your Tax Payment / Statement Ledger or request an official PAYE Remittance Confirmation / Employee Tax Deduction Certificate from HR showing Remita/e-Tax receipt references linked to your Taxpayer ID.',
     conceptHeading: 'Why employees often discover unremitted PAYE only when applying for a visa or loan',
     conceptParagraphs: [
-      'A painful discovery for many Nigerian workers is seeing "PAYE: ₦25,000" deducted on their payslip for 24 months—only to apply for a Tax Clearance Certificate (TCC) and find **₦0 credited** under their Individual Taxpayer ID! Sometimes the employer held the money due to cash flow problems; other times HR paid a lump sum without tying employee Payer IDs properly.',
+      'A painful discovery for many Nigerian workers is seeing "PAYE: ₦25,000" deducted on their payslip for 24 months—only to apply for a Tax Clearance Certificate (TCC) and find ₦0 credited under their Individual Taxpayer ID! Sometimes the employer held the money due to cash flow problems; other times HR paid a lump sum without tying employee Payer IDs properly.',
       'Checking your State e-Tax statement once every quarter catches missing credits early before you urgently need a TCC for travel, mortgage, or immigration.',
     ],
     stepsHeading: 'How to verify your PAYE credits in 4 quick steps',
@@ -260,7 +260,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Log into your State IRS Taxpayer Portal',
         detail:
-          'Sign into your personal taxpayer dashboard and check **Payments / PAYE Credits / Assessment History** for each month of the year.',
+          'Sign into your personal taxpayer dashboard and check Payments / PAYE Credits / Assessment History for each month of the year.',
       },
       {
         title: '3. Cross-check payslip totals against portal remittances',
@@ -290,7 +290,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'How RovaFlow keeps employers & employees 100% transparent',
     rovaParagraphs: [
-      'RovaFlow issues clear itemized monthly payslips showing PAYE/Pension, generates traceable **Employee Tax Deduction Certificates**, and reminds employers monthly on the 10th + Jan 31 Form H1 with mandatory Payer ID / TIN fields per staff member.',
+      'RovaFlow issues clear itemized monthly payslips showing PAYE/Pension, generates traceable Employee Tax Deduction Certificates, and reminds employers monthly on the 10th + Jan 31 Form H1 with mandatory Payer ID / TIN fields per staff member.',
     ],
     faqs: [
       {
@@ -320,7 +320,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'Under Nigerian tax law: (1) **NYSC monthly federal allowance** (below taxable exemption thresholds and statutory corps allowance) pays ₦0 PAYE; (2) **Approved retirement pension payouts and statutory gratuities** under PenCom / pension frameworks enjoy broad statutory tax exemptions; and (3) **Bona fide academic scholarships, bursaries, and educational grants** paid solely for study/research are tax-exempt. (Note: Extra private PPA employer top-ups paid to a corp member above minimum thresholds follow regular PAYE rules.)',
+      'Under Nigerian tax law: (1) NYSC monthly federal allowance (below taxable exemption thresholds and statutory corps allowance) pays ₦0 PAYE; (2) Approved retirement pension payouts and statutory gratuities under PenCom / pension frameworks enjoy broad statutory tax exemptions; and (3) Bona fide academic scholarships, bursaries, and educational grants paid solely for study/research are tax-exempt. (Note: Extra private PPA employer top-ups paid to a corp member above minimum thresholds follow regular PAYE rules.)',
     conceptHeading: 'Why knowing statutory exempt incomes prevents over-declaring PIT',
     conceptParagraphs: [
       'Not every inflow you receive as an individual is taxable—even when it isn’t a family gift! Nigerian Personal Income Tax statutes explicitly shield specific social, educational, and retirement benefits so retirees, students, and corps members keep what was granted for living or study.',
@@ -396,10 +396,10 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Yes—Uber, Bolt, InDrive drivers, and independent dispatch riders are self-employed earners subject to State Personal Income Tax (or small-business presumptive tax), **NOT on gross weekly rider fares**, but strictly on **net annual profit** after subtracting app commissions (often 20%–25%), petrol/CNG fuel, vehicle weekly remittance/rental (hire purchase), maintenance/oil changes, tyres, data, and State Hackney/Lagos rider permits—plus the ₦800,000 annual 0% tax-free threshold.',
+      'Yes—Uber, Bolt, InDrive drivers, and independent dispatch riders are self-employed earners subject to State Personal Income Tax (or small-business presumptive tax), NOT on gross weekly rider fares, but strictly on net annual profit after subtracting app commissions (often 20%–25%), petrol/CNG fuel, vehicle weekly remittance/rental (hire purchase), maintenance/oil changes, tyres, data, and State Hackney/Lagos rider permits—plus the ₦800,000 annual 0% tax-free threshold.',
     conceptHeading: 'Why drivers keep far less than their Uber/Bolt app total shows',
     conceptParagraphs: [
-      'A Bolt driver in Abuja or Lagos might see **₦350,000 weekly fares** in the app—yet after paying ₦80,000 Bolt commission, ₦110,000 fuel, ₦75,000 car owner weekly balance, and ₦25,000 servicing, their actual cash profit left for family is ₦60,000/week.',
+      'A Bolt driver in Abuja or Lagos might see ₦350,000 weekly fares in the app—yet after paying ₦80,000 Bolt commission, ₦110,000 fuel, ₦75,000 car owner weekly balance, and ₦25,000 servicing, their actual cash profit left for family is ₦60,000/week.',
       'If a driver has no log of fuel and vehicle remittance transfers, a State IRS officer reviewing bank deposits only sees weekly rider transfers!',
     ],
     stepsHeading: 'How e-hailing drivers & dispatch owners protect their real take-home pay',
@@ -444,7 +444,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Dictate daily fuel & trip earnings hands-free in RovaFlow',
     rovaParagraphs: [
-      'Between trips, drivers and dispatch riders can tap **Voice Dictation** inside RovaFlow’s AI Assistant or send a 3-second WhatsApp note (*"Paid ₦18,000 petrol and ₦45,000 weekly car balance"*). RovaFlow logs every deductible naira automatically.',
+      'Between trips, drivers and dispatch riders can tap Voice Dictation inside RovaFlow’s AI Assistant or send a 3-second WhatsApp note (*"Paid ₦18,000 petrol and ₦45,000 weekly car balance"*). RovaFlow logs every deductible naira automatically.',
     ],
     faqs: [
       {
@@ -474,10 +474,10 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Yes—shortlet apartments, Airbnb hosts, serviced apartments, and hotels operate as **commercial hospitality businesses** in Nigeria (distinct from long-term residential tenancy). They pay **PIT** (if run individually/Business Name) or **CIT** (if Limited Company, 0% if qualifying small company) on **net profit** after deducting cleaner pay, NEPA/diesel, Netflix/Wi-Fi, laundry, and repairs; charge **7.5% VAT** once above statutory VAT thresholds; and in states like **Lagos**, hospitality/hotel/shortlet providers check applicable **State Hotel Occupancy & Restaurant Consumption Tax (5%)**.',
+      'Yes—shortlet apartments, Airbnb hosts, serviced apartments, and hotels operate as commercial hospitality businesses in Nigeria (distinct from long-term residential tenancy). They pay PIT (if run individually/Business Name) or CIT (if Limited Company, 0% if qualifying small company) on net profit after deducting cleaner pay, NEPA/diesel, Netflix/Wi-Fi, laundry, and repairs; charge 7.5% VAT once above statutory VAT thresholds; and in states like Lagos, hospitality/hotel/shortlet providers check applicable State Hotel Occupancy & Restaurant Consumption Tax (5%).',
     conceptHeading: 'Why shortlets are NOT exempt residential rent',
     conceptParagraphs: [
-      'A long-term 12-month apartment lease to a residential family is residential rent (exempt from VAT). However, furnishing a flat in Lekki, Ikoyi, Wuse, or GRA Port Harcourt for nightly/weekly **shortlet** bookings with cleaning, Wi-Fi, 24/7 generator power, and concierge service crosses into **commercial hospitality**.',
+      'A long-term 12-month apartment lease to a residential family is residential rent (exempt from VAT). However, furnishing a flat in Lekki, Ikoyi, Wuse, or GRA Port Harcourt for nightly/weekly shortlet bookings with cleaning, Wi-Fi, 24/7 generator power, and concierge service crosses into commercial hospitality.',
       'At the same time, hospitality costs are massive—diesel alone, inverter batteries, cleaners, Airbnb/Booking.com 15% service fees, security, and estate dues often eat 45%–65% of gross nightly bookings. Recording every cost keeps your taxable profit realistic.',
     ],
     stepsHeading: 'How Nigerian shortlet hosts and hotels stay compliant',
@@ -485,7 +485,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       {
         title: '1. Track gross nightly bookings separately from caution deposits',
         detail:
-          'Caution/damage deposits held temporarily and refunded cleanly to guests at checkout are **NOT revenue**—only forfeited damage deductions become income.',
+          'Caution/damage deposits held temporarily and refunded cleanly to guests at checkout are NOT revenue—only forfeited damage deductions become income.',
       },
       {
         title: '2. Log every hospitality running cost meticulously',
@@ -551,11 +551,11 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'In Nigeria: (1) **Educational tuition services, medical/hospital services, and essential pharmaceutical products** are **VAT-exempt**—so private schools do NOT add 7.5% VAT to school fees, and hospitals/pharmacies do NOT charge VAT on prescribed medical care/medicines (only non-exempt sidelines like cosmetics, snacks, or unrelated merchandise carry 7.5% VAT if above thresholds); (2) **For-profit private schools, clinics, and pharmacies STILL file income tax** (CIT for Ltd, PIT for Business Names) on net profit; and (3) **Monthly PAYE** applies strictly to teachers, nurses, pharmacists, and doctors.',
+      'In Nigeria: (1) Educational tuition services, medical/hospital services, and essential pharmaceutical products are VAT-exempt—so private schools do NOT add 7.5% VAT to school fees, and hospitals/pharmacies do NOT charge VAT on prescribed medical care/medicines (only non-exempt sidelines like cosmetics, snacks, or unrelated merchandise carry 7.5% VAT if above thresholds); (2) For-profit private schools, clinics, and pharmacies STILL file income tax (CIT for Ltd, PIT for Business Names) on net profit; and (3) Monthly PAYE applies strictly to teachers, nurses, pharmacists, and doctors.',
     conceptHeading: 'Why VAT-exempt does NOT mean exempt from income tax or staff PAYE',
     conceptParagraphs: [
       'Because Nigerian VAT law protects education and healthcare from 7.5% consumption tax, many new clinic founders and nursery/primary school proprietors assume their entire institution is "100% tax-free like a charity." That misconception leads to costly tax audits.',
-      'Only bona fide public/non-profit educational institutions meeting strict non-commercial charity criteria enjoy income tax exemptions—standard fee-paying private Limited/Business Name schools, medical centers, diagnostic labs, and community pharmacies are commercial businesses subject to **CIT or PIT on profit** plus mandatory **monthly staff PAYE**.',
+      'Only bona fide public/non-profit educational institutions meeting strict non-commercial charity criteria enjoy income tax exemptions—standard fee-paying private Limited/Business Name schools, medical centers, diagnostic labs, and community pharmacies are commercial businesses subject to CIT or PIT on profit plus mandatory monthly staff PAYE.',
     ],
     stepsHeading: 'Four compliance essentials for schools, clinics, and pharmacies',
     steps: [
@@ -598,7 +598,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Mixed-VAT invoicing, Inventory & Staff Payroll built for schools and clinics',
     rovaParagraphs: [
-      'RovaFlow handles **per-item inventory stock & expiry write-offs**, **optional VAT toggles** per invoice, **Fixed Assets** for medical/school equipment, and complete **Nigerian Teacher/Medical Payroll + PAYE** schedules inside one affordable platform.',
+      'RovaFlow handles per-item inventory stock & expiry write-offs, optional VAT toggles per invoice, Fixed Assets for medical/school equipment, and complete Nigerian Teacher/Medical Payroll + PAYE schedules inside one affordable platform.',
     ],
     faqs: [
       {
@@ -628,11 +628,11 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'In Nigeria, bona fide **churches, mosques, charitable NGOs, and non-profit associations** (Incorporated Trustees) are **exempt from paying income tax (CIT)** on pure tithes, offerings, donations, and charitable grants applied strictly to religious or public-benefit goals. However, they are **NOT tax-invisible**: they MUST still register for a TIN, file annual nil/compliance returns, **deduct and remit monthly PAYE** for salaried pastors/imams/NGO program staff, deduct WHT on contractors, and pay CIT/VAT on any separate **for-profit commercial businesses** (like commercial bookshops, guesthouses, or rentals).',
+      'In Nigeria, bona fide churches, mosques, charitable NGOs, and non-profit associations (Incorporated Trustees) are exempt from paying income tax (CIT) on pure tithes, offerings, donations, and charitable grants applied strictly to religious or public-benefit goals. However, they are NOT tax-invisible: they MUST still register for a TIN, file annual nil/compliance returns, deduct and remit monthly PAYE for salaried pastors/imams/NGO program staff, deduct WHT on contractors, and pay CIT/VAT on any separate for-profit commercial businesses (like commercial bookshops, guesthouses, or rentals).',
     conceptHeading: 'Where non-profit tax exemption ends in Nigeria',
     conceptParagraphs: [
-      'Every non-profit board needs to understand two strict lines under Nigerian tax law: **charitable activities vs commercial profit**, and **organization tax vs employee/vendor taxes**.',
-      'Even if an NGO raises ₦50,000,000 in international healthcare grants and spends 100% on rural clinics, the NGO doesn’t pay Corporate Income Tax on that grant—yet its Lagos administrative officer, accountants, and drivers STILL pay **Personal Income Tax (PAYE)** on their monthly salaries, which the NGO must withhold and remit!',
+      'Every non-profit board needs to understand two strict lines under Nigerian tax law: charitable activities vs commercial profit, and organization tax vs employee/vendor taxes.',
+      'Even if an NGO raises ₦50,000,000 in international healthcare grants and spends 100% on rural clinics, the NGO doesn’t pay Corporate Income Tax on that grant—yet its Lagos administrative officer, accountants, and drivers STILL pay Personal Income Tax (PAYE) on their monthly salaries, which the NGO must withhold and remit!',
     ],
     stepsHeading: 'Four compliance rules every Nigerian church, mosque, and NGO must follow',
     steps: [
@@ -675,7 +675,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Fund accounting, Payroll PAYE & CAC Readiness for NGOs in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow gives churches, associations, and NGOs clean income/grant tracking, automated staff **Payroll & PAYE**, **WHT contractor schedules**, and **CAC Annual Returns** financial statements inside one simple dashboard.',
+      'RovaFlow gives churches, associations, and NGOs clean income/grant tracking, automated staff Payroll & PAYE, WHT contractor schedules, and CAC Annual Returns financial statements inside one simple dashboard.',
     ],
     faqs: [
       {
@@ -705,11 +705,11 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'If you live and work outside Nigeria (non-resident for Nigerian tax purposes—typically abroad 183+ days/year), **money you earn abroad and remit home for family support, land purchase, or building construction is NOT subject to Nigerian income tax**. However, any **Nigeria-sourced income**—such as rent earned from a house/shortlet you own in Lagos/Abuja, profits from a Nigerian business you own, or net gains from selling Nigerian property—is taxable in Nigeria.',
+      'If you live and work outside Nigeria (non-resident for Nigerian tax purposes—typically abroad 183+ days/year), money you earn abroad and remit home for family support, land purchase, or building construction is NOT subject to Nigerian income tax. However, any Nigeria-sourced income—such as rent earned from a house/shortlet you own in Lagos/Abuja, profits from a Nigerian business you own, or net gains from selling Nigerian property—is taxable in Nigeria.',
     conceptHeading: 'How Nigerian tax residency protects diaspora workers’ foreign salaries',
     conceptParagraphs: [
       'Nigerians in London, Houston, Toronto, or Dubai frequently ask whether Nigeria’s 2026 tax reforms suddenly allow NRS to tax their NHS nursing salary or Canadian tech paycheck when they send pounds/dollars back home to parents or a building contractor.',
-      'The rule stays clear: Nigeria taxes **worldwide income** on *Nigerian tax residents*, and taxes strictly **Nigeria-derived income** on *non-residents*. Remitting your own foreign after-tax savings into a Nigerian domiciliary or Naira account is a **capital remittance**, never Nigerian taxable earnings!',
+      'The rule stays clear: Nigeria taxes worldwide income on *Nigerian tax residents*, and taxes strictly Nigeria-derived income on *non-residents*. Remitting your own foreign after-tax savings into a Nigerian domiciliary or Naira account is a capital remittance, never Nigerian taxable earnings!',
     ],
     stepsHeading: 'How diaspora Nigerians avoid tax headaches on money sent home',
     steps: [
@@ -758,7 +758,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       {
         question: 'If I work remotely from Lagos for a US company, am I treated as diaspora?',
         answer:
-          'No—tax residency follows where **you physically live**, not where the employer is incorporated. Living in Nigeria 183+ days/year makes you a Nigerian tax resident subject to local PIT.',
+          'No—tax residency follows where you physically live, not where the employer is incorporated. Living in Nigeria 183+ days/year makes you a Nigerian tax resident subject to local PIT.',
       },
       {
         question: 'Can my brother be taxed on ₦20M I sent him solely to buy building blocks and cement for me?',
@@ -782,11 +782,11 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'Under Nigeria’s 2026 tax reforms (Nigeria Tax Act 2025), the consolidated **Development Levy (4% of assessable profits)** replaces multiple older separate corporate earmarked taxes (such as Tertiary Education Tax, NITDA levy, NASENI levy, and Nigeria Police Trust Fund levy) for **medium and large corporations**. Crucially, **qualifying small companies are 100% EXEMPT** from paying the Development Levy—just like they pay 0% Company Income Tax.',
+      'Under Nigeria’s 2026 tax reforms (Nigeria Tax Act 2025), the consolidated Development Levy (4% of assessable profits) replaces multiple older separate corporate earmarked taxes (such as Tertiary Education Tax, NITDA levy, NASENI levy, and Nigeria Police Trust Fund levy) for medium and large corporations. Crucially, qualifying small companies are 100% EXEMPT from paying the Development Levy—just like they pay 0% Company Income Tax.',
     conceptHeading: 'Why Nigeria replaced five separate corporate levies with one Development Levy',
     conceptParagraphs: [
       'Previously, medium and large Nigerian companies had to calculate and remit separate fragmented levies across agencies: 3% Tertiary Education Tax (TET), 1% NITDA levy (for banks/telecoms/tech above threshold), 0.25% NASENI levy, and Police Trust Fund levy—creating endless tax reconciliation disputes.',
-      'Nigeria’s reform consolidates those earmarked corporate levies into one single **Development Levy** calculated on assessable corporate profit, simplifying compliance dramatically while explicitly shielding qualifying **small businesses**.',
+      'Nigeria’s reform consolidates those earmarked corporate levies into one single Development Levy calculated on assessable corporate profit, simplifying compliance dramatically while explicitly shielding qualifying small businesses.',
     ],
     stepsHeading: 'How SMEs check whether Development Levy affects them',
     steps: [
@@ -798,7 +798,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Check if your Limited Company qualifies as a Small Company',
         detail:
-          'Companies meeting statutory Small Company thresholds pay **0% CIT AND 0% Development Levy**.',
+          'Companies meeting statutory Small Company thresholds pay 0% CIT AND 0% Development Levy.',
       },
       {
         title: '3. For Medium / Large Companies above threshold: Compute on Assessable Profit',
@@ -822,12 +822,12 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       'Keeping annual turnover and asset records inside clean financial statements protects qualifying small companies from corporate levies.',
     mistakesHeading: 'Common Development Levy misunderstandings',
     mistakes: [
-      'Confusing the corporate **Development Levy (4%)** with Lagos State’s annual **₦100/individual State Development Levy**.',
+      'Confusing the corporate Development Levy (4%) with Lagos State’s annual ₦100/individual State Development Levy.',
       'A qualifying small Ltd accidentally adding 3% Education Tax or 4% Development Levy into its computation because of an outdated spreadsheet.',
     ],
     rovaHeading: 'Automatic Small Company vs Medium/Large tax logic in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s Tax & Compliance Hub and **NRS CIT Filing Wizard** track your annual turnover against Nigeria Tax Act 2025 small-company thresholds automatically—showing `0% Small Company CIT & 0% Dev Levy` whenever you qualify, and computing statutory obligations cleanly if you scale past ₦100M.',
+      'RovaFlow’s Tax & Compliance Hub and NRS CIT Filing Wizard track your annual turnover against Nigeria Tax Act 2025 small-company thresholds automatically—showing `0% Small Company CIT & 0% Dev Levy` whenever you qualify, and computing statutory obligations cleanly if you scale past ₦100M.',
     ],
     faqs: [
       {
@@ -857,18 +857,18 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'To pay Nigerian federal taxes (CIT, VAT, Federal WHT, CAC returns) or state taxes safely without risking agent fraud, **always log into the official government portal yourself** (FIRS/NRS **TaxPro-Max**, **CAC CRP**, or your **State IRS e-Tax portal**) to generate your own unique **Remita Retrieval Reference (RRR)** or **State Bill Reference** tied directly to your TIN/Payer ID, then pay that RRR via your business bank app, card, or bank branch and download the official treasury receipt.',
+      'To pay Nigerian federal taxes (CIT, VAT, Federal WHT, CAC returns) or state taxes safely without risking agent fraud, always log into the official government portal yourself (FIRS/NRS TaxPro-Max, CAC CRP, or your State IRS e-Tax portal) to generate your own unique Remita Retrieval Reference (RRR) or State Bill Reference tied directly to your TIN/Payer ID, then pay that RRR via your business bank app, card, or bank branch and download the official treasury receipt.',
     conceptHeading: 'The #1 tax scam in Nigeria: transferring tax money to a middleman’s private account',
     conceptParagraphs: [
-      'Every year, Nigerian business owners hand ₦300,000 or ₦1,500,000 to a friend-of-a-friend or unverified "tax consultant" who promises to "settle FIRS/LIRS for you." Two years later, the business applies for a Tax Clearance Certificate and discovers **zero naira ever reached the Federal or State Treasury**—and the middleman gave them a Photoshopped receipt.',
-      'There is zero reason for anyone to collect government tax cash into a private bank account. Nigeria’s **Remita (TSA)** and State **EBS-RCM** payment gateways route directly to Central Bank / State Treasury accounts using a unique reference number you can generate or verify yourself in minutes.',
+      'Every year, Nigerian business owners hand ₦300,000 or ₦1,500,000 to a friend-of-a-friend or unverified "tax consultant" who promises to "settle FIRS/LIRS for you." Two years later, the business applies for a Tax Clearance Certificate and discovers zero naira ever reached the Federal or State Treasury—and the middleman gave them a Photoshopped receipt.',
+      'There is zero reason for anyone to collect government tax cash into a private bank account. Nigeria’s Remita (TSA) and State EBS-RCM payment gateways route directly to Central Bank / State Treasury accounts using a unique reference number you can generate or verify yourself in minutes.',
     ],
     stepsHeading: 'Golden rules for paying any Nigerian tax or CAC fee safely',
     steps: [
       {
         title: '1. Generate the RRR or Bill Reference inside YOUR portal (or verify its MDA)',
         detail:
-          'When paying CIT/VAT/WHT, your TaxPro-Max account generates a Remita RRR linked to your TIN. Even if an accountant helps prepare your return, ask them to share the **RRR slip**, and verify the Beneficiary reads **FIRS / NRS / Federal Government of Nigeria** or your exact State IRS—never a personal name!',
+          'When paying CIT/VAT/WHT, your TaxPro-Max account generates a Remita RRR linked to your TIN. Even if an accountant helps prepare your return, ask them to share the RRR slip, and verify the Beneficiary reads FIRS / NRS / Federal Government of Nigeria or your exact State IRS—never a personal name!',
       },
       {
         title: '2. Pay directly from your company bank app, Remita.net, or bank teller',
@@ -878,7 +878,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       {
         title: '3. State Taxes (LIRS / OGIRS / KIRS / FCT-IRS): Verify official portal link first',
         detail:
-          'For Lagos, use LIRS Bill Reference on **etax.lirs.net**; for Kano, KIRS **e-Tax**; for FCT Abuja, **fctirs.gov.ng** (always check RovaFlow’s verified 37-State Tax Directory links so you never land on a spoofed URL).',
+          'For Lagos, use LIRS Bill Reference on etax.lirs.net; for Kano, KIRS e-Tax; for FCT Abuja, fctirs.gov.ng (always check RovaFlow’s verified 37-State Tax Directory links so you never land on a spoofed URL).',
       },
       {
         title: '4. Archive BOTH the Remita Receipt AND Portal Filing Acknowledgement',
@@ -903,8 +903,8 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Verified official portals + Payment Proof Tracker inside RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s **State Filing Guides (37 States)** list the official verified portal links for every state in Nigeria so you never type the wrong website, and our **Compliance Tracker** distinguishes *Document Prepared → Approved → Submitted → Payment Completed*—storing every RRR and receipt permanently.',
-      'And when you use RovaFlow’s optional **Tax Filing Service (₦5,000 fee via Paystack)**, RovaFlow never tricks you: your ₦5,000 service fee is processed securely via Paystack, while official statutory remittances always go cleanly through government portal references.',
+      'RovaFlow’s State Filing Guides (37 States) list the official verified portal links for every state in Nigeria so you never type the wrong website, and our Compliance Tracker distinguishes *Document Prepared → Approved → Submitted → Payment Completed*—storing every RRR and receipt permanently.',
+      'And when you use RovaFlow’s optional Tax Filing Service (₦5,000 fee via Paystack), RovaFlow never tricks you: your ₦5,000 service fee is processed securely via Paystack, while official statutory remittances always go cleanly through government portal references.',
     ],
     faqs: [
       {

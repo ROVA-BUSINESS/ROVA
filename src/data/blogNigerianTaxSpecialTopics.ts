@@ -15,10 +15,10 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'To file monthly VAT returns online in Nigeria, log into **FIRS / NRS TaxPro-Max** between the **1st and 21st** of the following month, open **Taxes Due → Value Added Tax (VAT)** for the closed month, enter or upload your **Sales Schedule (Output VAT 7.5%)** and **Purchases Schedule (Input VAT backed by supplier TINs & valid VAT invoices)**, let the portal compute Net VAT Payable (Output minus Input VAT), submit to generate your **Remita RRR**, pay directly via your corporate bank app/branch, and download your official **Filing Acknowledgement & Payment Receipt**.',
+      'To file monthly VAT returns online in Nigeria, log into FIRS / NRS TaxPro-Max between the 1st and 21st of the following month, open Taxes Due → Value Added Tax (VAT) for the closed month, enter or upload your Sales Schedule (Output VAT 7.5%) and Purchases Schedule (Input VAT backed by supplier TINs & valid VAT invoices), let the portal compute Net VAT Payable (Output minus Input VAT), submit to generate your Remita RRR, pay directly via your corporate bank app/branch, and download your official Filing Acknowledgement & Payment Receipt.',
     conceptHeading: 'Reconciling Output VAT vs Input VAT before logging onto TaxPro-Max',
     conceptParagraphs: [
-      'Trying to calculate VAT numbers inside TaxPro-Max while the clock ticks on the 20th of the month is the main cause of filing errors. Always close your prior month’s Sales & Purchases ledger first so three numbers are rock-solid before you log in: **Total Taxable Sales (Output VAT 7.5%)**, **Exempt/Zero-Rated Sales**, and **Qualifying Purchases with Supplier TINs (Input VAT)**.',
+      'Trying to calculate VAT numbers inside TaxPro-Max while the clock ticks on the 20th of the month is the main cause of filing errors. Always close your prior month’s Sales & Purchases ledger first so three numbers are rock-solid before you log in: Total Taxable Sales (Output VAT 7.5%), Exempt/Zero-Rated Sales, and Qualifying Purchases with Supplier TINs (Input VAT).',
       'Under Nigeria’s modernized 2026 VAT rules, businesses registered for VAT can recover verifiable Input VAT much more cleanly across stock, business services, and qualifying business assets—so keeping supplier TINs and invoices organized directly lowers the net VAT check you remit.',
     ],
     stepsHeading: 'Step-by-step TaxPro-Max monthly VAT filing workflow',
@@ -31,7 +31,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Sign into TaxPro-Max & select the pending VAT month',
         detail:
-          'Log in at your assigned FIRS/NRS TaxPro-Max portal, choose **Taxes Due**, and click the open VAT assessment for the just-ended month (always before the 21st).',
+          'Log in at your assigned FIRS/NRS TaxPro-Max portal, choose Taxes Due, and click the open VAT assessment for the just-ended month (always before the 21st).',
       },
       {
         title: '3. Enter Sales & Purchases Schedules (or process Nil Return if ₦0)',
@@ -62,7 +62,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Prepare monthly Output & Input VAT figures in seconds with RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s **Monthly VAT Schedule** tool inside Tax & Compliance computes your exact Output VAT, Input VAT, and Net VAT Payable automatically from paid invoices and categorized bills—saving hours before you submit on TaxPro-Max.',
+      'RovaFlow’s Monthly VAT Schedule tool inside Tax & Compliance computes your exact Output VAT, Input VAT, and Net VAT Payable automatically from paid invoices and categorized bills—saving hours before you submit on TaxPro-Max.',
     ],
     faqs: [
       {
@@ -92,11 +92,11 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Nigerian startups benefit from two powerful legal tax shields: (1) **Small Company Exemption (automatic without special application)**—any qualifying incorporated Nigerian startup below statutory small-company thresholds pays **0% Company Income Tax (CIT)** and **0% Development Levy**, plus small-business VAT exemptions; and (2) **Nigeria Startup Act (Startup Label) Incentives**—labeled innovative tech/tech-enabled startups can apply for **Pioneer Status / Economic Development Tax Incentives (tax holidays)**, **R&D expense deductions**, and angel/VC capital gains reliefs.',
+      'Nigerian startups benefit from two powerful legal tax shields: (1) Small Company Exemption (automatic without special application)—any qualifying incorporated Nigerian startup below statutory small-company thresholds pays 0% Company Income Tax (CIT) and 0% Development Levy, plus small-business VAT exemptions; and (2) Nigeria Startup Act (Startup Label) Incentives—labeled innovative tech/tech-enabled startups can apply for Pioneer Status / Economic Development Tax Incentives (tax holidays), R&D expense deductions, and angel/VC capital gains reliefs.',
     conceptHeading: 'Startups often don’t realize they already qualify for 0% CIT before Pioneer Status',
     conceptParagraphs: [
-      'Early-stage Nigerian founders spend months trying to apply for complicated "Pioneer Status tax holidays" when they haven’t even crossed small-company revenue ceilings yet! If your startup is an incorporated Limited Company with clean books falling within statutory **Small Company** limits, you **already pay 0% CIT and 0% Development Levy automatically**—simply by filing clean annual TaxPro-Max returns.',
-      'Then, as your venture scales toward venture rounds and larger turnovers, obtaining the official **Startup Label** under the **Nigeria Startup Act** opens specialized tax holidays, export-zone benefits, and R&D deductions designed for high-growth tech companies.',
+      'Early-stage Nigerian founders spend months trying to apply for complicated "Pioneer Status tax holidays" when they haven’t even crossed small-company revenue ceilings yet! If your startup is an incorporated Limited Company with clean books falling within statutory Small Company limits, you already pay 0% CIT and 0% Development Levy automatically—simply by filing clean annual TaxPro-Max returns.',
+      'Then, as your venture scales toward venture rounds and larger turnovers, obtaining the official Startup Label under the Nigeria Startup Act opens specialized tax holidays, export-zone benefits, and R&D deductions designed for high-growth tech companies.',
     ],
     stepsHeading: 'How Nigerian startups claim every lawful tax incentive',
     steps: [
@@ -139,7 +139,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Investor-ready double-entry books for early-stage Nigerian startups',
     rovaParagraphs: [
-      'RovaFlow gives startups full double-entry General Ledger, **P&L / Balance Sheet / Cash Flow**, **Staff Payroll + PAYE**, **WHT schedules**, and **NRS Small Company CIT Wizard** from just ₦3,000–₦15,000/month—keeping every due-diligence folder clean from day one.',
+      'RovaFlow gives startups full double-entry General Ledger, P&L / Balance Sheet / Cash Flow, Staff Payroll + PAYE, WHT schedules, and NRS Small Company CIT Wizard from just ₦3,000–₦15,000/month—keeping every due-diligence folder clean from day one.',
     ],
     faqs: [
       {
@@ -169,18 +169,18 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'In Nigeria, **late tax filing** and **late tax payment** trigger **two separate penalties**—meaning even if your company owes **₦0** tax, filing late still attracts mandatory **statutory administrative fines** that grow for every month a return stays unfiled under Nigeria’s tax administration rules (NTAA 2025 / CITA / VATA / PITA). Where cash tax is unpaid late, an extra **late-payment penalty (commonly 10%) plus annual commercial interest tied to CBN MPR** accrues from the due date until settled.',
+      'In Nigeria, late tax filing and late tax payment trigger two separate penalties—meaning even if your company owes ₦0 tax, filing late still attracts mandatory statutory administrative fines that grow for every month a return stays unfiled under Nigeria’s tax administration rules (NTAA 2025 / CITA / VATA / PITA). Where cash tax is unpaid late, an extra late-payment penalty (commonly 10%) plus annual commercial interest tied to CBN MPR accrues from the due date until settled.',
     conceptHeading: 'Why "I made zero profit" does NOT stop late-filing penalties',
     conceptParagraphs: [
-      'A costly shock for Nigerian founders is receiving a ₦250,000 or ₦600,000 late-filing penalty bill on a dormant or low-profit company that owed **₦0 tax**! Tax laws separate the **duty to submit returns on time** from the **amount of tax owed**.',
-      'Under Nigeria’s updated **Nigeria Tax Administration Act 2025 (NTAA 2025)**, administrative penalties for non-filing across federal returns (CIT, VAT, WHT) and state returns (PAYE, Form H1, Direct Assessment PIT) are significantly stricter and automatically tracked by digital portals like TaxPro-Max and LIRS e-Tax.',
+      'A costly shock for Nigerian founders is receiving a ₦250,000 or ₦600,000 late-filing penalty bill on a dormant or low-profit company that owed ₦0 tax! Tax laws separate the duty to submit returns on time from the amount of tax owed.',
+      'Under Nigeria’s updated Nigeria Tax Administration Act 2025 (NTAA 2025), administrative penalties for non-filing across federal returns (CIT, VAT, WHT) and state returns (PAYE, Form H1, Direct Assessment PIT) are significantly stricter and automatically tracked by digital portals like TaxPro-Max and LIRS e-Tax.',
     ],
     stepsHeading: 'How late penalties build across Nigeria’s main tax types',
     steps: [
       {
         title: '1. Monthly VAT & WHT Returns (Due 21st)',
         detail:
-          'Missing the 21st triggers an immediate fixed administrative penalty in the first month plus an additional recurring penalty for **each subsequent month** the return remains unfiled—even for a Nil VAT month!',
+          'Missing the 21st triggers an immediate fixed administrative penalty in the first month plus an additional recurring penalty for each subsequent month the return remains unfiled—even for a Nil VAT month!',
       },
       {
         title: '2. Annual Company Income Tax / CIT (Due 6 Months Post Year-End)',
@@ -216,13 +216,13 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Stop late-filing fines permanently with RovaFlow deadline alerts',
     rovaParagraphs: [
-      'RovaFlow puts live countdown reminders on your Tax Hub and Payroll Compliance Tracker for the **10th (PAYE)**, **21st (VAT & WHT)**, **Jan 31 (Form H1)**, **Mar 31 (PIT & Form H3)**, and **Jun 30 (CIT)**—keeping clean schedules ready weeks before every deadline.',
+      'RovaFlow puts live countdown reminders on your Tax Hub and Payroll Compliance Tracker for the 10th (PAYE), 21st (VAT & WHT), Jan 31 (Form H1), Mar 31 (PIT & Form H3), and Jun 30 (CIT)—keeping clean schedules ready weeks before every deadline.',
     ],
     faqs: [
       {
         question: 'Can FIRS/NRS or LIRS waive a late-filing penalty if I had a genuine emergency?',
         answer:
-          'You can file your overdue returns immediately and submit a formal written application for **waiver/remission of penalty and interest** explaining genuine mitigating grounds—authorities consider discretionary waivers after compliance is brought up to date.',
+          'You can file your overdue returns immediately and submit a formal written application for waiver/remission of penalty and interest explaining genuine mitigating grounds—authorities consider discretionary waivers after compliance is brought up to date.',
       },
       {
         question: 'Does filing a return on time without paying immediately prevent late-filing fines?',
@@ -246,10 +246,10 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Nigeria’s core monthly statutory deadlines are: **Staff Pension** within **7 working days** of salary payment; **Monthly PAYE** on the **10th** of the next month; and **Monthly VAT & WHT** on the **21st** of the next month. Core annual deadlines are: **Form H1 Employer PAYE Return** by **January 31**; **Personal Income Tax (PIT Direct Assessment)** and **Form H3** by **March 31**; **Company Income Tax (CIT)** within **6 months after financial year-end** (**June 30** for Dec 31 companies); and **ITF** by **April 1** where applicable.',
+      'Nigeria’s core monthly statutory deadlines are: Staff Pension within 7 working days of salary payment; Monthly PAYE on the 10th of the next month; and Monthly VAT & WHT on the 21st of the next month. Core annual deadlines are: Form H1 Employer PAYE Return by January 31; Personal Income Tax (PIT Direct Assessment) and Form H3 by March 31; Company Income Tax (CIT) within 6 months after financial year-end (June 30 for Dec 31 companies); and ITF by April 1 where applicable.',
     conceptHeading: 'One printable calendar for founders, HR, and accountants',
     conceptParagraphs: [
-      'Most Nigerian SMEs don’t miss taxes out of dishonesty—they miss deadlines because Nigerian monthly and annual filings sit across **three separate portals** (`TaxPro-Max` for NRS Federal taxes, `State e-Tax` for State IRS PIT/PAYE, and `CAC CRP` for corporate maintenance) with different dates every month.',
+      'Most Nigerian SMEs don’t miss taxes out of dishonesty—they miss deadlines because Nigerian monthly and annual filings sit across three separate portals (`TaxPro-Max` for NRS Federal taxes, `State e-Tax` for State IRS PIT/PAYE, and `CAC CRP` for corporate maintenance) with different dates every month.',
       'Pinning these monthly and annual dates into one recurring calendar eliminates 95% of late penalties overnight.',
     ],
     stepsHeading: 'Monthly vs Annual Nigerian Statutory Calendar',
@@ -262,12 +262,12 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       {
         title: 'Every Month — 10th of Next Month: Monthly PAYE Remittance',
         detail:
-          'Remit employee PAYE deducted from prior month’s salaries to each employee’s **State of Residence IRS** (e.g., LIRS, FCT-IRS, OGIRS, KIRS).',
+          'Remit employee PAYE deducted from prior month’s salaries to each employee’s State of Residence IRS (e.g., LIRS, FCT-IRS, OGIRS, KIRS).',
       },
       {
         title: 'Every Month — 21st of Next Month: VAT & WHT Returns',
         detail:
-          'File monthly **VAT** (even Nil returns if registered) on TaxPro-Max AND remit deducted **Withholding Tax (WHT)** to FIRS/NRS (for corporate vendors) or State IRS (for individuals/Business Names).',
+          'File monthly VAT (even Nil returns if registered) on TaxPro-Max AND remit deducted Withholding Tax (WHT) to FIRS/NRS (for corporate vendors) or State IRS (for individuals/Business Names).',
       },
       {
         title: 'Annual Q1–Q2 Deadlines: Jan 31 (Form H1) · Mar 31 (PIT) · Apr 1 (ITF) · Jun 30 (CIT)',
@@ -296,7 +296,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Live deadline reminders built directly into RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s **Tax Deadline Banner** and **Payroll Compliance Tracker** track every monthly and annual statutory date automatically—linking straight to the CSV schedule or filing wizard you need before the due date.',
+      'RovaFlow’s Tax Deadline Banner and Payroll Compliance Tracker track every monthly and annual statutory date automatically—linking straight to the CSV schedule or filing wizard you need before the due date.',
     ],
     faqs: [
       {
@@ -326,18 +326,18 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Reducing your tax burden in Nigeria legally works in two ways: (1) **Automatic Statutory Tax Reliefs** claimed directly in your returns—such as the **₦800,000 0% PIT band**, **Rent Relief (up to ₦500k)**, **8% Pension / 2.5% NHF / NHIS deductions**, **0% Small Company CIT**, and full **WREN business expenses**; and (2) **Penalty & Interest Waiver Applications**—when back penalties accrued, file all overdue returns cleanly first, settle undisputed principal tax (or propose an instalment plan), and submit a formal written application for **remission/waiver of penalties and interest** to FIRS/NRS or your State IRS.',
+      'Reducing your tax burden in Nigeria legally works in two ways: (1) Automatic Statutory Tax Reliefs claimed directly in your returns—such as the ₦800,000 0% PIT band, Rent Relief (up to ₦500k), 8% Pension / 2.5% NHF / NHIS deductions, 0% Small Company CIT, and full WREN business expenses; and (2) Penalty & Interest Waiver Applications—when back penalties accrued, file all overdue returns cleanly first, settle undisputed principal tax (or propose an instalment plan), and submit a formal written application for remission/waiver of penalties and interest to FIRS/NRS or your State IRS.',
     conceptHeading: 'Why you don’t need a "national tax amnesty window" to lower unfair tax pain',
     conceptParagraphs: [
-      'Years ago, Nigeria ran a temporary tax amnesty called VAIDS. Today, while broad blanket amnesties aren’t always open year-round, tax laws still give both **built-in statutory reliefs** (so low earners and small businesses legally owe far less than they think) AND **discretionary administrative waivers** when honest taxpayers voluntarily come forward to clean up back records.',
-      'Revenue agencies rarely punish voluntary regularization nearly as harshly as evasion discovered during enforcement audits—provided you bring **clean financial statements** and cooperate proactively.',
+      'Years ago, Nigeria ran a temporary tax amnesty called VAIDS. Today, while broad blanket amnesties aren’t always open year-round, tax laws still give both built-in statutory reliefs (so low earners and small businesses legally owe far less than they think) AND discretionary administrative waivers when honest taxpayers voluntarily come forward to clean up back records.',
+      'Revenue agencies rarely punish voluntary regularization nearly as harshly as evasion discovered during enforcement audits—provided you bring clean financial statements and cooperate proactively.',
     ],
     stepsHeading: 'Two practical paths: Everyday Tax Relief vs Resolving Old Penalties',
     steps: [
       {
         title: '1. Maximize Everyday Statutory Tax Reliefs (2026)',
         detail:
-          'Claim verified **Rent Relief** (20% of rent, cap ₦500k/yr), **Pension (8%)**, **NHF / NHIS / Life Assurance**, **100% WREN business expenses**, **WHT Credit Notes**, and **0% Small Company CIT** if incorporated and eligible.',
+          'Claim verified Rent Relief (20% of rent, cap ₦500k/yr), Pension (8%), NHF / NHIS / Life Assurance, 100% WREN business expenses, WHT Credit Notes, and 0% Small Company CIT if incorporated and eligible.',
       },
       {
         title: '2. Voluntary Regularization: Organize Back Years First',
@@ -347,7 +347,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       {
         title: '3. Submit a Formal Written Waiver / Installment Request',
         detail:
-          'File all outstanding returns, pay the verified principal tax (or request an installment plan), and submit a polite written application citing genuine mitigating factors for discretionary **penalty & interest remission**.',
+          'File all outstanding returns, pay the verified principal tax (or request an installment plan), and submit a polite written application citing genuine mitigating factors for discretionary penalty & interest remission.',
       },
       {
         title: '4. Watch Official FIRS/NRS & State IRS Circulars',
@@ -370,17 +370,17 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     mistakes: [
       'Asking a tax office to waive penalties BEFORE uploading the missing tax returns and financial accounts.',
       'Paying bribes verbally instead of applying cleanly for official portal waivers and Remita payment plans.',
-      'Overlooking built-in **Tax Savings** (pension, rent relief, equipment capital allowances, WHT credit notes).',
+      'Overlooking built-in Tax Savings (pension, rent relief, equipment capital allowances, WHT credit notes).',
     ],
     rovaHeading: 'Discover missed deductions automatically with RovaFlow Tax Savings Finder',
     rovaParagraphs: [
-      'RovaFlow’s built-in **Tax Savings Finder** scans your ledger for overlooked deductions—including unclaimed Rent Relief, pension exemptions, WHT credit notes, and Small Company 0% reliefs—while our Bank Statement Engine lets you rebuild overdue back periods fast.',
+      'RovaFlow’s built-in Tax Savings Finder scans your ledger for overlooked deductions—including unclaimed Rent Relief, pension exemptions, WHT credit notes, and Small Company 0% reliefs—while our Bank Statement Engine lets you rebuild overdue back periods fast.',
     ],
     faqs: [
       {
         question: 'Can a small business get 100% tax relief if its turnover is small?',
         answer:
-          'Qualifying incorporated small companies enjoy **0% CIT and 0% Development Levy**, while sole proprietors earning ≤ ₦800,000/yr chargeable profit pay **0% PIT**—provided returns are still filed accurately.',
+          'Qualifying incorporated small companies enjoy 0% CIT and 0% Development Levy, while sole proprietors earning ≤ ₦800,000/yr chargeable profit pay 0% PIT—provided returns are still filed accurately.',
       },
       {
         question: 'Does voluntary disclosure protect me from criminal tax prosecution?',
@@ -404,11 +404,11 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'In Nigeria, cash **company dividends** and **commercial bank savings/fixed-deposit interest** generally carry a **10% Withholding Tax (WHT)** deducted directly at source before hitting your account—which normally serves as **final tax** for Nigerian individuals (meaning you do not pay a second layer of PIT on that already-taxed dividend!). Meanwhile, interest on qualifying **Federal Government Treasury Bills & FGN Bonds** enjoys statutory income tax exemptions under Nigerian law.',
+      'In Nigeria, cash company dividends and commercial bank savings/fixed-deposit interest generally carry a 10% Withholding Tax (WHT) deducted directly at source before hitting your account—which normally serves as final tax for Nigerian individuals (meaning you do not pay a second layer of PIT on that already-taxed dividend!). Meanwhile, interest on qualifying Federal Government Treasury Bills & FGN Bonds enjoys statutory income tax exemptions under Nigerian law.',
     conceptHeading: 'Why you don’t get taxed twice on NGX stock dividends or bank interest',
     conceptParagraphs: [
-      'If you buy shares of a Nigerian bank on the NGX or hold shares in your own private Limited Company and receive a ₦500,000 dividend payout, you’ll notice **₦450,000** arrives in your bank account—because the paying company withheld **10% WHT (₦50,000)** and remitted it straight to revenue authorities.',
-      'Under Nigerian law, that dividend counts as **Franked Investment Income**: for individuals (and companies redistributing dividends), the 10% WHT is treated cleanly as **final tax** so the same dividend isn’t stacked back on top of your salary PAYE to push you into a 24% bracket!',
+      'If you buy shares of a Nigerian bank on the NGX or hold shares in your own private Limited Company and receive a ₦500,000 dividend payout, you’ll notice ₦450,000 arrives in your bank account—because the paying company withheld 10% WHT (₦50,000) and remitted it straight to revenue authorities.',
+      'Under Nigerian law, that dividend counts as Franked Investment Income: for individuals (and companies redistributing dividends), the 10% WHT is treated cleanly as final tax so the same dividend isn’t stacked back on top of your salary PAYE to push you into a 24% bracket!',
     ],
     stepsHeading: 'How common Nigerian investments are taxed',
     steps: [
@@ -420,7 +420,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Bank Savings, Fixed Deposits & Money Market Interest → 10% WHT',
         detail:
-          'Commercial banks and fintech savings vaults automatically withhold 10% WHT solely on the **interest earned** (never on your savings principal!).',
+          'Commercial banks and fintech savings vaults automatically withhold 10% WHT solely on the interest earned (never on your savings principal!).',
       },
       {
         title: '3. FGN Treasury Bills & Federal Government Bonds',
@@ -450,7 +450,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Keep dividends, interest, and owner drawings separate in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s Chart of Accounts tracks **Dividend Payouts, Interest Income, and Owner Equity Drawings** distinctly from daily business sales—so your Profit & Loss and tax filings stay crisp and double-tax free.',
+      'RovaFlow’s Chart of Accounts tracks Dividend Payouts, Interest Income, and Owner Equity Drawings distinctly from daily business sales—so your Profit & Loss and tax filings stay crisp and double-tax free.',
     ],
     faqs: [
       {
@@ -480,11 +480,11 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'When selling land or a building in Nigeria, the seller’s primary tax question is **Capital Gains Tax (CGT)** on the **net profit** (selling price minus original buy cost, documented renovation costs, and legal/agency selling fees)—unless the sale qualifies for the **sole Principal Private Residence (owner-occupied home) exemption**. Meanwhile, the buyer typically budgets for **Stamp Duty, Governor’s Consent / Perfection fees, and Registration charges** at the State Land Registry (and note: full-time property developers flipping houses as trade stock pay **CIT/PIT** on trading profits rather than CGT).',
+      'When selling land or a building in Nigeria, the seller’s primary tax question is Capital Gains Tax (CGT) on the net profit (selling price minus original buy cost, documented renovation costs, and legal/agency selling fees)—unless the sale qualifies for the sole Principal Private Residence (owner-occupied home) exemption. Meanwhile, the buyer typically budgets for Stamp Duty, Governor’s Consent / Perfection fees, and Registration charges at the State Land Registry (and note: full-time property developers flipping houses as trade stock pay CIT/PIT on trading profits rather than CGT).',
     conceptHeading: 'Why keeping your original purchase Deed & building receipts saves millions',
     conceptParagraphs: [
-      'Suppose you bought a plot in Sangotedo in 2019 for **₦8,000,000**, spent **₦3,000,000** sand-filling, fencing, and obtaining survey/title perfection, and sold it in 2026 for **₦22,000,000**. You did NOT make ₦22M profit—your gain after documented costs and 5% agency fees (₦1.1M) is **₦9,900,000**.',
-      'Crucially, if the property sold is the **one home you genuinely live in as your personal residence** (not a rental investment or commercial flipping plot), Nigerian law provides a clear **Principal Private Residence exemption**!',
+      'Suppose you bought a plot in Sangotedo in 2019 for ₦8,000,000, spent ₦3,000,000 sand-filling, fencing, and obtaining survey/title perfection, and sold it in 2026 for ₦22,000,000. You did NOT make ₦22M profit—your gain after documented costs and 5% agency fees (₦1.1M) is ₦9,900,000.',
+      'Crucially, if the property sold is the one home you genuinely live in as your personal residence (not a rental investment or commercial flipping plot), Nigerian law provides a clear Principal Private Residence exemption!',
     ],
     stepsHeading: 'Real estate tax checklist before closing a Nigerian land or house sale',
     steps: [
@@ -522,11 +522,11 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     mistakes: [
       'Paying informal cash to artisans during building renovation without keeping material/transfer records—losing millions in deductible cost basis on later resale.',
       'Assuming every property sale pays tax on total selling price instead of net gain.',
-      'Forgetting that commercial property companies owe **10% WHT / CIT/VAT considerations** differently from an individual selling one personal home.',
+      'Forgetting that commercial property companies owe 10% WHT / CIT/VAT considerations differently from an individual selling one personal home.',
     ],
     rovaHeading: 'Track real-estate project costs and fixed assets in RovaFlow',
     rovaParagraphs: [
-      'Whether you hold investment buildings on your company **Fixed Assets Register** or manage property development projects with stage-by-stage cement, iron-rod, and artisan contractor expenses, RovaFlow tracks every naira of acquisition and improvement cost automatically.',
+      'Whether you hold investment buildings on your company Fixed Assets Register or manage property development projects with stage-by-stage cement, iron-rod, and artisan contractor expenses, RovaFlow tracks every naira of acquisition and improvement cost automatically.',
     ],
     faqs: [
       {
@@ -556,18 +556,18 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Nigeria maintains active **Double Taxation Agreements (DTAs)** with several major partner countries—including the **United Kingdom, Canada, France, the Netherlands, Belgium, Pakistan, Romania, South Africa, China, Czech Republic, Philippines, Slovakia, Spain, and Singapore** (among ratified/gazetted treaty partners). These treaties prevent the exact same income from being taxed at full domestic rates twice, by allocating taxing rights (via tie-breaker residency rules), capping cross-border Withholding Tax rates on dividends/interest/royalties, and granting **Foreign Tax Credits** for tax legitimately paid in the treaty partner country.',
+      'Nigeria maintains active Double Taxation Agreements (DTAs) with several major partner countries—including the United Kingdom, Canada, France, the Netherlands, Belgium, Pakistan, Romania, South Africa, China, Czech Republic, Philippines, Slovakia, Spain, and Singapore (among ratified/gazetted treaty partners). These treaties prevent the exact same income from being taxed at full domestic rates twice, by allocating taxing rights (via tie-breaker residency rules), capping cross-border Withholding Tax rates on dividends/interest/royalties, and granting Foreign Tax Credits for tax legitimately paid in the treaty partner country.',
     conceptHeading: 'How Nigeria prevents cross-border double taxation',
     conceptParagraphs: [
       'Cross-border founders, diaspora investors, and remote contractors often worry: *"If UK or South African tax was already deducted on income derived there, will Nigeria charge me full tax a second time?"* Double Taxation Agreements (DTAs) exist precisely to stop two countries from taxing the same naira twice.',
-      'Even where a partner country (such as the **United States**) does NOT have a full ratified bilateral income tax treaty in force with Nigeria, domestic foreign tax credit or deduction reliefs and **non-resident exclusions** (for genuine diaspora living outside Nigeria 183+ days/year) still prevent ordinary foreign salaries from being double-taxed.',
+      'Even where a partner country (such as the United States) does NOT have a full ratified bilateral income tax treaty in force with Nigeria, domestic foreign tax credit or deduction reliefs and non-resident exclusions (for genuine diaspora living outside Nigeria 183+ days/year) still prevent ordinary foreign salaries from being double-taxed.',
     ],
     stepsHeading: 'How individuals and companies use Nigerian DTA protections properly',
     steps: [
       {
         title: '1. Confirm Tax Residency Tie-Breaker Rules First',
         detail:
-          'If both Nigeria and a treaty country (e.g., UK or Canada) claim you as tax resident in the same year, the DTA’s **permanent home / center of vital interests / habitual abode** test assigns primary residency to ONE country.',
+          'If both Nigeria and a treaty country (e.g., UK or Canada) claim you as tax resident in the same year, the DTA’s permanent home / center of vital interests / habitual abode test assigns primary residency to ONE country.',
       },
       {
         title: '2. Obtain a Certificate of Tax Residence Before Cross-Border Invoicing',
@@ -593,10 +593,10 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       { item: 'Lagos Resident Freelancing for a US Firm (No US–NG Treaty)', amount: 'Resident PIT Applies', note: 'Nigeria taxes resident income; submit W-8BEN abroad to avoid unnecessary 30% US backup withholding on non-US work!' },
     ],
     exampleTakeaway:
-      'For remote Nigerians working for US companies, filing a simple **W-8BEN** form with your US client proves you performed the work outside the United States—stopping automatic 30% US IRS withholding cleanly.',
+      'For remote Nigerians working for US companies, filing a simple W-8BEN form with your US client proves you performed the work outside the United States—stopping automatic 30% US IRS withholding cleanly.',
     mistakesHeading: 'Cross-border tax mistakes Nigerians make',
     mistakes: [
-      'Freelancing from Lagos for a US startup and failing to sign **W-8BEN**—losing 30% of cash to US withholding unnecessarily.',
+      'Freelancing from Lagos for a US startup and failing to sign W-8BEN—losing 30% of cash to US withholding unnecessarily.',
       'Assuming a signed treaty memo on the news is immediately enforceable before checking domestic ratification/gazetting.',
       'Losing official tax certificates paid abroad when trying to claim credits.',
     ],
@@ -608,7 +608,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       {
         question: 'Does Nigeria have a Double Taxation Agreement with the United States?',
         answer:
-          'Nigeria does not currently operate a comprehensive ratified bilateral income tax treaty with the United States—which is why Nigerian remote workers billing US clients file **IRS Form W-8BEN** (showing work is performed physically in Nigeria) to prevent unnecessary US withholding before reporting PIT cleanly in Nigeria.',
+          'Nigeria does not currently operate a comprehensive ratified bilateral income tax treaty with the United States—which is why Nigerian remote workers billing US clients file IRS Form W-8BEN (showing work is performed physically in Nigeria) to prevent unnecessary US withholding before reporting PIT cleanly in Nigeria.',
       },
       {
         question: 'If I am a UK resident owning rental property in Lagos, which country taxes the Lagos rent first?',
@@ -632,33 +632,33 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'In Nigeria’s 2026 tax system, **FIRS (Federal Inland Revenue Service)** transitions into the unified **Nigeria Revenue Service (NRS)** as Nigeria’s **Federal** tax agency—handling **Company Income Tax (CIT)** for Limited Companies, **VAT**, **Development Levy**, and **Corporate Withholding Tax (WHT)** via **TaxPro-Max**. Meanwhile, **State Internal Revenue Services** (such as **LIRS** in Lagos, **FCT-IRS** in Abuja, **KIRS** in Kano, and **OGIRS** in Ogun) remain separate state authorities handling **Personal Income Tax (PIT Direct Assessment)**, **Staff PAYE**, and **Individual/Business Name WHT**.',
+      'In Nigeria’s 2026 tax system, FIRS (Federal Inland Revenue Service) transitions into the unified Nigeria Revenue Service (NRS) as Nigeria’s Federal tax agency—handling Company Income Tax (CIT) for Limited Companies, VAT, Development Levy, and Corporate Withholding Tax (WHT) via TaxPro-Max. Meanwhile, State Internal Revenue Services (such as LIRS in Lagos, FCT-IRS in Abuja, KIRS in Kano, and OGIRS in Ogun) remain separate state authorities handling Personal Income Tax (PIT Direct Assessment), Staff PAYE, and Individual/Business Name WHT.',
     conceptHeading: 'Two main tiers—and why knowing the split stops wasted trips and wrong payments',
     conceptParagraphs: [
-      'A classic Nigerian business mistake is walking into a Lagos LIRS office to ask about VAT, or logging onto TaxPro-Max trying to remit employee PAYE for Lagos workers! Even after the transition from **FIRS** to the modernized **Nigeria Revenue Service (NRS)**, Nigeria’s constitutional split between **Federal taxes** and **State taxes** stays crystal clear.',
-      'Your TIN and portal depend strictly on *which tax* you are filing: Federal corporate/consumption taxes stay on **NRS / TaxPro-Max**, while State personal/employee taxes stay on your **State IRS portal** (such as `etax.lirs.net`).',
+      'A classic Nigerian business mistake is walking into a Lagos LIRS office to ask about VAT, or logging onto TaxPro-Max trying to remit employee PAYE for Lagos workers! Even after the transition from FIRS to the modernized Nigeria Revenue Service (NRS), Nigeria’s constitutional split between Federal taxes and State taxes stays crystal clear.',
+      'Your TIN and portal depend strictly on *which tax* you are filing: Federal corporate/consumption taxes stay on NRS / TaxPro-Max, while State personal/employee taxes stay on your State IRS portal (such as `etax.lirs.net`).',
     ],
     stepsHeading: 'Quick rule of thumb: Federal (NRS / formerly FIRS) vs State IRS',
     steps: [
       {
         title: 'Deal with NRS (formerly FIRS · TaxPro-Max) for Federal Taxes',
         detail:
-          'Limited Liability Company **CIT**, monthly **VAT (7.5%)**, Corporate **Development Levy**, and **WHT deducted from Limited Companies (Ltd)**.',
+          'Limited Liability Company CIT, monthly VAT (7.5%), Corporate Development Levy, and WHT deducted from Limited Companies (Ltd).',
       },
       {
         title: 'Deal with Your State IRS (e.g., LIRS, FCT-IRS, KIRS, OGIRS) for Personal & Staff Taxes',
         detail:
-          'Employee **Monthly PAYE** & Annual **Form H1**, Freelancer/Business Name **PIT (Direct Assessment)**, **WHT deducted from Individuals/Landlords/Business Names**, and State Development/Consumption levies.',
+          'Employee Monthly PAYE & Annual Form H1, Freelancer/Business Name PIT (Direct Assessment), WHT deducted from Individuals/Landlords/Business Names, and State Development/Consumption levies.',
       },
       {
         title: 'Deal with CAC (Corporate Affairs Commission) for Registry Updates',
         detail:
-          'Company name registration, director updates, and **CAC Annual Returns**—handled purely at `cac.gov.ng`, separate from both NRS and State IRS.',
+          'Company name registration, director updates, and CAC Annual Returns—handled purely at `cac.gov.ng`, separate from both NRS and State IRS.',
       },
       {
         title: 'FCT Abuja Exception to Know',
         detail:
-          'In Abuja, **FCT-IRS** handles Abuja residents’ PIT & staff PAYE (just like a State IRS), while **NRS** handles Federal CIT and VAT.',
+          'In Abuja, FCT-IRS handles Abuja residents’ PIT & staff PAYE (just like a State IRS), while NRS handles Federal CIT and VAT.',
       },
     ],
     exampleHeading: 'Nigeria Tax Authority Cheat Sheet (2026)',
@@ -681,7 +681,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Every Nigerian authority mapped automatically inside RovaFlow',
     rovaParagraphs: [
-      'RovaFlow routes every tax workflow to the exact right authority automatically—CIT & VAT tools target **NRS TaxPro-Max**, while PIT, PAYE Form H1, and State Tax Guides map across **all 36 States + FCT Abuja** inside one clear Tax & Compliance Hub.',
+      'RovaFlow routes every tax workflow to the exact right authority automatically—CIT & VAT tools target NRS TaxPro-Max, while PIT, PAYE Form H1, and State Tax Guides map across all 36 States + FCT Abuja inside one clear Tax & Compliance Hub.',
     ],
     faqs: [
       {
@@ -692,7 +692,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       {
         question: 'If I run a Business Name (BN) above the VAT threshold, do I deal with BOTH NRS and my State IRS?',
         answer:
-          'Yes! Your Personal Income Tax (PIT) and staff PAYE stay with your **State IRS**, while monthly **VAT** (since VAT is a Federal tax) is filed with **NRS** via TaxPro-Max.',
+          'Yes! Your Personal Income Tax (PIT) and staff PAYE stay with your State IRS, while monthly VAT (since VAT is a Federal tax) is filed with NRS via TaxPro-Max.',
       },
     ],
   },

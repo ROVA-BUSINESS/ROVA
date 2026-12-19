@@ -423,7 +423,7 @@ export const BLOG_NIGERIAN_TAX_BASICS_ARTICLES: BlogArticleDef[] = [
       'No—you do not pay Corporate Income Tax (CIT) or Personal Income Tax (PIT) on profits you did not make. When legitimate business expenses equal or exceed revenue (break-even or net loss), income tax payable is generally ₦0 and losses can often be carried forward against future profits. However, you must still file a formal nil/loss return with supporting financial statements, and any PAYE or VAT you collected on behalf of others must still be remitted.',
     conceptHeading: 'How Nigerian tax law treats loss-making businesses',
     conceptParagraphs: [
-      'Income taxes (both CIT and PIT) are levied on **net taxable profit**, not merely on money passing through your shop. In your early years—after paying shop rent, buying initial stock, funding generator fuel, and paying salaries—it is completely normal for a business to finish the year with a net loss.',
+      'Income taxes (both CIT and PIT) are levied on net taxable profit, not merely on money passing through your shop. In your early years—after paying shop rent, buying initial stock, funding generator fuel, and paying salaries—it is completely normal for a business to finish the year with a net loss.',
       'Crucially, however, the tax authority will NOT just take your word for it. To pay ₦0 income tax when you had bank inflows, you must produce an accurate Profit & Loss statement proving that your allowable business expenses actually consumed your revenue.',
     ],
     stepsHeading: 'What to do when your business made no profit this year',
@@ -577,11 +577,11 @@ export const BLOG_NIGERIAN_TAX_BASICS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'When a Nigerian small business has no proper financial records, tax authorities either place very small informal traders under a simplified **Presumptive Tax** schedule (based on trade sector/location) OR issue a **Best of Judgment (BOJ)** assessment—estimating your income from bank deposits, shop size, or lifestyle—and disallowing unproved expense deductions. Having clean digital records prevents arbitrary over-taxation.',
+      'When a Nigerian small business has no proper financial records, tax authorities either place very small informal traders under a simplified Presumptive Tax schedule (based on trade sector/location) OR issue a Best of Judgment (BOJ) assessment—estimating your income from bank deposits, shop size, or lifestyle—and disallowing unproved expense deductions. Having clean digital records prevents arbitrary over-taxation.',
     conceptHeading: 'Two ways government taxes businesses without reliable books',
     conceptParagraphs: [
-      'Every Nigerian tax law gives revenue authorities power to act when a taxpayer fails to keep proper accounts. For micro informal traders who genuinely cannot maintain double-entry ledgers, **Presumptive Tax** offers a simplified flat/banded regime administered with State IRS guidance.',
-      'However, if your business handles sizable bank transfers, bids for contracts, or misses filing deadlines without accounts, authorities apply a **Best of Judgment (BOJ)** assessment. A BOJ assessment often treats total bank inflows as profit or estimates high income—leaving you with the burden of proving them wrong.',
+      'Every Nigerian tax law gives revenue authorities power to act when a taxpayer fails to keep proper accounts. For micro informal traders who genuinely cannot maintain double-entry ledgers, Presumptive Tax offers a simplified flat/banded regime administered with State IRS guidance.',
+      'However, if your business handles sizable bank transfers, bids for contracts, or misses filing deadlines without accounts, authorities apply a Best of Judgment (BOJ) assessment. A BOJ assessment often treats total bank inflows as profit or estimates high income—leaving you with the burden of proving them wrong.',
     ],
     stepsHeading: 'How to move from messy records to protected, accurate tax filing',
     steps: [
@@ -738,8 +738,8 @@ export const BLOG_NIGERIAN_TAX_BASICS_ARTICLES: BlogArticleDef[] = [
       'Getting a Tax Identification Number (TIN) in Nigeria is 100% free: newly incorporated Limited Liability Companies (RC) receive a TIN automatically upon CAC registration, while individuals and Business Names can retrieve or register their TIN online on the Joint Tax Board (JTB) portal using their NIN/BVN and CAC registration number, or in person at any State IRS or FIRS/NRS office.',
     conceptHeading: 'Individual/Business Name TIN vs Corporate Limited Company TIN',
     conceptParagraphs: [
-      'Before applying, make sure you are requesting the right TIN type. Individuals, freelancers, and CAC Business Names (BN) use a **10-digit Joint Tax Board (JTB) / State TIN** linked directly to their NIN/BVN.',
-      'Limited Liability Companies (RC) use a dedicated **corporate TIN** generated automatically upon CAC incorporation and linked to the company’s federal tax profile (TaxPro-Max). Never pay middlemen for a TIN—every official channel is free.',
+      'Before applying, make sure you are requesting the right TIN type. Individuals, freelancers, and CAC Business Names (BN) use a 10-digit Joint Tax Board (JTB) / State TIN linked directly to their NIN/BVN.',
+      'Limited Liability Companies (RC) use a dedicated corporate TIN generated automatically upon CAC incorporation and linked to the company’s federal tax profile (TaxPro-Max). Never pay middlemen for a TIN—every official channel is free.',
     ],
     stepsHeading: 'Step-by-step process to get or verify your Nigerian TIN today',
     steps: [

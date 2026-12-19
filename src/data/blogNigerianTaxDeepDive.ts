@@ -15,11 +15,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'To get a Tax Clearance Certificate (TCC) in Nigeria, you must apply through your State IRS portal (e.g., LIRS e-Tax for employees, individuals, and Business Names) or FIRS/NRS TaxPro-Max (for Limited Companies) after showing that all applicable taxes have been filed and paid in full for the **immediately preceding three (3) years** (or since incorporation/start of work if under 3 years). A valid TCC is issued within statutory timelines once assessments and receipts reconcile cleanly.',
+      'To get a Tax Clearance Certificate (TCC) in Nigeria, you must apply through your State IRS portal (e.g., LIRS e-Tax for employees, individuals, and Business Names) or FIRS/NRS TaxPro-Max (for Limited Companies) after showing that all applicable taxes have been filed and paid in full for the immediately preceding three (3) years (or since incorporation/start of work if under 3 years). A valid TCC is issued within statutory timelines once assessments and receipts reconcile cleanly.',
     conceptHeading: 'Why a TCC unlocks loans, contracts, and government approvals in Nigeria',
     conceptParagraphs: [
       'A Tax Clearance Certificate (TCC) is official confirmation from the Nigerian government that your personal or company taxes are completely up to date for the past three assessment years. Without a current TCC, businesses are routinely disqualified from corporate vendor onboarding, government tenders, commercial bank facilities, import/export licenses, and property title registrations.',
-      'There are two separate TCC tracks in Nigeria: a **State TCC** (issued by your State IRS such as LIRS or FCT-IRS for individuals, salaried employees, freelancers, and Business Names) and a **Corporate TCC** (issued federally by FIRS / NRS on TaxPro-Max for Limited Liability Companies).',
+      'There are two separate TCC tracks in Nigeria: a State TCC (issued by your State IRS such as LIRS or FCT-IRS for individuals, salaried employees, freelancers, and Business Names) and a Corporate TCC (issued federally by FIRS / NRS on TaxPro-Max for Limited Liability Companies).',
     ],
     stepsHeading: 'How to get your Nigerian TCC step by step',
     steps: [
@@ -92,10 +92,10 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Capital Gains Tax (CGT) in Nigeria is charged on the **net profit (gain)** realized when you sell or dispose of a chargeable asset—such as investment real estate, business equipment, shares above exemption thresholds, or digital assets—NOT on the full selling price. You subtract your original purchase cost, documented legal/brokerage selling expenses, and improvement costs before computing CGT, and genuine personal residences and qualifying small disposals enjoy exemptions.',
+      'Capital Gains Tax (CGT) in Nigeria is charged on the net profit (gain) realized when you sell or dispose of a chargeable asset—such as investment real estate, business equipment, shares above exemption thresholds, or digital assets—NOT on the full selling price. You subtract your original purchase cost, documented legal/brokerage selling expenses, and improvement costs before computing CGT, and genuine personal residences and qualifying small disposals enjoy exemptions.',
     conceptHeading: 'How Capital Gains Tax differs from Income Tax and VAT',
     conceptParagraphs: [
-      'Regular income tax (CIT or PIT) taxes ongoing trading revenue—like selling inventory in your shop or earning a consulting fee. Capital Gains Tax (CGT), on the other hand, applies when you sell a **capital asset** you held for investment or long-term business use—such as land, a commercial warehouse, company shares, or digital assets.',
+      'Regular income tax (CIT or PIT) taxes ongoing trading revenue—like selling inventory in your shop or earning a consulting fee. Capital Gains Tax (CGT), on the other hand, applies when you sell a capital asset you held for investment or long-term business use—such as land, a commercial warehouse, company shares, or digital assets.',
       'Crucially, Nigeria’s modernized 2026 tax framework updates how asset disposals (including digital/virtual assets and high-value share sales) are harmonized cleanly alongside small-investor protections and corporate rollover reliefs.',
     ],
     stepsHeading: 'How to calculate a chargeable capital gain cleanly',
@@ -113,7 +113,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
       {
         title: '3. Check statutory exemptions before computing tax',
         detail:
-          'A sale of your **sole principal private residence** (one owner-occupied home), personal chattels under statutory thresholds, government securities, and small qualifying share disposals enjoy important exemptions.',
+          'A sale of your sole principal private residence (one owner-occupied home), personal chattels under statutory thresholds, government securities, and small qualifying share disposals enjoy important exemptions.',
       },
       {
         title: '4. Keep sale contracts & purchase receipts permanently',
@@ -170,10 +170,10 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'In Nigeria, **Stamp Duty** is a tax levied on written or electronic legal/financial documents (known as dutiable instruments—such as commercial leases, loan agreements, share capital filings, and deeds), while the **₦50 Electronic Money Transfer Levy (EMTL)** applies once to qualifying electronic transfers of ₦10,000 and above. Unstamped commercial agreements cannot normally be admitted as legal evidence in Nigerian courts until stamped.',
+      'In Nigeria, Stamp Duty is a tax levied on written or electronic legal/financial documents (known as dutiable instruments—such as commercial leases, loan agreements, share capital filings, and deeds), while the ₦50 Electronic Money Transfer Levy (EMTL) applies once to qualifying electronic transfers of ₦10,000 and above. Unstamped commercial agreements cannot normally be admitted as legal evidence in Nigerian courts until stamped.',
     conceptHeading: 'Two sides of Stamp Duties in Nigerian business',
     conceptParagraphs: [
-      'Many SMEs only notice the ₦50 charge on bank transfers of ₦10,000+. Behind the scenes, the Nigerian Stamp Duties framework covers a wider range of **commercial contracts, tenancy/lease agreements, powers of attorney, mortgages, and corporate share filings**—handled via FIRS/NRS for transactions involving companies and State IRS for strictly individual-to-individual instruments.',
+      'Many SMEs only notice the ₦50 charge on bank transfers of ₦10,000+. Behind the scenes, the Nigerian Stamp Duties framework covers a wider range of commercial contracts, tenancy/lease agreements, powers of attorney, mortgages, and corporate share filings—handled via FIRS/NRS for transactions involving companies and State IRS for strictly individual-to-individual instruments.',
       'Stamping formal agreements makes them legally enforceable in Nigerian courts and protects you in commercial or landlord-tenant disputes.',
     ],
     stepsHeading: 'When SMEs must check Stamp Duty rules',
@@ -217,8 +217,8 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Track bank charges and Stamp Duty readiness in RovaFlow',
     rovaParagraphs: [
-      'When you import bank statements or sync alerts into RovaFlow, recurring ₦50 bank charges and SMS/EMTL fees are cleanly grouped as **Bank Charges** so every naira reduces your net profit accurately.',
-      'Our Tax Hub also includes a **Stamp Duties Guide & Readiness tracker** covering leases, deeds, and corporate instruments.',
+      'When you import bank statements or sync alerts into RovaFlow, recurring ₦50 bank charges and SMS/EMTL fees are cleanly grouped as Bank Charges so every naira reduces your net profit accurately.',
+      'Our Tax Hub also includes a Stamp Duties Guide & Readiness tracker covering leases, deeds, and corporate instruments.',
     ],
     faqs: [
       {
@@ -248,11 +248,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'In Nigeria (2026): (1) **Residential tenants** can claim **Rent Relief** of 20% of annual rent paid (capped at ₦500,000/year) against their Personal Income Tax/PAYE with tenancy proof; (2) **Corporate tenants** paying commercial office/warehouse rent must generally deduct **10% Withholding Tax (WHT)** and remit it to State IRS (for individual landlords) or FIRS/NRS (for corporate landlords); and (3) **Landlords** pay income tax ONLY on net rental profit after deducting documented repairs, agency/legal costs, and Land Use Charge.',
+      'In Nigeria (2026): (1) Residential tenants can claim Rent Relief of 20% of annual rent paid (capped at ₦500,000/year) against their Personal Income Tax/PAYE with tenancy proof; (2) Corporate tenants paying commercial office/warehouse rent must generally deduct 10% Withholding Tax (WHT) and remit it to State IRS (for individual landlords) or FIRS/NRS (for corporate landlords); and (3) Landlords pay income tax ONLY on net rental profit after deducting documented repairs, agency/legal costs, and Land Use Charge.',
     conceptHeading: 'Two sides of every Nigerian rent payment: tenant deduction vs landlord income',
     conceptParagraphs: [
       'Few areas in Nigerian tax law touch as many households and SMEs as property rent. Under 2026 rules (NTA 2025), residential tenants gain direct relief—reducing taxable salary/personal income by 20% of verified annual rent up to a maximum of ₦500,000 per year—provided you keep a valid tenancy agreement and rent receipts.',
-      'For **landlords**, receiving ₦4,000,000 annual rent does NOT mean paying tax on the entire ₦4,000,000 gross! Landlords are taxed only on **net rental income** after deducting repairs, security/estate levies paid by the landlord, property insurance, management fees, and municipal rates like Lagos Land Use Charge.',
+      'For landlords, receiving ₦4,000,000 annual rent does NOT mean paying tax on the entire ₦4,000,000 gross! Landlords are taxed only on net rental income after deducting repairs, security/estate levies paid by the landlord, property insurance, management fees, and municipal rates like Lagos Land Use Charge.',
     ],
     stepsHeading: 'Action checklists for tenants and landlords in Nigeria',
     steps: [
@@ -294,7 +294,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Apply Rent Relief and WHT schedules automatically in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s 2026 Payroll Engine automatically computes employee **Rent Relief (20% capped at ₦500,000/yr)** whenever rent amounts are saved in staff tax profiles, cutting employee PAYE legally.',
+      'RovaFlow’s 2026 Payroll Engine automatically computes employee Rent Relief (20% capped at ₦500,000/yr) whenever rent amounts are saved in staff tax profiles, cutting employee PAYE legally.',
       'Meanwhile, our WHT Schedule and Expense Ledger handle office rent WHT (10%) and property maintenance deductions with one clean audit trail.',
     ],
     faqs: [
@@ -325,11 +325,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'In Nigeria, **Form H1** is the mandatory **Annual Employer PAYE Return** due on or before **January 31** every year, reporting every employee’s total prior-year gross emoluments, reliefs, and actual PAYE tax deducted/remitted to their State IRS. **Form H3** is the current-year **Annual Projection Return** (required by authorities like LIRS, typically by **March 31** alongside Business Premises / Development Levy schedules) projecting current-year staff salaries and monthly PAYE.',
+      'In Nigeria, Form H1 is the mandatory Annual Employer PAYE Return due on or before January 31 every year, reporting every employee’s total prior-year gross emoluments, reliefs, and actual PAYE tax deducted/remitted to their State IRS. Form H3 is the current-year Annual Projection Return (required by authorities like LIRS, typically by March 31 alongside Business Premises / Development Levy schedules) projecting current-year staff salaries and monthly PAYE.',
     conceptHeading: 'Why paying monthly PAYE alone is not enough for Nigerian employers',
     conceptParagraphs: [
       'Every month, compliant Nigerian employers remit staff PAYE by the 10th of the next month. However, monthly transfers alone do NOT close your employer obligations for the tax year. Every January, each State Internal Revenue Service reconciles what you paid monthly across 12 months against your full-year payroll register.',
-      'That annual reconciliation is **Form H1**. Skipping Form H1 by January 31 triggers a steep statutory **corporate late-filing penalty** (e.g., ₦500,000 for corporate bodies / ₦50,000 for individuals under LIRS rules) and immediately blocks your employees from getting their Tax Clearance Certificates!',
+      'That annual reconciliation is Form H1. Skipping Form H1 by January 31 triggers a steep statutory corporate late-filing penalty (e.g., ₦500,000 for corporate bodies / ₦50,000 for individuals under LIRS rules) and immediately blocks your employees from getting their Tax Clearance Certificates!',
     ],
     stepsHeading: 'How Nigerian employers prepare Form H1 and Form H3 without chaos',
     steps: [
@@ -371,7 +371,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'One-click Form H1, Form H3 & LIRS 23-column CSV exports in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s Employee, Payroll & Statutory Document module generates **Form H1 (Annual Employer PAYE Return)**, **Form H3 (Current-Year Projection)**, **Monthly PAYE Schedules**, and exact **LIRS e-Tax 23-column CSV exports** straight from your approved monthly payroll runs.',
+      'RovaFlow’s Employee, Payroll & Statutory Document module generates Form H1 (Annual Employer PAYE Return), Form H3 (Current-Year Projection), Monthly PAYE Schedules, and exact LIRS e-Tax 23-column CSV exports straight from your approved monthly payroll runs.',
       'Tier-1 states (Lagos, Kano, Abuja FCT, Rivers, Ogun) plus configurable templates for all 36 states are ready inside Payroll → PAYE & Tax.',
     ],
     faqs: [
@@ -402,11 +402,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'If your business is actively registered for VAT on FIRS / NRS **TaxPro-Max** and recorded zero taxable sales in a month, you MUST still log into TaxPro-Max and submit a **Monthly Nil VAT Return** on or before the **21st of the following month**. Submitting a Nil return costs ₦0 in tax and prevents automatic monthly non-filing penalties from piling up on your corporate TIN.',
+      'If your business is actively registered for VAT on FIRS / NRS TaxPro-Max and recorded zero taxable sales in a month, you MUST still log into TaxPro-Max and submit a Monthly Nil VAT Return on or before the 21st of the following month. Submitting a Nil return costs ₦0 in tax and prevents automatic monthly non-filing penalties from piling up on your corporate TIN.',
     conceptHeading: 'Why a quiet month with zero sales can still earn heavy VAT fines',
     conceptParagraphs: [
       'Many newly incorporated Limited Companies automatically get a VAT-enabled TaxPro-Max profile or register for VAT early to bid for a contract—then spend 8 months building their product or waiting for deals with ₦0 revenue. When they log back in a year later, they are horrified by accumulated late-filing VAT penalties.',
-      'TaxPro-Max expects a monthly return for every active VAT-registered taxpayer by the 21st of the next month. Filing a **Nil VAT Return** (₦0 Output VAT, ₦0 Input VAT) signals formally: *"We were inactive / had ₦0 vatable sales this period."*',
+      'TaxPro-Max expects a monthly return for every active VAT-registered taxpayer by the 21st of the next month. Filing a Nil VAT Return (₦0 Output VAT, ₦0 Input VAT) signals formally: *"We were inactive / had ₦0 vatable sales this period."*',
     ],
     stepsHeading: 'How to submit a monthly Nil VAT return cleanly before the 21st',
     steps: [
@@ -448,7 +448,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Automatic VAT deadline alerts & monthly VAT checks in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s Tax Hub monitors your monthly Output VAT and Input VAT automatically—even flagging **Nil Return months** right on your dashboard before the 21st deadline.',
+      'RovaFlow’s Tax Hub monitors your monthly Output VAT and Input VAT automatically—even flagging Nil Return months right on your dashboard before the 21st deadline.',
       'And in RovaFlow’s Compliance Tracker, you can attach your TaxPro-Max acknowledgement PDF so your monthly record is permanently archived.',
     ],
     faqs: [
@@ -479,11 +479,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '7 min read',
     directAnswer:
-      'All Lagos State taxes—employee **Monthly PAYE** (due 10th), **Employer Annual Return Form H1** (due Jan 31), **Form H3** (due Mar 31), **Direct Assessment PIT** for Business Names/freelancers (due Mar 31), and Lagos **Individual WHT**—are filed online at **etax.lirs.net**. You register a free Payer ID (`N-` for individuals or `C-` for companies), upload your schedules, generate an official EBS-RCM Bill Reference, pay through designated bank/e-payment channels, and download your receipt.',
+      'All Lagos State taxes—employee Monthly PAYE (due 10th), Employer Annual Return Form H1 (due Jan 31), Form H3 (due Mar 31), Direct Assessment PIT for Business Names/freelancers (due Mar 31), and Lagos Individual WHT—are filed online at etax.lirs.net. You register a free Payer ID (`N-` for individuals or `C-` for companies), upload your schedules, generate an official EBS-RCM Bill Reference, pay through designated bank/e-payment channels, and download your receipt.',
     conceptHeading: 'How Lagos LIRS e-Tax organizes individual vs corporate employers',
     conceptParagraphs: [
       'Lagos State Internal Revenue Service (LIRS) runs one of Nigeria’s most digitized state tax portals (`etax.lirs.net`). Whether you are a freelance graphic designer in Yaba filing Personal Income Tax or a Limited Company in Lekki remitting monthly PAYE for 12 Lagos employees, everything runs through Payer IDs and electronic Bill References.',
-      'Critically, **individuals** use an `N-` Payer ID (linked to NIN/BVN) for Direct Assessment PIT and TCCs, while **employers** use a `C-` (Corporate) or enterprise employer profile to upload monthly staff PAYE schedules and annual Form H1 returns.',
+      'Critically, individuals use an `N-` Payer ID (linked to NIN/BVN) for Direct Assessment PIT and TCCs, while employers use a `C-` (Corporate) or enterprise employer profile to upload monthly staff PAYE schedules and annual Form H1 returns.',
     ],
     stepsHeading: 'Step-by-step workflow on LIRS e-Tax (etax.lirs.net)',
     steps: [
@@ -526,7 +526,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Export ready-to-upload LIRS e-Tax CSVs straight from RovaFlow',
     rovaParagraphs: [
-      'RovaFlow has built-in support for Lagos LIRS: our Payroll module exports the exact **23-column LIRS Monthly PAYE CSV** and **LIRS Form H1 CSV** cleanly, and filters staff automatically by their State of Residence.',
+      'RovaFlow has built-in support for Lagos LIRS: our Payroll module exports the exact 23-column LIRS Monthly PAYE CSV and LIRS Form H1 CSV cleanly, and filters staff automatically by their State of Residence.',
       'Inside the Tax Hub, self-employed Lagos residents can also run PIT computations, export Direct Assessment packages, and follow interactive Lagos step-by-step instructions.',
     ],
     faqs: [
@@ -557,11 +557,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Yes—selling online through Instagram, TikTok, WhatsApp, Selar, Jumia, or Paystack is treated identically under Nigerian tax law to running a physical shop. Unregistered vendors and Business Names file **Personal Income Tax (PIT)** in their state of residence on **net profit** (after deducting wholesale stock, Instagram/Meta ads, dispatch riders, packaging, and gateway fees), while incorporated online stores file **Company Income Tax (CIT)** with small-company 0% relief if qualifying.',
+      'Yes—selling online through Instagram, TikTok, WhatsApp, Selar, Jumia, or Paystack is treated identically under Nigerian tax law to running a physical shop. Unregistered vendors and Business Names file Personal Income Tax (PIT) in their state of residence on net profit (after deducting wholesale stock, Instagram/Meta ads, dispatch riders, packaging, and gateway fees), while incorporated online stores file Company Income Tax (CIT) with small-company 0% relief if qualifying.',
     conceptHeading: 'Why having no physical shop does NOT exempt online businesses',
     conceptParagraphs: [
       'A popular misconception among Nigerian e-commerce founders is: *"I run everything from my bedroom and WhatsApp, so tax is only for physical plazas."* Nigerian tax law taxes commercial profit—not physical storefronts. Every bank transfer, Paystack/Flutterwave payout, and Selar settlement creates an electronic trail.',
-      'The great news? Online sellers often spend heavily on **Meta/TikTok ads, packaging nylon/boxes, dispatch rider fees, payment gateway commissions, data, and restocking**. Keeping digital records lets you subtract 100% of those expenses before calculating tax.',
+      'The great news? Online sellers often spend heavily on Meta/TikTok ads, packaging nylon/boxes, dispatch rider fees, payment gateway commissions, data, and restocking. Keeping digital records lets you subtract 100% of those expenses before calculating tax.',
     ],
     stepsHeading: 'How Nigerian online vendors keep taxes small and legal',
     steps: [
@@ -605,7 +605,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Built for WhatsApp, Instagram & Paystack sellers in Nigeria',
     rovaParagraphs: [
-      'RovaFlow’s **WhatsApp AI** and **AI Assistant Voice Dictation** let you log orders, dispatch fees, and restocks in 5 seconds between customer chats—plus built-in **Paystack Payment Links**, **PDF Invoices/Receipts**, and **Inventory Control**.',
+      'RovaFlow’s WhatsApp AI and AI Assistant Voice Dictation let you log orders, dispatch fees, and restocks in 5 seconds between customer chats—plus built-in Paystack Payment Links, PDF Invoices/Receipts, and Inventory Control.',
       'Your Profit & Loss and tax-ready reports stay balanced automatically from ₦100/day (₦3,000/month).',
     ],
     faqs: [
@@ -636,11 +636,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Yes—under Nigeria’s updated 2026 tax framework (Nigeria Tax Act 2025), **net realized profits/gains** from trading or disposing of cryptocurrencies and digital assets by Nigerian residents or businesses are taxable (under Capital Gains / income tax rules depending on whether you invest occasionally or trade commercially). However, **you are NOT taxed on your original capital principal or P2P turnover volume**—only on your true net gain after subtracting acquisition cost and exchange fees.',
+      'Yes—under Nigeria’s updated 2026 tax framework (Nigeria Tax Act 2025), net realized profits/gains from trading or disposing of cryptocurrencies and digital assets by Nigerian residents or businesses are taxable (under Capital Gains / income tax rules depending on whether you invest occasionally or trade commercially). However, you are NOT taxed on your original capital principal or P2P turnover volume—only on your true net gain after subtracting acquisition cost and exchange fees.',
     conceptHeading: 'The #1 risk for Nigerian crypto & P2P traders: raw bank deposit volume',
     conceptParagraphs: [
       'If you buy ₦5,000,000 of USDT, trade actively or arbitrate on a platform, and cash out ₦5,250,000 back to your Nigerian bank over three cycles, your bank statement might display ₦15,000,000+ in total credit alerts—even though your actual profit was only ₦250,000!',
-      'Under Nigerian digital-asset tax rules, **cost basis matters everything**. Without exchange trade histories and wallet buy-in logs proving what you paid to acquire those coins, a bank statement review alone makes raw cashouts look like 100% taxable profit.',
+      'Under Nigerian digital-asset tax rules, cost basis matters everything. Without exchange trade histories and wallet buy-in logs proving what you paid to acquire those coins, a bank statement review alone makes raw cashouts look like 100% taxable profit.',
     ],
     stepsHeading: 'How to document crypto & digital-asset activity cleanly in Nigeria',
     steps: [
@@ -714,10 +714,10 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Under Nigerian tax law (both CIT and PIT), a business expense is legally tax-deductible if it was incurred **Wholly, Reasonably, Exclusively, and Necessarily (the WREN test)** in earning your business’s income—backed by receipts or bank proof. Common allowable deductions include stock purchases, staff salaries/pension, shop rent, generator fuel/electricity, internet, marketing, delivery, and bank fees, whereas personal family expenses, government penalties/fines, and capital equipment purchases (claimed via depreciation/capital allowances instead) are disallowed.',
+      'Under Nigerian tax law (both CIT and PIT), a business expense is legally tax-deductible if it was incurred Wholly, Reasonably, Exclusively, and Necessarily (the WREN test) in earning your business’s income—backed by receipts or bank proof. Common allowable deductions include stock purchases, staff salaries/pension, shop rent, generator fuel/electricity, internet, marketing, delivery, and bank fees, whereas personal family expenses, government penalties/fines, and capital equipment purchases (claimed via depreciation/capital allowances instead) are disallowed.',
     conceptHeading: 'The golden WREN rule every Nigerian founder should remember',
     conceptParagraphs: [
-      'Whenever you pay an expense out of your business account and wonder *"Does this reduce my taxable profit?"*, apply Nigeria’s **WREN test**: Was it incurred **Wholly and Exclusively** (and reasonably/necessarily) for the business? Under Nigeria’s updated tax rules, expenses directly tied to producing taxable income are deductible when properly documented.',
+      'Whenever you pay an expense out of your business account and wonder *"Does this reduce my taxable profit?"*, apply Nigeria’s WREN test: Was it incurred Wholly and Exclusively (and reasonably/necessarily) for the business? Under Nigeria’s updated tax rules, expenses directly tied to producing taxable income are deductible when properly documented.',
       'By contrast, taking ₦300,000 out of your company account to pay your child’s school fees, buy personal groceries, or pay a LASTMA/tax late-filing fine CANNOT be deducted as a business operating expense—those are personal drawings or non-deductible penalties.',
     ],
     stepsHeading: 'Allowable business costs vs disallowed items at a glance',
@@ -763,7 +763,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     rovaHeading: 'Categorize allowable expenses & Fixed Assets effortlessly in RovaFlow',
     rovaParagraphs: [
       'RovaFlow maps daily expenses straight to Nigerian IFRS-aligned Chart of Accounts categories—separating deductible Operating Expenses, Cost of Goods Sold, Owner Drawings, and Fixed Assets automatically.',
-      'Even better, our **Tax Savings Finder** scans your ledger to alert you whenever allowable business deductions or reliefs haven’t been logged yet.',
+      'Even better, our Tax Savings Finder scans your ledger to alert you whenever allowable business deductions or reliefs haven’t been logged yet.',
     ],
     faqs: [
       {
@@ -793,11 +793,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '7 min read',
     directAnswer:
-      'Beyond deducting employee **PAYE**, Nigerian employers encounter four statutory payroll contributions depending on company size: (1) **Contributory Pension** (minimum 8% employee + 10% employer of Basic+Housing+Transport—mandatory from **15+ employees**, optional/good practice below 15); (2) **NHF** (2.5% of Basic Salary where applicable/opted-in); (3) **NSITF Employee Compensation** (**1% of monthly gross payroll** paid strictly by the employer via Remita); and (4) **ITF Training Fund** (**1% of annual payroll** if you have **5+ staff or ₦50M+ annual turnover**).',
+      'Beyond deducting employee PAYE, Nigerian employers encounter four statutory payroll contributions depending on company size: (1) Contributory Pension (minimum 8% employee + 10% employer of Basic+Housing+Transport—mandatory from 15+ employees, optional/good practice below 15); (2) NHF (2.5% of Basic Salary where applicable/opted-in); (3) NSITF Employee Compensation (1% of monthly gross payroll paid strictly by the employer via Remita); and (4) ITF Training Fund (1% of annual payroll if you have 5+ staff or ₦50M+ annual turnover).',
     conceptHeading: 'Why small employers shouldn’t accidentally deduct rules that don’t apply',
     conceptParagraphs: [
-      'A classic mistake among 3-person Nigerian startups using foreign or copied Excel payroll sheets is blindly deducting every statutory acronym from staff salaries—or worse, treating **employer** contributions like NSITF and 10% Employer Pension as deductions taken *out* of an employee’s salary.',
-      'Know the clear split: **Employee deductions** (PAYE, 8% Employee Pension, NHF if applicable) reduce the employee’s take-home net pay and sit as liabilities until remitted. **Employer contributions** (10% Employer Pension, 1% NSITF, 1% ITF when eligible) are additional *company operating expenses* that never cut staff take-home salary.',
+      'A classic mistake among 3-person Nigerian startups using foreign or copied Excel payroll sheets is blindly deducting every statutory acronym from staff salaries—or worse, treating employer contributions like NSITF and 10% Employer Pension as deductions taken *out* of an employee’s salary.',
+      'Know the clear split: Employee deductions (PAYE, 8% Employee Pension, NHF if applicable) reduce the employee’s take-home net pay and sit as liabilities until remitted. Employer contributions (10% Employer Pension, 1% NSITF, 1% ITF when eligible) are additional *company operating expenses* that never cut staff take-home salary.',
     ],
     stepsHeading: 'Quick applicability rules for Nigerian SMEs',
     steps: [
@@ -809,7 +809,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. National Housing Fund (NHF): 2.5% of Basic Salary',
         detail:
-          'Computed strictly on **Basic Salary** (not full gross!), remitted to Federal Mortgage Bank of Nigeria (FMBN), and tax-exempt for the employee—note voluntary/threshold flexibility under modernized rules.',
+          'Computed strictly on Basic Salary (not full gross!), remitted to Federal Mortgage Bank of Nigeria (FMBN), and tax-exempt for the employee—note voluntary/threshold flexibility under modernized rules.',
       },
       {
         title: '3. NSITF (Employee Compensation Act): 1% Paid by Employer',
@@ -835,13 +835,13 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
       'Knowing threshold rules protects tiny 2–4 person startups from unnecessary deductions while keeping scaling SMEs 100% audit-ready.',
     mistakesHeading: 'Payroll statutory mistakes in Nigeria',
     mistakes: [
-      'Computing NHF 2.5% on total Gross Salary instead of **Basic Salary only**.',
+      'Computing NHF 2.5% on total Gross Salary instead of Basic Salary only.',
       'Deducting 1% NSITF out of staff take-home salary instead of employer expense.',
       'Holding deducted staff pension/PAYE cash for months without remitting to PFAs or State IRS.',
     ],
     rovaHeading: 'Configurable Nigerian statutory rules built into RovaFlow Payroll',
     rovaParagraphs: [
-      'RovaFlow lets every Nigerian SME toggle Pension, NHF, NSITF, and ITF applicability cleanly based on staff headcount and turnover—and uses an **effective-dated rule engine** separating 2025 vs 2026 rules automatically.',
+      'RovaFlow lets every Nigerian SME toggle Pension, NHF, NSITF, and ITF applicability cleanly based on staff headcount and turnover—and uses an effective-dated rule engine separating 2025 vs 2026 rules automatically.',
       'Approved runs post balanced double-entry accounting journals separating Salary Expenses from Liabilities until remitted, plus ready-to-download Pension, PAYE, NHF, NSITF, and ITF schedules.',
     ],
     faqs: [
@@ -872,11 +872,11 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'If FIRS / NRS or a State IRS issues you an inflated Best of Judgment (BOJ) or estimated tax notice you disagree with, you generally have **30 days** from receipt of the notice to submit a **formal Written Notice of Objection** stating the exact grounds of disagreement—backed by real Profit & Loss accounts, expense receipts, bank reconciliations, and prior payment proofs. Never ignore a tax notice past 30 days, or the inflated estimate becomes legally binding.',
+      'If FIRS / NRS or a State IRS issues you an inflated Best of Judgment (BOJ) or estimated tax notice you disagree with, you generally have 30 days from receipt of the notice to submit a formal Written Notice of Objection stating the exact grounds of disagreement—backed by real Profit & Loss accounts, expense receipts, bank reconciliations, and prior payment proofs. Never ignore a tax notice past 30 days, or the inflated estimate becomes legally binding.',
     conceptHeading: 'Why Nigerian tax authorities issue huge "Best of Judgment" notices—and how to beat them legally',
     conceptParagraphs: [
-      'When a business misses filing deadlines or gets reviewed without books, tax authorities don’t guess low—they issue an aggressive **Best of Judgment (BOJ)** assessment designed to force the taxpayer to come forward with real accounts. Many panicking founders think they have to pay that ₦10,000,000 bill or bribe someone.',
-      'In reality, Nigerian tax law builds in clear constitutional dispute rights: submit a calm, timely written objection inside the **30-day statutory window** with verified financial statements, and the authority must review your real figures (and reconcile any revised figure at a Tax Audit Reconciliation meeting).',
+      'When a business misses filing deadlines or gets reviewed without books, tax authorities don’t guess low—they issue an aggressive Best of Judgment (BOJ) assessment designed to force the taxpayer to come forward with real accounts. Many panicking founders think they have to pay that ₦10,000,000 bill or bribe someone.',
+      'In reality, Nigerian tax law builds in clear constitutional dispute rights: submit a calm, timely written objection inside the 30-day statutory window with verified financial statements, and the authority must review your real figures (and reconcile any revised figure at a Tax Audit Reconciliation meeting).',
     ],
     stepsHeading: 'Four calm steps if you receive an unfair tax demand notice today',
     steps: [
@@ -918,7 +918,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Rebuild messy months rapidly before your 30-day window expires',
     rovaParagraphs: [
-      'Even if you kept zero records all year before receiving a tax notice, RovaFlow’s **AI Bank Statement Engine** lets you upload full-year PDF/CSV bank statements, exclude loans/personal transfers cleanly, categorize expenses, and export balanced **Profit & Loss, Balance Sheet, Trial Balance, and PIT/CIT schedules** within hours—giving your accountant or tax officer undeniable written proof.',
+      'Even if you kept zero records all year before receiving a tax notice, RovaFlow’s AI Bank Statement Engine lets you upload full-year PDF/CSV bank statements, exclude loans/personal transfers cleanly, categorize expenses, and export balanced Profit & Loss, Balance Sheet, Trial Balance, and PIT/CIT schedules within hours—giving your accountant or tax officer undeniable written proof.',
     ],
     faqs: [
       {

@@ -15,10 +15,10 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '4 min read',
     directAnswer:
-      'You can check and verify your Nigerian Tax Identification Number (TIN) free online through the official **Joint Tax Board (JTB) TIN Verification Portal** (`tinverification.jtb.gov.ng`) or the **FIRS / NRS TaxPro-Max TIN Lookup** page (`apps.firs.gov.ng/tinverification`). Individuals can search with their **BVN, NIN, or phone number and date of birth**, while registered businesses can search with their **CAC RC or BN registration number**.',
+      'You can check and verify your Nigerian Tax Identification Number (TIN) free online through the official Joint Tax Board (JTB) TIN Verification Portal (`tinverification.jtb.gov.ng`) or the FIRS / NRS TaxPro-Max TIN Lookup page (`apps.firs.gov.ng/tinverification`). Individuals can search with their BVN, NIN, or phone number and date of birth, while registered businesses can search with their CAC RC or BN registration number.',
     conceptHeading: 'Why you might already have a TIN without knowing it',
     conceptParagraphs: [
-      'Many Nigerians apply for a second TIN unnecessarily without realizing that recent **CAC Limited Company incorporations** auto-generate a corporate TIN immediately upon registration, and many bank BVN/NIN onboarding records already have a linked **10-digit Joint Tax Board (JTB) TIN**.',
+      'Many Nigerians apply for a second TIN unnecessarily without realizing that recent CAC Limited Company incorporations auto-generate a corporate TIN immediately upon registration, and many bank BVN/NIN onboarding records already have a linked 10-digit Joint Tax Board (JTB) TIN.',
       'Checking online first avoids creating duplicate tax profiles or paying third-party middlemen for a lookup that takes under two minutes.',
     ],
     stepsHeading: 'How to check or verify your Nigerian TIN in 4 steps',
@@ -31,12 +31,12 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Open the official JTB TIN Verification portal',
         detail:
-          'Go to **tinverification.jtb.gov.ng** (always check the `.gov.ng` domain) and pick **Individual** (search by BVN or NIN + Date of Birth) or **Non-Individual** (search by CAC RC/BN Number).',
+          'Go to tinverification.jtb.gov.ng (always check the `.gov.ng` domain) and pick Individual (search by BVN or NIN + Date of Birth) or Non-Individual (search by CAC RC/BN Number).',
       },
       {
         title: '3. Cross-check corporate status on FIRS / NRS TIN Lookup',
         detail:
-          'For Limited Companies, Business Names, or vendor verification, confirm tax office mapping on **apps.firs.gov.ng/tinverification** using your RC/BN number or exact registered name.',
+          'For Limited Companies, Business Names, or vendor verification, confirm tax office mapping on apps.firs.gov.ng/tinverification using your RC/BN number or exact registered name.',
       },
       {
         title: '4. Save the exact tax office name & TIN cleanly',
@@ -91,11 +91,11 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'To link your **NIN to your TIN** in Nigeria, first verify whether your 10-digit JTB TIN is already mapped to your NIN/BVN on **tinverification.jtb.gov.ng**. If your older TIN or State Payer ID (like Lagos LIRS `N-` ID) is unlinked, update your profile online via the **JTB Portal** or your **State IRS portal** (such as **etax.lirs.net → Update Profile / Link NIN**), or visit any nearby State IRS / NRS tax desk with your NIN slip and TIN so name and date-of-birth records harmonize cleanly.',
+      'To link your NIN to your TIN in Nigeria, first verify whether your 10-digit JTB TIN is already mapped to your NIN/BVN on tinverification.jtb.gov.ng. If your older TIN or State Payer ID (like Lagos LIRS `N-` ID) is unlinked, update your profile online via the JTB Portal or your State IRS portal (such as etax.lirs.net → Update Profile / Link NIN), or visit any nearby State IRS / NRS tax desk with your NIN slip and TIN so name and date-of-birth records harmonize cleanly.',
     conceptHeading: 'Why Nigerian banks and tax portals now require NIN–TIN harmonization',
     conceptParagraphs: [
       'Under Nigeria’s digital identity and tax administration alignment, NIMC (NIN), CBN bank verification (BVN), CAC registrations, and tax profiles (JTB / NRS / State IRS) are increasingly matched automatically. If your older tax profile was created years ago without an 11-digit NIN, portals can block TCC generation or bank account upgrades.',
-      'Even more common: minor differences between your **NIN record** (such as middle name order or date of birth) and your old **Payer ID** prevent automatic linking until harmonized.',
+      'Even more common: minor differences between your NIN record (such as middle name order or date of birth) and your old Payer ID prevent automatic linking until harmonized.',
     ],
     stepsHeading: 'How to link your NIN to your TIN step by step',
     steps: [
@@ -107,7 +107,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Test JTB Verification using your NIN first',
         detail:
-          'Visit **tinverification.jtb.gov.ng** and search using your NIN. If your existing TIN pops up, your NIN and JTB TIN are already linked!',
+          'Visit tinverification.jtb.gov.ng and search using your NIN. If your existing TIN pops up, your NIN and JTB TIN are already linked!',
       },
       {
         title: '3. Update via State IRS e-Tax (e.g., Lagos LIRS) or JTB Profile',
@@ -143,7 +143,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         question: 'Does a Limited Liability Company have an NIN?',
         answer:
-          'No—companies use their CAC **RC Number** and corporate TIN, though the company’s individual directors/shareholders link their personal NIN/BVN on CAC and individual tax records.',
+          'No—companies use their CAC RC Number and corporate TIN, though the company’s individual directors/shareholders link their personal NIN/BVN on CAC and individual tax records.',
       },
       {
         question: 'How much does linking NIN to TIN cost?',
@@ -167,11 +167,11 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Under Nigeria’s 2026 tax law (Nigeria Tax Act 2025), **low- and middle-income salary workers receive substantial tax relief**: (1) full-time earners at or below the national minimum wage pay **₦0 PAYE**; (2) the first **₦800,000** of annual chargeable income is taxed at **0%**; (3) the old Consolidated Relief Allowance (CRA) is replaced by simpler exempt bands plus verified **Rent Relief (20% of annual rent paid, capped at ₦500,000/year)** alongside tax-exempt Pension (8%), NHF, and NHIS; and (4) only very high earners enter top progressive tax brackets.',
+      'Under Nigeria’s 2026 tax law (Nigeria Tax Act 2025), low- and middle-income salary workers receive substantial tax relief: (1) full-time earners at or below the national minimum wage pay ₦0 PAYE; (2) the first ₦800,000 of annual chargeable income is taxed at 0%; (3) the old Consolidated Relief Allowance (CRA) is replaced by simpler exempt bands plus verified Rent Relief (20% of annual rent paid, capped at ₦500,000/year) alongside tax-exempt Pension (8%), NHF, and NHIS; and (4) only very high earners enter top progressive tax brackets.',
     conceptHeading: 'How 2026 PAYE differs from the old PITA 2011 rules for Nigerian employees',
     conceptParagraphs: [
       'For over a decade, Nigerian payroll teams computed PAYE using the 2011 Personal Income Tax Act formula (Consolidated Relief Allowance of ₦200k/1% + 20% gross, followed by narrow bands from 7% up to 24%). Under that old rule, even low-paid clerks earning ₦80,000–₦120,000/month saw PAYE deducted every payday.',
-      'The 2026 framework simplifies and updates the relief structure dramatically: a generous **₦800,000 tax-free chargeable band**, minimum-wage protection, and targeted **Rent Relief** mean typical junior and mid-level staff see noticeably lower monthly PAYE—while higher executives bear progressive rates fairly.',
+      'The 2026 framework simplifies and updates the relief structure dramatically: a generous ₦800,000 tax-free chargeable band, minimum-wage protection, and targeted Rent Relief mean typical junior and mid-level staff see noticeably lower monthly PAYE—while higher executives bear progressive rates fairly.',
     ],
     stepsHeading: 'Five concrete changes workers see on their 2026 payslip',
     steps: [
@@ -219,7 +219,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Effective-dated 2025 vs 2026 PAYE rules automated in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s Payroll Engine includes **effective-dated Nigerian tax rules**: 2025 runs preserve PITA 2011 logic for audit reproducibility, while 2026+ payroll runs automatically apply NTA 2025 minimum-wage exemptions, ₦800k tax-free band, Pension/NHF deductions, and capped Rent Relief.',
+      'RovaFlow’s Payroll Engine includes effective-dated Nigerian tax rules: 2025 runs preserve PITA 2011 logic for audit reproducibility, while 2026+ payroll runs automatically apply NTA 2025 minimum-wage exemptions, ₦800k tax-free band, Pension/NHF deductions, and capped Rent Relief.',
     ],
     faqs: [
       {
@@ -249,10 +249,10 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'Under Nigeria’s 2026 personal tax rules, **not every salary owes PAYE tax**: full-time workers earning at or below the national minimum wage (**₦70,000/month**) owe **₦0 PAYE**, and the first **₦800,000 of annual chargeable income** for all individuals is **0% tax-free**. Because statutory Pension (8%), NHF (2.5% of Basic), and Rent Relief (up to ₦500,000) are deducted first, an employee paying pension and rent can easily earn roughly **₦90,000–₦115,000+/month** gross and still pay ₦0—or tiny—monthly PAYE.',
+      'Under Nigeria’s 2026 personal tax rules, not every salary owes PAYE tax: full-time workers earning at or below the national minimum wage (₦70,000/month) owe ₦0 PAYE, and the first ₦800,000 of annual chargeable income for all individuals is 0% tax-free. Because statutory Pension (8%), NHF (2.5% of Basic), and Rent Relief (up to ₦500,000) are deducted first, an employee paying pension and rent can easily earn roughly ₦90,000–₦115,000+/month gross and still pay ₦0—or tiny—monthly PAYE.',
     conceptHeading: 'Chargeable income vs Gross Salary: why the tax-free threshold is higher than you think',
     conceptParagraphs: [
-      'Many workers read "₦800,000 annual tax-free threshold" (about ₦66,667/month) and assume anyone earning ₦75,000 or ₦90,000/month gets hit with steep income tax immediately. That misses a vital step in PAYE calculation: **₦800,000 applies to CHARGEABLE income AFTER statutory exemptions are removed**, not raw gross salary!',
+      'Many workers read "₦800,000 annual tax-free threshold" (about ₦66,667/month) and assume anyone earning ₦75,000 or ₦90,000/month gets hit with steep income tax immediately. That misses a vital step in PAYE calculation: ₦800,000 applies to CHARGEABLE income AFTER statutory exemptions are removed, not raw gross salary!',
       'Before testing the ₦800,000 band, your employer subtracts employee Pension (8%), NHF (if applicable), NHIS, life insurance, and verified Rent Relief (20% of rent up to ₦500,000). What remains after those deductions is your Chargeable Income.',
     ],
     stepsHeading: 'How to check if your monthly salary owes PAYE in 2026',
@@ -260,7 +260,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: 'Check 1: Is total monthly pay ≤ ₦70,000 (minimum wage)?',
         detail:
-          'If yes, you are **100% exempt**—monthly PAYE deduction must be **₦0**.',
+          'If yes, you are 100% exempt—monthly PAYE deduction must be ₦0.',
       },
       {
         title: 'Check 2: Subtract Pension (8%), NHF & verified Rent Relief for the year',
@@ -270,7 +270,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: 'Check 3: Compare remaining Chargeable Income to ₦800,000',
         detail:
-          'If Annual Chargeable Income ≤ ₦800,000, your annual PAYE is **₦0**! Only the slice *above* ₦800,000 is taxed progressively.',
+          'If Annual Chargeable Income ≤ ₦800,000, your annual PAYE is ₦0! Only the slice *above* ₦800,000 is taxed progressively.',
       },
     ],
     exampleHeading: 'Worked example: Earning ₦100,000/month (₦1,200,000/yr) in Lagos',
@@ -321,11 +321,11 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'If you live in Nigeria (Nigerian tax resident for **183+ days in a year**), foreign income—including USD, GBP, or EUR retainers and dollar client invoices—is **taxable in Nigeria under Personal Income Tax (or Corporate CIT if billed through your Nigerian Ltd company)**, converted into **Naira** at the official/prevailing market exchange rate on receipt, **after deducting verifiable work expenses and FX transfer charges**. Notably, genuine **exported services** consumed outside Nigeria qualify for special **0% / VAT-exempt export treatment**.',
+      'If you live in Nigeria (Nigerian tax resident for 183+ days in a year), foreign income—including USD, GBP, or EUR retainers and dollar client invoices—is taxable in Nigeria under Personal Income Tax (or Corporate CIT if billed through your Nigerian Ltd company), converted into Naira at the official/prevailing market exchange rate on receipt, after deducting verifiable work expenses and FX transfer charges. Notably, genuine exported services consumed outside Nigeria qualify for special 0% / VAT-exempt export treatment.',
     conceptHeading: 'Two key rules for Nigerian residents earning in foreign currency',
     conceptParagraphs: [
-      'Nigerian law taxes residents on **worldwide income** regardless of whether payment lands in GTBank Domiciliary, Payoneer, Grey, Wise, or UBA Naira—unless an applicable Double Taxation Agreement modifies treatment or tax was validly paid abroad under tax-credit rules.',
-      'However, earning dollars does **NOT** mean paying 7.5% Nigerian VAT to US/UK clients OR calculating tax at arbitrary black-market guesses without deducting software, FX conversion losses, and contractor costs.',
+      'Nigerian law taxes residents on worldwide income regardless of whether payment lands in GTBank Domiciliary, Payoneer, Grey, Wise, or UBA Naira—unless an applicable Double Taxation Agreement modifies treatment or tax was validly paid abroad under tax-credit rules.',
+      'However, earning dollars does NOT mean paying 7.5% Nigerian VAT to US/UK clients OR calculating tax at arbitrary black-market guesses without deducting software, FX conversion losses, and contractor costs.',
     ],
     stepsHeading: 'How to handle foreign-currency client payments cleanly in Nigeria',
     steps: [
@@ -368,7 +368,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Track invoices, FX fees & expenses cleanly in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow supports **NGN, USD, GBP, and EUR** invoicing alongside clean Naira ledger accounting, expense tracking, and Direct Assessment PIT / Corporate CIT readiness—turning foreign client payouts into tidy financial statements.',
+      'RovaFlow supports NGN, USD, GBP, and EUR invoicing alongside clean Naira ledger accounting, expense tracking, and Direct Assessment PIT / Corporate CIT readiness—turning foreign client payouts into tidy financial statements.',
     ],
     faqs: [
       {
@@ -398,11 +398,11 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'Payoneer, Wise, Grey, Geegpay, and Cleva are **payment channels—NOT separate taxable events**. You do **NOT** pay extra tax when moving money from your own Payoneer/Grey wallet into your Nigerian GTBank or OPay account; instead, **your underlying freelance or remote work profit is assessed ONCE under Personal Income Tax (PIT)** (when earned by a Nigerian resident), **excluding self-transfers and platform conversion fees**.',
+      'Payoneer, Wise, Grey, Geegpay, and Cleva are payment channels—NOT separate taxable events. You do NOT pay extra tax when moving money from your own Payoneer/Grey wallet into your Nigerian GTBank or OPay account; instead, your underlying freelance or remote work profit is assessed ONCE under Personal Income Tax (PIT) (when earned by a Nigerian resident), excluding self-transfers and platform conversion fees.',
     conceptHeading: 'Avoiding the biggest mistake: double-counting Payoneer + Nigerian bank inflows',
     conceptParagraphs: [
-      'Suppose a Lagos product designer earns **$1,000** on Upwork → receives it in **Payoneer/Grey** → converts it to Naira → transfers the Naira into **GTBank** → and moves half to **Kuda** for bills. Looking casually at all three statements might make it look like money arrived three separate times!',
-      'Legally, you earned income **ONCE**. Moving your own converted dollars from Grey/Payoneer into your local Nigerian bank account is strictly a **Self-Transfer (Contra Entry)**—never new revenue. Even better: the platform withdrawal fees and spread costs you paid along the way reduce your taxable income.',
+      'Suppose a Lagos product designer earns $1,000 on Upwork → receives it in Payoneer/Grey → converts it to Naira → transfers the Naira into GTBank → and moves half to Kuda for bills. Looking casually at all three statements might make it look like money arrived three separate times!',
+      'Legally, you earned income ONCE. Moving your own converted dollars from Grey/Payoneer into your local Nigerian bank account is strictly a Self-Transfer (Contra Entry)—never new revenue. Even better: the platform withdrawal fees and spread costs you paid along the way reduce your taxable income.',
     ],
     stepsHeading: 'How to document Payoneer, Wise & Grey cleanly for Nigerian taxes',
     steps: [
@@ -414,7 +414,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Mark Payoneer/Grey → GTBank/OPay withdrawals as "Self-Transfer"',
         detail:
-          'Whenever you import your GTBank, Access, or OPay statement, tag transfers arriving from your own Grey/Payoneer/Geegpay name as **Non-Income Self-Transfer** (if you already logged the underlying payout) OR match the Naira settlement directly so nothing is counted twice!',
+          'Whenever you import your GTBank, Access, or OPay statement, tag transfers arriving from your own Grey/Payoneer/Geegpay name as Non-Income Self-Transfer (if you already logged the underlying payout) OR match the Naira settlement directly so nothing is counted twice!',
       },
       {
         title: '3. Deduct platform withdrawal fees, card fees & conversion costs',
@@ -444,7 +444,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Tag self-transfers from Grey, Payoneer & OPay automatically in RovaFlow',
     rovaParagraphs: [
-      'Inside RovaFlow’s Bank Statement Engine, repeated counterparties and transfers carrying your own name are grouped cleanly so you can mark **Self-Transfer (Non-Taxable)** across multiple rows at once—preventing duplicate revenue inflation before filing PIT.',
+      'Inside RovaFlow’s Bank Statement Engine, repeated counterparties and transfers carrying your own name are grouped cleanly so you can mark Self-Transfer (Non-Taxable) across multiple rows at once—preventing duplicate revenue inflation before filing PIT.',
     ],
     faqs: [
       {
@@ -474,18 +474,18 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'When you live in Nigeria and work remotely for a foreign company that does not operate a Nigerian payroll entity, your employer doesn’t deduct Nigerian **PAYE** automatically. Instead, you register a free **Individual JTB TIN / State Payer ID** in the state where you live (e.g., LIRS in Lagos, FCT-IRS in Abuja), calculate your annual net income (less allowable work expenses if contracted, plus voluntary pension & Rent Relief), and file **Direct Assessment (Personal Income Tax)** on your State IRS portal by **March 31** each year.',
+      'When you live in Nigeria and work remotely for a foreign company that does not operate a Nigerian payroll entity, your employer doesn’t deduct Nigerian PAYE automatically. Instead, you register a free Individual JTB TIN / State Payer ID in the state where you live (e.g., LIRS in Lagos, FCT-IRS in Abuja), calculate your annual net income (less allowable work expenses if contracted, plus voluntary pension & Rent Relief), and file Direct Assessment (Personal Income Tax) on your State IRS portal by March 31 each year.',
     conceptHeading: 'Why remote workers in Nigeria still need Direct Assessment & a TCC',
     conceptParagraphs: [
-      'Even if your foreign employer pays you smoothly via Deel, Oyster, Wise, or wire transfer, having zero official Nigerian tax filings eventually hurts you: UK/Schengen/Canadian embassies, Nigerian mortgage banks, and corporate clients regularly ask for a **3-year Tax Clearance Certificate (TCC)**.',
-      'Filing Direct Assessment proactively also lets you structure voluntary **Pension (PFA)** contributions and verified **Rent Relief (up to ₦500,000/yr)** legally—lowering your tax bill while building real tax compliance.',
+      'Even if your foreign employer pays you smoothly via Deel, Oyster, Wise, or wire transfer, having zero official Nigerian tax filings eventually hurts you: UK/Schengen/Canadian embassies, Nigerian mortgage banks, and corporate clients regularly ask for a 3-year Tax Clearance Certificate (TCC).',
+      'Filing Direct Assessment proactively also lets you structure voluntary Pension (PFA) contributions and verified Rent Relief (up to ₦500,000/yr) legally—lowering your tax bill while building real tax compliance.',
     ],
     stepsHeading: 'Step-by-step tax filing guide for Nigerian remote workers',
     steps: [
       {
         title: '1. Confirm your State of Residence IRS',
         detail:
-          'You pay PIT strictly in the Nigerian state where **you live** (e.g., Lagos → etax.lirs.net; Abuja → fctirs.gov.ng; Ogun → OGIRS; Kano → KIRS).',
+          'You pay PIT strictly in the Nigerian state where you live (e.g., Lagos → etax.lirs.net; Abuja → fctirs.gov.ng; Ogun → OGIRS; Kano → KIRS).',
       },
       {
         title: '2. Generate your free Individual JTB TIN & State Payer ID',
@@ -521,13 +521,13 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Dedicated Remote Worker & Freelancer PIT tools inside RovaFlow',
     rovaParagraphs: [
-      'RovaFlow computes your exact 2026 **Direct Assessment PIT**, applies Pension and capped Rent Relief automatically, reconciles bank statements cleanly, and shows exact filing steps for all 37 Nigerian states inside the Tax Hub.',
+      'RovaFlow computes your exact 2026 Direct Assessment PIT, applies Pension and capped Rent Relief automatically, reconciles bank statements cleanly, and shows exact filing steps for all 37 Nigerian states inside the Tax Hub.',
     ],
     faqs: [
       {
         question: 'My employer uses Deel / Remote EOR in Nigeria—do I still file Direct Assessment?',
         answer:
-          'If a local Nigerian Employer-of-Record (EOR) entity is actually running Nigerian payroll and issuing payslips showing **monthly PAYE remitted to your State IRS**, check your State e-Tax ledger to confirm—otherwise independent contractors file Direct Assessment themselves.',
+          'If a local Nigerian Employer-of-Record (EOR) entity is actually running Nigerian payroll and issuing payslips showing monthly PAYE remitted to your State IRS, check your State e-Tax ledger to confirm—otherwise independent contractors file Direct Assessment themselves.',
       },
       {
         question: 'Can I pay my Nigerian PIT in monthly instalments instead of one March lump sum?',
@@ -551,10 +551,10 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'You register for **Value Added Tax (VAT)** in Nigeria at **₦0 official fee** through **FIRS / NRS TaxPro-Max** or your nearest **Medium/Micro & Small Tax Office (MSTO)** using your **Corporate or Business Name TIN, CAC documents, and business email**. However, qualifying small businesses *below* Nigeria’s statutory VAT turnover threshold are **exempt from compulsory VAT registration** unless they voluntarily opt in (for example, to win large B2B contracts requiring VAT invoices).',
+      'You register for Value Added Tax (VAT) in Nigeria at ₦0 official fee through FIRS / NRS TaxPro-Max or your nearest Medium/Micro & Small Tax Office (MSTO) using your Corporate or Business Name TIN, CAC documents, and business email. However, qualifying small businesses *below* Nigeria’s statutory VAT turnover threshold are exempt from compulsory VAT registration unless they voluntarily opt in (for example, to win large B2B contracts requiring VAT invoices).',
     conceptHeading: 'Check BEFORE registering: Do you actually need VAT registration yet?',
     conceptParagraphs: [
-      'A common trap for early-stage Nigerian businesses is rushing to turn ON VAT registration before checking turnover thresholds. Once your TIN is registered and active for VAT, FIRS/NRS expects a **monthly VAT filing every single month by the 21st**—even if you earned ₦0 (Nil Return)!',
+      'A common trap for early-stage Nigerian businesses is rushing to turn ON VAT registration before checking turnover thresholds. Once your TIN is registered and active for VAT, FIRS/NRS expects a monthly VAT filing every single month by the 21st—even if you earned ₦0 (Nil Return)!',
       'Register for VAT immediately if (1) your annual taxable turnover meets or exceeds Nigeria’s statutory VAT threshold, OR (2) a major corporate/government client strictly requires VAT-compliant invoicing and you intentionally opt in.',
     ],
     stepsHeading: 'How to complete VAT registration in Nigeria cleanly',
@@ -577,7 +577,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: '4. Configure 7.5% VAT on invoices & diarize the 21st monthly',
         detail:
-          'Once active, start showing your TIN + separate 7.5% VAT line on taxable customer invoices and mark the **21st of every month** for filing (including Nil returns).',
+          'Once active, start showing your TIN + separate 7.5% VAT line on taxable customer invoices and mark the 21st of every month for filing (including Nil returns).',
       },
     ],
     exampleHeading: 'VAT Registration decision matrix for Nigerian SMEs',
@@ -598,13 +598,13 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Track VAT thresholds and monthly schedules effortlessly in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow monitors your rolling annual turnover automatically in the Tax Hub, lets you toggle **7.5% VAT** per invoice only when applicable, separates Output VAT from Input VAT cleanly, and reminds you before the 21st monthly deadline.',
+      'RovaFlow monitors your rolling annual turnover automatically in the Tax Hub, lets you toggle 7.5% VAT per invoice only when applicable, separates Output VAT from Input VAT cleanly, and reminds you before the 21st monthly deadline.',
     ],
     faqs: [
       {
         question: 'Can a CAC Business Name (BN) register for VAT if its turnover crosses the threshold?',
         answer:
-          'Yes—VAT depends on **annual turnover of taxable supplies**, not whether you are a Business Name or Limited Company. Any business crossing the VAT threshold must register.',
+          'Yes—VAT depends on annual turnover of taxable supplies, not whether you are a Business Name or Limited Company. Any business crossing the VAT threshold must register.',
       },
       {
         question: 'How long does VAT activation take at FIRS/NRS?',
@@ -628,11 +628,11 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '6 min read',
     directAnswer:
-      'In Nigeria, statutory VAT exemptions and 0% (zero-rated) protections cover everyday essentials so households and key social sectors aren’t burdened by 7.5% VAT—including **basic/unprocessed food items**, **medical and pharmaceutical products & healthcare services**, **educational books, tuition, and learning materials**, **baby products**, **residential rent & public passenger road transport**, **agricultural inputs/equipment**, and qualifying **exported goods and exported services**.',
+      'In Nigeria, statutory VAT exemptions and 0% (zero-rated) protections cover everyday essentials so households and key social sectors aren’t burdened by 7.5% VAT—including basic/unprocessed food items, medical and pharmaceutical products & healthcare services, educational books, tuition, and learning materials, baby products, residential rent & public passenger road transport, agricultural inputs/equipment, and qualifying exported goods and exported services.',
     conceptHeading: 'Exempt vs Zero-Rated (0%) VAT: what Nigerian SMEs should understand',
     conceptParagraphs: [
-      'Both "VAT-exempt" and "Zero-rated (0%)" items mean **the final customer pays ₦0 VAT on the invoice**. Under Nigeria’s modernized 2026 VAT rules, expanding 0% treatment on essential food, health, and education inputs helps keep prices fairer across supply chains because genuine producers can avoid cascading unrecoverable VAT.',
-      'For everyday shops, supermarkets, pharmacies, and restaurants, the critical operational task is keeping **mixed inventory separated cleanly**—so you never illegally charge 7.5% VAT on exempted staples while properly charging 7.5% on non-exempt commercial items if registered.',
+      'Both "VAT-exempt" and "Zero-rated (0%)" items mean the final customer pays ₦0 VAT on the invoice. Under Nigeria’s modernized 2026 VAT rules, expanding 0% treatment on essential food, health, and education inputs helps keep prices fairer across supply chains because genuine producers can avoid cascading unrecoverable VAT.',
+      'For everyday shops, supermarkets, pharmacies, and restaurants, the critical operational task is keeping mixed inventory separated cleanly—so you never illegally charge 7.5% VAT on exempted staples while properly charging 7.5% on non-exempt commercial items if registered.',
     ],
     stepsHeading: 'Main categories protected from 7.5% VAT in Nigeria',
     steps: [
@@ -676,7 +676,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Flexible per-invoice and per-item VAT control in RovaFlow',
     rovaParagraphs: [
-      'RovaFlow lets supermarkets, pharmacies, consultants, and agencies turn **7.5% VAT** ON or OFF cleanly per invoice—while tracking Output VAT vs Input VAT automatically inside your accounting ledger.',
+      'RovaFlow lets supermarkets, pharmacies, consultants, and agencies turn 7.5% VAT ON or OFF cleanly per invoice—while tracking Output VAT vs Input VAT automatically inside your accounting ledger.',
     ],
     faqs: [
       {

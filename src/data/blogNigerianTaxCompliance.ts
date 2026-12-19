@@ -96,7 +96,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
       'Value Added Tax (VAT) is a 7.5% consumption tax added to taxable goods and services in Nigeria, collected by businesses for the government and filed monthly by the 21st of the following month. Small businesses below the statutory VAT turnover threshold—and businesses selling VAT-exempt essentials like basic unprocessed food, medical items, and educational materials—do NOT need to charge customers VAT.',
     conceptHeading: 'How VAT actually works (and why VAT is never your profit or cost)',
     conceptParagraphs: [
-      'When VAT-registered businesses sell taxable items, they add 7.5% VAT to the customer’s invoice (**Output VAT**). When they buy business inputs or inventory from VAT-registered suppliers, they pay 7.5% VAT (**Input VAT**). Under Nigeria’s modernized VAT rules, you only remit Output VAT minus allowable Input VAT—and Input VAT recovery extends broadly to business services and assets.',
+      'When VAT-registered businesses sell taxable items, they add 7.5% VAT to the customer’s invoice (Output VAT). When they buy business inputs or inventory from VAT-registered suppliers, they pay 7.5% VAT (Input VAT). Under Nigeria’s modernized VAT rules, you only remit Output VAT minus allowable Input VAT—and Input VAT recovery extends broadly to business services and assets.',
       'Crucially, if your business is below the statutory small-business VAT threshold, you should NOT charge customers VAT unless you have formally opted into VAT registration—charging VAT without authority and keeping it is illegal.',
     ],
     stepsHeading: 'How to handle VAT cleanly in your Nigerian business',
@@ -250,7 +250,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'Personal Income Tax (PIT) taxes the net income of individuals, salaried staff (PAYE), freelancers, and Business Names (BN) through your **State Internal Revenue Service** using progressive bands (0% on the first ₦800,000). Company Income Tax (CIT) taxes the corporate profits of incorporated **Limited Liability Companies (RC)** through federal **FIRS / NRS** (0% for qualifying small companies; standard corporate rates above small-company thresholds).',
+      'Personal Income Tax (PIT) taxes the net income of individuals, salaried staff (PAYE), freelancers, and Business Names (BN) through your State Internal Revenue Service using progressive bands (0% on the first ₦800,000). Company Income Tax (CIT) taxes the corporate profits of incorporated Limited Liability Companies (RC) through federal FIRS / NRS (0% for qualifying small companies; standard corporate rates above small-company thresholds).',
     conceptHeading: 'Legal identity decides which tax system governs your business',
     conceptParagraphs: [
       'In Nigeria, tax law follows CAC legal personality strictly. An unregistered business or CAC Business Name ("BN") is legally fused with its owner—so all business profit counts as the owner’s personal income and is filed under PIT in your state of residence.',
@@ -297,7 +297,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Switch seamlessly or manage both inside RovaFlow',
     rovaParagraphs: [
-      'RovaFlow has built-in filing wizards and bank-statement classification modes specifically tailored for both **Personal Income Tax (PIT)** and **Company Income Tax (CIT)**.',
+      'RovaFlow has built-in filing wizards and bank-statement classification modes specifically tailored for both Personal Income Tax (PIT) and Company Income Tax (CIT).',
       'Whether you start as a solo trader or run a multi-staff Limited Company with payroll, your ledger automatically matches Nigerian statutory rules.',
     ],
     faqs: [
@@ -328,7 +328,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '7 min read',
     directAnswer:
-      'In Nigeria, "Annual Returns" refers to **two distinct statutory filings** every year: (1) **CAC Annual Returns** on the Corporate Affairs Commission portal to keep your Business Name or Limited Company legal status ACTIVE, and (2) **Annual Tax Returns**—which means CIT + financial statements on TaxPro-Max (for Limited Companies), Direct Assessment PIT on your State IRS portal (for individuals/Business Names), and Form H1 employer PAYE returns by January 31 if you have staff.',
+      'In Nigeria, "Annual Returns" refers to two distinct statutory filings every year: (1) CAC Annual Returns on the Corporate Affairs Commission portal to keep your Business Name or Limited Company legal status ACTIVE, and (2) Annual Tax Returns—which means CIT + financial statements on TaxPro-Max (for Limited Companies), Direct Assessment PIT on your State IRS portal (for individuals/Business Names), and Form H1 employer PAYE returns by January 31 if you have staff.',
     conceptHeading: 'Why founders accidentally miss half of their "Annual Returns"',
     conceptParagraphs: [
       'When an accountant tells a Nigerian SME owner to "file your annual returns," they may mean CAC corporate maintenance, annual income tax filing, or both! Every year, thousands of companies pay their CAC Annual Return fee and get shocked later when FIRS/NRS penalizes them for missing annual CIT returns—or vice versa, file taxes while CAC marks their company "INACTIVE".',
@@ -409,7 +409,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
       'If you fail to file or pay due taxes in Nigeria, penalties and interest accrue automatically month by month—often making late fees larger than the original tax—alongside Best of Judgment (BOJ) assessments, denial of Tax Clearance Certificates (blocking contracts, loans, and some licenses), and legal recovery tools such as bank lien/substitution orders against persistent defaulters.',
     conceptHeading: 'Two different problems: unpaid tax vs unfiled returns',
     conceptParagraphs: [
-      'Even when a small business legitimately owes **₦0** tax, failing to submit the annual return triggers automatic **late-filing administrative penalties** every single month it stays unfiled. Under Nigeria’s modernized tax administration framework (NTAA 2025), non-filing fines are enforced strictly to promote digital compliance.',
+      'Even when a small business legitimately owes ₦0 tax, failing to submit the annual return triggers automatic late-filing administrative penalties every single month it stays unfiled. Under Nigeria’s modernized tax administration framework (NTAA 2025), non-filing fines are enforced strictly to promote digital compliance.',
       'Where tax is actually payable (such as unremitted VAT, collected staff PAYE, or overdue CIT/PIT), failure to remit attracts both a percentage penalty (commonly 10%) plus commercial interest tied to CBN lending rates until cleared.',
     ],
     stepsHeading: 'Progressive escalation when Nigerian taxes stay unpaid or unfiled',
@@ -483,10 +483,10 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'If you have never paid or filed tax before in Nigeria, follow five simple steps: (1) confirm whether you file **Personal Income Tax** (individuals, freelancers, Business Names) or **Company Income Tax** (Limited Companies), (2) retrieve/register your free **TIN**, (3) activate your **State IRS portal** or **TaxPro-Max**, (4) turn the last 12 months of bank statements and expense receipts into a clean Profit & Loss summary, and (5) submit your return and keep the official filing acknowledgement.',
+      'If you have never paid or filed tax before in Nigeria, follow five simple steps: (1) confirm whether you file Personal Income Tax (individuals, freelancers, Business Names) or Company Income Tax (Limited Companies), (2) retrieve/register your free TIN, (3) activate your State IRS portal or TaxPro-Max, (4) turn the last 12 months of bank statements and expense receipts into a clean Profit & Loss summary, and (5) submit your return and keep the official filing acknowledgement.',
     conceptHeading: 'Starting tax compliance for the first time does not have to be intimidating',
     conceptParagraphs: [
-      'Many capable Nigerian entrepreneurs, doctors, designers, and shop owners work for years without ever filing a tax return—simply because nobody explained the starting point clearly. When they suddenly need a **Tax Clearance Certificate (TCC)** for a visa, corporate vendor onboarding, or bank facility, they panic.',
+      'Many capable Nigerian entrepreneurs, doctors, designers, and shop owners work for years without ever filing a tax return—simply because nobody explained the starting point clearly. When they suddenly need a Tax Clearance Certificate (TCC) for a visa, corporate vendor onboarding, or bank facility, they panic.',
       'Voluntary first-time compliance is completely normal. Revenue offices register thousands of first-time taxpayers every week. The single secret to paying only what is fair (instead of paying tax on every bank deposit) is organizing your past 12 months of numbers before walking in or logging onto the portal.',
     ],
     stepsHeading: 'Your 5-step first-time Nigerian tax filing roadmap',
@@ -547,7 +547,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
       {
         question: 'How many years of tax payments do I need before getting a Tax Clearance Certificate (TCC)?',
         answer:
-          'A standard Nigerian Tax Clearance Certificate covers the immediately preceding **three (3) assessment years**.',
+          'A standard Nigerian Tax Clearance Certificate covers the immediately preceding three (3) assessment years.',
       },
     ],
   },
@@ -566,11 +566,11 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '5 min read',
     directAnswer:
-      'No—the Nigerian government does NOT charge an annual tax on money already sitting in your personal savings or checking balance. Income tax applies only to **taxable income earned** (profits, salaries, rents, or taxable interest), while bank accounts themselves only face statutory transaction levies like the ₦50 Electronic Money Transfer Levy (EMTL) / Stamp Duty on qualifying transfers of ₦10,000+—NOT a cut of your savings.',
+      'No—the Nigerian government does NOT charge an annual tax on money already sitting in your personal savings or checking balance. Income tax applies only to taxable income earned (profits, salaries, rents, or taxable interest), while bank accounts themselves only face statutory transaction levies like the ₦50 Electronic Money Transfer Levy (EMTL) / Stamp Duty on qualifying transfers of ₦10,000+—NOT a cut of your savings.',
     conceptHeading: 'Clearing up Nigeria’s biggest viral banking & tax rumour',
     conceptParagraphs: [
       'Every few months, alarming voice notes circulate claiming government will "automatically debit 15% or 25% of whatever money is in your personal bank account." That is completely false under Nigeria Tax Act 2025 and Nigeria Tax Administration Act 2025.',
-      'Your savings already represent after-tax money (or non-taxable capital/gifts). Tax authorities look at bank statements **during audits or assessments** only to verify whether undisclosed business/freelance income flowed into a personal account—not to tax your principal savings balance.',
+      'Your savings already represent after-tax money (or non-taxable capital/gifts). Tax authorities look at bank statements during audits or assessments only to verify whether undisclosed business/freelance income flowed into a personal account—not to tax your principal savings balance.',
     ],
     stepsHeading: 'How to understand what actually gets charged on a Nigerian bank account',
     steps: [
@@ -644,11 +644,11 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '6 min read',
     directAnswer:
-      'In Nigeria, Personal Income Tax (PIT) and employee PAYE are always paid to the **State Internal Revenue Service where the individual is RESIDENT** (your principal home / ordinary place of residence in the tax year, typically on January 1 for employees)—NOT the state where your employer’s office or customer sits. For example, if you work in Victoria Island, Lagos, but live permanently in Mowe, Ogun State, your PIT/PAYE legally belongs to **OGIRS (Ogun State)**.',
+      'In Nigeria, Personal Income Tax (PIT) and employee PAYE are always paid to the State Internal Revenue Service where the individual is RESIDENT (your principal home / ordinary place of residence in the tax year, typically on January 1 for employees)—NOT the state where your employer’s office or customer sits. For example, if you work in Victoria Island, Lagos, but live permanently in Mowe, Ogun State, your PIT/PAYE legally belongs to OGIRS (Ogun State).',
     conceptHeading: 'Why residency—not office address—controls Nigerian state tax',
     conceptParagraphs: [
-      'One of the biggest multi-state tax disputes in Nigeria happens along border corridors like **Lagos vs Ogun** (Ikeja/VI commuters living in Sango-Ota, Magboro, or Ibafo) and **Abuja FCT vs Nasarawa** (commuters living in Mararaba or Karu), as well as remote tech teams hired by a Lagos startup while living in Enugu, Kano, or Rivers.',
-      'Under Nigerian Personal Income Tax residency rules, states provide roads, schools, healthcare, and housing where taxpayers *live*—so the law assigns PIT and PAYE strictly to the **taxpayer’s State of Residence**, even if their employer pays salaries out of a bank branch in another state.',
+      'One of the biggest multi-state tax disputes in Nigeria happens along border corridors like Lagos vs Ogun (Ikeja/VI commuters living in Sango-Ota, Magboro, or Ibafo) and Abuja FCT vs Nasarawa (commuters living in Mararaba or Karu), as well as remote tech teams hired by a Lagos startup while living in Enugu, Kano, or Rivers.',
+      'Under Nigerian Personal Income Tax residency rules, states provide roads, schools, healthcare, and housing where taxpayers *live*—so the law assigns PIT and PAYE strictly to the taxpayer’s State of Residence, even if their employer pays salaries out of a bank branch in another state.',
     ],
     stepsHeading: 'How to determine the right State IRS for yourself or your employees',
     steps: [
@@ -670,7 +670,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
       {
         title: '4. Multiple Homes During the Year',
         detail:
-          'Where an individual splits time across two states, Nigerian residency rules look to your **Principal Place of Residence** (the primary home/family base, or place closest to principal work if residences are equal).',
+          'Where an individual splits time across two states, Nigerian residency rules look to your Principal Place of Residence (the primary home/family base, or place closest to principal work if residences are equal).',
       },
     ],
     exampleHeading: 'Common Nigerian residency scenarios',
@@ -691,14 +691,14 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Multi-state PAYE routing + 37-State Guides inside RovaFlow',
     rovaParagraphs: [
-      'RovaFlow stores every employee’s **State of Tax Residence** individually inside Payroll, grouping Monthly PAYE and Form H1 remittance totals accurately by each state—not one hardcoded state.',
-      'Inside the Tax Hub, our **State Filing Guides (37 States)** give exact portal links and filing steps for LIRS, FCT-IRS, OGIRS, KIRS, RIRS, and every Nigerian State IRS.',
+      'RovaFlow stores every employee’s State of Tax Residence individually inside Payroll, grouping Monthly PAYE and Form H1 remittance totals accurately by each state—not one hardcoded state.',
+      'Inside the Tax Hub, our State Filing Guides (37 States) give exact portal links and filing steps for LIRS, FCT-IRS, OGIRS, KIRS, RIRS, and every Nigerian State IRS.',
     ],
     faqs: [
       {
         question: 'Which state handles Company Income Tax (CIT) and VAT?',
         answer:
-          'Neither CIT nor VAT is paid to State IRS—both are **Federal taxes** administered nationwide by FIRS / NRS via TaxPro-Max regardless of which state your office is in.',
+          'Neither CIT nor VAT is paid to State IRS—both are Federal taxes administered nationwide by FIRS / NRS via TaxPro-Max regardless of which state your office is in.',
       },
       {
         question: 'If I move from Abuja to Lagos in July, which state gets my PIT that year?',
@@ -722,7 +722,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 16, 2026',
     readTime: '8 min read',
     directAnswer:
-      'Nigeria’s new 2026 tax framework—anchored by the **Nigeria Tax Act 2025 (NTA 2025)**, **Nigeria Tax Administration Act 2025 (NTAA 2025)**, and transition to the unified **Nigeria Revenue Service (NRS)**—protects low-income earners (₦800,000 annual 0% tax-free PIT band, minimum-wage PAYE exemption, Rent Relief up to ₦500,000) and shields qualifying small companies with 0% CIT and broader VAT exemptions/input recovery, while replacing overlapping nuisance levies with strict digital record-keeping and mandatory filing.',
+      'Nigeria’s new 2026 tax framework—anchored by the Nigeria Tax Act 2025 (NTA 2025), Nigeria Tax Administration Act 2025 (NTAA 2025), and transition to the unified Nigeria Revenue Service (NRS)—protects low-income earners (₦800,000 annual 0% tax-free PIT band, minimum-wage PAYE exemption, Rent Relief up to ₦500,000) and shields qualifying small companies with 0% CIT and broader VAT exemptions/input recovery, while replacing overlapping nuisance levies with strict digital record-keeping and mandatory filing.',
     conceptHeading: 'Why Nigeria overhauled decades-old tax laws into one modern system',
     conceptParagraphs: [
       'Before this reform, Nigerian taxpayers navigated scattered statutes (PITA, CITA, VATA, CGTA, Stamp Duties) written decades before mobile banking, SaaS startups, or remote work existed. Small businesses also suffered from dozens of overlapping federal, state, and local charges.',
@@ -775,7 +775,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'RovaFlow is built from the ground up for Nigeria’s 2026 Tax Laws',
     rovaParagraphs: [
-      'Started in early 2026 in Lagos by ROVA SOFTWARE LIMITED, RovaFlow ships with effective-dated **NTA 2025 & PITA 2011** payroll/PAYE rules, live **Small Company CIT readiness**, **PIT Self-Filing & Statement Mode**, **WHT & VAT schedules**, and **37-State IRS guides** built right into one affordable workspace.',
+      'Started in early 2026 in Lagos by ROVA SOFTWARE LIMITED, RovaFlow ships with effective-dated NTA 2025 & PITA 2011 payroll/PAYE rules, live Small Company CIT readiness, PIT Self-Filing & Statement Mode, WHT & VAT schedules, and 37-State IRS guides built right into one affordable workspace.',
       'For ₦3,000/month (₦100 daily) on Basic or ₦15,000/month (₦500 daily) on Business, your Nigerian business stays effortlessly compliant under the 2026 laws.',
     ],
     faqs: [
