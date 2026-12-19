@@ -68,9 +68,10 @@ export function isSensitiveTransactionForStaff(
 }
 
 /**
- * Staff members may ONLY delete transactions that they themselves created.
+ * Returns true if the transaction was created by the given staff member
+ * (matching either `created_by` or the `Performed by: Staff (...)` tag in `notes`).
  */
-export function canStaffDeleteTransaction(
+export function isTransactionCreatedByStaff(
   tx: Pick<Transaction, 'notes'> & { created_by?: string | null },
   staffUser: { id: string; email?: string | null } | null | undefined
 ): boolean {
@@ -84,6 +85,16 @@ export function canStaffDeleteTransaction(
     return true;
   }
   return false;
+}
+
+/**
+ * Staff members may ONLY delete transactions that they themselves created.
+ */
+export function canStaffDeleteTransaction(
+  tx: Pick<Transaction, 'notes'> & { created_by?: string | null },
+  staffUser: { id: string; email?: string | null } | null | undefined
+): boolean {
+  return isTransactionCreatedByStaff(tx, staffUser);
 }
 
 /**

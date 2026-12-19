@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase, type Transaction, type Account, type Expense, type Bill, type ExternalWorker, type ServiceAgreement } from '../lib/supabase';
 import { useAuth } from './AuthContext';
+import { isTransactionCreatedByStaff } from '../lib/staffVisibility';
 import {
   classifyTransaction,
   streamChatWithAssistant,
@@ -174,7 +175,12 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           .order('created_at', { ascending: false }),
       ]);
 
-      setTransactions(txRes.data || []);
+      const rawAssistantTxs = (txRes.data || []).filter((tx: any) => !tx.deleted_at);
+      setTransactions(
+        isStaff
+          ? rawAssistantTxs.filter((tx: any) => isTransactionCreatedByStaff(tx, user))
+          : rawAssistantTxs
+      );
       setAccounts(accRes.data || []);
       const rawCats = catRes.data || [];
       const cats = await ensureStandardAccountingCategories(supabase, effectiveUserId || '', rawCats);
@@ -187,7 +193,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
     } catch (err) {
       console.error('Failed to load business data for assistant:', err);
     }
-  }, [effectiveUserId]);
+  }, [effectiveUserId, isStaff, user]);
 
   const loadClarifications = useCallback(async () => {
     if (!effectiveUserId) return;
@@ -202,11 +208,12 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     // Lazy-load the 10 assistant context tables ONLY when the user opens the Assistant drawer or visits /app/assistant
     if (!effectiveUserId || !isAssistantActive) return;
-    if (loadedDataForUserRef.current === effectiveUserId) return;
-    loadedDataForUserRef.current = effectiveUserId;
+    const scopeTag = `${effectiveUserId}:${user?.id || ''}:${isStaff ? 'staff' : 'admin'}`;
+    if (loadedDataForUserRef.current === scopeTag) return;
+    loadedDataForUserRef.current = scopeTag;
     loadData();
     loadClarifications();
-  }, [effectiveUserId, isAssistantActive, loadData, loadClarifications]);
+  }, [effectiveUserId, user?.id, isStaff, isAssistantActive, loadData, loadClarifications]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -615,7 +622,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
           type: 'expense',
           description: `Salary — ${employeeName} (${periodLabel})`,
           date: periodEnd,
-          notes: 'Processed via ROVA AI Assistant',
+          notes: `Processed via ROVA AI Assistant | Performed by: ${isStaff ? `Staff (${user?.email || user?.id || 'member'})` : 'Admin'}`,
         })
         .select()
         .maybeSingle();
@@ -957,7 +964,7 @@ export function AssistantProvider({ children }: { children: React.ReactNode }) {
                 category_id: categoryId,
                 ai_category: categoryName,
                 is_verified: true,
-                notes: 'Recorded via ROVA AI Assistant',
+                notes: `Recorded via ROVA AI Assistant | Performed by: ${isStaff ? `Staff (${user?.email || user?.id || 'member'})` : 'Admin'}`,
               })
               .select()
               .single();

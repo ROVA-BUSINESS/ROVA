@@ -28,6 +28,7 @@ import {
 } from '../lib/queryClient';
 import {
   isSensitiveTransactionForStaff,
+  isTransactionCreatedByStaff,
   canStaffDeleteTransaction,
   DEFAULT_STAFF_VISIBILITY_LIMIT,
 } from '../lib/staffVisibility';
@@ -377,13 +378,14 @@ export default function TransactionsPage() {
         staleTime: CACHE_TTL.transactions.staleTime,
         gcTime: CACHE_TTL.transactions.gcTime,
         queryFn: async () => {
+          const fetchRangeEnd = isStaff ? Math.max(limitToFetch, 2000) : limitToFetch;
           let txQuery = supabase
             .from('transactions')
             .select('id, user_id, description, amount, type, date, created_at, category_id, account_id, notes, reference, is_verified, source, classification_type, category:categories(id, name, color, type), account:accounts(id, name)')
             .eq('user_id', effectiveUserId)
             .order('date', { ascending: false })
             .order('created_at', { ascending: false })
-            .range(0, limitToFetch);
+            .range(0, fetchRangeEnd);
 
           if (restrictHighValue) {
             txQuery = txQuery.lt('amount', staffLimit);
@@ -392,16 +394,21 @@ export default function TransactionsPage() {
           const { data, error } = await txQuery;
           if (error) throw error;
           const rawTxs = (data || []).filter((tx: any) => !tx.deleted_at);
+          if (isStaff) {
+            const ownTxs = rawTxs.filter(
+              (tx: any) =>
+                isTransactionCreatedByStaff(tx, user) &&
+                !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
+                !(restrictHighValue && isSensitiveTransactionForStaff(tx, staffLimit))
+            );
+            return {
+              transactions: ownTxs.slice(0, limitToFetch) as unknown as Transaction[],
+              hasMore: ownTxs.length > limitToFetch,
+            };
+          }
           const hasMore = rawTxs.length > limitToFetch;
           const pagedTxs = rawTxs.slice(0, limitToFetch);
-          const visibleTxs = isStaff
-            ? pagedTxs.filter(
-                (tx: any) =>
-                  !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
-                  !(restrictHighValue && isSensitiveTransactionForStaff(tx, staffLimit))
-              )
-            : pagedTxs;
-          return { transactions: visibleTxs as unknown as Transaction[], hasMore };
+          return { transactions: pagedTxs as unknown as Transaction[], hasMore };
         },
       }),
       fetchCachedAccounts(cacheScope),

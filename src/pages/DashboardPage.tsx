@@ -18,7 +18,7 @@ import TaxDeadlineBanner, { isTaxSectionGatedForUser } from '../components/tax/T
 import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
-import { isSensitiveTransactionForStaff, DEFAULT_STAFF_VISIBILITY_LIMIT } from '../lib/staffVisibility';
+import { isSensitiveTransactionForStaff, isTransactionCreatedByStaff, DEFAULT_STAFF_VISIBILITY_LIMIT } from '../lib/staffVisibility';
 import { isTransactionRestrictedByRbac } from '../lib/rbac';
 import {
   CACHE_TTL,
@@ -137,6 +137,7 @@ export default function DashboardPage() {
         const visibleTxs = isStaff
           ? rawTxs.filter(
               (tx: any) =>
+                isTransactionCreatedByStaff(tx, user) &&
                 !isTransactionRestrictedByRbac(tx, permissions, privacyConfig) &&
                 !(restrictHighValue && isSensitiveTransactionForStaff(tx, staffLimit))
             )
