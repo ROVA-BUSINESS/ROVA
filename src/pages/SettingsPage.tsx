@@ -1610,20 +1610,53 @@ export default function SettingsPage() {
                   onClick={handleSaveProfile}
                   disabled={saving || !isBusiness}
                   style={{
-                    padding: '0 20px',
-                    borderRadius: 8,
-                    background: saveBtnBg,
-                    color: saveBtnText,
+                    padding: '0 22px',
+                    borderRadius: 10,
+                    background: saved ? '#16a34a' : saveBtnBg,
+                    color: saved ? '#ffffff' : saveBtnText,
                     border: 'none',
                     fontSize: 13,
-                    fontWeight: 600,
+                    fontWeight: 700,
                     cursor: isBusiness ? 'pointer' : 'not-allowed',
                     opacity: isBusiness ? 1 : 0.55,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    transition: 'all 0.2s ease',
+                    whiteSpace: 'nowrap',
                   }}
                 >
-                  Save
+                  {saving ? (
+                    'Saving...'
+                  ) : saved ? (
+                    <>
+                      <Check size={15} /> Saved
+                    </>
+                  ) : (
+                    'Save'
+                  )}
                 </button>
               </div>
+              {saved && (
+                <div
+                  style={{
+                    marginTop: 10,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    background: 'rgba(34, 197, 94, 0.14)',
+                    border: '1px solid rgba(34, 197, 94, 0.3)',
+                    color: '#22c55e',
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                  }}
+                >
+                  <Check size={14} />
+                  WhatsApp number saved and linked to your ROVA AI account.
+                </div>
+              )}
             </div>
           </div>
         </div>
