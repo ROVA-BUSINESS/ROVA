@@ -169,12 +169,16 @@ export default function NotesPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [showEditor, setShowEditor] = useState(false);
   const [inTable, setInTable] = useState(false);
+  const [showTablePicker, setShowTablePicker] = useState(false);
+  const [tableRowsInput, setTableRowsInput] = useState(1);
+  const [tableColsInput, setTableColsInput] = useState(2);
 
   const editorRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedRef = useRef<BusinessNote | null>(null);
   const activeCellRef = useRef<HTMLTableCellElement | null>(null);
+  const savedRangeRef = useRef<Range | null>(null);
   selectedRef.current = selected;
 
   // ── Load notes (Immediate local storage + silent cloud sync) ──────────────────
@@ -457,42 +461,65 @@ export default function NotesPage() {
     return { table, row, cell, colIndex: cell.cellIndex };
   }
 
-  function insertTable(cols = 3, rows = 3) {
+  function insertTable(cols = 1, rows = 1) {
     const editor = editorRef.current;
     if (!editor) return;
-    editor.focus();
+    const safeCols = Math.max(1, Math.min(20, Math.round(Number(cols) || 1)));
+    const safeRows = Math.max(1, Math.min(50, Math.round(Number(rows) || 1)));
 
     const table = document.createElement('table');
     table.className = 'rova-note-table';
+    let firstCell: HTMLTableCellElement | null = null;
 
-    const thead = document.createElement('thead');
-    const headRow = document.createElement('tr');
-    for (let c = 0; c < cols; c++) {
-      const th = document.createElement('th');
-      th.textContent = `Column ${c + 1}`;
-      headRow.appendChild(th);
-    }
-    thead.appendChild(headRow);
-    table.appendChild(thead);
-
-    const tbody = document.createElement('tbody');
-    for (let r = 0; r < rows - 1; r++) {
+    if (safeRows === 1) {
+      const tbody = document.createElement('tbody');
       const tr = document.createElement('tr');
-      for (let c = 0; c < cols; c++) {
+      for (let c = 0; c < safeCols; c++) {
         const td = document.createElement('td');
         td.innerHTML = '<br>';
         tr.appendChild(td);
       }
       tbody.appendChild(tr);
+      table.appendChild(tbody);
+      firstCell = tr.cells[0] as HTMLTableCellElement;
+    } else {
+      const thead = document.createElement('thead');
+      const headRow = document.createElement('tr');
+      for (let c = 0; c < safeCols; c++) {
+        const th = document.createElement('th');
+        th.textContent = `Column ${c + 1}`;
+        headRow.appendChild(th);
+      }
+      thead.appendChild(headRow);
+      table.appendChild(thead);
+      firstCell = headRow.cells[0] as HTMLTableCellElement;
+
+      const tbody = document.createElement('tbody');
+      for (let r = 0; r < safeRows - 1; r++) {
+        const tr = document.createElement('tr');
+        for (let c = 0; c < safeCols; c++) {
+          const td = document.createElement('td');
+          td.innerHTML = '<br>';
+          tr.appendChild(td);
+        }
+        tbody.appendChild(tr);
+      }
+      table.appendChild(tbody);
     }
-    table.appendChild(tbody);
 
     const afterP = document.createElement('p');
     afterP.innerHTML = '<br>';
 
+    editor.focus();
     const sel = window.getSelection();
-    if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
-      const range = sel.getRangeAt(0);
+    const range =
+      savedRangeRef.current && editor.contains(savedRangeRef.current.commonAncestorContainer)
+        ? savedRangeRef.current
+        : sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)
+          ? sel.getRangeAt(0)
+          : null;
+
+    if (range) {
       range.deleteContents();
       range.insertNode(afterP);
       range.insertNode(table);
@@ -501,14 +528,25 @@ export default function NotesPage() {
       editor.appendChild(afterP);
     }
 
-    focusCell(headRow.cells[0] as HTMLTableCellElement);
+    savedRangeRef.current = null;
+    setShowTablePicker(false);
+    focusCell(firstCell);
     scheduleSave();
+  }
+
+  function toggleTablePicker() {
+    const editor = editorRef.current;
+    const sel = window.getSelection();
+    if (!showTablePicker && editor && sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      savedRangeRef.current = sel.getRangeAt(0).cloneRange();
+    }
+    setShowTablePicker(prev => !prev);
   }
 
   function addTableRow() {
     const ctx = getTargetTableContext();
     if (!ctx) {
-      insertTable(3, 3);
+      insertTable(1, 1);
       return;
     }
     const { table, row } = ctx;
@@ -539,7 +577,7 @@ export default function NotesPage() {
   function addTableColumn() {
     const ctx = getTargetTableContext();
     if (!ctx) {
-      insertTable(3, 3);
+      insertTable(1, 1);
       return;
     }
     const { table, row, colIndex } = ctx;
@@ -821,7 +859,102 @@ export default function NotesPage() {
                 <ToolBtn onClick={() => exec('insertUnorderedList')} title="Bullet list"><List size={14} /></ToolBtn>
                 <ToolBtn onClick={() => exec('insertOrderedList')} title="Numbered list"><ListOrdered size={14} /></ToolBtn>
                 <div style={{ width: 1, background: 'var(--bg-border)', margin: '4px 2px', alignSelf: 'stretch' }} />
-                <ToolBtn onClick={() => insertTable(3, 3)} title="Insert table (3×3)"><Table2 size={14} /></ToolBtn>
+                <div style={{ position: 'relative', display: 'inline-flex', alignItems: 'center' }}>
+                  <ToolBtn onClick={toggleTablePicker} title="Insert table (choose rows & columns)" active={showTablePicker}><Table2 size={14} /></ToolBtn>
+                  {showTablePicker && (
+                    <div
+                      onMouseDown={e => e.stopPropagation()}
+                      style={{
+                        position: 'absolute', top: 'calc(100% + 6px)', left: 0, zIndex: 40,
+                        background: 'var(--bg-card)', border: '1px solid var(--bg-border)',
+                        borderRadius: 10, padding: 12, width: 236,
+                        boxShadow: '0 10px 28px rgba(0,0,0,0.22)'
+                      }}
+                    >
+                      <p style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>
+                        Insert Table
+                      </p>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 10 }}>
+                        {[
+                          [1, 1, '1×1'],
+                          [1, 2, '1 row × 2 col'],
+                          [1, 3, '1 row × 3 col'],
+                          [2, 1, '2 row × 1 col'],
+                          [3, 1, '3 row × 1 col'],
+                          [2, 2, '2×2'],
+                        ].map(([r, c, label]) => (
+                          <button
+                            key={String(label)}
+                            type="button"
+                            onMouseDown={e => { e.preventDefault(); insertTable(Number(c), Number(r)); }}
+                            style={{
+                              padding: '4px 7px', borderRadius: 6,
+                              border: '1px solid var(--bg-border)', background: 'var(--bg-elevated)',
+                              color: 'var(--text-primary)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                            }}
+                          >
+                            {label}
+                          </button>
+                        ))}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10 }}>
+                        <label style={{ flex: 1, fontSize: 11, color: 'var(--text-muted)' }}>
+                          Rows
+                          <input
+                            type="number"
+                            min={1}
+                            max={50}
+                            value={tableRowsInput}
+                            onChange={e => setTableRowsInput(Math.max(1, Number(e.target.value) || 1))}
+                            style={{
+                              width: '100%', marginTop: 3, padding: '5px 7px', borderRadius: 6,
+                              border: '1px solid var(--bg-border)', background: 'var(--bg-elevated)',
+                              color: 'var(--text-primary)', fontSize: 12, boxSizing: 'border-box'
+                            }}
+                          />
+                        </label>
+                        <label style={{ flex: 1, fontSize: 11, color: 'var(--text-muted)' }}>
+                          Columns
+                          <input
+                            type="number"
+                            min={1}
+                            max={20}
+                            value={tableColsInput}
+                            onChange={e => setTableColsInput(Math.max(1, Number(e.target.value) || 1))}
+                            style={{
+                              width: '100%', marginTop: 3, padding: '5px 7px', borderRadius: 6,
+                              border: '1px solid var(--bg-border)', background: 'var(--bg-elevated)',
+                              color: 'var(--text-primary)', fontSize: 12, boxSizing: 'border-box'
+                            }}
+                          />
+                        </label>
+                      </div>
+                      <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                        <button
+                          type="button"
+                          onClick={() => setShowTablePicker(false)}
+                          style={{
+                            padding: '5px 10px', borderRadius: 6, border: '1px solid var(--bg-border)',
+                            background: 'transparent', color: 'var(--text-muted)', fontSize: 12, cursor: 'pointer'
+                          }}
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => insertTable(tableColsInput, tableRowsInput)}
+                          style={{
+                            padding: '5px 12px', borderRadius: 6, border: 'none',
+                            background: 'var(--accent-primary)', color: '#fff',
+                            fontSize: 12, fontWeight: 600, cursor: 'pointer'
+                          }}
+                        >
+                          Create
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
                 <button
                   onMouseDown={e => { e.preventDefault(); addTableRow(); }}
                   title="Add table row"

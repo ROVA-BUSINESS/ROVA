@@ -3,6 +3,7 @@ import { subscribeToPush, getExistingPushSubscription, isPushSupported } from '.
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
   CreditCard, Sun, Moon,
@@ -43,10 +44,10 @@ const NIGERIAN_STATES = [
 const VALID_SETTINGS_TABS: Tab[] = ['basics', 'accounts', 'staff_permissions', 'notifications', 'appearance', 'security'];
 
 export default function SettingsPage() {
-  const [waComingSoon, setWaComingSoon] = useState(false);
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { user, profile, updateProfile, signOut, isStaff, staffData } = useAuth();
+  const { isBusiness } = useSubscription();
   const canEditLockDate = !isStaff || (staffData as any)?.role?.toLowerCase() === 'accountant' || (staffData as any)?.role?.toLowerCase() === 'admin';
   const [lockDate, setLockDate] = useState('');
   const [savingLock, setSavingLock] = useState(false);
@@ -1516,27 +1517,66 @@ export default function SettingsPage() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setWaComingSoon(true)}
+              {isBusiness ? (
+                <a
+                  href="https://wa.me/2349132957881"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: 10,
+                    background: '#25D366',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <WhatsAppIcon size={16} color="#ffffff" />
+                  <span>Chat on WhatsApp</span>
+                </a>
+              ) : (
+                <Link
+                  to="/app/billing"
+                  style={{
+                    padding: '9px 18px',
+                    borderRadius: 10,
+                    background: 'var(--accent-primary)',
+                    color: '#ffffff',
+                    border: 'none',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    textDecoration: 'none',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <Lock size={14} color="#ffffff" />
+                  <span>Upgrade to Business (₦15k)</span>
+                </Link>
+              )}
+            </div>
+
+            {!isBusiness && (
+              <div
                 style={{
-                  padding: '9px 18px',
+                  marginBottom: 14,
+                  padding: '10px 14px',
                   borderRadius: 10,
-                  background: '#25D366',
-                  color: '#ffffff',
-                  border: 'none',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 8,
+                  background: isDark ? 'rgba(124, 58, 237, 0.12)' : '#f5f3ff',
+                  border: isDark ? '1px solid rgba(167, 139, 250, 0.25)' : '1px solid #ddd6fe',
+                  fontSize: 12.5,
+                  color: isDark ? '#ddd6fe' : '#5b21b6',
                 }}
               >
-                <WhatsAppIcon size={16} color="#ffffff" />
-                <span>{waComingSoon ? 'Launching Soon' : 'Launch Bot'}</span>
-              </button>
-            </div>
+                WhatsApp AI is included on the <strong>ROVA Business plan (₦15,000/month or ₦500/day)</strong> and is not available on the ₦3,000 Basic plan.
+              </div>
+            )}
 
             <div>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: labelColor, marginBottom: 8 }}>
@@ -1546,8 +1586,9 @@ export default function SettingsPage() {
                 <input
                   type="text"
                   value={profileForm.phone}
+                  disabled={!isBusiness}
                   onChange={(e) => setProfileForm({ ...profileForm, phone: e.target.value })}
-                  placeholder="e.g. 08012345678"
+                  placeholder={isBusiness ? 'e.g. 08012345678' : 'Upgrade to Business (₦15k) to link WhatsApp'}
                   style={{
                     flex: 1,
                     height: 44,
@@ -1558,6 +1599,8 @@ export default function SettingsPage() {
                     color: isDark ? '#f8fafc' : '#0f172a',
                     fontSize: 14,
                     outline: 'none',
+                    opacity: isBusiness ? 1 : 0.6,
+                    cursor: isBusiness ? 'text' : 'not-allowed',
                   }}
                   onFocus={(e) => (e.target.style.borderColor = inputFocusBorder)}
                   onBlur={(e) => (e.target.style.borderColor = inputBorder)}
@@ -1565,7 +1608,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={handleSaveProfile}
-                  disabled={saving}
+                  disabled={saving || !isBusiness}
                   style={{
                     padding: '0 20px',
                     borderRadius: 8,
@@ -1574,7 +1617,8 @@ export default function SettingsPage() {
                     border: 'none',
                     fontSize: 13,
                     fontWeight: 600,
-                    cursor: 'pointer',
+                    cursor: isBusiness ? 'pointer' : 'not-allowed',
+                    opacity: isBusiness ? 1 : 0.55,
                   }}
                 >
                   Save

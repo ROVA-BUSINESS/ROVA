@@ -179,6 +179,7 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
       .from("employees")
       .select("full_name, role, department, gross_salary, paye_rate, pension_rate, status")
       .eq("user_id", ownerId)
+      .is("archived_at", null)
       .limit(40),
     db
       .from("payroll_runs")

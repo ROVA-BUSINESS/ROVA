@@ -9,7 +9,7 @@ This guide outlines the complete setup for running the **ROVA WhatsApp AI Bot** 
 1. Log in to the [Meta for Developers Console](https://developers.facebook.com/).
 2. Select your approved **ROVA App**.
 3. Under **WhatsApp** → **Configuration**:
-   - **Callback URL**: `https://qlwqktnziuqeosbnhnls.supabase.co/functions/v1/whatsapp-webhook`
+   - **Callback URL**: `https://aooujupyoyyvolztbzjt.supabase.co/functions/v1/whatsapp-webhook`
    - **Verify Token**: `rova-whatsapp-webhook-2026`
    - Click **Verify and Save**.
 

@@ -162,6 +162,22 @@ serve(async (req) => {
       });
     }
 
+    // ── Plan Gate: WhatsApp AI is only available on the ₦15k Business plan ───
+    const planAccess = await checkWhatsAppPlanAccess(supabaseClient, userId);
+    if (!planAccess.allowed) {
+      console.log(`[WhatsApp Webhook] Blocked user ${userId} on plan "${planAccess.plan}"`);
+      await sendWhatsAppMessage(
+        fromNumber,
+        `🔒 WhatsApp AI is available on the *ROVA Business plan* (₦15,000/month or ₦500/day) and is not included on the ₦3,000 Basic plan.\n\nUpgrade your workspace in Billing to message ROVA AI, send voice notes, and scan receipts directly on WhatsApp:\n🔗 https://www.rovabusiness.com/app/billing`,
+        WHATSAPP_ACCESS_TOKEN,
+        PHONE_NUMBER_ID
+      );
+      return new Response(JSON.stringify({ status: "plan_upgrade_required", plan: planAccess.plan }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+
     const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
     const GROQ_API_KEY = Deno.env.get("GROQ_API_KEY");
     const PADDLE_OCR_URL = Deno.env.get("PADDLE_OCR_URL");
@@ -407,6 +423,61 @@ async function resolveUserByPhone(supabaseClient: any, fromNumber: string): Prom
     .maybeSingle();
 
   return biz?.user_id || null;
+}
+
+const BUSINESS_PLANS = new Set(["business_daily", "business_monthly", "enterprise"]);
+const DEV_EMAILS = new Set(["kola.victor14@gmail.com", "davidomoniyi33@gmail.com"]);
+
+async function checkWhatsAppPlanAccess(
+  supabaseClient: any,
+  userId: string
+): Promise<{ allowed: boolean; plan: string }> {
+  try {
+    const { data: sub } = await supabaseClient
+      .from("rova_subscriptions")
+      .select("plan, status, payment_reference, access_expires_at, next_payment_date")
+      .eq("user_id", userId)
+      .eq("status", "active")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    const ref = String(sub?.payment_reference || "").trim().toUpperCase();
+    if (ref === "DEV_BYPASS_2026" || ref === "ROVA_DEV_FREE" || ref === "DEV_AUTO_BYPASS") {
+      return { allowed: true, plan: sub?.plan || "business_monthly" };
+    }
+    if (ref === "DEV_BYPASS_3K") {
+      return { allowed: false, plan: "basic_monthly" };
+    }
+
+    // Check whitelisted developer emails only if they don't explicitly hold an active Basic plan
+    if (!sub) {
+      const { data: userRes } = await supabaseClient.auth.admin.getUserById(userId);
+      const email = String(userRes?.user?.email || "").trim().toLowerCase();
+      if (DEV_EMAILS.has(email)) {
+        return { allowed: true, plan: "business_monthly" };
+      }
+      return { allowed: false, plan: "none" };
+    }
+
+    let isExpired = false;
+    if (sub.access_expires_at) {
+      isExpired = new Date(sub.access_expires_at).getTime() < Date.now();
+    } else if (sub.next_payment_date) {
+      const exp = new Date(sub.next_payment_date);
+      exp.setHours(23, 59, 59, 999);
+      isExpired = exp.getTime() < Date.now();
+    }
+
+    const plan = String(sub.plan || "").toLowerCase();
+    if (isExpired) {
+      return { allowed: false, plan: `${plan || "unknown"}_expired` };
+    }
+    return { allowed: BUSINESS_PLANS.has(plan), plan: plan || "none" };
+  } catch (err) {
+    console.error("[WhatsApp Webhook] Plan access check failed:", err);
+    return { allowed: false, plan: "error" };
+  }
 }
 
 async function loadWhatsAppConversation(supabaseClient: any, userId: string) {

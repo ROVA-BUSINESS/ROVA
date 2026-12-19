@@ -2,7 +2,8 @@ import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import RobotIcon from "../components/ui/RobotIcon";
 import FormattedAiMessage from '../components/assistant/FormattedAiMessage';
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import VoiceDictationStudio from '../components/assistant/VoiceDictationStudio';
 import {
   Send,
@@ -98,13 +99,18 @@ import AiDocumentBuilderCard from '../components/assistant/AiDocumentBuilderCard
 
 function ActionButton({ action, onAction }: { action: ChatAction; onAction: (action: ChatAction) => void }) {
   const isWhatsApp = action.type === 'open_whatsapp_bot';
-  const [clicked, setClicked] = useState(false);
+  const { isBusiness } = useSubscription();
+  const navigate = useNavigate();
   const Icon = isWhatsApp ? WhatsAppIcon : (ACTION_ICONS[action.type] ?? ChevronRight);
   const color = isWhatsApp ? '#25D366' : (ACTION_COLORS[action.type] ?? 'var(--accent-light)');
 
   const handleClick = () => {
     if (isWhatsApp) {
-      setClicked(true);
+      if (isBusiness) {
+        window.open('https://wa.me/2349132957881', '_blank', 'noopener,noreferrer');
+      } else {
+        navigate('/app/billing');
+      }
       return;
     }
     onAction(action);
@@ -119,8 +125,8 @@ function ActionButton({ action, onAction }: { action: ChatAction; onAction: (act
         gap: 7,
         padding: isWhatsApp ? '8px 16px' : '7px 14px',
         borderRadius: 'var(--radius-full)',
-        background: isWhatsApp ? (clicked ? 'rgba(37, 211, 102, 0.2)' : 'rgba(37, 211, 102, 0.12)') : 'rgba(255, 255, 255, 0.05)',
-        border: isWhatsApp ? (clicked ? '1px solid #25D366' : '1px solid rgba(37, 211, 102, 0.35)') : '1px solid var(--bg-border)',
+        background: isWhatsApp ? 'rgba(37, 211, 102, 0.12)' : 'rgba(255, 255, 255, 0.05)',
+        border: isWhatsApp ? '1px solid rgba(37, 211, 102, 0.35)' : '1px solid var(--bg-border)',
         color: isWhatsApp ? '#4ade80' : 'var(--text-primary)',
         fontSize: 12.5,
         fontWeight: 600,
@@ -136,15 +142,15 @@ function ActionButton({ action, onAction }: { action: ChatAction; onAction: (act
         e.currentTarget.style.transform = 'translateY(-1px)';
       }}
       onMouseLeave={(e) => {
-        e.currentTarget.style.background = isWhatsApp ? (clicked ? 'rgba(37, 211, 102, 0.2)' : 'rgba(37, 211, 102, 0.12)') : 'rgba(255, 255, 255, 0.05)';
-        e.currentTarget.style.borderColor = isWhatsApp ? (clicked ? '1px solid #25D366' : '1px solid rgba(37, 211, 102, 0.35)') : '1px solid var(--bg-border)';
+        e.currentTarget.style.background = isWhatsApp ? 'rgba(37, 211, 102, 0.12)' : 'rgba(255, 255, 255, 0.05)';
+        e.currentTarget.style.borderColor = isWhatsApp ? '1px solid rgba(37, 211, 102, 0.35)' : '1px solid var(--bg-border)';
         e.currentTarget.style.transform = 'none';
       }}
     >
       <Icon size={isWhatsApp ? 22 : 14} color={isWhatsApp ? '#25D366' : color} />
-      <span>{isWhatsApp && clicked ? 'Coming Soon' : action.label.replace(/^💬\s*/, '')}</span>
-      {isWhatsApp && (
-        <span style={{ fontSize: 10, background: 'rgba(37, 211, 102, 0.25)', color: '#4ade80', padding: '2px 6px', borderRadius: 4, marginLeft: 4 }}>Soon</span>
+      <span>{action.label.replace(/^💬\s*/, '')}</span>
+      {isWhatsApp && !isBusiness && (
+        <span style={{ fontSize: 10, background: 'rgba(124, 58, 237, 0.25)', color: '#c4b5fd', padding: '2px 6px', borderRadius: 4, marginLeft: 4 }}>₦15k Plan</span>
       )}
     </button>
   );
@@ -272,7 +278,8 @@ export default function AssistantPage() {
     if (searchParams.get('mode') === 'voice') setAssistantTab('voice');
   }, [searchParams]);
 
-  const [waPromoComingSoon, setWaPromoComingSoon] = useState(false);
+  const navigate = useNavigate();
+  const { isBusiness } = useSubscription();
   const isMobile = useMobile(900);
 
   const {
@@ -865,34 +872,58 @@ export default function AssistantPage() {
 
         {/* WhatsApp Bot Promo Footer */}
         <div style={{ padding: 12, borderTop: '1px solid var(--bg-border)', background: 'var(--bg-elevated)' }}>
-          <button
-            type="button"
-            onClick={() => setWaPromoComingSoon(true)}
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              padding: '8px 12px',
-              borderRadius: 'var(--radius-md)',
-              background: waPromoComingSoon ? 'rgba(37, 211, 102, 0.2)' : 'rgba(37, 211, 102, 0.1)',
-              border: waPromoComingSoon ? '1px solid #25D366' : '1px solid rgba(37, 211, 102, 0.25)',
-              color: '#25D366',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-              textAlign: 'left',
-              transition: 'all 0.15s ease',
-            }}
-          >
-            <WhatsAppIcon size={22} color="#25D366" />
-            <span style={{ flex: 1 }}>{waPromoComingSoon ? 'Coming Soon' : 'WhatsApp Voice & OCR'}</span>
-            {waPromoComingSoon ? (
-              <span style={{ fontSize: 10, background: 'rgba(37, 211, 102, 0.25)', padding: '2px 6px', borderRadius: 4 }}>Soon</span>
-            ) : (
+          {isBusiness ? (
+            <a
+              href="https://wa.me/2349132957881"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(37, 211, 102, 0.1)',
+                border: '1px solid rgba(37, 211, 102, 0.25)',
+                color: '#25D366',
+                fontSize: 12,
+                fontWeight: 600,
+                textDecoration: 'none',
+                boxSizing: 'border-box',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <WhatsAppIcon size={22} color="#25D366" />
+              <span style={{ flex: 1 }}>WhatsApp Voice &amp; OCR</span>
               <ExternalLink size={12} />
-            )}
-          </button>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('/app/billing')}
+              style={{
+                width: '100%',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 12px',
+                borderRadius: 'var(--radius-md)',
+                background: 'rgba(124, 58, 237, 0.1)',
+                border: '1px solid rgba(167, 139, 250, 0.25)',
+                color: 'var(--accent-light)',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+                textAlign: 'left',
+                transition: 'all 0.15s ease',
+              }}
+            >
+              <WhatsAppIcon size={22} color="#25D366" />
+              <span style={{ flex: 1 }}>WhatsApp Voice &amp; OCR</span>
+              <span style={{ fontSize: 10, background: 'rgba(124, 58, 237, 0.25)', padding: '2px 6px', borderRadius: 4 }}>₦15k Plan</span>
+            </button>
+          )}
         </div>
       </aside>
 

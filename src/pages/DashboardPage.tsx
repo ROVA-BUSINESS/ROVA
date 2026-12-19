@@ -18,6 +18,7 @@ import TaxDeadlineBanner, { isTaxSectionGatedForUser } from '../components/tax/T
 import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
 import { useTheme } from '../contexts/ThemeContext';
+import { useSubscription } from '../contexts/SubscriptionContext';
 import { isSensitiveTransactionForStaff, isTransactionCreatedByStaff, DEFAULT_STAFF_VISIBILITY_LIMIT } from '../lib/staffVisibility';
 import { isTransactionRestrictedByRbac } from '../lib/rbac';
 import {
@@ -31,8 +32,8 @@ import {
 const ALL_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 export default function DashboardPage() {
-  const [waComingSoon, setWaComingSoon] = useState(false);
   const { user, profile, isStaff, staffData, permissions, privacyConfig, can } = useAuth();
+  const { isBusiness } = useSubscription();
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
@@ -453,22 +454,42 @@ export default function DashboardPage() {
 
         {/* Quick Action Buttons */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', width: isMobile ? '100%' : 'auto' }}>
-          <button
-            type="button"
-            onClick={() => setWaComingSoon(true)}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px',
-              borderRadius: 20,
-              background: waComingSoon ? colors.purpleDim : colors.pillBg,
-              border: waComingSoon ? `1px solid ${colors.purpleBorder}` : colors.pillBorder,
-              color: waComingSoon ? colors.purpleLight : colors.textPrimary,
-              fontSize: 12.5, fontWeight: 600,
-              cursor: 'pointer', transition: 'all 0.15s'
-            }}
-          >
-            <WhatsAppIcon size={16} color={waComingSoon ? colors.purpleLight : 'currentColor'} />
-            <span>{waComingSoon ? 'Coming Soon' : 'WhatsApp AI'}</span>
-          </button>
+          {isBusiness ? (
+            <a
+              href="https://wa.me/2349132957881"
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px',
+                borderRadius: 20,
+                background: colors.pillBg,
+                border: colors.pillBorder,
+                color: colors.textPrimary,
+                fontSize: 12.5, fontWeight: 600,
+                textDecoration: 'none', transition: 'all 0.15s'
+              }}
+            >
+              <WhatsAppIcon size={16} color="#25D366" />
+              <span>WhatsApp AI</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              onClick={() => navigate('/app/billing')}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px',
+                borderRadius: 20,
+                background: colors.pillBg,
+                border: colors.pillBorder,
+                color: colors.textPrimary,
+                fontSize: 12.5, fontWeight: 600,
+                cursor: 'pointer', transition: 'all 0.15s'
+              }}
+            >
+              <WhatsAppIcon size={16} color="currentColor" />
+              <span>WhatsApp AI · ₦15k Plan</span>
+            </button>
+          )}
 
           <button
             onClick={handleSyncBanks}
