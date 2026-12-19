@@ -383,7 +383,7 @@ export default function LegalDocumentLayout({
           </div>
           <h1 className="lg-h1">{title}</h1>
           <div className="lg-meta">
-            <span><strong>Entity:</strong> ROVA SOFTWARE LIMITED</span>
+            <span><strong>Entity:</strong> ROVA SOFTWARE LIMITED (RC 9688357)</span>
             <span><strong>Effective Date:</strong> {effectiveDate}</span>
             {lastUpdated && <span><strong>Last Updated:</strong> {lastUpdated}</span>}
           </div>
@@ -423,13 +423,22 @@ export default function LegalDocumentLayout({
               {contactNote}
             </p>
             <p style={{ margin: '10px 0 0', fontSize: 13, color: '#d4d4d8' }}>
-              ROVA SOFTWARE LIMITED · Email: Officialrovabusiness@gmail.com · Phone / WhatsApp: +2349138810246
+              ROVA SOFTWARE LIMITED (RC 9688357) · Legal: legal@rovabusiness.com · Privacy: privacy@rovabusiness.com · WhatsApp: +2349138810246
             </p>
           </div>
           <div className="lg-contact-actions">
-            <a href="mailto:Officialrovabusiness@gmail.com" className="lg-btn-white">
+            <a
+              href={
+                activePath === '/privacy' || activePath === '/dpa' || activePath === '/cookies'
+                  ? 'mailto:privacy@rovabusiness.com'
+                  : 'mailto:legal@rovabusiness.com'
+              }
+              className="lg-btn-white"
+            >
               <Mail size={15} />
-              Email Legal &amp; Privacy
+              {activePath === '/privacy' || activePath === '/dpa' || activePath === '/cookies'
+                ? 'Email Privacy Team'
+                : 'Email Legal Team'}
             </a>
             <a
               href="https://wa.me/2349138810246"
@@ -446,7 +455,7 @@ export default function LegalDocumentLayout({
 
       <footer className="lg-footer">
         <div className="lg-footer-inner">
-          <span>&copy; {new Date().getFullYear()} ROVA SOFTWARE LIMITED. All rights reserved.</span>
+          <span>&copy; {new Date().getFullYear()} ROVA SOFTWARE LIMITED (RC 9688357). All rights reserved.</span>
           <div className="lg-footer-links">
             {LEGAL_NAV_ITEMS.map((item) => (
               <Link

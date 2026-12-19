@@ -51,6 +51,13 @@ const ORG_NODE = {
       areaServed: 'NG',
       availableLanguage: ['en'],
     },
+    {
+      '@type': 'ContactPoint',
+      contactType: 'legal and privacy',
+      email: 'privacy@rovabusiness.com',
+      areaServed: 'NG',
+      availableLanguage: ['en'],
+    },
   ],
   areaServed: { '@type': 'Country', name: 'Nigeria' },
 };
@@ -548,7 +555,7 @@ async function main() {
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
         <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Privacy Policy</nav>
         <h1>ROVA Privacy Policy</h1>
-        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. RovaFlow does not sell your personal information and never collects your online banking passwords. Contact: Officialrovabusiness@gmail.com.</p>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED (RC 9688357). RovaFlow does not sell your personal information and never collects your online banking passwords. Privacy Contact: privacy@rovabusiness.com.</p>
       </main>`,
     })
   );
@@ -575,7 +582,7 @@ async function main() {
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
         <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Terms of Service</nav>
         <h1>ROVA Terms of Service</h1>
-        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. Governed by the laws of the Federal Republic of Nigeria. Contact: Officialrovabusiness@gmail.com.</p>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED (RC 9688357). Governed by the laws of the Federal Republic of Nigeria. Legal Contact: legal@rovabusiness.com.</p>
       </main>`,
     })
   );
@@ -602,7 +609,7 @@ async function main() {
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
         <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / End-User License Agreement</nav>
         <h1>RovaFlow End-User License Agreement (EULA)</h1>
-        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. Software licensing, offline sync, and App Store / Google Play disclosures. Contact: Officialrovabusiness@gmail.com.</p>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED (RC 9688357). Software licensing, offline sync, and App Store / Google Play disclosures. Legal Contact: legal@rovabusiness.com.</p>
       </main>`,
     })
   );
@@ -629,7 +636,7 @@ async function main() {
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
         <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Data Processing Agreement</nav>
         <h1>RovaFlow Data Processing Agreement (DPA)</h1>
-        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. NDPA 2023 and GDPR processor terms, security measures, and sub-processors (Supabase, Vercel, Paystack, Mono, Google, Meta). Contact: Officialrovabusiness@gmail.com.</p>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED (RC 9688357). NDPA 2023 and GDPR processor terms, security measures, and sub-processors (Supabase, Vercel, Paystack, Mono, Google, Meta). Privacy Contact: privacy@rovabusiness.com.</p>
       </main>`,
     })
   );
@@ -656,7 +663,7 @@ async function main() {
       bodyHtml: `<main style="max-width:860px;margin:0 auto;padding:32px;font-family:system-ui,sans-serif;color:#111827;line-height:1.65">
         <nav aria-label="Breadcrumb"><a href="/">RovaFlow</a> / Cookie Policy</nav>
         <h1>RovaFlow Cookie &amp; Storage Policy</h1>
-        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED. Essential session tokens, PWA offline cache, and preference storage disclosures. Contact: Officialrovabusiness@gmail.com.</p>
+        <p>Effective Date: August 4, 2026 · ROVA SOFTWARE LIMITED (RC 9688357). Essential session tokens, PWA offline cache, and preference storage disclosures. Privacy Contact: privacy@rovabusiness.com.</p>
       </main>`,
     })
   );

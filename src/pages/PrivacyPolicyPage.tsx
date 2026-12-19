@@ -153,7 +153,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
           <li><strong>Right to Lodge a Complaint:</strong> File a complaint with the <strong>Nigeria Data Protection Commission (NDPC)</strong> or, for EEA/UK users, your local data protection supervisory authority.</li>
         </ul>
         <p>
-          To exercise any right, email <a href="mailto:Officialrovabusiness@gmail.com">Officialrovabusiness@gmail.com</a> with the subject line &ldquo;Privacy Rights Request&rdquo;. We respond to verified requests within <strong>30 days</strong>.
+          To exercise any right, email <a href="mailto:privacy@rovabusiness.com">privacy@rovabusiness.com</a> with the subject line &ldquo;Privacy Rights Request&rdquo;. We respond to verified requests within <strong>30 days</strong>.
         </p>
       </>
     ),
@@ -181,7 +181,7 @@ const PRIVACY_SECTIONS: LegalSection[] = [
     title: 'Changes to This Policy & Contact',
     content: (
       <p>
-        We may update this Privacy Policy to reflect product, regulatory, or sub-processor changes. Material updates will be posted on this page with an updated date and, where appropriate, notified inside the app or by email. For all privacy or Data Protection enquiries, contact <strong>ROVA SOFTWARE LIMITED</strong> at <a href="mailto:Officialrovabusiness@gmail.com">Officialrovabusiness@gmail.com</a> or +2349138810246.
+        We may update this Privacy Policy to reflect product, regulatory, or sub-processor changes. Material updates will be posted on this page with an updated date and, where appropriate, notified inside the app or by email. For all privacy or Data Protection enquiries, contact <strong>ROVA SOFTWARE LIMITED (RC 9688357)</strong> at <a href="mailto:privacy@rovabusiness.com">privacy@rovabusiness.com</a> (or <a href="mailto:legal@rovabusiness.com">legal@rovabusiness.com</a>) or +2349138810246.
       </p>
     ),
   },
