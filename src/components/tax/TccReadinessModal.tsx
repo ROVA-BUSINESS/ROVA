@@ -187,7 +187,7 @@ export default function TccReadinessModal({ open, onClose, businessName, records
               if (onOpenPortal) {
                 onOpenPortal(track);
               } else {
-                window.open(track === 'pit' ? 'https://etax.lirs.net' : 'https://taxpromax.firs.gov.ng', '_blank', 'noopener,noreferrer');
+                window.open(track === 'pit' ? 'https://etax.lirs.net' : 'https://tssp.nrs.gov.ng', '_blank', 'noopener,noreferrer');
               }
             }}
           >

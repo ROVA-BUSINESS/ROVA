@@ -936,7 +936,7 @@ export default function TaxPage() {
 
               <button
                 type="button"
-                onClick={() => launchGuidedPortal('cit_nrs', 'https://taxpromax.firs.gov.ng')}
+                onClick={() => launchGuidedPortal('cit_nrs', 'https://tssp.nrs.gov.ng')}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '10px 14px', borderRadius: 12,
@@ -1168,7 +1168,7 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowVatModal(true)}>
                 Open Monthly VAT Return
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng')}>
                 File VAT
               </Button>
             </div>
@@ -1199,7 +1199,7 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowWhtModal(true)}>
                 Open WHT Schedule
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng')}>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng')}>
                 File WHT
               </Button>
             </div>
@@ -1230,7 +1230,7 @@ export default function TaxPage() {
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCgtModal(true)}>
                 Open CGT Calculator
               </Button>
-              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cgt_stamp', 'https://taxpromax.firs.gov.ng')}>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cgt_stamp', 'https://tssp.nrs.gov.ng')}>
                 File CGT
               </Button>
             </div>
@@ -1506,7 +1506,7 @@ export default function TaxPage() {
               <Button variant="secondary" size="sm" icon={<CheckCircle size={13} />} onClick={() => setShowTccModal(true)}>
                 Check TCC Readiness
               </Button>
-              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cit_nrs', 'https://taxpromax.firs.gov.ng')}>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cit_nrs', 'https://tssp.nrs.gov.ng')}>
                 File TCC Application
               </Button>
             </div>
@@ -1864,7 +1864,7 @@ export default function TaxPage() {
         onSaved={() => loadData(true)}
         onOpenPortal={() => {
           setShowVatModal(false);
-          launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng');
+          launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng');
         }}
       />
       <WhtScheduleModal
@@ -1873,7 +1873,7 @@ export default function TaxPage() {
         onSaved={() => loadData(true)}
         onOpenPortal={() => {
           setShowWhtModal(false);
-          launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng');
+          launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng');
         }}
       />
       <CgtCalculatorModal
@@ -1882,7 +1882,7 @@ export default function TaxPage() {
         onSaved={() => loadData(true)}
         onOpenPortal={() => {
           setShowCgtModal(false);
-          launchGuidedPortal('cgt_stamp', 'https://taxpromax.firs.gov.ng');
+          launchGuidedPortal('cgt_stamp', 'https://tssp.nrs.gov.ng');
         }}
       />
       {user && (
@@ -1933,7 +1933,7 @@ export default function TaxPage() {
           if (track === 'pit') {
             launchGuidedPortal('state_irs', 'https://etax.lirs.net', 'Lagos');
           } else {
-            launchGuidedPortal('cit_nrs', 'https://taxpromax.firs.gov.ng');
+            launchGuidedPortal('cit_nrs', 'https://tssp.nrs.gov.ng');
           }
         }}
       />

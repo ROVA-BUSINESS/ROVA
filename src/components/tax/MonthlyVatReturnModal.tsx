@@ -422,7 +422,7 @@ export default function MonthlyVatReturnModal({ open, onClose, onSaved, onOpenPo
                 if (onOpenPortal) {
                   onOpenPortal();
                 } else {
-                  openTaxPortalSideBySide('https://taxpromax.firs.gov.ng');
+                  openTaxPortalSideBySide('https://tssp.nrs.gov.ng');
                 }
               }}
             >

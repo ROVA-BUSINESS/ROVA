@@ -254,7 +254,7 @@ export default function CgtCalculatorModal({ open, onClose, onSaved, onOpenPorta
                 if (onOpenPortal) {
                   onOpenPortal();
                 } else {
-                  openTaxPortalSideBySide('https://taxpromax.firs.gov.ng');
+                  openTaxPortalSideBySide('https://tssp.nrs.gov.ng');
                 }
               }}
             >

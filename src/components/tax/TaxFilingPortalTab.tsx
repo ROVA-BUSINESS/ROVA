@@ -50,21 +50,24 @@ const STATIC_PORTALS: TaxPortalOption[] = [
   {
     id: 'cit_nrs',
     label: 'CIT & Dev Levy (NRS)',
-    authority: 'Nigeria Revenue Service (FIRS / NRS)',
-    url: 'https://taxpromax.firs.gov.ng',
-    secondaryLinks: [{ label: 'Open nrs.gov.ng', url: 'https://nrs.gov.ng' }],
+    authority: 'Nigeria Revenue Service (NRS / FIRS)',
+    url: 'https://tssp.nrs.gov.ng',
+    secondaryLinks: [
+      { label: 'TaxPro-Max (Legacy)', url: 'https://taxpromax.firs.gov.ng' },
+      { label: 'nrs.gov.ng', url: 'https://www.nrs.gov.ng' },
+    ],
     taxTypes: 'Company Income Tax (CIT — NTA 2025) & Harmonized Development Levy',
     deadline: 'Within 6 months after financial year-end (June 30 for Dec year-end)',
     steps: [
       {
-        title: 'Sign in to TaxPro-Max',
-        instruction: 'Open taxpromax.firs.gov.ng and log in with your Corporate TIN and password. (If first time, click "Verify TIN" / activate your TaxPro-Max profile first.)',
+        title: 'Sign in to NRS Self-Service Portal (TSSP)',
+        instruction: 'Open tssp.nrs.gov.ng (or click "TaxPro-Max (Legacy)" above if your company still files on TaxPro-Max) and log in with your Corporate TIN / Tax ID and password.',
         tip: 'Copy your TIN below so you do not mistype a digit.',
         fields: ['tin', 'businessName'],
       },
       {
         title: 'Open "Taxes Due" → Company Income Tax (CIT)',
-        instruction: 'From the left menu on TaxPro-Max, click "Taxes Due", find "Company Income Tax (CIT)" for the assessment year, and click "Process" to begin your self-assessment return.',
+        instruction: 'From the left menu on NRS Self-Service / TaxPro-Max, click "Taxes Due", find "Company Income Tax (CIT)" for the assessment year, and click "Process" to begin your self-assessment return.',
         fields: [],
       },
       {
@@ -74,7 +77,7 @@ const STATIC_PORTALS: TaxPortalOption[] = [
       },
       {
         title: 'Complete Revenue / Turnover Schedule',
-        instruction: 'In the Income Statement / Profit & Loss schedule on TaxPro-Max, paste your exact Total Annual Revenue / Turnover below.',
+        instruction: 'In the Income Statement / Profit & Loss schedule on the NRS portal, paste your exact Total Annual Revenue / Turnover below.',
         tip: 'RovaFlow copies clean raw numbers without ₦ symbols so they paste straight into .gov.ng numeric fields.',
         fields: ['revenue'],
       },
@@ -85,7 +88,7 @@ const STATIC_PORTALS: TaxPortalOption[] = [
       },
       {
         title: 'Review Assessable Profit, CIT & Development Levy',
-        instruction: 'Verify the computed Net / Assessable Profit, Estimated CIT, and Development Levy (if applicable) shown on TaxPro-Max against your RovaFlow figures below.',
+        instruction: 'Verify the computed Net / Assessable Profit, Estimated CIT, and Development Levy (if applicable) shown on the NRS portal against your RovaFlow figures below.',
         fields: ['profit', 'cit'],
       },
       {
@@ -94,29 +97,32 @@ const STATIC_PORTALS: TaxPortalOption[] = [
         fields: [],
       },
       {
-        title: 'Submit Return & Generate Remita RRR',
-        instruction: 'Tick the declaration box and click "Submit". If any tax is payable, TaxPro-Max generates a Remita RRR. If ₦0 (exempt small company), download your Filing Acknowledgement immediately.',
+        title: 'Submit Return & Generate Payment Reference / RRR',
+        instruction: 'Tick the declaration box and click "Submit". If any tax is payable, the NRS portal generates a payment reference / Remita RRR. If ₦0 (exempt small company), download your Filing Acknowledgement immediately.',
         fields: ['unpaid'],
       },
       {
-        title: 'Pay RRR (If Due) & Mark Filed in RovaFlow',
-        instruction: 'Pay your RRR via your business bank app or branch, download the official FIRS/NRS Payment Receipt, and mark the CIT record as "Filed / Paid" in RovaFlow Tax Records to keep your 3-Year TCC ready.',
+        title: 'Pay Assessment (If Due) & Mark Filed in RovaFlow',
+        instruction: 'Pay your reference / RRR via your business bank app or branch, download the official NRS Payment Receipt, and mark the CIT record as "Filed / Paid" in RovaFlow Tax Records to keep your 3-Year TCC ready.',
         fields: [],
       },
     ],
   },
   {
     id: 'vat_wht_nrs',
-    label: 'VAT & WHT (TaxPro-Max)',
-    authority: 'Nigeria Revenue Service (FIRS / NRS)',
-    url: 'https://taxpromax.firs.gov.ng',
-    secondaryLinks: [{ label: 'Open nrs.gov.ng', url: 'https://nrs.gov.ng' }],
+    label: 'VAT & WHT (NRS)',
+    authority: 'Nigeria Revenue Service (NRS / FIRS)',
+    url: 'https://tssp.nrs.gov.ng',
+    secondaryLinks: [
+      { label: 'TaxPro-Max (Legacy)', url: 'https://taxpromax.firs.gov.ng' },
+      { label: 'nrs.gov.ng', url: 'https://www.nrs.gov.ng' },
+    ],
     taxTypes: 'Monthly Value Added Tax (7.5% VAT) & Corporate Withholding Tax (WHT)',
     deadline: 'On or before the 21st of every following month',
     steps: [
       {
-        title: 'Sign in to TaxPro-Max',
-        instruction: 'Open taxpromax.firs.gov.ng and log in with your Corporate TIN and password.',
+        title: 'Sign in to NRS Self-Service Portal (TSSP)',
+        instruction: 'Open tssp.nrs.gov.ng (or click "TaxPro-Max (Legacy)" above) and log in with your Corporate TIN / Tax ID and password.',
         fields: ['tin', 'businessName'],
       },
       {
@@ -212,13 +218,16 @@ const STATIC_PORTALS: TaxPortalOption[] = [
     label: 'Stamp Duty & CGT',
     authority: 'NRS e-Stamp Duty & Capital Gains',
     url: 'https://stampduty.gov.ng',
-    secondaryLinks: [{ label: 'TaxPro-Max (CGT)', url: 'https://taxpromax.firs.gov.ng' }],
+    secondaryLinks: [
+      { label: 'NRS Portal (CGT)', url: 'https://tssp.nrs.gov.ng' },
+      { label: 'TaxPro-Max (Legacy)', url: 'https://taxpromax.firs.gov.ng' },
+    ],
     taxTypes: 'Electronic Stamp Duty on Agreements/Instruments & Capital Gains Tax (CGT)',
     deadline: 'Stamp Duty: within 30–40 days · CGT: upon chargeable asset disposal',
     steps: [
       {
-        title: 'Open stampduty.gov.ng (or TaxPro-Max for Corporate CGT)',
-        instruction: 'Open stampduty.gov.ng for leases, contracts, deeds & agreements—or click "TaxPro-Max (CGT)" above for Capital Gains Tax on disposed assets.',
+        title: 'Open stampduty.gov.ng (or NRS Portal for Corporate CGT)',
+        instruction: 'Open stampduty.gov.ng for leases, contracts, deeds & agreements—or click "NRS Portal (CGT)" above for Capital Gains Tax on disposed assets.',
         fields: [],
       },
       {

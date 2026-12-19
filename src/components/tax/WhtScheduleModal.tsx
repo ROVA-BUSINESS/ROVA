@@ -372,7 +372,7 @@ export default function WhtScheduleModal({ open, onClose, onSaved, onOpenPortal 
                 if (onOpenPortal) {
                   onOpenPortal();
                 } else {
-                  openTaxPortalSideBySide('https://taxpromax.firs.gov.ng');
+                  openTaxPortalSideBySide('https://tssp.nrs.gov.ng');
                 }
               }}
             >
