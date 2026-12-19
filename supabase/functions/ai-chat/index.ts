@@ -177,16 +177,16 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
       .limit(50),
     db
       .from("employees")
-      .select("full_name, role, department, gross_salary, paye_rate, pension_rate, status")
-      .eq("user_id", ownerId)
-      .is("archived_at", null)
-      .limit(40),
-    db
-      .from("payroll_runs")
-      .select("period_label, total_gross, total_net, total_paye, total_pension, status, created_at")
+      .select("*")
       .eq("user_id", ownerId)
       .order("created_at", { ascending: false })
-      .limit(6),
+      .limit(50),
+    db
+      .from("payroll_runs")
+      .select("*")
+      .eq("user_id", ownerId)
+      .order("created_at", { ascending: false })
+      .limit(8),
     db
       .from("bills")
       .select("vendor, amount, status, due_date")
@@ -263,12 +263,23 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
   );
 
   // 5. Payroll summary
-  const monthlyGross = employees.reduce((s: number, e: any) => s + (Number(e.gross_salary) || 0), 0);
-  const empLines = employees.slice(0, 15).map((e: any) =>
-    `${e.full_name} (${e.role || "Staff"}): Gross ${fmtNgn(e.gross_salary)}`
+  const activeEmployees = employees.filter(
+    (e: any) => !e.archived_at && String(e.status || "active").toLowerCase() !== "terminated"
   );
-  const runLines = payrollRuns.slice(0, 5).map((r: any) =>
-    `${r.period_label}: Gross ${fmtNgn(r.total_gross)}, Net ${fmtNgn(r.total_net)}, PAYE ${fmtNgn(r.total_paye)}, Pension ${fmtNgn(r.total_pension)} [${r.status}]`
+  const monthlyGross = activeEmployees.reduce(
+    (s: number, e: any) => s + (Number(e.gross_salary ?? e.basic_salary ?? e.salary) || 0),
+    0
+  );
+  const empLines = activeEmployees.slice(0, 40).map((e: any) => {
+    const empName = e.full_name || e.name || "Unnamed";
+    const empRole = e.role || e.job_title || "Staff";
+    const dept = e.department ? `, ${e.department}` : "";
+    const gross = Number(e.gross_salary ?? e.basic_salary ?? e.salary) || 0;
+    const statusTag = e.status && String(e.status).toLowerCase() !== "active" ? ` [${e.status}]` : "";
+    return `${empName} (${empRole}${dept}): Gross ${fmtNgn(gross)}${statusTag}`;
+  });
+  const runLines = payrollRuns.slice(0, 8).map((r: any) =>
+    `${r.period_label || r.month || "Run"}: Gross ${fmtNgn(r.total_gross)}, Net ${fmtNgn(r.total_net)}, PAYE ${fmtNgn(r.total_paye)}, Pension ${fmtNgn(r.total_pension)} [${r.status || "processed"}]`
   );
 
   // 6. Business Notepad summary (including tables)
@@ -304,7 +315,7 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
     `4) INVENTORY (${inventory.length} active items; Stock Cost Value ${fmtNgn(totalStockValue)}; ${lowStock.length} low/out-of-stock):`,
     ...(invItemLines.length > 0 ? invItemLines.map((l) => `- ${l}`) : ["- No inventory items yet."]),
     ``,
-    `5) PAYROLL (${employees.length} active employees; Monthly Gross Total ${fmtNgn(monthlyGross)}):`,
+    `5) PAYROLL (${activeEmployees.length} active employees; Monthly Gross Total ${fmtNgn(monthlyGross)}):`,
     ...(empLines.length > 0 ? empLines.map((l) => `- Employee: ${l}`) : ["- No employees added yet."]),
     ...(runLines.length > 0 ? runLines.map((l) => `- Run: ${l}`) : ["- No payroll runs recorded yet."]),
     ``,

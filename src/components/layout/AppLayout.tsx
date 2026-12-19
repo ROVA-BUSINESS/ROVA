@@ -13,6 +13,7 @@ import { useMobile } from '../../hooks/useMobile';
 import { useTheme } from '../../contexts/ThemeContext';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 import Button from '../ui/Button';
 import { getReminderConfig, runReminderCheckIfDue } from '../../lib/transactionReminder';
 import SearchModal from '../SearchModal';
@@ -27,6 +28,7 @@ import PushNotificationPrompt from '../PushNotificationPrompt';
 export default function AppLayout() {
   const [waComingSoon, setWaComingSoon] = useState(false);
   const { user, profile, isStaff, staffData, refreshAuth, signOut } = useAuth();
+  const { isBusiness } = useSubscription();
 
   const handleMobileSignOut = async () => {
     setIsMoreGridOpen(false);
@@ -383,30 +385,42 @@ export default function AppLayout() {
             <button
               type="button"
               onClick={() => {
-                setWaComingSoon(true);
-                setTimeout(() => setWaComingSoon(false), 3000);
+                if (isBusiness) {
+                  window.open(
+                    'https://wa.me/2349132957881?text=Hello%20ROVA!%20I%20want%20to%20start%20logging%20my%20transactions.',
+                    '_blank',
+                    'noopener,noreferrer'
+                  );
+                } else {
+                  setWaComingSoon(true);
+                  setTimeout(() => setWaComingSoon(false), 3000);
+                }
               }}
               style={{
                 position: 'relative',
                 height: 34,
-                padding: waComingSoon ? '0 10px' : '0 8px',
+                padding: !isBusiness && waComingSoon ? '0 10px' : '0 8px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
                 justifyContent: 'center',
                 borderRadius: 'var(--radius-md)',
-                color: waComingSoon ? '#25D366' : 'var(--text-muted)',
+                color: isBusiness ? '#25D366' : (waComingSoon ? '#25D366' : 'var(--text-muted)'),
                 transition: 'all 0.15s',
-                background: waComingSoon ? 'rgba(37, 211, 102, 0.12)' : 'transparent',
-                border: waComingSoon ? '1px solid rgba(37, 211, 102, 0.3)' : 'none',
+                background: !isBusiness && waComingSoon ? 'rgba(37, 211, 102, 0.12)' : 'transparent',
+                border: !isBusiness && waComingSoon ? '1px solid rgba(37, 211, 102, 0.3)' : 'none',
                 cursor: 'pointer',
                 fontSize: 12,
                 fontWeight: 600,
               }}
-              title={waComingSoon ? 'WhatsApp transaction logging is coming soon' : 'WhatsApp'}
+              title={
+                isBusiness
+                  ? 'Chat with ROVA AI on WhatsApp'
+                  : (waComingSoon ? 'WhatsApp transaction logging is coming soon' : 'WhatsApp')
+              }
             >
-              <WhatsAppIcon size={20} color={waComingSoon ? '#25D366' : 'currentColor'} />
-              {waComingSoon && <span>Coming Soon</span>}
+              <WhatsAppIcon size={20} color={isBusiness || waComingSoon ? '#25D366' : 'currentColor'} />
+              {!isBusiness && waComingSoon && <span>Coming Soon</span>}
             </button>
 
             <button onClick={handleNotificationClick}

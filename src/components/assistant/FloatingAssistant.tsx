@@ -8,6 +8,7 @@ import {
   RotateCcw, Check, Plus
 } from 'lucide-react';
 import { useAssistant, type PendingMediaAttachment } from '../../contexts/AssistantContext';
+import { useSubscription } from '../../contexts/SubscriptionContext';
 import { useMobile } from '../../hooks/useMobile';
 import type { ChatAction } from '../../lib/deepseekClient';
 import VoiceMessagePlayer from './VoiceMessagePlayer';
@@ -1306,31 +1307,38 @@ function FloatingActionButton({
   const isWhatsApp = action.type === 'open_whatsapp_bot';
   const color = isWhatsApp ? '#25D366' : (ACTION_COLORS[action.type] ?? '#a78bfa');
 
+  const { isBusiness } = useSubscription();
   const [waClicked, setWaClicked] = useState(false);
   if (isWhatsApp) {
     return (
       <button
         type="button"
-        onClick={() => setWaClicked(true)}
+        onClick={() => {
+          if (isBusiness) {
+            onAction(action);
+          } else {
+            setWaClicked(true);
+          }
+        }}
         style={{
           display: 'inline-flex',
           alignItems: 'center',
           gap: 6,
           padding: '6px 12px',
           borderRadius: 'var(--radius-full)',
-          background: waClicked ? 'rgba(37, 211, 102, 0.18)' : 'linear-gradient(135deg, #1da851, #128C3E)',
-          border: waClicked ? '1px solid #25D366' : '1px solid rgba(18, 140, 62, 0.8)',
-          color: waClicked ? '#25D366' : '#ffffff',
+          background: !isBusiness && waClicked ? 'rgba(37, 211, 102, 0.18)' : 'linear-gradient(135deg, #1da851, #128C3E)',
+          border: !isBusiness && waClicked ? '1px solid #25D366' : '1px solid rgba(18, 140, 62, 0.8)',
+          color: !isBusiness && waClicked ? '#25D366' : '#ffffff',
           fontSize: 11.5,
           fontWeight: 700,
           cursor: 'pointer',
           marginTop: 4,
-          boxShadow: waClicked ? 'none' : '0 2px 8px rgba(18, 140, 62, 0.3)',
+          boxShadow: !isBusiness && waClicked ? 'none' : '0 2px 8px rgba(18, 140, 62, 0.3)',
           transition: 'all 0.15s ease',
         }}
       >
-        <WhatsAppIcon size={20} color={waClicked ? '#25D366' : '#ffffff'} />
-        <span>{waClicked ? 'Coming Soon' : action.label.replace(/^💬\s*/, '')}</span>
+        <WhatsAppIcon size={20} color={!isBusiness && waClicked ? '#25D366' : '#ffffff'} />
+        <span>{!isBusiness && waClicked ? 'Coming Soon' : action.label.replace(/^💬\s*/, '')}</span>
       </button>
     );
   }
