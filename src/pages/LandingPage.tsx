@@ -226,7 +226,7 @@ const HERO_ROTATING_PHRASES = [
   'Record offline, auto-sync later',
   'Manage multi-branch teams easily',
   'Protect payroll & ledger privacy',
-  'Generate 72 HR & offer templates',
+  'Create offer letters & contracts',
   'Export audit-ready books anytime',
 ] as const;
 

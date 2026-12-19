@@ -85,7 +85,7 @@ export const ROVA_PLAN_FEATURE_SECTIONS: PlanFeatureSection[] = [
       { label: 'Individual and bulk PDF payslips', basic: false, business: true, enterprise: true },
       { label: 'Automatic PAYE and pension (8% / 10%)', basic: false, business: true, enterprise: true },
       { label: 'NHF, NSITF and ITF schedules', basic: false, business: true, enterprise: true },
-      { label: '72 HR, offer letter and statutory templates', basic: false, business: true, enterprise: true },
+      { label: '72 templates: offer letters, contracts, NDAs, PAYE & HR forms', basic: false, business: true, enterprise: true },
       { label: 'Staff loans and salary advances', basic: false, business: true, enterprise: true },
       { label: 'Bank salary transfer schedules', basic: false, business: true, enterprise: true },
       { label: 'Contractor and external worker tracking', basic: false, business: true, enterprise: true },
