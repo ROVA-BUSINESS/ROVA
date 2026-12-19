@@ -762,7 +762,7 @@ export default function DashboardPage() {
                 }}>
                   <div>
                     <h3 style={{ fontSize: 17, fontWeight: 800, color: colors.textPrimary, margin: 0, letterSpacing: '-0.01em' }}>
-                      Cash Flow — Income vs Expenses
+                      Cash Flow — In vs Out
                     </h3>
                     <p style={{ fontSize: 12.5, color: colors.textMuted, margin: '4px 0 0', fontWeight: 500 }}>
                       Compare in against out · Click any bar to inspect underlying transactions
@@ -868,7 +868,7 @@ export default function DashboardPage() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: colors.textMuted, fontWeight: 600, marginBottom: 4 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: colors.green }} />
-                      <span>Income ({activityGranularity})</span>
+                      <span>In ({activityGranularity})</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 19, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
@@ -891,7 +891,7 @@ export default function DashboardPage() {
                   <div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: colors.textMuted, fontWeight: 600, marginBottom: 4 }}>
                       <span style={{ width: 8, height: 8, borderRadius: '50%', background: colors.expenseBar }} />
-                      <span>Expenses ({activityGranularity})</span>
+                      <span>Out ({activityGranularity})</span>
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ fontSize: 19, fontWeight: 800, color: colors.textPrimary, fontFamily: 'Space Grotesk, sans-serif' }}>
@@ -1404,13 +1404,13 @@ export default function DashboardPage() {
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
               <div style={{ padding: '10px 12px', borderRadius: 10, background: colors.greenDim, border: `1px solid ${colors.greenBorder}` }}>
-                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>Income</div>
+                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>In</div>
                 <div style={{ fontSize: 15, fontWeight: 800, color: colors.green, fontFamily: 'Space Grotesk, sans-serif' }}>
                   {formatCurrency(drilldownPeriod.transactions.filter(t => t.type === 'income').reduce((s, t) => s + Number(t.amount || 0), 0))}
                 </div>
               </div>
               <div style={{ padding: '10px 12px', borderRadius: 10, background: colors.expenseDim, border: `1px solid ${colors.expenseBorder}` }}>
-                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>Expenses</div>
+                <div style={{ fontSize: 11, color: colors.textMuted, fontWeight: 600 }}>Out</div>
                 <div style={{ fontSize: 15, fontWeight: 800, color: colors.expenseBar, fontFamily: 'Space Grotesk, sans-serif' }}>
                   {formatCurrency(drilldownPeriod.transactions.filter(t => t.type === 'expense').reduce((s, t) => s + Number(t.amount || 0), 0))}
                 </div>
@@ -1493,11 +1493,11 @@ function CustomChartTooltip({ active, payload, label, isDark, colors }: any) {
         <div style={{ fontWeight: 700, color: '#ffffff', marginBottom: 2 }}>{data.fullLabel || label}</div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: colors.green }} />
-          <span>Income: <strong>{formatCurrency(data.moneyIn)}</strong></span>
+          <span>In: <strong>{formatCurrency(data.moneyIn)}</strong></span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, opacity: 0.9 }}>
           <span style={{ width: 7, height: 7, borderRadius: '50%', background: colors.expenseBar }} />
-          <span>Expenses: <strong>{formatCurrency(data.moneyOut)}</strong></span>
+          <span>Out: <strong>{formatCurrency(data.moneyOut)}</strong></span>
         </div>
         <div style={{ borderTop: '1px solid rgba(255,255,255,0.12)', marginTop: 3, paddingTop: 4, display: 'flex', justifyContent: 'space-between', gap: 12 }}>
           <span style={{ opacity: 0.8 }}>Net:</span>

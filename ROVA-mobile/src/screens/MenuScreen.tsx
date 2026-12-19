@@ -122,6 +122,11 @@ export default function MenuScreen() {
             onPress={() => navigation.navigate('Reports')} 
           />
           <MenuItem 
+            icon="cube-outline" 
+            title="Inventory" 
+            onPress={() => navigation.navigate('Inventory')} 
+          />
+          <MenuItem 
             icon="document-text-outline" 
             title="Invoices" 
             onPress={() => navigation.navigate('InvoicesTab')} 

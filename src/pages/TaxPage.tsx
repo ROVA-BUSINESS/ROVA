@@ -167,8 +167,8 @@ export default function TaxPage() {
     const clean = (label || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     setComingSoonNotice(
       clean
-        ? `${clean} — Coming Soon. ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.`
-        : 'Coming Soon — ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.'
+        ? `${clean} — Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.`
+        : 'Coming Out 2027 — ROVA Tax Filing & Compliance tools are launching in 2027.'
     );
   }
 
@@ -422,8 +422,8 @@ export default function TaxPage() {
           const label = (interactive.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
           setComingSoonNotice(
             label
-              ? `${label} — Coming Soon. ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.`
-              : 'Coming Soon — ROVA Tax Filing & Compliance tools are currently in testing and launching shortly.'
+              ? `${label} — Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.`
+              : 'Coming Out 2027 — ROVA Tax Filing & Compliance tools are launching in 2027.'
           );
         }
       }}
@@ -448,8 +448,8 @@ export default function TaxPage() {
         >
           <span>
             {isComingSoonGated
-              ? 'Previewing Public "Coming Soon" Gate — all customers currently see Coming Soon on Tax Hub.'
-              : 'Tester Mode Unlocked — you can test every Tax feature below while public users still see "Coming Soon".'}
+              ? 'Previewing Public "Coming Out 2027" Gate — all other accounts currently see Coming Out 2027 on Tax Hub.'
+              : 'Admin Mode Unlocked (davidomoniyi33@gmail.com) — all other accounts see "Coming Out 2027".'}
           </span>
           <button
             type="button"
@@ -466,7 +466,7 @@ export default function TaxPage() {
               cursor: 'pointer',
             }}
           >
-            {isComingSoonGated ? 'Back to Tester Mode' : 'Preview Public Coming Soon Lock'}
+            {isComingSoonGated ? 'Back to Admin Mode' : 'Preview Public 2027 Lock'}
           </button>
         </div>
       )}
@@ -558,7 +558,7 @@ export default function TaxPage() {
                   color: colors.amberText,
                   border: `1px solid ${isDark ? 'rgba(245,158,11,0.4)' : 'rgba(217,119,6,0.35)'}`,
                 }}>
-                  Coming Soon
+                  Coming Out 2027
                 </span>
               )}
             </div>

@@ -47,6 +47,7 @@ function MenuStackNavigator() {
       
       {/* More */}
       <Stack.Screen name="Reports" component={PlaceholderScreen} />
+      <Stack.Screen name="Inventory" component={PlaceholderScreen} />
       <Stack.Screen name="Tax" component={PlaceholderScreen} />
       <Stack.Screen name="SettingsStack" component={SettingsScreen} />
     </Stack.Navigator>

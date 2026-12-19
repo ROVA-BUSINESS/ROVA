@@ -10,36 +10,16 @@ export const TAX_SECTION_COMING_SOON = true;
 
 export const TAX_DEV_TESTER_EMAILS = new Set([
   'davidomoniyi33@gmail.com',
-  'kola.victor14@gmail.com',
-  'admin@rovabusiness.com',
-  'support@rovabusiness.com',
 ]);
 
 /**
- * Returns `true` when Tax Hub should show "Coming Soon" to normal customers,
- * and `false` for whitelisted testers or sessions opened with `?test=tax`.
+ * Returns `true` when Tax Hub should show "Coming Out 2027" to all users
+ * except the admin account (`davidomoniyi33@gmail.com`).
  */
-export function isTaxSectionGatedForUser(userEmail?: string | null, search = ''): boolean {
+export function isTaxSectionGatedForUser(userEmail?: string | null, _search = ''): boolean {
   if (!TAX_SECTION_COMING_SOON) return false;
   const normalized = String(userEmail || '').trim().toLowerCase();
   if (normalized && TAX_DEV_TESTER_EMAILS.has(normalized)) return false;
-
-  try {
-    const params = new URLSearchParams(search || (typeof window !== 'undefined' ? window.location.search : ''));
-    if (params.get('test') === 'tax' || params.get('unlock') === '1') {
-      sessionStorage.setItem('rova_tax_test_mode', '1');
-      return false;
-    }
-    if (params.get('test') === 'lock') {
-      sessionStorage.removeItem('rova_tax_test_mode');
-      return true;
-    }
-    if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('rova_tax_test_mode') === '1') {
-      return false;
-    }
-  } catch {
-    // ignore storage errors
-  }
   return true;
 }
 
