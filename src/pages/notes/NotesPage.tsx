@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Plus, Search, Pin, Trash2, NotebookPen,
-  Bold, Italic, List, ListOrdered, Heading1, Heading2,
+  Bold, Italic, List, ListOrdered, Heading1, Heading2, Table2,
   CheckCircle, AlertCircle, Loader2, ChevronLeft
 } from 'lucide-react';
 import { supabase } from '../../lib/supabase';
@@ -15,7 +15,43 @@ import { format, formatDistanceToNow } from 'date-fns';
 function htmlToPlainText(html: string): string {
   const div = document.createElement('div');
   div.innerHTML = html;
-  return (div.textContent || div.innerText || '').replace(/\s+/g, ' ').trim();
+
+  const serializeNode = (node: Node): string => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      return node.textContent || '';
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return '';
+    const el = node as HTMLElement;
+    const tag = el.tagName.toUpperCase();
+
+    if (tag === 'BR') return '\n';
+    if (tag === 'TABLE') {
+      const rows = Array.from(el.querySelectorAll('tr'));
+      const lines = rows
+        .map(tr => {
+          const cells = Array.from(tr.querySelectorAll('th, td')).map(c =>
+            (c.textContent || '').replace(/\s+/g, ' ').trim()
+          );
+          return cells.length ? `| ${cells.join(' | ')} |` : '';
+        })
+        .filter(Boolean);
+      return lines.length ? `\n${lines.join('\n')}\n` : '';
+    }
+
+    const inner = Array.from(el.childNodes).map(serializeNode).join('');
+    if (tag === 'LI') return `- ${inner.trim()}\n`;
+    if (['P', 'DIV', 'H1', 'H2', 'H3', 'H4', 'UL', 'OL'].includes(tag)) {
+      return inner.trim() ? `${inner.trim()}\n` : '\n';
+    }
+    return inner;
+  };
+
+  return Array.from(div.childNodes)
+    .map(serializeNode)
+    .join('')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function formatTimestamp(iso: string) {
@@ -132,11 +168,13 @@ export default function NotesPage() {
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
   const [showEditor, setShowEditor] = useState(false);
+  const [inTable, setInTable] = useState(false);
 
   const editorRef = useRef<HTMLDivElement>(null);
   const titleRef = useRef<HTMLInputElement>(null);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const selectedRef = useRef<BusinessNote | null>(null);
+  const activeCellRef = useRef<HTMLTableCellElement | null>(null);
   selectedRef.current = selected;
 
   // ── Load notes (Immediate local storage + silent cloud sync) ──────────────────
@@ -155,10 +193,35 @@ export default function NotesPage() {
             .eq('user_id', user.id)
             .order('is_pinned', { ascending: false })
             .order('updated_at', { ascending: false });
-          if (!error && data && data.length > 0) {
-            setNotes(data as BusinessNote[]);
-            saveLocalNotes(storageKey, data as BusinessNote[]);
+          if (error) return;
+
+          const remoteList = (data || []) as BusinessNote[];
+          const remoteIds = new Set(remoteList.map(n => n.id));
+          const unsyncedLocal = local.filter(n => !remoteIds.has(n.id));
+
+          if (unsyncedLocal.length > 0) {
+            await supabase.from('business_notes').upsert(
+              unsyncedLocal.map(n => ({
+                id: n.id,
+                user_id: user.id,
+                title: n.title || '',
+                content: n.content_html ? htmlToPlainText(n.content_html) : (n.content || ''),
+                content_html: n.content_html || '',
+                is_pinned: Boolean(n.is_pinned),
+                color: n.color || 'default',
+                tags: Array.isArray(n.tags) ? n.tags : [],
+                created_at: n.created_at,
+                updated_at: n.updated_at,
+              }))
+            );
           }
+
+          const merged = [...remoteList, ...unsyncedLocal].sort((a, b) => {
+            if (a.is_pinned !== b.is_pinned) return a.is_pinned ? -1 : 1;
+            return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
+          });
+          setNotes(merged);
+          saveLocalNotes(storageKey, merged);
         } catch {
           // If table not found or network error, silently fall back to local storage
         }
@@ -169,6 +232,8 @@ export default function NotesPage() {
   // ── Populate editor when selected note changes ───────────────────────────
 
   useEffect(() => {
+    activeCellRef.current = null;
+    setInTable(false);
     if (!selected) {
       if (editorRef.current) editorRef.current.innerHTML = '';
       if (titleRef.current) titleRef.current.value = '';
@@ -333,6 +398,228 @@ export default function NotesPage() {
     editorRef.current?.focus();
     document.execCommand(cmd, false, value);
     scheduleSave();
+  }
+
+  // ── Table editing helpers ────────────────────────────────────────────────
+
+  function focusCell(cell: HTMLTableCellElement | null) {
+    if (!cell) return;
+    activeCellRef.current = cell;
+    setInTable(true);
+    const range = document.createRange();
+    range.selectNodeContents(cell);
+    range.collapse(false);
+    const sel = window.getSelection();
+    if (sel) {
+      sel.removeAllRanges();
+      sel.addRange(range);
+    }
+  }
+
+  function syncActiveTableCell(target?: EventTarget | null) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    let node: Node | null = (target as Node) || null;
+    if (!node || !editor.contains(node)) {
+      node = window.getSelection()?.anchorNode || null;
+    }
+    const el = node?.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : node?.parentElement;
+    const cell = el?.closest('td, th') as HTMLTableCellElement | null;
+    if (cell && editor.contains(cell)) {
+      activeCellRef.current = cell;
+      setInTable(true);
+    } else {
+      activeCellRef.current = null;
+      setInTable(false);
+    }
+  }
+
+  function getTargetTableContext(): {
+    table: HTMLTableElement;
+    row: HTMLTableRowElement;
+    cell: HTMLTableCellElement;
+    colIndex: number;
+  } | null {
+    const editor = editorRef.current;
+    if (!editor) return null;
+    let cell = activeCellRef.current;
+    if (!cell || !editor.contains(cell)) {
+      const tables = editor.querySelectorAll('table');
+      const lastTable = tables[tables.length - 1] as HTMLTableElement | undefined;
+      if (!lastTable || lastTable.rows.length === 0) return null;
+      const lastRow = lastTable.rows[lastTable.rows.length - 1];
+      cell = (lastRow.cells[lastRow.cells.length - 1] as HTMLTableCellElement) || null;
+    }
+    if (!cell) return null;
+    const row = cell.closest('tr') as HTMLTableRowElement | null;
+    const table = cell.closest('table') as HTMLTableElement | null;
+    if (!row || !table) return null;
+    return { table, row, cell, colIndex: cell.cellIndex };
+  }
+
+  function insertTable(cols = 3, rows = 3) {
+    const editor = editorRef.current;
+    if (!editor) return;
+    editor.focus();
+
+    const table = document.createElement('table');
+    table.className = 'rova-note-table';
+
+    const thead = document.createElement('thead');
+    const headRow = document.createElement('tr');
+    for (let c = 0; c < cols; c++) {
+      const th = document.createElement('th');
+      th.textContent = `Column ${c + 1}`;
+      headRow.appendChild(th);
+    }
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    for (let r = 0; r < rows - 1; r++) {
+      const tr = document.createElement('tr');
+      for (let c = 0; c < cols; c++) {
+        const td = document.createElement('td');
+        td.innerHTML = '<br>';
+        tr.appendChild(td);
+      }
+      tbody.appendChild(tr);
+    }
+    table.appendChild(tbody);
+
+    const afterP = document.createElement('p');
+    afterP.innerHTML = '<br>';
+
+    const sel = window.getSelection();
+    if (sel && sel.rangeCount > 0 && editor.contains(sel.getRangeAt(0).commonAncestorContainer)) {
+      const range = sel.getRangeAt(0);
+      range.deleteContents();
+      range.insertNode(afterP);
+      range.insertNode(table);
+    } else {
+      editor.appendChild(table);
+      editor.appendChild(afterP);
+    }
+
+    focusCell(headRow.cells[0] as HTMLTableCellElement);
+    scheduleSave();
+  }
+
+  function addTableRow() {
+    const ctx = getTargetTableContext();
+    if (!ctx) {
+      insertTable(3, 3);
+      return;
+    }
+    const { table, row } = ctx;
+    const colCount = Math.max(1, table.rows[0]?.cells.length || 3);
+    const newRow = document.createElement('tr');
+    for (let c = 0; c < colCount; c++) {
+      const td = document.createElement('td');
+      td.innerHTML = '<br>';
+      newRow.appendChild(td);
+    }
+
+    const inHead = row.parentElement?.tagName === 'THEAD';
+    if (inHead) {
+      let tbody = table.tBodies[0];
+      if (!tbody) {
+        tbody = document.createElement('tbody');
+        table.appendChild(tbody);
+      }
+      tbody.insertBefore(newRow, tbody.firstChild);
+    } else {
+      row.parentElement?.insertBefore(newRow, row.nextSibling);
+    }
+
+    focusCell(newRow.cells[0] as HTMLTableCellElement);
+    scheduleSave();
+  }
+
+  function addTableColumn() {
+    const ctx = getTargetTableContext();
+    if (!ctx) {
+      insertTable(3, 3);
+      return;
+    }
+    const { table, row, colIndex } = ctx;
+    let targetFocusCell: HTMLTableCellElement | null = null;
+    const insertIdx = colIndex + 1;
+
+    for (const tr of Array.from(table.rows)) {
+      const isHeaderRow =
+        tr.parentElement?.tagName === 'THEAD' ||
+        (tr.rowIndex === 0 && tr.cells[0]?.tagName === 'TH');
+      const newCell = document.createElement(isHeaderRow ? 'th' : 'td') as HTMLTableCellElement;
+      if (isHeaderRow) {
+        newCell.textContent = `Column ${tr.cells.length + 1}`;
+      } else {
+        newCell.innerHTML = '<br>';
+      }
+      const refCell = tr.cells[insertIdx] || null;
+      tr.insertBefore(newCell, refCell);
+      if (tr === row) targetFocusCell = newCell;
+    }
+
+    focusCell(targetFocusCell);
+    scheduleSave();
+  }
+
+  function removeTableRow() {
+    const ctx = getTargetTableContext();
+    if (!ctx) return;
+    const { table, row } = ctx;
+    if (table.rows.length <= 1) {
+      table.remove();
+      activeCellRef.current = null;
+      setInTable(false);
+    } else {
+      const nextRow = (row.nextElementSibling || row.previousElementSibling) as HTMLTableRowElement | null;
+      row.remove();
+      if (nextRow?.cells[0]) focusCell(nextRow.cells[0] as HTMLTableCellElement);
+      else syncActiveTableCell();
+    }
+    scheduleSave();
+  }
+
+  function removeTableColumn() {
+    const ctx = getTargetTableContext();
+    if (!ctx) return;
+    const { table, row, colIndex } = ctx;
+    const colCount = table.rows[0]?.cells.length || 0;
+    if (colCount <= 1) {
+      table.remove();
+      activeCellRef.current = null;
+      setInTable(false);
+    } else {
+      for (const tr of Array.from(table.rows)) {
+        tr.cells[colIndex]?.remove();
+      }
+      const nextCell = row.cells[Math.min(colIndex, row.cells.length - 1)] as HTMLTableCellElement | undefined;
+      if (nextCell) focusCell(nextCell);
+      else syncActiveTableCell();
+    }
+    scheduleSave();
+  }
+
+  function handleEditorKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.key !== 'Tab') return;
+    const ctx = getTargetTableContext();
+    const active = activeCellRef.current;
+    if (!ctx || !active || !ctx.table.contains(active)) return;
+
+    e.preventDefault();
+    const allCells = Array.from(ctx.table.querySelectorAll('th, td')) as HTMLTableCellElement[];
+    const idx = allCells.indexOf(active);
+    if (idx === -1) return;
+
+    if (e.shiftKey) {
+      if (idx > 0) focusCell(allCells[idx - 1]);
+    } else if (idx + 1 < allCells.length) {
+      focusCell(allCells[idx + 1]);
+    } else {
+      addTableRow();
+    }
   }
 
   // ── Filtered notes ───────────────────────────────────────────────────────
@@ -524,7 +811,7 @@ export default function NotesPage() {
                 </button>
               )}
               {/* Formatting toolbar */}
-              <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'center' }}>
                 <ToolBtn onClick={() => exec('bold')} title="Bold (Ctrl+B)"><Bold size={14} /></ToolBtn>
                 <ToolBtn onClick={() => exec('italic')} title="Italic (Ctrl+I)"><Italic size={14} /></ToolBtn>
                 <div style={{ width: 1, background: 'var(--bg-border)', margin: '4px 2px', alignSelf: 'stretch' }} />
@@ -533,6 +820,56 @@ export default function NotesPage() {
                 <div style={{ width: 1, background: 'var(--bg-border)', margin: '4px 2px', alignSelf: 'stretch' }} />
                 <ToolBtn onClick={() => exec('insertUnorderedList')} title="Bullet list"><List size={14} /></ToolBtn>
                 <ToolBtn onClick={() => exec('insertOrderedList')} title="Numbered list"><ListOrdered size={14} /></ToolBtn>
+                <div style={{ width: 1, background: 'var(--bg-border)', margin: '4px 2px', alignSelf: 'stretch' }} />
+                <ToolBtn onClick={() => insertTable(3, 3)} title="Insert table (3×3)"><Table2 size={14} /></ToolBtn>
+                <button
+                  onMouseDown={e => { e.preventDefault(); addTableRow(); }}
+                  title="Add table row"
+                  style={{
+                    height: 28, padding: '0 8px', borderRadius: 6,
+                    border: '1px solid var(--bg-border)', background: 'var(--bg-elevated)',
+                    color: 'var(--text-primary)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                  }}
+                >
+                  + Row
+                </button>
+                <button
+                  onMouseDown={e => { e.preventDefault(); addTableColumn(); }}
+                  title="Add table column"
+                  style={{
+                    height: 28, padding: '0 8px', borderRadius: 6,
+                    border: '1px solid var(--bg-border)', background: 'var(--bg-elevated)',
+                    color: 'var(--text-primary)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                  }}
+                >
+                  + Col
+                </button>
+                {inTable && (
+                  <>
+                    <button
+                      onMouseDown={e => { e.preventDefault(); removeTableRow(); }}
+                      title="Delete current row"
+                      style={{
+                        height: 28, padding: '0 8px', borderRadius: 6,
+                        border: '1px solid var(--bg-border)', background: 'transparent',
+                        color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                      }}
+                    >
+                      − Row
+                    </button>
+                    <button
+                      onMouseDown={e => { e.preventDefault(); removeTableColumn(); }}
+                      title="Delete current column"
+                      style={{
+                        height: 28, padding: '0 8px', borderRadius: 6,
+                        border: '1px solid var(--bg-border)', background: 'transparent',
+                        color: 'var(--text-muted)', fontSize: 11, fontWeight: 600, cursor: 'pointer'
+                      }}
+                    >
+                      − Col
+                    </button>
+                  </>
+                )}
               </div>
             </div>
             {/* Save status */}
@@ -573,6 +910,11 @@ export default function NotesPage() {
             contentEditable
             suppressContentEditableWarning
             onInput={scheduleSave}
+            onClick={e => syncActiveTableCell(e.target)}
+            onKeyUp={e => syncActiveTableCell(e.target)}
+            onMouseUp={e => syncActiveTableCell(e.target)}
+            onFocus={e => syncActiveTableCell(e.target)}
+            onKeyDown={handleEditorKeyDown}
             style={{
               flex: 1, padding: '16px 20px', outline: 'none', overflowY: 'auto',
               color: 'var(--text-primary)', fontSize: 15, lineHeight: 1.7,
@@ -658,6 +1000,30 @@ export default function NotesPage() {
         [contenteditable] h2 { font-size: 1.25em; margin: 0.5em 0; }
         [contenteditable] ul, [contenteditable] ol { padding-left: 1.5em; margin: 0.4em 0; }
         [contenteditable] li { margin: 0.2em 0; }
+        [contenteditable] table {
+          width: 100%;
+          border-collapse: collapse;
+          margin: 0.85em 0;
+          font-size: 14px;
+          table-layout: auto;
+        }
+        [contenteditable] th,
+        [contenteditable] td {
+          border: 1px solid var(--bg-border);
+          padding: 8px 12px;
+          min-width: 80px;
+          vertical-align: top;
+          text-align: left;
+        }
+        [contenteditable] th {
+          background: var(--bg-elevated);
+          font-weight: 600;
+        }
+        [contenteditable] th:focus,
+        [contenteditable] td:focus {
+          outline: 2px solid var(--accent-primary);
+          outline-offset: -2px;
+        }
         @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
       `}</style>
 

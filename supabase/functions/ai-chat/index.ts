@@ -90,6 +90,45 @@ function fmtNgn(n: number): string {
   return `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
 }
 
+function decodeHtmlEntities(str: string): string {
+  return str
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;/gi, "'");
+}
+
+function extractReadableNoteText(note: any): string {
+  const html = String(note?.content_html || "");
+  if (html && /<table[\s>]/i.test(html)) {
+    const withTables = html
+      .replace(/<table[\s\S]*?<\/table>/gi, (tableHtml) => {
+        const rows: string[] = [];
+        const trMatches = tableHtml.match(/<tr[\s\S]*?<\/tr>/gi) || [];
+        for (const tr of trMatches) {
+          const cellMatches = tr.match(/<t[hd][\s\S]*?<\/t[hd]>/gi) || [];
+          const cells = cellMatches.map((cell) =>
+            decodeHtmlEntities(cell.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " "))
+              .replace(/\s+/g, " ")
+              .trim()
+          );
+          if (cells.length > 0) rows.push(`| ${cells.join(" | ")} |`);
+        }
+        return rows.length > 0 ? `\n${rows.join("\n")}\n` : "";
+      })
+      .replace(/<br\s*\/?>/gi, "\n")
+      .replace(/<\/(p|div|li|h[1-6])>/gi, "\n");
+    const cleaned = decodeHtmlEntities(withTables.replace(/<[^>]+>/g, ""))
+      .replace(/[ \t]+\n/g, "\n")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+    if (cleaned) return cleaned;
+  }
+  return String(note?.content || "").trim();
+}
+
 function formatWhatsAppTxReply(txs: any[]): string {
   if (!Array.isArray(txs) || txs.length === 0) {
     return "No new transactions were saved.";
@@ -110,7 +149,7 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
   const monthPrefix = today.slice(0, 7); // YYYY-MM
   const yearPrefix = today.slice(0, 4);  // YYYY
 
-  const [txRes, invRes, recRes, itemRes, empRes, runRes, billRes] = await Promise.allSettled([
+  const [txRes, invRes, recRes, itemRes, empRes, runRes, billRes, noteRes] = await Promise.allSettled([
     db
       .from("transactions")
       .select("type, amount, date, ai_category, description")
@@ -153,6 +192,13 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
       .eq("user_id", ownerId)
       .neq("status", "paid")
       .limit(20),
+    db
+      .from("business_notes")
+      .select("title, content, content_html, is_pinned, updated_at")
+      .eq("user_id", ownerId)
+      .order("is_pinned", { ascending: false })
+      .order("updated_at", { ascending: false })
+      .limit(20),
   ]);
 
   const txs = txRes.status === "fulfilled" && Array.isArray(txRes.value.data) ? txRes.value.data : [];
@@ -162,6 +208,7 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
   const employees = empRes.status === "fulfilled" && Array.isArray(empRes.value.data) ? empRes.value.data : [];
   const payrollRuns = runRes.status === "fulfilled" && Array.isArray(runRes.value.data) ? runRes.value.data : [];
   const openBills = billRes.status === "fulfilled" && Array.isArray(billRes.value.data) ? billRes.value.data : [];
+  const notes = noteRes.status === "fulfilled" && Array.isArray(noteRes.value.data) ? noteRes.value.data : [];
 
   // 1. Report summary (Current Month & YTD)
   let mIn = 0, mOut = 0, yIn = 0, yOut = 0;
@@ -223,9 +270,23 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
     `${r.period_label}: Gross ${fmtNgn(r.total_gross)}, Net ${fmtNgn(r.total_net)}, PAYE ${fmtNgn(r.total_paye)}, Pension ${fmtNgn(r.total_pension)} [${r.status}]`
   );
 
+  // 6. Business Notepad summary (including tables)
+  let totalNoteChars = 0;
+  const noteLines: string[] = [];
+  for (const n of notes) {
+    const title = String(n.title || "").trim() || "Untitled note";
+    const bodyText = extractReadableNoteText(n).slice(0, 1200);
+    const stamp = n.updated_at ? String(n.updated_at).slice(0, 10) : "";
+    const pinTag = n.is_pinned ? "[PINNED] " : "";
+    const formatted = `- ${pinTag}"${title}" (${stamp}):\n  ${bodyText ? bodyText.replace(/\n/g, "\n  ") : "(empty)"}`;
+    if (totalNoteChars + formatted.length > 6000) break;
+    noteLines.push(formatted);
+    totalNoteChars += formatted.length;
+  }
+
   return [
     `LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT (as of ${today}):`,
-    `Use these real figures when answering questions about reports, invoices, receipts, inventory, or payroll. Never fabricate numbers not present here.`,
+    `Use these real figures when answering questions about reports, invoices, receipts, inventory, payroll, or the user's Business Notepad. Never fabricate numbers not present here.`,
     ``,
     `1) FINANCIAL REPORTS SUMMARY:`,
     `- This Month (${monthPrefix}): Money In ${fmtNgn(mIn)}, Money Out ${fmtNgn(mOut)}, Net ${fmtNgn(mNet)}`,
@@ -245,6 +306,9 @@ async function buildMainAccountSnapshot(db: any, ownerId: string, today: string)
     `5) PAYROLL (${employees.length} active employees; Monthly Gross Total ${fmtNgn(monthlyGross)}):`,
     ...(empLines.length > 0 ? empLines.map((l) => `- Employee: ${l}`) : ["- No employees added yet."]),
     ...(runLines.length > 0 ? runLines.map((l) => `- Run: ${l}`) : ["- No payroll runs recorded yet."]),
+    ``,
+    `6) BUSINESS NOTEPAD (${notes.length} note(s)):`,
+    ...(noteLines.length > 0 ? noteLines : ["- No notes saved yet."]),
   ].join("\n");
 }
 
@@ -1059,6 +1123,7 @@ serve(async (req: Request) => {
     const latestText = (latestUserMsg?.content || "").trim();
     const isAdvisoryQuestion =
       /^(how\s+(should|do|can|to)|what\s+(is|are|category|should)|why\s+|can\s+i\s+|should\s+i\s+|explain\s+|tell\s+me\s+|help\s+me\s+understand|where\s+do\s+i)/i.test(latestText) ||
+      /\b(read|check|show|summarize|summarise|list)\b[\w\s]{0,20}\b(note|notes|notepad)\b/i.test(latestText) ||
       (latestText.endsWith("?") && !/\b(sold|bought|paid|spent|received|collected|transferred)\b/i.test(latestText));
 
     const isMainAccountOwner = Boolean(ownerId && !body.isStaff && (!actorId || actorId === ownerId));
@@ -1092,11 +1157,11 @@ serve(async (req: Request) => {
     }
     if (isWhatsApp) {
       latestSystemDirectives.push(
-        "CHANNEL (WHATSAPP): The user is talking to ROVA AI directly from WhatsApp. Write clear, concise answers formatted for WhatsApp (short bullet points, Naira amounts with ₦). Never refer to inline web forms or buttons below. If they ask to generate a PDF invoice or receipt, confirm the details they need and direct them to https://www.rovabusiness.com/app/invoices or /app/receipts."
+        "CHANNEL (WHATSAPP): The user is talking to ROVA AI directly from WhatsApp. Write clear, concise answers formatted for WhatsApp (short bullet points, Naira amounts with ₦). You CAN read the user's live Business Notepad (including any tables in their notes) from section 6 of the snapshot below. Never refer to inline web forms or buttons below. If they ask to generate a PDF invoice or receipt, confirm the details they need and direct them to https://www.rovabusiness.com/app/invoices or /app/receipts."
       );
     } else {
       latestSystemDirectives.push(
-        "CAPABILITIES UPDATE (ALWAYS FOLLOW): You CAN view live Reports, Invoices, Receipts, Inventory, and Payroll from the LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT below, and you CAN create Invoices and Receipts by calling the `open_document_builder` tool. NEVER say 'I can\\'t create invoices or receipts' or 'I can\\'t see your inventory/reports/payroll' — ignore any older assistant messages above that said otherwise. When the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call `open_document_builder`."
+        "CAPABILITIES UPDATE (ALWAYS FOLLOW): You CAN view live Reports, Invoices, Receipts, Inventory, Payroll, and the user's Business Notepad (including tables in their notes) from the LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT below, and you CAN create Invoices and Receipts by calling the `open_document_builder` tool. NEVER say 'I can\\'t create invoices or receipts' or 'I can\\'t see your inventory/reports/payroll/notes' — ignore any older assistant messages above that said otherwise. When the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call `open_document_builder`."
       );
     }
     if (liveBusinessContext) {
