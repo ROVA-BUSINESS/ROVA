@@ -270,7 +270,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       {
         title: 'Check 3: Compare remaining Chargeable Income to ₦800,000',
         detail:
-          'If Annual Chargeable Income ≤ ₦800,000, your annual PAYE is ₦0! Only the slice *above* ₦800,000 is taxed progressively.',
+          'If Annual Chargeable Income ≤ ₦800,000, your annual PAYE is ₦0! Only the slice above ₦800,000 is taxed progressively.',
       },
     ],
     exampleHeading: 'Worked example: Earning ₦100,000/month (₦1,200,000/yr) in Lagos',
@@ -283,7 +283,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
       { item: 'Taxable Slice Above ₦800,000', amount: '₦64,000', note: 'Only ₦64,000/yr enters first progressive band!' },
     ],
     exampleTakeaway:
-      'Because ₦800,000 sits *after* pension and rent deductions, a ₦100,000/month salaried worker pays minimal annual tax—not tax on ₦1.2M.',
+      'Because ₦800,000 sits after pension and rent deductions, a ₦100,000/month salaried worker pays minimal annual tax—not tax on ₦1.2M.',
     mistakesHeading: 'Salary tax misconceptions in Nigeria',
     mistakes: [
       'Assuming "basic salary only" is taxable while allowances like Housing, Transport, or 13th-month bonus are magically tax-free (false—cash allowances form part of gross emoluments before statutory reliefs).',
@@ -551,7 +551,7 @@ export const BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 18, 2026',
     readTime: '5 min read',
     directAnswer:
-      'You register for Value Added Tax (VAT) in Nigeria at ₦0 official fee through FIRS / NRS TaxPro-Max or your nearest Medium/Micro & Small Tax Office (MSTO) using your Corporate or Business Name TIN, CAC documents, and business email. However, qualifying small businesses *below* Nigeria’s statutory VAT turnover threshold are exempt from compulsory VAT registration unless they voluntarily opt in (for example, to win large B2B contracts requiring VAT invoices).',
+      'You register for Value Added Tax (VAT) in Nigeria at ₦0 official fee through FIRS / NRS TaxPro-Max or your nearest Medium/Micro & Small Tax Office (MSTO) using your Corporate or Business Name TIN, CAC documents, and business email. However, qualifying small businesses below Nigeria’s statutory VAT turnover threshold are exempt from compulsory VAT registration unless they voluntarily opt in (for example, to win large B2B contracts requiring VAT invoices).',
     conceptHeading: 'Check BEFORE registering: Do you actually need VAT registration yet?',
     conceptParagraphs: [
       'A common trap for early-stage Nigerian businesses is rushing to turn ON VAT registration before checking turnover thresholds. Once your TIN is registered and active for VAT, FIRS/NRS expects a monthly VAT filing every single month by the 21st—even if you earned ₦0 (Nil Return)!',

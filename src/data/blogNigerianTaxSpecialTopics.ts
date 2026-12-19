@@ -559,7 +559,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
       'Nigeria maintains active Double Taxation Agreements (DTAs) with several major partner countries—including the United Kingdom, Canada, France, the Netherlands, Belgium, Pakistan, Romania, South Africa, China, Czech Republic, Philippines, Slovakia, Spain, and Singapore (among ratified/gazetted treaty partners). These treaties prevent the exact same income from being taxed at full domestic rates twice, by allocating taxing rights (via tie-breaker residency rules), capping cross-border Withholding Tax rates on dividends/interest/royalties, and granting Foreign Tax Credits for tax legitimately paid in the treaty partner country.',
     conceptHeading: 'How Nigeria prevents cross-border double taxation',
     conceptParagraphs: [
-      'Cross-border founders, diaspora investors, and remote contractors often worry: *"If UK or South African tax was already deducted on income derived there, will Nigeria charge me full tax a second time?"* Double Taxation Agreements (DTAs) exist precisely to stop two countries from taxing the same naira twice.',
+      'Cross-border founders, diaspora investors, and remote contractors often worry: "If UK or South African tax was already deducted on income derived there, will Nigeria charge me full tax a second time?" Double Taxation Agreements (DTAs) exist precisely to stop two countries from taxing the same naira twice.',
       'Even where a partner country (such as the United States) does NOT have a full ratified bilateral income tax treaty in force with Nigeria, domestic foreign tax credit or deduction reliefs and non-resident exclusions (for genuine diaspora living outside Nigeria 183+ days/year) still prevent ordinary foreign salaries from being double-taxed.',
     ],
     stepsHeading: 'How individuals and companies use Nigerian DTA protections properly',
@@ -636,7 +636,7 @@ export const BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES: BlogArticleDef[] = [
     conceptHeading: 'Two main tiers—and why knowing the split stops wasted trips and wrong payments',
     conceptParagraphs: [
       'A classic Nigerian business mistake is walking into a Lagos LIRS office to ask about VAT, or logging onto TaxPro-Max trying to remit employee PAYE for Lagos workers! Even after the transition from FIRS to the modernized Nigeria Revenue Service (NRS), Nigeria’s constitutional split between Federal taxes and State taxes stays crystal clear.',
-      'Your TIN and portal depend strictly on *which tax* you are filing: Federal corporate/consumption taxes stay on NRS / TaxPro-Max, while State personal/employee taxes stay on your State IRS portal (such as `etax.lirs.net`).',
+      'Your TIN and portal depend strictly on which tax you are filing: Federal corporate/consumption taxes stay on NRS / TaxPro-Max, while State personal/employee taxes stay on your State IRS portal (such as `etax.lirs.net`).',
     ],
     stepsHeading: 'Quick rule of thumb: Federal (NRS / formerly FIRS) vs State IRS',
     steps: [

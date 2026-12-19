@@ -204,7 +204,7 @@ export const BLOG_CUSTOMERS_DEBTS_ARTICLES: BlogArticleDef[] = [
       'Prevent excessive customer debt by requiring 50% upfront deposits, enforcing strict per-customer credit limits, pausing new orders when an older invoice is overdue, sending instant Paystack payment links, and automating payment reminders before due dates.',
     conceptHeading: 'Prevention is 10x easier than chasing bad debt',
     conceptParagraphs: [
-      'Once a customer’s debt grows too large, collecting it becomes awkward and slow. Clear, polite boundaries set *before* delivery protect both your cash flow and your customer relationships.',
+      'Once a customer’s debt grows too large, collecting it becomes awkward and slow. Clear, polite boundaries set before delivery protect both your cash flow and your customer relationships.',
     ],
     stepsHeading: '6 practical controls to keep customer debts low',
     steps: [

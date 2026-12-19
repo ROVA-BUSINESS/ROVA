@@ -587,7 +587,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
       {
         title: '3. Bank interest earned → 10% Withholding Tax (on interest ONLY)',
         detail:
-          'If a fixed deposit or savings account earns ₦50,000 bank interest, the bank deducts 10% (₦5,000) WHT on the *interest profit alone*—never your principal.',
+          'If a fixed deposit or savings account earns ₦50,000 bank interest, the bank deducts 10% (₦5,000) WHT on the interest profit alone—never your principal.',
       },
       {
         title: '4. Undisclosed business sales in a personal account → Keep clear separation',
@@ -648,7 +648,7 @@ export const BLOG_NIGERIAN_TAX_COMPLIANCE_ARTICLES: BlogArticleDef[] = [
     conceptHeading: 'Why residency—not office address—controls Nigerian state tax',
     conceptParagraphs: [
       'One of the biggest multi-state tax disputes in Nigeria happens along border corridors like Lagos vs Ogun (Ikeja/VI commuters living in Sango-Ota, Magboro, or Ibafo) and Abuja FCT vs Nasarawa (commuters living in Mararaba or Karu), as well as remote tech teams hired by a Lagos startup while living in Enugu, Kano, or Rivers.',
-      'Under Nigerian Personal Income Tax residency rules, states provide roads, schools, healthcare, and housing where taxpayers *live*—so the law assigns PIT and PAYE strictly to the taxpayer’s State of Residence, even if their employer pays salaries out of a bank branch in another state.',
+      'Under Nigerian Personal Income Tax residency rules, states provide roads, schools, healthcare, and housing where taxpayers live—so the law assigns PIT and PAYE strictly to the taxpayer’s State of Residence, even if their employer pays salaries out of a bank branch in another state.',
     ],
     stepsHeading: 'How to determine the right State IRS for yourself or your employees',
     steps: [

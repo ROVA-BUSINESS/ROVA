@@ -163,7 +163,15 @@ export default function BlogArticlePage() {
   const relatedArticles = [...sameCategoryRelated, ...otherRelated].slice(0, 6);
 
   return (
-    <div className="rva-page">
+    <div className="rva-page rva-blog-article">
+      <style>{`
+        .rva-blog-article main p,
+        .rva-blog-article main li span,
+        .rva-blog-article .rva-mistake-text {
+          text-align: justify;
+          text-justify: inter-word;
+        }
+      `}</style>
       <div className="rva-top-strip">
         RovaFlow brings bookkeeping, invoicing, bank sync, payroll, and 2026 tax readiness into one OS.
         <Link to="/signup">Get started</Link>
@@ -574,7 +582,7 @@ export default function BlogArticlePage() {
                     }}
                   >
                     <AlertCircle size={17} color="#e4e4e7" style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span style={{ fontSize: 15, color: '#e4e4e7', lineHeight: 1.6 }}>{m}</span>
+                    <span className="rva-mistake-text" style={{ fontSize: 15, color: '#e4e4e7', lineHeight: 1.6 }}>{m}</span>
                   </div>
                 ))}
               </div>

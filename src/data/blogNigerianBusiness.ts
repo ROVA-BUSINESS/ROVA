@@ -155,7 +155,7 @@ export const BLOG_NIGERIAN_BUSINESS_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 10, 2026',
     readTime: '5 min read',
     directAnswer:
-      'When supplier prices keep changing, record every restock batch at its exact purchase cost (including waybill) to calculate true accounting profit—and set your selling prices based on today’s *replacement cost* so every sale funds the next restock plus a real profit margin.',
+      'When supplier prices keep changing, record every restock batch at its exact purchase cost (including waybill) to calculate true accounting profit—and set your selling prices based on today’s replacement cost so every sale funds the next restock plus a real profit margin.',
     conceptHeading: 'Accounting profit vs. replacement-cost survival',
     conceptParagraphs: [
       'Suppose you bought a carton for ₦20,000 last month and sold it today for ₦24,000. On paper, you made ₦4,000 profit. But if the supplier now sells that same carton for ₦25,000, you just lost ₦1,000 of real purchasing power!',

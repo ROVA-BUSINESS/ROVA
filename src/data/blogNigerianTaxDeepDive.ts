@@ -406,7 +406,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
     conceptHeading: 'Why a quiet month with zero sales can still earn heavy VAT fines',
     conceptParagraphs: [
       'Many newly incorporated Limited Companies automatically get a VAT-enabled TaxPro-Max profile or register for VAT early to bid for a contract—then spend 8 months building their product or waiting for deals with ₦0 revenue. When they log back in a year later, they are horrified by accumulated late-filing VAT penalties.',
-      'TaxPro-Max expects a monthly return for every active VAT-registered taxpayer by the 21st of the next month. Filing a Nil VAT Return (₦0 Output VAT, ₦0 Input VAT) signals formally: *"We were inactive / had ₦0 vatable sales this period."*',
+      'TaxPro-Max expects a monthly return for every active VAT-registered taxpayer by the 21st of the next month. Filing a Nil VAT Return (₦0 Output VAT, ₦0 Input VAT) signals formally: "We were inactive / had ₦0 vatable sales this period."',
     ],
     stepsHeading: 'How to submit a monthly Nil VAT return cleanly before the 21st',
     steps: [
@@ -560,7 +560,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
       'Yes—selling online through Instagram, TikTok, WhatsApp, Selar, Jumia, or Paystack is treated identically under Nigerian tax law to running a physical shop. Unregistered vendors and Business Names file Personal Income Tax (PIT) in their state of residence on net profit (after deducting wholesale stock, Instagram/Meta ads, dispatch riders, packaging, and gateway fees), while incorporated online stores file Company Income Tax (CIT) with small-company 0% relief if qualifying.',
     conceptHeading: 'Why having no physical shop does NOT exempt online businesses',
     conceptParagraphs: [
-      'A popular misconception among Nigerian e-commerce founders is: *"I run everything from my bedroom and WhatsApp, so tax is only for physical plazas."* Nigerian tax law taxes commercial profit—not physical storefronts. Every bank transfer, Paystack/Flutterwave payout, and Selar settlement creates an electronic trail.',
+      'A popular misconception among Nigerian e-commerce founders is: "I run everything from my bedroom and WhatsApp, so tax is only for physical plazas." Nigerian tax law taxes commercial profit—not physical storefronts. Every bank transfer, Paystack/Flutterwave payout, and Selar settlement creates an electronic trail.',
       'The great news? Online sellers often spend heavily on Meta/TikTok ads, packaging nylon/boxes, dispatch rider fees, payment gateway commissions, data, and restocking. Keeping digital records lets you subtract 100% of those expenses before calculating tax.',
     ],
     stepsHeading: 'How Nigerian online vendors keep taxes small and legal',
@@ -717,7 +717,7 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
       'Under Nigerian tax law (both CIT and PIT), a business expense is legally tax-deductible if it was incurred Wholly, Reasonably, Exclusively, and Necessarily (the WREN test) in earning your business’s income—backed by receipts or bank proof. Common allowable deductions include stock purchases, staff salaries/pension, shop rent, generator fuel/electricity, internet, marketing, delivery, and bank fees, whereas personal family expenses, government penalties/fines, and capital equipment purchases (claimed via depreciation/capital allowances instead) are disallowed.',
     conceptHeading: 'The golden WREN rule every Nigerian founder should remember',
     conceptParagraphs: [
-      'Whenever you pay an expense out of your business account and wonder *"Does this reduce my taxable profit?"*, apply Nigeria’s WREN test: Was it incurred Wholly and Exclusively (and reasonably/necessarily) for the business? Under Nigeria’s updated tax rules, expenses directly tied to producing taxable income are deductible when properly documented.',
+      'Whenever you pay an expense out of your business account and wonder "Does this reduce my taxable profit?", apply Nigeria’s WREN test: Was it incurred Wholly and Exclusively (and reasonably/necessarily) for the business? Under Nigeria’s updated tax rules, expenses directly tied to producing taxable income are deductible when properly documented.',
       'By contrast, taking ₦300,000 out of your company account to pay your child’s school fees, buy personal groceries, or pay a LASTMA/tax late-filing fine CANNOT be deducted as a business operating expense—those are personal drawings or non-deductible penalties.',
     ],
     stepsHeading: 'Allowable business costs vs disallowed items at a glance',
@@ -796,8 +796,8 @@ export const BLOG_NIGERIAN_TAX_DEEP_DIVE_ARTICLES: BlogArticleDef[] = [
       'Beyond deducting employee PAYE, Nigerian employers encounter four statutory payroll contributions depending on company size: (1) Contributory Pension (minimum 8% employee + 10% employer of Basic+Housing+Transport—mandatory from 15+ employees, optional/good practice below 15); (2) NHF (2.5% of Basic Salary where applicable/opted-in); (3) NSITF Employee Compensation (1% of monthly gross payroll paid strictly by the employer via Remita); and (4) ITF Training Fund (1% of annual payroll if you have 5+ staff or ₦50M+ annual turnover).',
     conceptHeading: 'Why small employers shouldn’t accidentally deduct rules that don’t apply',
     conceptParagraphs: [
-      'A classic mistake among 3-person Nigerian startups using foreign or copied Excel payroll sheets is blindly deducting every statutory acronym from staff salaries—or worse, treating employer contributions like NSITF and 10% Employer Pension as deductions taken *out* of an employee’s salary.',
-      'Know the clear split: Employee deductions (PAYE, 8% Employee Pension, NHF if applicable) reduce the employee’s take-home net pay and sit as liabilities until remitted. Employer contributions (10% Employer Pension, 1% NSITF, 1% ITF when eligible) are additional *company operating expenses* that never cut staff take-home salary.',
+      'A classic mistake among 3-person Nigerian startups using foreign or copied Excel payroll sheets is blindly deducting every statutory acronym from staff salaries—or worse, treating employer contributions like NSITF and 10% Employer Pension as deductions taken out of an employee’s salary.',
+      'Know the clear split: Employee deductions (PAYE, 8% Employee Pension, NHF if applicable) reduce the employee’s take-home net pay and sit as liabilities until remitted. Employer contributions (10% Employer Pension, 1% NSITF, 1% ITF when eligible) are additional company operating expenses that never cut staff take-home salary.',
     ],
     stepsHeading: 'Quick applicability rules for Nigerian SMEs',
     steps: [

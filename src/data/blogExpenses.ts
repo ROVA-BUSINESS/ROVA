@@ -156,7 +156,7 @@ export const BLOG_EXPENSES_ARTICLES: BlogArticleDef[] = [
       'Record money used to buy goods for resale under Inventory / Stock Purchases (Cost of Goods Sold)—not general operating expenses—and include market transport or waybill fees in the landed cost so your product profit margins stay accurate.',
     conceptHeading: 'Why stock purchases must be separated from regular expenses',
     conceptParagraphs: [
-      'If you buy ₦800,000 worth of goods on the 28th of the month, most of those items will be sold *next* month. Mixing stock purchases with electricity or salaries makes this month look like a huge loss and next month look artificially profitable.',
+      'If you buy ₦800,000 worth of goods on the 28th of the month, most of those items will be sold next month. Mixing stock purchases with electricity or salaries makes this month look like a huge loss and next month look artificially profitable.',
       'Recording stock under Inventory & Stock Purchases tracks both what you spent on goods and the true landed unit cost of every product on your shelf.',
     ],
     stepsHeading: 'How to record a shop restock properly',

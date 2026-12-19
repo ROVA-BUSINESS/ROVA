@@ -31,7 +31,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. WHT on Bank Interest Paid to You (Automatic, 10%)',
         detail:
-          'Only if you earn interest on savings/fixed deposits—deducted from the *interest* earned, never your deposit capital.',
+          'Only if you earn interest on savings/fixed deposits—deducted from the interest earned, never your deposit capital.',
       },
       {
         title: '3. Business Income Tax / PIT (Filed by You, Not Auto-Debited)',
@@ -95,7 +95,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       'No—collecting your rotational Ajo, Esusu, Adashi, or office cooperative thrift savings payout is NOT taxable income in Nigeria, because you are simply receiving back pooled contributions you saved out of already-taxed money. Only genuine new profit (such as annual cooperative surplus/dividend payout or interest earned above what you contributed, or fees earned if you run commercial thrift collection as a paid business) can carry tax consequences.',
     conceptHeading: 'Why rotational savings payouts confuse bank statements',
     conceptParagraphs: [
-      'Millions of Nigerian traders, civil servants, and artisans save every month through *Ajo*, *Esusu*, *Adashi*, or staff cooperatives. When it is your turn to pack the ₦1,200,000 or ₦3,000,000 pot, a single huge transfer hits your bank account.',
+      'Millions of Nigerian traders, civil servants, and artisans save every month through Ajo, Esusu, Adashi, or staff cooperatives. When it is your turn to pack the ₦1,200,000 or ₦3,000,000 pot, a single huge transfer hits your bank account.',
       'On an unlabeled bank statement, collecting twelve friends’ ₦100,000 transfers or receiving ₦1.2M from a thrift coordinator looks identical to a business sale unless you tag it clearly!',
     ],
     stepsHeading: 'How to protect Ajo/Esusu and cooperative money from being taxed',
@@ -170,7 +170,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
       'If you earn a regular salary (where your employer already deducts monthly PAYE) AND run a side business or freelance gig in Nigeria, you declare total combined annual income on your annual Personal Income Tax (Direct Assessment) return by March 31—deducting your side-hustle business expenses, claiming your reliefs, computing total tax due on combined chargeable income, and subtracting 100% of PAYE your employer already remitted so you only pay tax on the net side-hustle profit (zero double taxation).',
     conceptHeading: 'Why you don’t get taxed twice on your 9–5 salary',
     conceptParagraphs: [
-      'Many Nigerian professionals with a 9–5 job think: *"My employer already deducts PAYE, so either my side hustle is invisible, OR filing Direct Assessment will charge me twice on my salary!"* Both assumptions are wrong.',
+      'Many Nigerian professionals with a 9–5 job think: "My employer already deducts PAYE, so either my side hustle is invisible, OR filing Direct Assessment will charge me twice on my salary!" Both assumptions are wrong.',
       'Because Personal Income Tax uses progressive bands (starting at 0% on the first ₦800,000), your salary already utilized your lower tax-free band and reliefs. Therefore, net profit from your side business sits on top of your salary income—and every naira your employer already remitted via PAYE is credited against your final calculation!',
     ],
     stepsHeading: 'How salaried professionals with side hustles file cleanly',
@@ -444,7 +444,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Dictate daily fuel & trip earnings hands-free in RovaFlow',
     rovaParagraphs: [
-      'Between trips, drivers and dispatch riders can tap Voice Dictation inside RovaFlow’s AI Assistant or send a 3-second WhatsApp note (*"Paid ₦18,000 petrol and ₦45,000 weekly car balance"*). RovaFlow logs every deductible naira automatically.',
+      'Between trips, drivers and dispatch riders can tap Voice Dictation inside RovaFlow’s AI Assistant or send a 3-second WhatsApp note ("Paid ₦18,000 petrol and ₦45,000 weekly car balance"). RovaFlow logs every deductible naira automatically.',
     ],
     faqs: [
       {
@@ -709,7 +709,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     conceptHeading: 'How Nigerian tax residency protects diaspora workers’ foreign salaries',
     conceptParagraphs: [
       'Nigerians in London, Houston, Toronto, or Dubai frequently ask whether Nigeria’s 2026 tax reforms suddenly allow NRS to tax their NHS nursing salary or Canadian tech paycheck when they send pounds/dollars back home to parents or a building contractor.',
-      'The rule stays clear: Nigeria taxes worldwide income on *Nigerian tax residents*, and taxes strictly Nigeria-derived income on *non-residents*. Remitting your own foreign after-tax savings into a Nigerian domiciliary or Naira account is a capital remittance, never Nigerian taxable earnings!',
+      'The rule stays clear: Nigeria taxes worldwide income on Nigerian tax residents, and taxes strictly Nigeria-derived income on non-residents. Remitting your own foreign after-tax savings into a Nigerian domiciliary or Naira account is a capital remittance, never Nigerian taxable earnings!',
     ],
     stepsHeading: 'How diaspora Nigerians avoid tax headaches on money sent home',
     steps: [
@@ -903,7 +903,7 @@ export const BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Verified official portals + Payment Proof Tracker inside RovaFlow',
     rovaParagraphs: [
-      'RovaFlow’s State Filing Guides (37 States) list the official verified portal links for every state in Nigeria so you never type the wrong website, and our Compliance Tracker distinguishes *Document Prepared → Approved → Submitted → Payment Completed*—storing every RRR and receipt permanently.',
+      'RovaFlow’s State Filing Guides (37 States) list the official verified portal links for every state in Nigeria so you never type the wrong website, and our Compliance Tracker distinguishes Document Prepared → Approved → Submitted → Payment Completed—storing every RRR and receipt permanently.',
       'And when you use RovaFlow’s optional Tax Filing Service (₦5,000 fee via Paystack), RovaFlow never tricks you: your ₦5,000 service fee is processed securely via Paystack, while official statutory remittances always go cleanly through government portal references.',
     ],
     faqs: [
