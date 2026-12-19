@@ -402,27 +402,56 @@ async function resolveUserByPhone(supabaseClient: any, fromNumber: string): Prom
   if (!cleanPhone) return null;
   const withPlus = `+${cleanPhone}`;
   const localPhone = cleanPhone.startsWith("234") ? `0${cleanPhone.slice(3)}` : cleanPhone;
+  const last10 = cleanPhone.slice(-10);
 
-  const { data: profile } = await supabaseClient
+  const candidateIds = new Set<string>();
+
+  const { data: profiles } = await supabaseClient
     .from("profiles")
-    .select("id")
-    .or(`phone.eq.${cleanPhone},phone.eq.${withPlus},phone.eq.${localPhone}`)
-    .limit(1)
-    .maybeSingle();
+    .select("id, phone, updated_at")
+    .or(`phone.eq.${cleanPhone},phone.eq.${withPlus},phone.eq.${localPhone},phone.ilike.%${last10}%`)
+    .limit(10);
 
-  if (profile?.id) return profile.id;
+  for (const p of profiles || []) {
+    if (p?.id) candidateIds.add(p.id);
+  }
 
-  const { data: biz } = await supabaseClient
+  const { data: bizRows } = await supabaseClient
     .from("business_profiles")
-    .select("user_id")
+    .select("user_id, business_phone, phone_number")
     .or(
       `business_phone.eq.${cleanPhone},business_phone.eq.${withPlus},business_phone.eq.${localPhone},` +
-      `phone_number.eq.${cleanPhone},phone_number.eq.${withPlus},phone_number.eq.${localPhone}`
+      `phone_number.eq.${cleanPhone},phone_number.eq.${withPlus},phone_number.eq.${localPhone},` +
+      `business_phone.ilike.%${last10}%,phone_number.ilike.%${last10}%`
     )
-    .limit(1)
-    .maybeSingle();
+    .limit(10);
 
-  return biz?.user_id || null;
+  for (const b of bizRows || []) {
+    if (b?.user_id) candidateIds.add(b.user_id);
+  }
+
+  const ids = Array.from(candidateIds);
+  if (ids.length === 0) return null;
+  if (ids.length === 1) return ids[0];
+
+  // Multiple accounts share this phone number: pick the active account with real data (employees/transactions/subscription)
+  const scored = await Promise.all(
+    ids.map(async (uid) => {
+      const [empRes, txRes, subRes] = await Promise.allSettled([
+        supabaseClient.from("employees").select("id", { count: "exact", head: true }).eq("user_id", uid),
+        supabaseClient.from("transactions").select("id", { count: "exact", head: true }).eq("user_id", uid),
+        supabaseClient.from("rova_subscriptions").select("plan, status").eq("user_id", uid).eq("status", "active").limit(1),
+      ]);
+      const empCount = empRes.status === "fulfilled" ? Number(empRes.value.count || 0) : 0;
+      const txCount = txRes.status === "fulfilled" ? Number(txRes.value.count || 0) : 0;
+      const hasSub = subRes.status === "fulfilled" && Array.isArray(subRes.value.data) && subRes.value.data.length > 0 ? 1 : 0;
+      return { uid, score: hasSub * 1000 + empCount * 50 + txCount };
+    })
+  );
+
+  scored.sort((a, b) => b.score - a.score);
+  console.log(`[WhatsApp Webhook] Multiple accounts matched phone ${fromNumber}; selected ${scored[0].uid} (score ${scored[0].score})`);
+  return scored[0].uid;
 }
 
 const BUSINESS_PLANS = new Set(["business_daily", "business_monthly", "enterprise"]);
