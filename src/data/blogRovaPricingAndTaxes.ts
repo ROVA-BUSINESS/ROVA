@@ -15,11 +15,11 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 19, 2026',
     readTime: '5 min read',
     directAnswer:
-      'RovaFlow keeps pricing simple and flexible for Nigerian businesses: **ROVA Basic** starts at **₦100/day or ₦3,000/month** for solo founders and small businesses, **ROVA Business** is **₦500/day or ₦15,000/month** for growing teams needing AI bank statement processing, WhatsApp AI, payroll, and multi-staff roles, and **ROVA Enterprise** offers custom pricing for multi-branch SMEs. Separately, **Managed Tax Filing** is an optional **₦5,000 one-time fee per filing** available on any plan—and paying it immediately unlocks **Personal Income Tax (PIT) Bank Statement Mode**.',
+      'RovaFlow keeps pricing simple and flexible for Nigerian businesses: ROVA Basic starts at ₦100/day or ₦3,000/month for solo founders and small businesses, ROVA Business is ₦500/day or ₦15,000/month for growing teams needing AI bank statement processing, WhatsApp AI, payroll, and multi-staff roles, and ROVA Enterprise offers custom pricing for multi-branch SMEs. Separately, Managed Tax Filing is an optional ₦5,000 one-time fee per filing available on any plan—and paying it immediately unlocks Personal Income Tax (PIT) Bank Statement Mode.',
     conceptHeading: 'Why RovaFlow separates software subscriptions from Managed Tax Filing',
     conceptParagraphs: [
       'Most Nigerian SMEs need daily bookkeeping, invoicing, inventory tracking, and tax-ready financial statements every single week, while formal tax filings happen monthly (VAT, WHT, PAYE) or annually (CIT, PIT, CAC Annual Returns). Bundling heavy accounting firm retainers into your software subscription would force small businesses to overpay every month.',
-      'By separating affordable daily/monthly software access from a flat **₦5,000 per filing** managed service add-on, you keep your books clean all year for as little as **₦100/day** and only pay for done-for-you filing preparation when you actually need a return submitted to FIRS / NRS, your State IRS, or CAC.',
+      'By separating affordable daily/monthly software access from a flat ₦5,000 per filing managed service add-on, you keep your books clean all year for as little as ₦100/day and only pay for done-for-you filing preparation when you actually need a return submitted to FIRS / NRS, your State IRS, or CAC.',
     ],
     stepsHeading: 'How to choose the right RovaFlow plan and tax filing option',
     steps: [
@@ -31,7 +31,7 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
       {
         title: '2. Upgrade to ROVA Business (₦500/day or ₦15,000/month) when you have staff or heavy bank statements',
         detail:
-          'Business includes everything in Basic plus **PDF & CSV AI Bank Statement processing**, counterparty transfer grouping, **WhatsApp AI bookkeeping & voice notes**, full **Payroll & HR** (automatic PAYE, 8%/10% Pension, NHF, NSITF, ITF, Lagos LIRS Form H1 CSV, and configurable state PAYE templates), and **multi-staff accounts with role-based permissions**—with zero extra charge for invited staff.',
+          'Business includes everything in Basic plus PDF & CSV AI Bank Statement processing, counterparty transfer grouping, WhatsApp AI bookkeeping & voice notes, full Payroll & HR (automatic PAYE, 8%/10% Pension, NHF, NSITF, ITF, Lagos LIRS Form H1 CSV, and configurable state PAYE templates), and multi-staff accounts with role-based permissions—with zero extra charge for invited staff.',
       },
       {
         title: '3. Pick Daily or Monthly billing to match your cash flow',
@@ -41,7 +41,7 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
       {
         title: '4. Add Managed Tax Filing (₦5,000 one-time per filing) whenever a deadline arrives',
         detail:
-          'From your Billing page, select the tax year and filing type (CIT, PIT, VAT Return, PAYE/PIT Return, WHT, or CAC Annual Return) and pay **₦5,000** securely via Paystack. You do not need to upgrade your subscription to use Managed Tax Filing, and Enterprise clients receive dedicated advisor support.',
+          'From your Billing page, select the tax year and filing type (CIT, PIT, VAT Return, PAYE/PIT Return, WHT, or CAC Annual Return) and pay ₦5,000 securely via Paystack. You do not need to upgrade your subscription to use Managed Tax Filing, and Enterprise clients receive dedicated advisor support.',
       },
     ],
     exampleHeading: 'RovaFlow subscription & tax filing pricing at a glance',
@@ -79,8 +79,8 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'Why RovaFlow is the easiest tax filing tool in Nigeria—with transparent Paystack billing',
     rovaParagraphs: [
-      'RovaFlow is built to be the **easiest tax filing tool in Nigeria** because your taxes are prepared automatically as you run your business. Our **automated financial statement engine** turns your daily sales, expenses, receipt scans, voice notes, WhatsApp AI logs, Gmail bank alerts, and AI-processed PDF/CSV bank statements into audit-ready **Profit & Loss, Balance Sheet, Cash Flow, Trial Balance, and General Ledger** reports—so you never scramble to rebuild spreadsheets before a deadline.',
-      'Every subscription and **₦5,000 Managed Tax Filing** payment is processed securely through Paystack (RovaFlow never stores your card details), with every receipt and filing reference tracked in **Billing & Payments**. Start with **ROVA Basic** from ₦100/day and experience stress-free Nigerian tax compliance.',
+      'RovaFlow is built to be the easiest tax filing tool in Nigeria because your taxes are prepared automatically as you run your business. Our automated financial statement engine turns your daily sales, expenses, receipt scans, voice notes, WhatsApp AI logs, Gmail bank alerts, and AI-processed PDF/CSV bank statements into audit-ready Profit & Loss, Balance Sheet, Cash Flow, Trial Balance, and General Ledger reports—so you never scramble to rebuild spreadsheets before a deadline.',
+      'Every subscription and ₦5,000 Managed Tax Filing payment is processed securely through Paystack (RovaFlow never stores your card details), with every receipt and filing reference tracked in Billing & Payments. Start with ROVA Basic from ₦100/day and experience stress-free Nigerian tax compliance.',
     ],
     faqs: [
       {
@@ -101,7 +101,7 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
       {
         question: 'What happens immediately after I pay the ₦5,000 Managed Tax Filing fee?',
         answer:
-          'Your payment receipt and filing reference are logged in Billing, our tax filing workflow is initiated for your chosen tax year and filing type, and **Personal Income Tax (PIT) Bank Statement Mode** is unlocked immediately.',
+          'Your payment receipt and filing reference are logged in Billing, our tax filing workflow is initiated for your chosen tax year and filing type, and Personal Income Tax (PIT) Bank Statement Mode is unlocked immediately.',
       },
     ],
   },
@@ -120,48 +120,48 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
     lastUpdated: 'December 19, 2026',
     readTime: '6 min read',
     directAnswer:
-      'RovaFlow is built to be the **easiest tax filing tool in Nigeria**, combining an **automated financial statement engine** with support for **all major Nigerian federal, state, and statutory taxes** in one place: **Company Income Tax (CIT)** under Nigeria Tax Act 2025 rules, **Personal Income Tax (PIT)** with isolated PIT Bank Statement Mode, **PAYE** (including Lagos LIRS monthly schedules, Form H1 CSV, and a configurable mapper for all 36 states + FCT), **VAT**, **Withholding Tax (WHT)**, **Capital Gains Tax (CGT)**, **Stamp Duty**, **Presumptive Tax & 3-Year TCC readiness**, **statutory payroll remittances (Pension, NHF, NSITF, ITF)**, and **CAC Annual Returns (BN, RC, IT)**.',
+      'RovaFlow is built to be the easiest tax filing tool in Nigeria, combining an automated financial statement engine with support for all major Nigerian federal, state, and statutory taxes in one place: Company Income Tax (CIT) under Nigeria Tax Act 2025 rules, Personal Income Tax (PIT) with isolated PIT Bank Statement Mode, PAYE (including Lagos LIRS monthly schedules, Form H1 CSV, and a configurable mapper for all 36 states + FCT), VAT, Withholding Tax (WHT), Capital Gains Tax (CGT), Stamp Duty, Presumptive Tax & 3-Year TCC readiness, statutory payroll remittances (Pension, NHF, NSITF, ITF), and CAC Annual Returns (BN, RC, IT).',
     conceptHeading: 'Why RovaFlow is the easiest tax filing tool in Nigeria',
     conceptParagraphs: [
-      'Filing taxes in Nigeria is usually painful because compliance is split across multiple authorities (**FIRS / Nigeria Revenue Service (NRS)** for CIT, VAT, and corporate WHT; **36 State IRS + FCT-IRS** for PIT, PAYE, and individual WHT; **Pension, NHF, NSITF & ITF** agencies; and **CAC** for annual returns) while most small businesses are stuck sorting messy bank alerts and paper notebooks.',
-      'RovaFlow eliminates the hardest part of tax filing with its **automated financial statement engine** and AI capture tools. Record transactions via **AI PDF/CSV Bank Statement processing** (including password-protected bank PDFs and counterparty transfer grouping), **WhatsApp AI**, **voice-to-speech dictation**, **receipt photo scanning**, **Gmail bank alert forwarding**, or **Mono open banking sync**. RovaFlow automatically builds your double-entry **Profit & Loss, Balance Sheet, Cash Flow, General Ledger, Trial Balance, and Financial Notes**, flags tax savings with our **Tax Intelligence & Savings Finder**, and feeds clean, verified figures straight into your tax wizards and filing schedules—zero manual spreadsheet rebuilding.',
+      'Filing taxes in Nigeria is usually painful because compliance is split across multiple authorities (FIRS / Nigeria Revenue Service (NRS) for CIT, VAT, and corporate WHT; 36 State IRS + FCT-IRS for PIT, PAYE, and individual WHT; Pension, NHF, NSITF & ITF agencies; and CAC for annual returns) while most small businesses are stuck sorting messy bank alerts and paper notebooks.',
+      'RovaFlow eliminates the hardest part of tax filing with its automated financial statement engine and AI capture tools. Record transactions via AI PDF/CSV Bank Statement processing (including password-protected bank PDFs and counterparty transfer grouping), WhatsApp AI, voice-to-speech dictation, receipt photo scanning, Gmail bank alert forwarding, or Mono open banking sync. RovaFlow automatically builds your double-entry Profit & Loss, Balance Sheet, Cash Flow, General Ledger, Trial Balance, and Financial Notes, flags tax savings with our Tax Intelligence & Savings Finder, and feeds clean, verified figures straight into your tax wizards and filing schedules—zero manual spreadsheet rebuilding.',
     ],
     stepsHeading: 'Breakdown of the Nigerian taxes & filings supported inside RovaFlow',
     steps: [
       {
         title: '1. Company Income Tax (CIT) — Federal (FIRS / NRS)',
         detail:
-          'RovaFlow’s **CIT Wizard** applies the **Nigeria Tax Act (NTA) 2025** small-company rules directly to your Profit & Loss statement, helping Limited Liability Companies (RC) check exemption thresholds, compute assessable profit, prepare annual returns, and request optional ₦5,000 Managed Tax Filing.',
+          'RovaFlow’s CIT Wizard applies the Nigeria Tax Act (NTA) 2025 small-company rules directly to your Profit & Loss statement, helping Limited Liability Companies (RC) check exemption thresholds, compute assessable profit, prepare annual returns, and request optional ₦5,000 Managed Tax Filing.',
       },
       {
         title: '2. Personal Income Tax (PIT) & Isolated PIT Bank Statement Mode — State IRS',
         detail:
-          'Built for sole proprietors, freelancers, and Business Name (BN) owners. RovaFlow provides PIT self-assessment computations, state-by-state guides across all 37 jurisdictions, and an isolated **PIT Bank Statement Mode** to separate personal vs. taxable business inflows cleanly.',
+          'Built for sole proprietors, freelancers, and Business Name (BN) owners. RovaFlow provides PIT self-assessment computations, state-by-state guides across all 37 jurisdictions, and an isolated PIT Bank Statement Mode to separate personal vs. taxable business inflows cleanly.',
       },
       {
         title: '3. PAYE & Statutory Payroll Remittances (Pension, NHF, NSITF, ITF)',
         detail:
-          'On ROVA Business & Enterprise, running monthly payroll automatically computes **PAYE**, **Pension (8% employee / 10% employer)**, **NHF**, **NSITF**, and **ITF** schedules. Generate **Lagos LIRS monthly PAYE & Annual Form H1 CSV** exports in one click, or map columns for any other Nigerian state IRS.',
+          'On ROVA Business & Enterprise, running monthly payroll automatically computes PAYE, Pension (8% employee / 10% employer), NHF, NSITF, and ITF schedules. Generate Lagos LIRS monthly PAYE & Annual Form H1 CSV exports in one click, or map columns for any other Nigerian state IRS.',
       },
       {
         title: '4. Monthly VAT & Withholding Tax (WHT) Schedules',
         detail:
-          'Track output VAT on invoices and input VAT on expenses, generate monthly **VAT** and **WHT** schedules for vendors and contractors, and stay ahead of the 21st-of-the-month filing window with built-in compliance reminders.',
+          'Track output VAT on invoices and input VAT on expenses, generate monthly VAT and WHT schedules for vendors and contractors, and stay ahead of the 21st-of-the-month filing window with built-in compliance reminders.',
       },
       {
         title: '5. Capital Gains Tax (CGT), Stamp Duty, Presumptive Tax & 3-Year TCC Readiness',
         detail:
-          'Use dedicated calculators for **Capital Gains Tax** on asset disposals and **Stamp Duty** on dutiable agreements, track **Presumptive Tax** for micro-enterprises, and maintain clean 3-year records so applying for a **Tax Clearance Certificate (TCC)** is stress-free.',
+          'Use dedicated calculators for Capital Gains Tax on asset disposals and Stamp Duty on dutiable agreements, track Presumptive Tax for micro-enterprises, and maintain clean 3-year records so applying for a Tax Clearance Certificate (TCC) is stress-free.',
       },
       {
         title: '6. CAC Annual Returns Prep (BN, RC, IT)',
         detail:
-          'Track your Corporate Affairs Commission annual filing status for **Business Names (BN)**, **Limited Companies (RC)**, and **Incorporated Trustees (IT)** alongside your tax calendar so your business stays "Active" on the CAC portal and avoids late-filing penalties.',
+          'Track your Corporate Affairs Commission annual filing status for Business Names (BN), Limited Companies (RC), and Incorporated Trustees (IT) alongside your tax calendar so your business stays "Active" on the CAC portal and avoids late-filing penalties.',
       },
       {
         title: '7. Automated Financial Statement Engine, Tax Savings Finder & Compliance Tracker',
         detail:
-          'Filing CIT or PIT requires accurate financial statements. RovaFlow automatically generates your **Profit & Loss, Balance Sheet, Cash Flow Statement, General Ledger, Trial Balance, and Changes in Equity**, exports clean Excel (`.xlsx`) and CSV workbooks, runs **Tax Intelligence & Savings Finder** to surface allowable business deductions, and tracks every filing and payment deadline in one **Compliance Filing & Payment Tracker**.',
+          'Filing CIT or PIT requires accurate financial statements. RovaFlow automatically generates your Profit & Loss, Balance Sheet, Cash Flow Statement, General Ledger, Trial Balance, and Changes in Equity, exports clean Excel (.xlsx) and CSV workbooks, runs Tax Intelligence & Savings Finder to surface allowable business deductions, and tracks every filing and payment deadline in one Compliance Filing & Payment Tracker.',
       },
     ],
     exampleHeading: 'Summary of Nigerian taxes & statutory obligations RovaFlow covers',
@@ -214,8 +214,8 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
     ],
     rovaHeading: 'File DIY with RovaFlow schedules—or let our team handle it for ₦5,000',
     rovaParagraphs: [
-      'Every RovaFlow plan (starting at **₦100/day** on Basic) includes our core tax calculators, compliance filing tracker, and state-by-state guides for all 36 states + FCT. Growing teams on **ROVA Business** unlock full automated PAYE, Pension, NHF, NSITF, ITF, and Lagos LIRS Form H1 exports.',
-      'Want help submitting any return? Request **Managed Tax Filing** directly from Billing for a flat **₦5,000 one-time fee per filing** covering CIT, PIT, VAT, PAYE, WHT, or CAC Annual Returns.',
+      'Every RovaFlow plan (starting at ₦100/day on Basic) includes our core tax calculators, compliance filing tracker, and state-by-state guides for all 36 states + FCT. Growing teams on ROVA Business unlock full automated PAYE, Pension, NHF, NSITF, ITF, and Lagos LIRS Form H1 exports.',
+      'Want help submitting any return? Request Managed Tax Filing directly from Billing for a flat ₦5,000 one-time fee per filing covering CIT, PIT, VAT, PAYE, WHT, or CAC Annual Returns.',
     ],
     faqs: [
       {
@@ -236,7 +236,7 @@ export const BLOG_ROVA_PRICING_AND_TAXES_ARTICLES: BlogArticleDef[] = [
       {
         question: 'Do I need ROVA Business for VAT, WHT, CIT, and PIT tools?',
         answer:
-          'No. CIT Wizard, PIT self-assessment, monthly VAT & WHT schedules, CGT & Stamp Duty calculators, Presumptive Tax, TCC readiness, and CAC annual return prep are all included on **ROVA Basic** (₦100/day or ₦3,000/month). Payroll-linked PAYE, Pension, NHF, NSITF, ITF, and LIRS Form H1 CSV are included on **ROVA Business**.',
+          'No. CIT Wizard, PIT self-assessment, monthly VAT & WHT schedules, CGT & Stamp Duty calculators, Presumptive Tax, TCC readiness, and CAC annual return prep are all included on ROVA Basic (₦100/day or ₦3,000/month). Payroll-linked PAYE, Pension, NHF, NSITF, ITF, and LIRS Form H1 CSV are included on ROVA Business.',
       },
     ],
   },
