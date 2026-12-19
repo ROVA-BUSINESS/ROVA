@@ -23,6 +23,7 @@ import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
 import TccReadinessModal from '../components/tax/TccReadinessModal';
 import StateTaxGuideModal from '../components/tax/StateTaxGuideModal';
 import TaxFilingPortalTab from '../components/tax/TaxFilingPortalTab';
+import { openTaxPortalSideBySide } from '../lib/taxPortalLauncher';
 import type { FilingGuideCategory } from '../config/stateTaxDirectory';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
@@ -918,6 +919,21 @@ export default function TaxPage() {
               >
                 {showSavingsFinder ? 'Hide Tax Savings' : `Tax Savings (${taxSavingsReport.opportunities.length})`}
               </button>
+
+              <button
+                type="button"
+                onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  padding: '10px 14px', borderRadius: 12,
+                  background: colors.pillBg,
+                  color: colors.textPrimary,
+                  border: colors.pillBorder,
+                  fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
+                }}
+              >
+                Open TaxPro-Max Side-by-Side <ArrowUpRight size={13} />
+              </button>
             </div>
           </div>
 
@@ -1148,9 +1164,12 @@ export default function TaxPage() {
                 Auto-pulls Output VAT from your invoices minus credit notes, offsets Input VAT on purchases, exports FIRS VAT CSV, and saves to Tax Records.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowVatModal(true)}>
                 Open Monthly VAT Return
+              </Button>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+                Open TaxPro-Max Side-by-Side
               </Button>
             </div>
           </div>
@@ -1176,9 +1195,12 @@ export default function TaxPage() {
                 Pulls vendor bills &amp; contractor payments using 2024 WHT Regs / NTA 2025 rates, exports FIRS/State IRS WHT CSV, and logs to Tax Records.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowWhtModal(true)}>
                 Open WHT Schedule
+              </Button>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+                Open TaxPro-Max Side-by-Side
               </Button>
             </div>
           </div>
@@ -1204,9 +1226,12 @@ export default function TaxPage() {
                 Auto-fills from disposed Fixed Assets or manual sales (property, equipment, shares, crypto), checks exemptions, computes 10% CGT &amp; exports CSV.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCgtModal(true)}>
                 Open CGT Calculator
+              </Button>
+              <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+                Open TaxPro-Max Side-by-Side
               </Button>
             </div>
           </div>
@@ -1288,6 +1313,23 @@ export default function TaxPage() {
               <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={() => handleExportPayeTemplate('monthly')}>
                 Generic PAYE CSV
               </Button>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<ArrowUpRight size={13} />}
+                onClick={() => {
+                  const urls: Record<string, string> = {
+                    LAGOS: 'https://etax.lirs.net',
+                    KANO: 'https://kirs.gov.ng',
+                    FCT: 'https://fctirs.gov.ng',
+                    RIVERS: 'https://rivtamis.riversbirs.gov.ng',
+                    OGUN: 'https://ogirs.ogunstate.gov.ng',
+                  };
+                  openTaxPortalSideBySide(urls[payeExportState] || 'https://etax.lirs.net');
+                }}
+              >
+                Open {payeExportState} Portal Side-by-Side
+              </Button>
             </div>
 
             {/* Inline 3-Step Upload Guide for Non-Accountant Founders */}
@@ -1366,9 +1408,12 @@ export default function TaxPage() {
                 Calculate stamp duty on leases, contracts, share capital, and auto-estimate ₦50 EMTL across your bank transfers.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowStampModal(true)}>
                 Open Stamp Duty Calculator
+              </Button>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://www.stampduty.gov.ng')}>
+                Open stampduty.gov.ng Side-by-Side
               </Button>
             </div>
           </div>
@@ -1394,9 +1439,12 @@ export default function TaxPage() {
                 Simplified turnover-based assessment for micro-businesses &amp; sole traders without full audited accounts.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowPresumptiveModal(true)}>
                 Open Presumptive Tax Estimator
+              </Button>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => setTaxView('portal')}>
+                Open State Portal Side-by-Side
               </Button>
             </div>
           </div>
@@ -1422,9 +1470,12 @@ export default function TaxPage() {
                 Keep your BN/RC status ACTIVE. Auto-generates your CAC financial summary &amp; filing checklist for post.cac.gov.ng.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCacModal(true)}>
                 Prepare CAC Annual Return
+              </Button>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://post.cac.gov.ng')}>
+                Open CAC Portal Side-by-Side
               </Button>
             </div>
           </div>
@@ -1450,9 +1501,12 @@ export default function TaxPage() {
                 Check your 3-year PIT or CIT compliance status, verify missing years, and export your TCC readiness pack.
               </p>
             </div>
-            <div>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               <Button variant="secondary" size="sm" icon={<CheckCircle size={13} />} onClick={() => setShowTccModal(true)}>
                 Check TCC Readiness
+              </Button>
+              <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+                Open TaxPro-Max Side-by-Side
               </Button>
             </div>
           </div>
