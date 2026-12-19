@@ -58,8 +58,7 @@ export default async function handler(req, res) {
       const { data: subs, error: subError } = await supabase
         .from('push_subscriptions')
         .select('*')
-        .eq('user_id', userId)
-        .neq('is_active', false);
+        .eq('user_id', userId);
 
       if (subError) {
         return res.status(500).json({ success: false, error: subError.message });
@@ -116,8 +115,7 @@ export default async function handler(req, res) {
       const { data: subs, error: queryErr } = await supabase
         .from('push_subscriptions')
         .select('*')
-        .eq('reminder_enabled', true)
-        .neq('is_active', false);
+        .eq('reminder_enabled', true);
 
       if (queryErr) throw queryErr;
 
