@@ -104,7 +104,8 @@ const STATIC_PORTALS: TaxPortalOption[] = [
     id: 'cac_returns',
     label: 'CAC Annual Returns',
     authority: 'Corporate Affairs Commission',
-    url: 'https://pre.cac.gov.ng',
+    url: 'https://post.cac.gov.ng',
+    secondaryLinks: [{ label: 'CAC Pre-Incorporation', url: 'https://pre.cac.gov.ng' }],
     taxTypes: 'Annual Returns for Business Names (BN), Companies (RC) & Trustees (IT)',
     deadline: 'Annually (keeps your CAC status "Active" and avoids late penalties)',
     steps: [

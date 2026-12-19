@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
-import { Download, Save, ExternalLink, Building2, AlertTriangle } from 'lucide-react';
+import { Download, Save, ExternalLink, AlertTriangle, PanelRightOpen } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { supabase, type Transaction } from '../../lib/supabase';
 import { formatCurrency } from '../../lib/format';
 import { exportToCSV } from '../../lib/export';
+import { openTaxPortalSideBySide } from '../../lib/taxPortalLauncher';
 
 interface CacAnnualReturnsModalProps {
   open: boolean;
@@ -252,16 +253,27 @@ export default function CacAnnualReturnsModal({
             <span style={{ color: 'var(--text-muted)' }}>
               Estimated statutory CAC filing fee (on-time): <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(estimatedCacFee)}</strong>
             </span>
-            <a
-              href="https://post.cac.gov.ng"
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--accent-light)', fontWeight: 700, textDecoration: 'none' }}
+            <button
+              type="button"
+              onClick={() => openTaxPortalSideBySide('https://post.cac.gov.ng')}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '7px 12px',
+                borderRadius: 9,
+                background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                color: '#ffffff',
+                border: 'none',
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
             >
-              <Building2 size={13} />
-              Open CAC Post-Incorporation Portal
+              <PanelRightOpen size={13} />
+              Open CAC Portal Side-by-Side
               <ExternalLink size={12} />
-            </a>
+            </button>
           </div>
         </div>
 

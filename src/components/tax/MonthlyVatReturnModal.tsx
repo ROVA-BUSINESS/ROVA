@@ -3,6 +3,7 @@ import { Download, Plus, Trash2, CheckCircle2, FileSpreadsheet } from 'lucide-re
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatCurrency } from '../../lib/format';
+import { openTaxPortalSideBySide } from '../../lib/taxPortalLauncher';
 import { exportToCSV } from '../../lib/export';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -410,9 +411,14 @@ export default function MonthlyVatReturnModal({ open, onClose, onSaved }: Props)
 
         {/* Actions */}
         <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, paddingTop: 10, borderTop: '1px solid var(--bg-border)' }}>
-          <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportCsv}>
-            Export FIRS VAT Schedule (CSV)
-          </Button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportCsv}>
+              Export FIRS VAT Schedule (CSV)
+            </Button>
+            <Button variant="secondary" onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
+              Open TaxPro-Max Side-by-Side ↗
+            </Button>
+          </div>
           <div style={{ display: 'flex', gap: 8 }}>
             <Button variant="secondary" onClick={onClose}>Close</Button>
             <Button variant="primary" icon={<FileSpreadsheet size={14} />} loading={saving} onClick={() => void handleSaveTaxRecord()}>

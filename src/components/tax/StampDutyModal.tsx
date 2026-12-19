@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Download, Save, ExternalLink, Stamp } from 'lucide-react';
+import { Download, Save, ExternalLink, PanelRightOpen } from 'lucide-react';
+import { openTaxPortalSideBySide } from '../../lib/taxPortalLauncher';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { supabase, type Transaction } from '../../lib/supabase';
@@ -228,20 +229,20 @@ export default function StampDutyModal({ open, onClose, userId, transactions, on
               {formatCurrency(calculatedDuty)}
             </div>
           </div>
-          <a
-            href="https://www.stampduty.gov.ng"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
+            onClick={() => openTaxPortalSideBySide('https://www.stampduty.gov.ng')}
             style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 12px',
-              borderRadius: 10, border: '1px solid var(--bg-border)', background: 'var(--bg-card)',
-              color: 'var(--text-primary)', fontSize: 12, fontWeight: 600, textDecoration: 'none',
+              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
+              borderRadius: 10, border: 'none',
+              background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+              color: '#ffffff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
             }}
           >
-            <Stamp size={13} />
-            Open stampduty.gov.ng
+            <PanelRightOpen size={13} />
+            Open stampduty.gov.ng Side-by-Side
             <ExternalLink size={12} />
-          </a>
+          </button>
         </div>
 
         {error && <div style={{ fontSize: 12.5, color: 'var(--error)' }}>{error}</div>}
