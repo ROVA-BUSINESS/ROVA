@@ -33,7 +33,7 @@ const NGN_TAX_TYPES = [
   {
     value: 'VAT',
     name: 'Value Added Tax',
-    short: 'VAT — 7.5%',
+    short: 'VAT (7.5%)',
     description: 'Charged on goods and services supplied in Nigeria. Businesses with annual turnover ≥ ₦25M must register for VAT. File monthly returns by 21st of the following month.',
     rate: '7.5%',
     authority: 'NRS',
@@ -42,7 +42,7 @@ const NGN_TAX_TYPES = [
   {
     value: 'PIT',
     name: 'Personal Income Tax (PAYE)',
-    short: 'PIT / PAYE — Progressive 7–24%',
+    short: 'PIT / PAYE (Progressive 7–24%)',
     description: 'Tax on individuals and employees. Employers must deduct PAYE from employee salaries and remit monthly. Rate is progressive: 7% on first ₦300k up to 24% above ₦3.2M.',
     rate: 'Progressive 7–24%',
     authority: 'SIRS / FIRS',
@@ -51,7 +51,7 @@ const NGN_TAX_TYPES = [
   {
     value: 'CIT',
     name: 'Company Income Tax',
-    short: 'CIT — 0% / 27.5% + 4% Dev Levy',
+    short: 'CIT (0% / 27.5% + 4% Dev Levy)',
     description: 'Tax on company profits under NTA 2025. Qualifying small companies (turnover ≤ ₦100M and gross fixed assets ≤ ₦250M, excluding professional firms) pay 0%. Standard companies pay 27.5% CIT + 4% Harmonized Development Levy. File annually within 6 months of year-end.',
     rate: '0% / 27.5% + 4% Levy',
     authority: 'NRS',
@@ -60,7 +60,7 @@ const NGN_TAX_TYPES = [
   {
     value: 'WHT',
     name: 'Withholding Tax',
-    short: 'WHT — 5–10%',
+    short: 'WHT (5–10%)',
     description: 'Deducted at source when making payments to suppliers/contractors. 5% on rent, 10% on dividends/interest/royalties, 5–10% on contracts. Remit by 21st of following month.',
     rate: '5–10%',
     authority: 'FIRS / SIRS',
@@ -69,7 +69,7 @@ const NGN_TAX_TYPES = [
   {
     value: 'CGT',
     name: 'Capital Gains Tax',
-    short: 'CGT — 10%',
+    short: 'CGT (10%)',
     description: 'Charged at 10% on gains from disposal of capital assets including land, buildings, and shares. File and pay within 30 days of asset disposal.',
     rate: '10%',
     authority: 'NRS',
@@ -167,8 +167,8 @@ export default function TaxPage() {
     const clean = (label || '').replace(/\s+/g, ' ').trim().slice(0, 60);
     setComingSoonNotice(
       clean
-        ? `${clean} — Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.`
-        : 'Coming Out 2027 — ROVA Tax Filing & Compliance tools are launching in 2027.'
+        ? `${clean}: Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.`
+        : 'Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.'
     );
   }
 
@@ -422,8 +422,8 @@ export default function TaxPage() {
           const label = (interactive.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60);
           setComingSoonNotice(
             label
-              ? `${label} — Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.`
-              : 'Coming Out 2027 — ROVA Tax Filing & Compliance tools are launching in 2027.'
+              ? `${label}: Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.`
+              : 'Coming Out 2027. ROVA Tax Filing & Compliance tools are launching in 2027.'
           );
         }
       }}
@@ -448,8 +448,8 @@ export default function TaxPage() {
         >
           <span>
             {isComingSoonGated
-              ? 'Previewing Public "Coming Out 2027" Gate — all other accounts currently see Coming Out 2027 on Tax Hub.'
-              : 'Admin Mode Unlocked (davidomoniyi33@gmail.com) — all other accounts see "Coming Out 2027".'}
+              ? 'Previewing Public "Coming Out 2027" Gate: all other accounts currently see Coming Out 2027 on Tax Hub.'
+              : 'Admin Mode Unlocked (davidomoniyi33@gmail.com): all other accounts see "Coming Out 2027".'}
           </span>
           <button
             type="button"
@@ -569,7 +569,7 @@ export default function TaxPage() {
               lineHeight: 1.55,
               fontWeight: 500,
             }}>
-              Nigeria Tax Act 2025 (NTA 2025) &amp; NRS self-filing compliance — calculate, track, and file all in one place.
+              Nigeria Tax Act 2025 (NTA 2025) &amp; NRS self-filing compliance: calculate, track, and file all in one place.
             </p>
           </div>
 
@@ -1125,7 +1125,7 @@ export default function TaxPage() {
           }}>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Capital Gains Tax (CGT — 10%)</strong>
+                <strong style={{ fontSize: 15, color: colors.textPrimary }}>Capital Gains Tax (CGT 10%)</strong>
                 <span style={{ padding: '2px 8px', borderRadius: 10, fontSize: 10.5, fontWeight: 700, background: colors.pillBg, color: colors.textSecondary }}>Asset Disposals</span>
               </div>
               <p style={{ fontSize: 12.5, color: colors.textSecondary, margin: 0, lineHeight: 1.5 }}>
@@ -1175,11 +1175,11 @@ export default function TaxPage() {
                   fontWeight: 600,
                 }}
               >
-                <option value="LAGOS">Lagos State (LIRS — Official e-Tax CSV)</option>
-                <option value="KANO">Kano State (KIRS — ROVA Standard CSV)</option>
-                <option value="FCT">Abuja FCT (FCT-IRS — ROVA Standard CSV)</option>
-                <option value="RIVERS">Rivers State (RIRS — ROVA Standard CSV)</option>
-                <option value="OGUN">Ogun State (OGIRS — ROVA Standard CSV)</option>
+                <option value="LAGOS">Lagos State (LIRS: Official e-Tax CSV)</option>
+                <option value="KANO">Kano State (KIRS: ROVA Standard CSV)</option>
+                <option value="FCT">Abuja FCT (FCT-IRS: ROVA Standard CSV)</option>
+                <option value="RIVERS">Rivers State (RIRS: ROVA Standard CSV)</option>
+                <option value="OGUN">Ogun State (OGIRS: ROVA Standard CSV)</option>
               </select>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1484,7 +1484,7 @@ export default function TaxPage() {
                             {taxInfo?.name || r.tax_type}
                           </div>
                           <div style={{ fontSize: 11.5, color: colors.textMuted, marginTop: 2 }}>
-                            {formatDate(r.period_start)} — {formatDate(r.period_end)}
+                            {formatDate(r.period_start)} to {formatDate(r.period_end)}
                             {taxInfo && <span style={{ marginLeft: 6, color: colors.purpleText }}>· {taxInfo.rate} · {taxInfo.authority}</span>}
                           </div>
                         </td>
@@ -1495,7 +1495,7 @@ export default function TaxPage() {
                           {formatCurrency(r.calculated_tax)}
                         </td>
                         <td style={{ padding: '16px 16px', fontSize: 12.5, color: r.due_date && new Date(r.due_date) < new Date() && r.status !== 'paid' ? colors.redText : colors.textSecondary }}>
-                          {r.due_date ? formatDate(r.due_date) : '—'}
+                          {r.due_date ? formatDate(r.due_date) : 'N/A'}
                         </td>
                         <td style={{ padding: '16px 16px' }}>
                           <span style={{
@@ -1564,7 +1564,7 @@ export default function TaxPage() {
                       <div>
                         <div style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary }}>{taxInfo?.name || r.tax_type}</div>
                         <div style={{ fontSize: 11.5, color: colors.textMuted, marginTop: 2 }}>
-                          {formatDate(r.period_start)} — {formatDate(r.period_end)}
+                          {formatDate(r.period_start)} to {formatDate(r.period_end)}
                         </div>
                       </div>
                       <span style={{
@@ -1661,7 +1661,7 @@ export default function TaxPage() {
           </div>
 
           <Input
-            label={`Gross Income (₦) — leave blank to use ${formatCurrency(totalIncome)}`}
+            label={`Gross Income (₦) - leave blank to use ${formatCurrency(totalIncome)}`}
             type="number" min="0" step="0.01"
             placeholder={String(totalIncome)}
             value={form.gross_income}
