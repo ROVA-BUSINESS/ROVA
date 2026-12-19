@@ -709,6 +709,7 @@ export default function TaxPage() {
             isDark={isDark}
             businessName={profile?.business_name || profile?.full_name || ''}
             tin={(profile as any)?.tin || (profile as any)?.tax_id || ''}
+            defaultState={(profile as any)?.state || ''}
             totalIncome={totalIncome}
             totalExpenses={totalExpense}
             netProfit={netProfit}

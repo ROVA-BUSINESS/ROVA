@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Check,
   Copy,
@@ -10,46 +10,79 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { formatCurrency } from '../../lib/format';
+import { ALL_STATE_TAX_DIRECTORY } from '../../config/stateTaxDirectory';
 
 interface TaxPortalOption {
   id: string;
   label: string;
   authority: string;
   url: string;
-  secondaryUrl?: { label: string; url: string };
+  secondaryLinks?: Array<{ label: string; url: string }>;
   taxTypes: string;
   deadline: string;
   steps: string[];
+  usesStateSelector?: boolean;
 }
 
-const TAX_PORTALS: TaxPortalOption[] = [
+const STATIC_PORTALS: TaxPortalOption[] = [
   {
-    id: 'nrs_taxpromax',
-    label: 'NRS / TaxPro-Max',
+    id: 'cit_nrs',
+    label: 'CIT & Dev Levy (NRS)',
     authority: 'Nigeria Revenue Service (FIRS / NRS)',
     url: 'https://taxpromax.firs.gov.ng',
-    secondaryUrl: { label: 'Open nrs.gov.ng', url: 'https://nrs.gov.ng' },
-    taxTypes: 'CIT, Monthly VAT, Corporate WHT & Development Levy',
-    deadline: 'VAT/WHT: 21st monthly · CIT: 6 months after year-end',
+    secondaryLinks: [{ label: 'Open nrs.gov.ng', url: 'https://nrs.gov.ng' }],
+    taxTypes: 'Company Income Tax (CIT — NTA 2025) & Harmonized Development Levy',
+    deadline: 'Within 6 months after financial year-end (June 30 for Dec year-end)',
     steps: [
-      'Click "Launch Side-by-Side" to open TaxPro-Max right next to your RovaFlow numbers.',
-      'Sign in with your Corporate TIN and password, then select "Taxes Due" or "File Returns".',
-      'Copy your Turnover, Allowable Expenses, and Assessable Profit from the left panel and paste directly into the form.',
-      'Submit the return, download the Assessment / RRR slip, and record the payment in RovaFlow Tax Records.',
+      'Click "Launch Portal Side-by-Side" to open TaxPro-Max beside your RovaFlow figures.',
+      'Sign in with your Corporate TIN and navigate to Taxes Due → Company Income Tax (CIT).',
+      'Copy your Turnover, Recorded Expenses, and Net/Assessable Profit from the left panel into the return.',
+      'Upload your RovaFlow Financial Statements (from Reports Hub), submit, and save the Assessment/RRR.',
     ],
   },
   {
-    id: 'lirs_etax',
-    label: 'Lagos LIRS e-Tax',
-    authority: 'Lagos State Internal Revenue Service',
-    url: 'https://etax.lirs.net',
-    taxTypes: 'Monthly PAYE, Annual Form H1 & Personal Income Tax (PIT)',
-    deadline: 'Monthly PAYE: 10th · Form H1: Jan 31 · PIT: Mar 31',
+    id: 'vat_wht_nrs',
+    label: 'VAT & WHT (TaxPro-Max)',
+    authority: 'Nigeria Revenue Service (FIRS / NRS)',
+    url: 'https://taxpromax.firs.gov.ng',
+    secondaryLinks: [{ label: 'Open nrs.gov.ng', url: 'https://nrs.gov.ng' }],
+    taxTypes: 'Monthly Value Added Tax (7.5% VAT) & Corporate Withholding Tax (WHT)',
+    deadline: 'On or before the 21st of every following month',
     steps: [
-      'Click "Launch Side-by-Side" to open etax.lirs.net beside RovaFlow.',
-      'Log in with your Corporate Payer ID (C-xxxxxxx) or Individual Payer ID (N-xxxxxxx).',
-      'For PAYE / Form H1, upload the LIRS CSV exported from RovaFlow Payroll or paste your PIT income figures from the left.',
-      'Generate your bill reference, complete payment, and log your receipt for 3-Year TCC readiness.',
+      'Click "Launch Portal Side-by-Side" to open TaxPro-Max right next to RovaFlow.',
+      'Choose "Taxes Due → VAT" or "Withholding Tax Schedule" for the current filing month.',
+      'Enter your sales/output VAT and allowable input VAT (or upload your RovaFlow WHT CSV schedule).',
+      'Generate your Remita RRR, pay via bank/transfer, and mark the record Paid in RovaFlow.',
+    ],
+  },
+  {
+    id: 'state_irs',
+    label: 'State IRS (PIT & PAYE)',
+    authority: 'All 36 States + FCT-IRS',
+    url: 'https://etax.lirs.net',
+    taxTypes: 'Personal Income Tax (PIT), Monthly PAYE, Annual Form H1 & Individual WHT',
+    deadline: 'Monthly PAYE: 10th · Annual Form H1: Jan 31 · PIT Self-Assessment: Mar 31',
+    usesStateSelector: true,
+    steps: [
+      'Select your State of Residence / Operation from the dropdown above.',
+      'Click "Launch Portal Side-by-Side" to open your official State IRS portal beside RovaFlow.',
+      'Log in with your State Payer ID or JTB TIN; upload your RovaFlow PAYE / Form H1 CSV or copy your PIT profit figures from the left.',
+      'Generate the payment bill reference, complete remittance, and keep the receipt for 3-Year TCC.',
+    ],
+  },
+  {
+    id: 'cgt_stamp',
+    label: 'Stamp Duty & CGT',
+    authority: 'NRS e-Stamp Duty & Capital Gains',
+    url: 'https://stampduty.gov.ng',
+    secondaryLinks: [{ label: 'TaxPro-Max (CGT)', url: 'https://taxpromax.firs.gov.ng' }],
+    taxTypes: 'Electronic Stamp Duty on Agreements/Instruments & Capital Gains Tax (CGT)',
+    deadline: 'Stamp Duty: within 30–40 days of execution · CGT: upon chargeable asset disposal',
+    steps: [
+      'Click "Launch Portal Side-by-Side" to open stampduty.gov.ng (or TaxPro-Max for corporate CGT).',
+      'Sign in or register using your TIN / NIN and select the dutiable instrument or capital disposal.',
+      'Enter the transaction/disposal amount calculated in RovaFlow’s Stamp Duty or CGT Calculator.',
+      'Pay via RRR and download your electronic Stamp Duty certificate / CGT receipt.',
     ],
   },
   {
@@ -57,13 +90,14 @@ const TAX_PORTALS: TaxPortalOption[] = [
     label: 'JTB TIN Portal',
     authority: 'Joint Tax Board (Nigeria)',
     url: 'https://tinverification.jtb.gov.ng',
-    taxTypes: 'TIN Verification, NIN/BVN Linking & New TIN Registration',
-    deadline: 'Required before filing federal or state returns',
+    secondaryLinks: [{ label: 'FIRS TIN Lookup', url: 'https://apps.firs.gov.ng/tinverification' }],
+    taxTypes: 'Free TIN Verification, NIN/BVN Harmonization & New TIN Registration',
+    deadline: 'Required before filing any federal or state tax return',
     steps: [
-      'Click "Launch Side-by-Side" to open the official JTB TIN Verification portal.',
-      'Choose Individual (BVN/NIN + Date of Birth) or Non-Individual (CAC RC/BN Number).',
-      'Verify your 10-digit JTB TIN and assigned Tax Office.',
-      'Save your verified TIN in RovaFlow Settings → Basics so it appears on every invoice and tax schedule.',
+      'Click "Launch Portal Side-by-Side" to open the official JTB TIN Verification portal.',
+      'Choose Individual (search by BVN/NIN + Date of Birth) or Non-Individual (CAC RC/BN Number).',
+      'Confirm your 10-digit JTB TIN and assigned Tax Office.',
+      'Save your verified TIN in RovaFlow Settings → Basics so it auto-fills on every invoice and return.',
     ],
   },
   {
@@ -72,12 +106,30 @@ const TAX_PORTALS: TaxPortalOption[] = [
     authority: 'Corporate Affairs Commission',
     url: 'https://pre.cac.gov.ng',
     taxTypes: 'Annual Returns for Business Names (BN), Companies (RC) & Trustees (IT)',
-    deadline: 'Annually (keep CAC status "Active")',
+    deadline: 'Annually (keeps your CAC status "Active" and avoids late penalties)',
     steps: [
-      'Click "Launch Side-by-Side" to open the official CAC Company Registration Portal.',
-      'Sign in to your CAC dashboard and select "Post-Incorporation → Annual Returns".',
-      'Use your RovaFlow Revenue, Net Profit, and Financial Statements from Reports Hub to complete the filing.',
-      'Download your CAC Annual Return receipt and update your RovaFlow Compliance Tracker.',
+      'Click "Launch Portal Side-by-Side" to open the official CAC Company Registration Portal.',
+      'Sign in and go to Post-Incorporation → Annual Returns for your entity.',
+      'Copy your Turnover and Net Profit from the left panel (or attach RovaFlow Financial Statements).',
+      'Complete payment, download your CAC filing receipt, and update RovaFlow’s Compliance Tracker.',
+    ],
+  },
+  {
+    id: 'payroll_statutory',
+    label: 'NHF / NSITF / ITF',
+    authority: 'Nigerian Statutory Payroll Agencies',
+    url: 'https://essp.nsitf.gov.ng',
+    secondaryLinks: [
+      { label: 'FMBN NHF Portal', url: 'https://portal.fmbn.gov.ng' },
+      { label: 'ITF Portal', url: 'https://www.itf.gov.ng' },
+    ],
+    taxTypes: 'Employer 1% NSITF, 2.5% NHF & 1% ITF Statutory Payroll Remittances',
+    deadline: 'Monthly (NSITF / NHF) · Annual (ITF by March 31)',
+    steps: [
+      'Export your monthly statutory schedules from RovaFlow Operations → Payroll.',
+      'Click "Launch Portal Side-by-Side" for NSITF (or open FMBN NHF / ITF right next to RovaFlow).',
+      'Upload or enter your monthly staff contribution schedule and generate your Remita RRR.',
+      'Record the payment in RovaFlow to keep your payroll audit log and clearance certificates up to date.',
     ],
   },
 ];
@@ -86,6 +138,7 @@ interface TaxFilingPortalTabProps {
   isDark: boolean;
   businessName: string;
   tin: string;
+  defaultState?: string;
   totalIncome: number;
   totalExpenses: number;
   netProfit: number;
@@ -99,6 +152,7 @@ export default function TaxFilingPortalTab({
   isDark,
   businessName,
   tin,
+  defaultState,
   totalIncome,
   totalExpenses,
   netProfit,
@@ -107,10 +161,41 @@ export default function TaxFilingPortalTab({
   onOpenStateGuides,
   onGoToBilling,
 }: TaxFilingPortalTabProps) {
-  const [selectedId, setSelectedId] = useState<string>('nrs_taxpromax');
+  const [selectedId, setSelectedId] = useState<string>('cit_nrs');
+  const [selectedState, setSelectedState] = useState<string>(() => {
+    if (defaultState) {
+      const match = ALL_STATE_TAX_DIRECTORY.find(
+        (s) => s.stateName.toLowerCase() === defaultState.trim().toLowerCase()
+      );
+      if (match) return match.stateName;
+    }
+    return 'Lagos';
+  });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const portal = TAX_PORTALS.find((p) => p.id === selectedId) || TAX_PORTALS[0];
+  const stateEntry = useMemo(
+    () =>
+      ALL_STATE_TAX_DIRECTORY.find((s) => s.stateName === selectedState) ||
+      ALL_STATE_TAX_DIRECTORY.find((s) => s.stateName === 'Lagos') ||
+      ALL_STATE_TAX_DIRECTORY[0],
+    [selectedState]
+  );
+
+  const basePortal = STATIC_PORTALS.find((p) => p.id === selectedId) || STATIC_PORTALS[0];
+
+  // Dynamically resolve State IRS portal details from ALL_STATE_TAX_DIRECTORY when state_irs is active
+  const portal: TaxPortalOption = useMemo(() => {
+    if (!basePortal.usesStateSelector || !stateEntry) return basePortal;
+    return {
+      ...basePortal,
+      label: `${stateEntry.stateName} (${stateEntry.authorityCode})`,
+      authority: stateEntry.authorityName,
+      url: stateEntry.portalUrl,
+      secondaryLinks: stateEntry.secondaryUrl
+        ? [{ label: 'Alternate State Portal', url: stateEntry.secondaryUrl }]
+        : undefined,
+    };
+  }, [basePortal, stateEntry]);
 
   const cardBg = isDark ? '#141418' : '#ffffff';
   const cardBorder = isDark ? '1px solid #27272a' : '1px solid #e5e7eb';
@@ -146,7 +231,7 @@ export default function TaxFilingPortalTab({
     },
     {
       key: 'tin',
-      label: 'Tax Identification Number (TIN)',
+      label: basePortal.usesStateSelector && stateEntry ? `${stateEntry.taxIdName}` : 'Tax Identification Number (TIN)',
       display: tin || 'Not set (save in Settings → Basics)',
       raw: tin || '',
     },
@@ -183,7 +268,7 @@ export default function TaxFilingPortalTab({
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
       {/* Portal Selector Pills */}
       <div
         style={{
@@ -194,16 +279,16 @@ export default function TaxFilingPortalTab({
           gap: 10,
         }}
       >
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {TAX_PORTALS.map((p) => {
-            const active = p.id === portal.id;
+        <div style={{ display: 'flex', gap: 7, flexWrap: 'wrap' }}>
+          {STATIC_PORTALS.map((p) => {
+            const active = p.id === basePortal.id;
             return (
               <button
                 key={p.id}
                 type="button"
                 onClick={() => setSelectedId(p.id)}
                 style={{
-                  padding: '9px 15px',
+                  padding: '8px 14px',
                   borderRadius: 999,
                   fontSize: 12.5,
                   fontWeight: 700,
@@ -237,9 +322,55 @@ export default function TaxFilingPortalTab({
             cursor: 'pointer',
           }}
         >
-          <MapPin size={14} color="#a78bfa" /> All 37 State IRS Portals
+          <MapPin size={14} color="#a78bfa" /> Full 37-State Guides
         </button>
       </div>
+
+      {/* State Dropdown when State IRS (PIT & PAYE) is selected */}
+      {basePortal.usesStateSelector && (
+        <div
+          style={{
+            padding: '13px 16px',
+            borderRadius: 12,
+            background: cardBg,
+            border: cardBorder,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 12,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+            <MapPin size={16} color="#a78bfa" />
+            <span style={{ fontSize: 13, fontWeight: 700, color: textPrimary }}>
+              Select State IRS Portal (36 States + FCT):
+            </span>
+          </div>
+          <select
+            value={selectedState}
+            onChange={(e) => setSelectedState(e.target.value)}
+            style={{
+              height: 38,
+              padding: '0 12px',
+              borderRadius: 9,
+              background: subtleBg,
+              border: cardBorder,
+              color: textPrimary,
+              fontSize: 13,
+              fontWeight: 600,
+              minWidth: 230,
+              cursor: 'pointer',
+            }}
+          >
+            {ALL_STATE_TAX_DIRECTORY.map((s) => (
+              <option key={s.stateName} value={s.stateName}>
+                {s.stateName} — {s.authorityCode} ({s.portalName})
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       {/* Split Workspace: Left Copy-Ready Sheet | Right Portal Launcher */}
       <div
@@ -395,6 +526,9 @@ export default function TaxFilingPortalTab({
             <div style={{ fontSize: 12.5, color: textSecondary, marginBottom: 14, lineHeight: 1.5 }}>
               <div><strong style={{ color: textPrimary }}>Covers:</strong> {portal.taxTypes}</div>
               <div><strong style={{ color: textPrimary }}>Deadlines:</strong> {portal.deadline}</div>
+              <div style={{ marginTop: 3, fontSize: 11.5 }}>
+                <strong style={{ color: textPrimary }}>Official URL:</strong> {portal.url}
+              </div>
             </div>
 
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -440,10 +574,11 @@ export default function TaxFilingPortalTab({
                 <Globe size={14} /> New Tab <ExternalLink size={12} />
               </a>
 
-              {portal.secondaryUrl && (
+              {portal.secondaryLinks?.map((sec) => (
                 <button
+                  key={sec.url}
                   type="button"
-                  onClick={() => openSideBySide(portal.secondaryUrl!.url)}
+                  onClick={() => openSideBySide(sec.url)}
                   style={{
                     padding: '10px 14px',
                     borderRadius: 10,
@@ -458,13 +593,13 @@ export default function TaxFilingPortalTab({
                     gap: 6,
                   }}
                 >
-                  {portal.secondaryUrl.label} <ExternalLink size={12} />
+                  {sec.label} <ExternalLink size={12} />
                 </button>
-              )}
+              ))}
             </div>
 
             <div style={{ marginTop: 12, fontSize: 11.5, color: textSecondary }}>
-              Note: Nigerian government portals block embedded iframes for security (`X-Frame-Options`). Side-by-Side mode opens the official portal right next to RovaFlow so you can copy &amp; paste seamlessly.
+              Note: Nigerian government portals block embedded iframes for security (X-Frame-Options). Side-by-Side mode docks the official portal right beside RovaFlow for 1-click copy &amp; paste.
             </div>
           </div>
 
