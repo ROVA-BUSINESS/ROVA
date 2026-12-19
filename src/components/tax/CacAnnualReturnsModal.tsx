@@ -14,6 +14,7 @@ interface CacAnnualReturnsModalProps {
   businessName: string;
   transactions: Transaction[];
   onSaved: () => void;
+  onOpenPortal?: () => void;
 }
 
 type EntityKind = 'bn' | 'rc_small' | 'it';
@@ -62,6 +63,7 @@ export default function CacAnnualReturnsModal({
   businessName,
   transactions,
   onSaved,
+  onOpenPortal,
 }: CacAnnualReturnsModalProps) {
   const currentYear = new Date().getFullYear();
   const filingYear = currentYear - 1; // CAC Annual Return typically covers prior financial year
@@ -255,7 +257,13 @@ export default function CacAnnualReturnsModal({
             </span>
             <button
               type="button"
-              onClick={() => openTaxPortalSideBySide('https://post.cac.gov.ng')}
+              onClick={() => {
+                if (onOpenPortal) {
+                  onOpenPortal();
+                } else {
+                  openTaxPortalSideBySide('https://post.cac.gov.ng');
+                }
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',

@@ -418,7 +418,7 @@ export default function TaxFilingPortalTab({
   tin,
   defaultState,
   initialPortalId,
-  autoStartStep = false,
+  autoStartStep = true,
   totalIncome,
   totalExpenses,
   netProfit,
@@ -437,7 +437,7 @@ export default function TaxFilingPortalTab({
     }
     return 'Lagos';
   });
-  const [guideActive, setGuideActive] = useState<boolean>(autoStartStep);
+  const [guideActive, setGuideActive] = useState<boolean>(true);
   const [currentStepIdx, setCurrentStepIdx] = useState<number>(0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 

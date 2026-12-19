@@ -1898,6 +1898,10 @@ export default function TaxPage() {
             businessName={profile?.business_name || profile?.full_name || 'Your Business'}
             transactions={transactions}
             onSaved={() => loadData(true)}
+            onOpenPortal={() => {
+              setShowCacModal(false);
+              launchGuidedPortal('cac_returns', 'https://post.cac.gov.ng');
+            }}
           />
         </>
       )}
