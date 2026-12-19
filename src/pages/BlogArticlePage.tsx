@@ -167,8 +167,9 @@ export default function BlogArticlePage() {
       <style>{`
         .rva-blog-article main p,
         .rva-blog-article main li span,
-        .rva-blog-article .rva-mistake-text {
-          text-align: justify;
+        .rva-blog-article .rva-mistake-text,
+        .rva-blog-article .rva-author-box {
+          text-align: justify !important;
           text-justify: inter-word;
         }
       `}</style>
@@ -672,6 +673,7 @@ export default function BlogArticlePage() {
 
               {/* E-E-A-T Author Credentials Box */}
               <div
+                className="rva-author-box"
                 style={{
                   background: '#ffffff',
                   border: '1px solid var(--border-light)',

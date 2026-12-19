@@ -64,7 +64,13 @@ export default function BlogIndexPage() {
   }, [selectedCategory, query]);
 
   return (
-    <div className="rva-page">
+    <div className="rva-page rva-blog-index">
+      <style>{`
+        .rva-blog-index main p {
+          text-align: justify !important;
+          text-justify: inter-word;
+        }
+      `}</style>
       <div className="rva-top-strip">
         RovaFlow brings bookkeeping, invoicing, bank sync, payroll, and 2026 tax readiness into one OS.
         <Link to="/signup">Get started</Link>
