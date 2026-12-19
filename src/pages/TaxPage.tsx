@@ -22,6 +22,7 @@ import PresumptiveTaxModal from '../components/tax/PresumptiveTaxModal';
 import CacAnnualReturnsModal from '../components/tax/CacAnnualReturnsModal';
 import TccReadinessModal from '../components/tax/TccReadinessModal';
 import StateTaxGuideModal from '../components/tax/StateTaxGuideModal';
+import TaxFilingPortalTab from '../components/tax/TaxFilingPortalTab';
 import type { FilingGuideCategory } from '../config/stateTaxDirectory';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
@@ -159,6 +160,7 @@ export default function TaxPage() {
   const [showCacModal, setShowCacModal] = useState(false);
   const [showTccModal, setShowTccModal] = useState(false);
   const [showStateGuideModal, setShowStateGuideModal] = useState(false);
+  const [taxView, setTaxView] = useState<'overview' | 'portal'>('overview');
   const [showGuide, setShowGuide] = useState(false);
   const [comingSoonNotice, setComingSoonNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -649,6 +651,75 @@ export default function TaxPage() {
         </div>
       </div>
 
+      {/* ── Tax Workspace View Switcher ──────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12, marginBottom: 22 }}>
+        <div
+          style={{
+            display: 'inline-flex',
+            padding: 4,
+            borderRadius: 12,
+            background: isDark ? '#141418' : '#f1f5f9',
+            border: colors.cardBorder,
+            gap: 4,
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setTaxView('overview')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: 9,
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              border: 'none',
+              background: taxView === 'overview' ? 'linear-gradient(135deg, var(--accent-primary), #7c3aed)' : 'transparent',
+              color: taxView === 'overview' ? '#ffffff' : colors.textSecondary,
+              transition: 'all 0.15s',
+            }}
+          >
+            Overview &amp; Tax Tools
+          </button>
+          <button
+            type="button"
+            onClick={() => setTaxView('portal')}
+            style={{
+              padding: '8px 16px',
+              borderRadius: 9,
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              border: 'none',
+              background: taxView === 'portal' ? 'linear-gradient(135deg, var(--accent-primary), #7c3aed)' : 'transparent',
+              color: taxView === 'portal' ? '#ffffff' : colors.textSecondary,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+              transition: 'all 0.15s',
+            }}
+          >
+            <Landmark size={14} /> Filing Portal (NRS / LIRS / CAC)
+          </button>
+        </div>
+      </div>
+
+      {taxView === 'portal' ? (
+        <section style={{ marginBottom: 32 }}>
+          <TaxFilingPortalTab
+            isDark={isDark}
+            businessName={profile?.business_name || profile?.full_name || ''}
+            tin={(profile as any)?.tin || (profile as any)?.tax_id || ''}
+            totalIncome={totalIncome}
+            totalExpenses={totalExpense}
+            netProfit={netProfit}
+            estimatedCIT={estimatedCIT}
+            outstandingLiability={outstandingLiability}
+            onOpenStateGuides={() => setShowStateGuideModal(true)}
+            onGoToBilling={() => navigate('/app/billing')}
+          />
+        </section>
+      ) : (
+        <>
       {/* ── Section 1: Tax Summary Overview ─────────── */}
       <section style={{ marginBottom: 32 }}>
         <h2 style={{
@@ -1631,6 +1702,8 @@ export default function TaxPage() {
           )}
         </div>
       </section>
+        </>
+      )}
 
       {/* ── Create Tax Record Modal ────────────────────── */}
       <Modal open={showModal} onClose={() => setShowModal(false)} title="Create Tax Record">
