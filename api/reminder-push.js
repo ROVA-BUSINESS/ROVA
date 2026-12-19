@@ -122,6 +122,7 @@ export default async function handler(req, res) {
       if (queryErr) throw queryErr;
 
       const results = [];
+      const notifiedUsers = new Set();
       for (const sub of subs || []) {
         if (sub.last_pushed_date === watDateStr) continue;
 
@@ -135,7 +136,7 @@ export default async function handler(req, res) {
         let targetUrl = '/app/transactions';
         let targetLabel = 'View Transactions';
 
-        const in3DaysDate = new Date(watTime.getTime() + 3 * 24 * 60 * 60 * 1000);
+        const in3DaysDate = new Date(watDate.getTime() + 3 * 24 * 60 * 60 * 1000);
         const in3DaysStr = in3DaysDate.toISOString().split('T')[0];
 
         if (sub.only_if_missing_today) {
@@ -237,17 +238,20 @@ export default async function handler(req, res) {
               .update({ last_pushed_date: watDateStr, last_pushed_at: new Date().toISOString() })
               .eq('id', sub.id);
 
-            await supabase.from('notifications').insert({
-              user_id: userId,
-              type: 'info',
-              severity: 'info',
-              title: 'ROVA Daily Reminder',
-              body: `It's ${sub.reminder_time} — ${reason}`,
-              action_url: targetUrl,
-              action_label: targetLabel,
-              is_read: false,
-              is_dismissed: false,
-            });
+            if (!notifiedUsers.has(userId)) {
+              notifiedUsers.add(userId);
+              await supabase.from('notifications').insert({
+                user_id: userId,
+                type: 'info',
+                severity: 'info',
+                title: 'ROVA Daily Reminder',
+                body: `It's ${sub.reminder_time} — ${reason}`,
+                action_url: targetUrl,
+                action_label: targetLabel,
+                is_read: false,
+                is_dismissed: false,
+              });
+            }
 
             results.push({ id: sub.id, userId, status: 'sent' });
           } catch (pushErr) {
