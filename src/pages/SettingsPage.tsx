@@ -1,5 +1,5 @@
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
-import { subscribeToPush, getExistingPushSubscription, isPushSupported, triggerServerBackgroundTestPush, scheduleServiceWorkerBackgroundNotification } from '../lib/webPush.ts';
+import { subscribeToPush, getExistingPushSubscription, isPushSupported } from '../lib/webPush.ts';
 import { useEffect, useState, useRef } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
@@ -1092,306 +1092,393 @@ export default function SettingsPage() {
             style={{
               background: cardBg,
               border: `1px solid ${cardBorder}`,
-              borderRadius: 16,
-              padding: '32px 36px',
-              boxShadow: isDark ? '0 4px 20px rgba(0,0,0,0.3)' : '0 2px 12px rgba(0,0,0,0.04)',
+              borderRadius: 18,
+              overflow: 'hidden',
+              boxShadow: isDark ? '0 12px 36px rgba(0,0,0,0.38)' : '0 4px 20px rgba(15,23,42,0.06)',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
-              <div
-                style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 10,
-                  background: 'linear-gradient(135deg, #f59e0b, #d97706)',
-                  color: 'white',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <Clock size={20} />
-              </div>
-              <div>
-                <h2 style={{ fontSize: 18, fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a', margin: 0 }}>
-                  Daily Reminders (Transactions, Bills & Invoices)
-                </h2>
-                <p style={{ fontSize: 13, color: isDark ? '#9ca3af' : '#64748b', margin: '2px 0 0' }}>
-                  Get automated daily & outside-app reminders for transactions, upcoming bills, and overdue invoices.
-                </p>
-              </div>
-            </div>
-
-            {/* Toggle row */}
+            {/* Premium Card Header */}
             <div
               style={{
+                padding: '24px 32px',
+                borderBottom: `1px solid ${cardBorder}`,
+                background: isDark
+                  ? 'linear-gradient(135deg, rgba(124, 58, 237, 0.12) 0%, rgba(17, 17, 20, 0.4) 100%)'
+                  : 'linear-gradient(135deg, rgba(109, 40, 217, 0.06) 0%, #ffffff 100%)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '16px 20px',
-                borderRadius: 12,
-                background: isDark ? '#1a1a1f' : '#f8fafc',
-                border: `1px solid ${cardBorder}`,
-                marginBottom: 20,
+                flexWrap: 'wrap',
+                gap: 16,
               }}
             >
-              <div>
-                <div style={{ fontSize: 14, fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
-                  Enable Daily Alerts
+              <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+                <div
+                  style={{
+                    width: 44,
+                    height: 44,
+                    borderRadius: 12,
+                    background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                    color: 'white',
+                    boxShadow: '0 6px 18px rgba(102, 45, 145, 0.34)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  <Clock size={21} />
                 </div>
-                <div style={{ fontSize: 12, color: isDark ? '#9ca3af' : '#64748b', marginTop: 2 }}>
-                  {reminderConfig.enabled ? `Active at ${formatTimeDisplay(reminderConfig.time)}` : 'Reminders are paused'}
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <h2 style={{ fontSize: 18, fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a', margin: 0, letterSpacing: '-0.015em' }}>
+                      Daily Reminders &amp; Alerts
+                    </h2>
+                    <span
+                      style={{
+                        padding: '3px 10px',
+                        borderRadius: 999,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        background: reminderConfig.enabled ? 'rgba(34, 197, 94, 0.14)' : (isDark ? 'rgba(255,255,255,0.08)' : '#e2e8f0'),
+                        color: reminderConfig.enabled ? '#22c55e' : (isDark ? '#9ca3af' : '#475569'),
+                      }}
+                    >
+                      {reminderConfig.enabled ? `Active · ${formatTimeDisplay(reminderConfig.time)}` : 'Paused'}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: 13, color: isDark ? '#a1a1aa' : '#64748b', margin: '3px 0 0' }}>
+                    Automated outside-app alerts for daily transactions, upcoming bills, and overdue customer invoices.
+                  </p>
                 </div>
               </div>
 
-              <label style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={reminderConfig.enabled}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
-                  style={{ opacity: 0, width: 0, height: 0 }}
-                />
-                <span
-                  style={{
-                    position: 'absolute',
-                    inset: 0,
-                    borderRadius: 24,
-                    background: reminderConfig.enabled ? '#0284c7' : (isDark ? '#374151' : '#cbd5e1'),
-                    transition: '0.2s',
-                  }}
-                >
+              {/* Master Switch */}
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: 10, cursor: 'pointer' }}>
+                <span style={{ fontSize: 12.5, fontWeight: 600, color: isDark ? '#d4d4d8' : '#334155' }}>
+                  {reminderConfig.enabled ? 'Enabled' : 'Disabled'}
+                </span>
+                <span style={{ position: 'relative', display: 'inline-block', width: 46, height: 26 }}>
+                  <input
+                    type="checkbox"
+                    checked={reminderConfig.enabled}
+                    onChange={(e) => setReminderConfig((prev) => ({ ...prev, enabled: e.target.checked }))}
+                    style={{ opacity: 0, width: 0, height: 0 }}
+                  />
                   <span
                     style={{
                       position: 'absolute',
-                      height: 18,
-                      width: 18,
-                      left: reminderConfig.enabled ? 23 : 3,
-                      bottom: 3,
-                      borderRadius: '50%',
-                      background: 'white',
+                      inset: 0,
+                      borderRadius: 26,
+                      background: reminderConfig.enabled
+                        ? 'linear-gradient(135deg, var(--accent-primary), #7c3aed)'
+                        : (isDark ? '#27272a' : '#cbd5e1'),
                       transition: '0.2s',
                     }}
-                  />
+                  >
+                    <span
+                      style={{
+                        position: 'absolute',
+                        height: 20,
+                        width: 20,
+                        left: reminderConfig.enabled ? 23 : 3,
+                        bottom: 3,
+                        borderRadius: '50%',
+                        background: 'white',
+                        boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                        transition: '0.2s',
+                      }}
+                    />
+                  </span>
                 </span>
               </label>
             </div>
 
-            {/* Time Picker & Presets */}
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: labelColor, marginBottom: 8 }}>
-                Reminder Time
-              </label>
-              <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap', marginBottom: 12 }}>
-                <input
-                  type="time"
-                  value={reminderConfig.time}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, time: e.target.value }))}
-                  style={{
-                    height: 44,
-                    padding: '0 14px',
-                    borderRadius: 8,
-                    background: inputBg,
-                    border: `1px solid ${inputBorder}`,
-                    color: isDark ? '#f8fafc' : '#0f172a',
-                    fontSize: 15,
-                    fontWeight: 700,
-                    outline: 'none',
-                  }}
-                />
-                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                  {['18:00', '19:00', '20:00', '21:00', '22:00'].map((time) => {
-                    const isSel = reminderConfig.time === time;
-                    return (
-                      <button
-                        key={time}
-                        type="button"
-                        onClick={() => setReminderConfig((prev) => ({ ...prev, time }))}
-                        style={{
-                          padding: '8px 12px',
-                          borderRadius: 8,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          background: isSel ? (isDark ? '#ffffff' : '#000000') : secondaryBtnBg,
-                          color: isSel ? (isDark ? '#000000' : '#ffffff') : secondaryBtnText,
-                          border: isSel ? 'none' : `1px solid ${cardBorder}`,
-                        }}
-                      >
-                        {formatTimeDisplay(time)}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-
-            {/* What to Remind About */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: labelColor }}>
-                Reminder Triggers
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
-                <input
-                  type="checkbox"
-                  checked={reminderConfig.onlyIfMissingToday}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, onlyIfMissingToday: e.target.checked }))}
-                />
-                <span>Alert if no transactions are recorded today</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
-                <input
-                  type="checkbox"
-                  checked={reminderConfig.checkUncategorized}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, checkUncategorized: e.target.checked }))}
-                />
-                <span>Alert if uncategorised transactions are waiting</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
-                <input
-                  type="checkbox"
-                  checked={reminderConfig.checkBillsDue !== false}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, checkBillsDue: e.target.checked }))}
-                />
-                <span>Alert for upcoming or overdue Bills</span>
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
-                <input
-                  type="checkbox"
-                  checked={reminderConfig.checkInvoicesDue !== false}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, checkInvoicesDue: e.target.checked }))}
-                />
-                <span>Alert for due or overdue Customer Invoices</span>
-              </label>
-            </div>
-
-            {/* Channels & Sound */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '14px 18px',
-                  borderRadius: 12,
-                  background: isDark ? '#1a1a1f' : '#f8fafc',
-                  border: `1px solid ${cardBorder}`,
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  <Bell size={18} color="#0284c7" />
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
-                      Push Notifications
-                    </div>
-                    <div style={{ fontSize: 12, color: isDark ? '#9ca3af' : '#64748b' }}>
-                      Sends lock-screen alerts to your phone or desktop
-                    </div>
+            {/* Card Body */}
+            <div style={{ padding: '28px 32px', display: 'flex', flexDirection: 'column', gap: 26 }}>
+              {/* Time Picker & Presets */}
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: isDark ? '#a1a1aa' : '#64748b', marginBottom: 10 }}>
+                  Delivery Time (WAT)
+                </label>
+                <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    type="time"
+                    value={reminderConfig.time}
+                    onChange={(e) => setReminderConfig((prev) => ({ ...prev, time: e.target.value }))}
+                    style={{
+                      height: 44,
+                      padding: '0 14px',
+                      borderRadius: 10,
+                      background: inputBg,
+                      border: `1px solid ${inputBorder}`,
+                      color: isDark ? '#f8fafc' : '#0f172a',
+                      fontSize: 15,
+                      fontWeight: 700,
+                      fontFamily: 'Space Grotesk, sans-serif',
+                      outline: 'none',
+                    }}
+                  />
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                    {['18:00', '19:00', '20:00', '21:00', '22:00'].map((time) => {
+                      const isSel = reminderConfig.time === time;
+                      return (
+                        <button
+                          key={time}
+                          type="button"
+                          onClick={() => setReminderConfig((prev) => ({ ...prev, time }))}
+                          style={{
+                            padding: '8px 14px',
+                            borderRadius: 999,
+                            fontSize: 12,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                            background: isSel ? 'linear-gradient(135deg, var(--accent-primary), #7c3aed)' : secondaryBtnBg,
+                            color: isSel ? '#ffffff' : secondaryBtnText,
+                            border: isSel ? '1px solid transparent' : `1px solid ${cardBorder}`,
+                            transition: 'all 0.15s',
+                          }}
+                        >
+                          {formatTimeDisplay(time)}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
+              </div>
 
-                {reminderPermission === 'denied' ? (
-                  <span style={{ fontSize: 12, color: '#ef4444', fontWeight: 600 }}>Blocked in browser</span>
-                ) : isPushSubscribed ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 12, color: '#10b981', fontWeight: 600 }}>Active</span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        if (!user?.id) return;
-                        const r = await triggerServerBackgroundTestPush(user.id, 5);
-                        if (!r.success) {
-                          await scheduleServiceWorkerBackgroundNotification(5, 'ROVA Daily Reminder', 'Background notification for transactions, bills & invoices.');
-                        }
-                      }}
+              {/* Smart Alert Triggers (2-column grid of sleek cards) */}
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: isDark ? '#a1a1aa' : '#64748b', marginBottom: 10 }}>
+                  Smart Alert Triggers
+                </label>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 10 }}>
+                  {[
+                    {
+                      checked: reminderConfig.onlyIfMissingToday,
+                      title: 'Missing daily entries',
+                      desc: 'Alert if no transactions have been recorded today',
+                      onChange: (checked: boolean) => setReminderConfig((prev) => ({ ...prev, onlyIfMissingToday: checked })),
+                    },
+                    {
+                      checked: reminderConfig.checkUncategorized,
+                      title: 'Uncategorised items',
+                      desc: 'Alert when imported transactions await a category',
+                      onChange: (checked: boolean) => setReminderConfig((prev) => ({ ...prev, checkUncategorized: checked })),
+                    },
+                    {
+                      checked: reminderConfig.checkBillsDue !== false,
+                      title: 'Upcoming & overdue bills',
+                      desc: 'Notify before supplier bills fall due or become overdue',
+                      onChange: (checked: boolean) => setReminderConfig((prev) => ({ ...prev, checkBillsDue: checked })),
+                    },
+                    {
+                      checked: reminderConfig.checkInvoicesDue !== false,
+                      title: 'Customer invoices due',
+                      desc: 'Remind you to follow up on unpaid customer invoices',
+                      onChange: (checked: boolean) => setReminderConfig((prev) => ({ ...prev, checkInvoicesDue: checked })),
+                    },
+                  ].map((item) => (
+                    <label
+                      key={item.title}
                       style={{
-                        padding: '5px 10px',
-                        borderRadius: 6,
-                        background: secondaryBtnBg,
-                        color: secondaryBtnText,
-                        border: `1px solid ${cardBorder}`,
-                        fontSize: 11.5,
-                        fontWeight: 600,
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        justifyContent: 'space-between',
+                        gap: 12,
+                        padding: '13px 15px',
+                        borderRadius: 12,
+                        background: item.checked
+                          ? (isDark ? 'rgba(124, 58, 237, 0.08)' : 'rgba(109, 40, 217, 0.04)')
+                          : (isDark ? '#141418' : '#f8fafc'),
+                        border: `1px solid ${item.checked ? 'var(--accent-border)' : cardBorder}`,
                         cursor: 'pointer',
+                        transition: 'all 0.15s',
                       }}
                     >
-                      Test Alert (5s)
-                    </button>
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    disabled={isPushSubscribing}
-                    onClick={async () => {
-                      if (!user?.id) return;
-                      setIsPushSubscribing(true);
-                      const res = await subscribeToPush(user.id);
-                      setIsPushSubscribing(false);
-                      if (res.success) {
-                        setIsPushSubscribed(true);
-                        setReminderPermission('granted');
-                        setReminderConfig((prev) => ({ ...prev, notifyBrowser: true }));
-                      } else {
-                        setReminderPermission(getBrowserNotificationPermission());
-                      }
-                    }}
-                    style={{
-                      padding: '7px 14px',
-                      borderRadius: 8,
-                      background: saveBtnBg,
-                      color: saveBtnText,
-                      border: 'none',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {isPushSubscribing ? 'Enabling...' : 'Enable Alerts'}
-                  </button>
-                )}
+                      <div>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: isDark ? '#ffffff' : '#0f172a' }}>
+                          {item.title}
+                        </div>
+                        <div style={{ fontSize: 12, color: isDark ? '#a1a1aa' : '#64748b', marginTop: 2, lineHeight: 1.4 }}>
+                          {item.desc}
+                        </div>
+                      </div>
+                      <input
+                        type="checkbox"
+                        checked={item.checked}
+                        onChange={(e) => item.onChange(e.target.checked)}
+                        style={{ width: 16, height: 16, marginTop: 2, accentColor: 'var(--accent-primary)', cursor: 'pointer', flexShrink: 0 }}
+                      />
+                    </label>
+                  ))}
+                </div>
               </div>
 
-              <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, cursor: 'pointer', color: labelColor }}>
-                <input
-                  type="checkbox"
-                  checked={reminderConfig.sound}
-                  onChange={(e) => setReminderConfig((prev) => ({ ...prev, sound: e.target.checked }))}
-                />
-                <Volume2 size={16} color={isDark ? '#9ca3af' : '#64748b'} />
-                <span>Play a reminder sound chime</span>
-              </label>
+              {/* Delivery Channels */}
+              <div>
+                <label style={{ display: 'block', fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: isDark ? '#a1a1aa' : '#64748b', marginBottom: 10 }}>
+                  Delivery Channels
+                </label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  <div
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      padding: '15px 18px',
+                      borderRadius: 12,
+                      background: isDark ? '#141418' : '#f8fafc',
+                      border: `1px solid ${isPushSubscribed ? 'rgba(34, 197, 94, 0.28)' : cardBorder}`,
+                      gap: 12,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                      <div
+                        style={{
+                          width: 36,
+                          height: 36,
+                          borderRadius: 10,
+                          background: isPushSubscribed ? 'rgba(34, 197, 94, 0.14)' : 'var(--accent-dim)',
+                          color: isPushSubscribed ? '#22c55e' : 'var(--accent-light)',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Bell size={17} />
+                      </div>
+                      <div>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: isDark ? '#ffffff' : '#0f172a' }}>
+                          Background Push Notifications
+                        </div>
+                        <div style={{ fontSize: 12, color: isDark ? '#a1a1aa' : '#64748b', marginTop: 2 }}>
+                          Delivers lock-screen alerts to your phone or desktop even when ROVA is closed
+                        </div>
+                      </div>
+                    </div>
+
+                    {reminderPermission === 'denied' ? (
+                      <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, background: 'rgba(239, 68, 68, 0.14)', color: '#ef4444' }}>
+                        Blocked in browser
+                      </span>
+                    ) : isPushSubscribed ? (
+                      <span style={{ padding: '4px 12px', borderRadius: 999, fontSize: 11.5, fontWeight: 700, background: 'rgba(34, 197, 94, 0.14)', color: '#22c55e' }}>
+                        Active
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isPushSubscribing}
+                        onClick={async () => {
+                          if (!user?.id) return;
+                          setIsPushSubscribing(true);
+                          const res = await subscribeToPush(user.id);
+                          setIsPushSubscribing(false);
+                          if (res.success) {
+                            setIsPushSubscribed(true);
+                            setReminderPermission('granted');
+                            setReminderConfig((prev) => ({ ...prev, notifyBrowser: true }));
+                          } else {
+                            setReminderPermission(getBrowserNotificationPermission());
+                          }
+                        }}
+                        style={{
+                          padding: '8px 16px',
+                          borderRadius: 10,
+                          background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontSize: 12.5,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {isPushSubscribing ? 'Enabling...' : 'Enable Alerts'}
+                      </button>
+                    )}
+                  </div>
+
+                  <label
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '13px 18px',
+                      borderRadius: 12,
+                      background: isDark ? '#141418' : '#f8fafc',
+                      border: `1px solid ${cardBorder}`,
+                      fontSize: 13,
+                      cursor: 'pointer',
+                      color: labelColor,
+                    }}
+                  >
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
+                      <Volume2 size={16} color={isDark ? '#a1a1aa' : '#64748b'} />
+                      <span>Play a gentle sound chime on reminder alerts</span>
+                    </span>
+                    <input
+                      type="checkbox"
+                      checked={reminderConfig.sound}
+                      onChange={(e) => setReminderConfig((prev) => ({ ...prev, sound: e.target.checked }))}
+                      style={{ width: 16, height: 16, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
+                    />
+                  </label>
+                </div>
+              </div>
             </div>
 
-            {/* Save Reminder Button */}
-            <button
-              type="button"
-              onClick={() => {
-                if (!user) return;
-                saveReminderConfig(user.id, reminderConfig);
-                setReminderSaved(true);
-                setTimeout(() => setReminderSaved(false), 2500);
-              }}
+            {/* Footer Action Bar */}
+            <div
               style={{
-                padding: '11px 28px',
-                borderRadius: 10,
-                background: saveBtnBg,
-                color: saveBtnText,
-                border: 'none',
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'inline-flex',
+                padding: '18px 32px',
+                borderTop: `1px solid ${cardBorder}`,
+                background: isDark ? 'rgba(255,255,255,0.02)' : '#f8fafc',
+                display: 'flex',
                 alignItems: 'center',
-                gap: 8,
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: 12,
               }}
             >
-              {reminderSaved ? (
-                <>
-                  <Check size={16} /> Saved!
-                </>
-              ) : (
-                'Save Reminder Settings'
-              )}
-            </button>
+              <span style={{ fontSize: 12, color: isDark ? '#a1a1aa' : '#64748b' }}>
+                Changes sync automatically to your background push schedule.
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!user) return;
+                  saveReminderConfig(user.id, reminderConfig);
+                  setReminderSaved(true);
+                  setTimeout(() => setReminderSaved(false), 2500);
+                }}
+                style={{
+                  padding: '10px 26px',
+                  borderRadius: 10,
+                  background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                  color: '#ffffff',
+                  border: 'none',
+                  fontSize: 13.5,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  boxShadow: '0 4px 14px rgba(102, 45, 145, 0.3)',
+                }}
+              >
+                {reminderSaved ? (
+                  <>
+                    <Check size={16} /> Saved
+                  </>
+                ) : (
+                  'Save Schedule'
+                )}
+              </button>
+            </div>
           </div>
 
           {/* WhatsApp Card */}
