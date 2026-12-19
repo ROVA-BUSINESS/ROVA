@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Download, Save, CheckCircle2, AlertTriangle } from 'lucide-react';
+import { Download, Save, CheckCircle2, AlertTriangle, ExternalLink } from 'lucide-react';
+import { openTaxPortalSideBySide } from '../../lib/taxPortalLauncher';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { supabase, type Transaction } from '../../lib/supabase';
@@ -13,6 +14,7 @@ interface PresumptiveTaxModalProps {
   userId: string;
   transactions: Transaction[];
   onSaved: () => void;
+  onOpenPortal?: (stateName: string) => void;
 }
 
 const SECTORS = [
@@ -23,7 +25,7 @@ const SECTORS = [
   { id: 'services', label: 'Freelance / Micro-Services', suggestedRate: 0.015 },
 ];
 
-export default function PresumptiveTaxModal({ open, onClose, userId, transactions, onSaved }: PresumptiveTaxModalProps) {
+export default function PresumptiveTaxModal({ open, onClose, userId, transactions, onSaved, onOpenPortal }: PresumptiveTaxModalProps) {
   const currentYear = new Date().getFullYear();
 
   const autoAnnualRevenue = useMemo(() => {
@@ -199,13 +201,29 @@ export default function PresumptiveTaxModal({ open, onClose, userId, transaction
 
         {error && <div style={{ fontSize: 12.5, color: 'var(--error)' }}>{error}</div>}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportCSV}>
-            Export CSV
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ExternalLink size={13} />}
+            onClick={() => {
+              if (onOpenPortal) {
+                onOpenPortal(state);
+              } else {
+                openTaxPortalSideBySide('https://etax.lirs.net');
+              }
+            }}
+          >
+            Open {state} IRS &amp; Step-by-Step Guide
           </Button>
-          <Button variant="primary" size="sm" icon={<Save size={13} />} loading={saving} onClick={handleSaveRecord}>
-            Save to Tax Records
-          </Button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportCSV}>
+              Export CSV
+            </Button>
+            <Button variant="primary" size="sm" icon={<Save size={13} />} loading={saving} onClick={handleSaveRecord}>
+              Save to Tax Records
+            </Button>
+          </div>
         </div>
       </div>
     </Modal>

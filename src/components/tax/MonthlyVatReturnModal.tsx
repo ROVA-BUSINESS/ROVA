@@ -12,6 +12,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onSaved?: () => void;
+  onOpenPortal?: () => void;
 }
 
 interface InputVatLine {
@@ -35,7 +36,7 @@ function getNextMonth21st(ym: string): string {
   return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}-21`;
 }
 
-export default function MonthlyVatReturnModal({ open, onClose, onSaved }: Props) {
+export default function MonthlyVatReturnModal({ open, onClose, onSaved, onOpenPortal }: Props) {
   const { user, profile, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
 
@@ -415,8 +416,17 @@ export default function MonthlyVatReturnModal({ open, onClose, onSaved }: Props)
             <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportCsv}>
               Export FIRS VAT Schedule (CSV)
             </Button>
-            <Button variant="secondary" onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
-              Open TaxPro-Max Side-by-Side ↗
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (onOpenPortal) {
+                  onOpenPortal();
+                } else {
+                  openTaxPortalSideBySide('https://taxpromax.firs.gov.ng');
+                }
+              }}
+            >
+              Open TaxPro-Max &amp; Step-by-Step Guide ↗
             </Button>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

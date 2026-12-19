@@ -97,6 +97,8 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
   const [step, setStep] = useState<'questionnaire' | 'branch_a' | 'branch_b_collect' | 'branch_b_review'>('questionnaire');
   const [fiscalYear, setFiscalYear] = useState<number>(currentYear);
   const [hasPreparedFs, setHasPreparedFs] = useState<boolean | null>(null);
+  const [questionnaireError, setQuestionnaireError] = useState<string>('');
+  const [continuing, setContinuing] = useState<boolean>(false);
 
   // Rova bookkeeping records
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -288,12 +290,27 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
   }, [includeRovaBooks, periodTransactions, intakeEntries, invoices, employees, fixedAssets, whtNotes, fsModel, fsProfile, branchAExtracted]);
 
   async function handleQuestionnaireNext() {
-    if (!fsProfile || hasPreparedFs === null) return;
-    await saveFsProfile(fsProfile);
-    if (hasPreparedFs) {
-      setStep('branch_a');
-    } else {
-      setStep('branch_b_collect');
+    if (hasPreparedFs === null) {
+      setQuestionnaireError('Please select "Yes, I have Financial Statements" or "No, prepare them from my records" above before clicking Continue.');
+      return;
+    }
+    setQuestionnaireError('');
+    setContinuing(true);
+    try {
+      if (fsProfile) {
+        // Save locally immediately and sync to Supabase without blocking navigation if offline/error
+        void Promise.resolve(saveFsProfile(fsProfile)).catch((err) => {
+          console.warn('[TaxIntakeFlow] saveFsProfile warning:', err);
+        });
+      }
+      if (hasPreparedFs) {
+        setStep('branch_a');
+      } else {
+        setStep('branch_b_collect');
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } finally {
+      setContinuing(false);
     }
   }
 
@@ -755,7 +772,10 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 14 }}>
               <button
                 type="button"
-                onClick={() => setHasPreparedFs(true)}
+                onClick={() => {
+                  setHasPreparedFs(true);
+                  setQuestionnaireError('');
+                }}
                 style={{
                   textAlign: 'left',
                   padding: 18,
@@ -776,7 +796,10 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
 
               <button
                 type="button"
-                onClick={() => setHasPreparedFs(false)}
+                onClick={() => {
+                  setHasPreparedFs(false);
+                  setQuestionnaireError('');
+                }}
                 style={{
                   textAlign: 'left',
                   padding: 18,
@@ -797,26 +820,31 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+            {questionnaireError && (
+              <div style={{ fontSize: 12.5, fontWeight: 600, color: '#f59e0b', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.35)', borderRadius: 8, padding: '8px 12px' }}>
+                {questionnaireError}
+              </div>
+            )}
             <button
               type="button"
-              disabled={hasPreparedFs === null}
+              disabled={continuing}
               onClick={handleQuestionnaireNext}
               style={{
                 padding: '11px 24px',
-                background: hasPreparedFs === null ? 'var(--bg-border)' : 'linear-gradient(135deg, var(--accent-primary), var(--accent-light))',
+                background: hasPreparedFs === null ? 'linear-gradient(135deg, #6b7280, #4b5563)' : 'linear-gradient(135deg, var(--accent-primary), var(--accent-light))',
                 color: '#fff',
                 border: 'none',
                 borderRadius: 'var(--radius-md)',
                 fontWeight: 700,
                 fontSize: 14,
-                cursor: hasPreparedFs === null ? 'not-allowed' : 'pointer',
+                cursor: continuing ? 'wait' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 8,
               }}
             >
-              Continue <ArrowRight size={16} />
+              {continuing ? 'Continuing...' : 'Continue'} <ArrowRight size={16} />
             </button>
           </div>
         </div>

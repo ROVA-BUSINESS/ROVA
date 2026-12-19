@@ -11,11 +11,12 @@ interface TccReadinessModalProps {
   onClose: () => void;
   businessName: string;
   records: TaxRecord[];
+  onOpenPortal?: (track: 'pit' | 'cit') => void;
 }
 
 type TccTrack = 'pit' | 'cit';
 
-export default function TccReadinessModal({ open, onClose, businessName, records }: TccReadinessModalProps) {
+export default function TccReadinessModal({ open, onClose, businessName, records, onOpenPortal }: TccReadinessModalProps) {
   const [track, setTrack] = useState<TccTrack>('pit');
   const currentYear = new Date().getFullYear();
   const requiredYears = [currentYear - 3, currentYear - 2, currentYear - 1];
@@ -178,18 +179,20 @@ export default function TccReadinessModal({ open, onClose, businessName, records
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <a
-            href={track === 'pit' ? 'https://etax.lirs.net' : 'https://taxpromax.firs.gov.ng'}
-            target="_blank"
-            rel="noopener noreferrer"
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6,
-              color: 'var(--accent-light)', fontSize: 12.5, fontWeight: 700, textDecoration: 'none',
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ExternalLink size={13} />}
+            onClick={() => {
+              if (onOpenPortal) {
+                onOpenPortal(track);
+              } else {
+                window.open(track === 'pit' ? 'https://etax.lirs.net' : 'https://taxpromax.firs.gov.ng', '_blank', 'noopener,noreferrer');
+              }
             }}
           >
-            Open {track === 'pit' ? 'Lagos LIRS e-Tax' : 'FIRS TaxPro-Max'}
-            <ExternalLink size={13} />
-          </a>
+            Open {track === 'pit' ? 'State IRS (LIRS)' : 'FIRS TaxPro-Max'} &amp; Step-by-Step Guide
+          </Button>
           <Button variant="primary" size="sm" icon={<Download size={13} />} onClick={handleExportPack}>
             Export 3-Year TCC Readiness CSV
           </Button>

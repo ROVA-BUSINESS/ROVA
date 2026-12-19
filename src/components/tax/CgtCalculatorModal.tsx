@@ -12,6 +12,7 @@ interface Props {
   open: boolean;
   onClose: () => void;
   onSaved?: () => void;
+  onOpenPortal?: () => void;
 }
 
 const ASSET_TYPES = [
@@ -30,7 +31,7 @@ const EXEMPTION_OPTIONS = [
   { id: 'rollover', label: 'Roll-Over Relief (Reinvested in Replacement Business Asset)' },
 ];
 
-export default function CgtCalculatorModal({ open, onClose, onSaved }: Props) {
+export default function CgtCalculatorModal({ open, onClose, onSaved, onOpenPortal }: Props) {
   const { user, profile, isStaff, staffData } = useAuth();
   const effectiveUserId = isStaff && staffData ? staffData.owner_id : user?.id;
 
@@ -247,8 +248,17 @@ export default function CgtCalculatorModal({ open, onClose, onSaved }: Props) {
             <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportCsv} disabled={proceedsNum <= 0}>
               Export CGT Schedule (CSV)
             </Button>
-            <Button variant="secondary" onClick={() => openTaxPortalSideBySide('https://taxpromax.firs.gov.ng')}>
-              Open TaxPro-Max Side-by-Side ↗
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (onOpenPortal) {
+                  onOpenPortal();
+                } else {
+                  openTaxPortalSideBySide('https://taxpromax.firs.gov.ng');
+                }
+              }}
+            >
+              Open TaxPro-Max &amp; Step-by-Step Guide ↗
             </Button>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

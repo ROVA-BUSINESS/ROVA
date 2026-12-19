@@ -143,7 +143,12 @@ export default function NrsCitWizardPage() {
   const [currentStep, setCurrentStep] = useState<number>(() => {
     try {
       const saved = sessionStorage.getItem('rova_cit_wizard_meta');
-      if (saved) return JSON.parse(saved).currentStep ?? 0;
+      if (saved) {
+        const parsed = Number(JSON.parse(saved).currentStep);
+        if (Number.isFinite(parsed) && parsed >= 0 && parsed < STAGES.length) {
+          return parsed;
+        }
+      }
     } catch {}
     return 0;
   });
@@ -1336,8 +1341,9 @@ export default function NrsCitWizardPage() {
           </div>
           
           {/* Bottom Nav */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 24 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginTop: 24 }}>
             <button
+              type="button"
               onClick={handlePrev}
               style={{
                 padding: '10px 20px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
@@ -1351,19 +1357,27 @@ export default function NrsCitWizardPage() {
             </button>
 
             {currentStep < STAGES.length - 1 && (
-              <button
-                onClick={handleNext}
-                disabled={mneCfcFlagged && currentStep === 1}
-                style={{
-                  padding: '10px 24px', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-light))',
-                  border: 'none', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 700, color: '#fff',
-                  cursor: (mneCfcFlagged && currentStep === 1) ? 'not-allowed' : 'pointer',
-                  opacity: (mneCfcFlagged && currentStep === 1) ? 0.5 : 1,
-                  display: 'inline-flex', alignItems: 'center', gap: 6
-                }}
-              >
-                Continue <ArrowRight size={16} />
-              </button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                {mneCfcFlagged && currentStep === 1 && (
+                  <span style={{ fontSize: 12, color: '#f59e0b', fontWeight: 600 }}>
+                    MNE/CFC flagged — set MNE &amp; CFC to &quot;No&quot; to continue standard SME filing.
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={handleNext}
+                  disabled={mneCfcFlagged && currentStep === 1}
+                  style={{
+                    padding: '10px 24px', background: 'linear-gradient(135deg, var(--accent-primary), var(--accent-light))',
+                    border: 'none', borderRadius: 'var(--radius-md)', fontSize: 13, fontWeight: 700, color: '#fff',
+                    cursor: (mneCfcFlagged && currentStep === 1) ? 'not-allowed' : 'pointer',
+                    opacity: (mneCfcFlagged && currentStep === 1) ? 0.5 : 1,
+                    display: 'inline-flex', alignItems: 'center', gap: 6
+                  }}
+                >
+                  Continue <ArrowRight size={16} />
+                </button>
+              </div>
             )}
           </div>
         </div>

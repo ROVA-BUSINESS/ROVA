@@ -1000,51 +1000,37 @@ export default function TaxPage() {
                 <ArrowUpRight size={15} />
               </button>
 
-              <a
-                href={isComingSoonGated ? undefined : 'https://etax.lirs.net'}
-                target={isComingSoonGated ? undefined : '_blank'}
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (isComingSoonGated) {
-                    e.preventDefault();
-                    triggerComingSoon('Lagos LIRS Portal');
-                  }
-                }}
+              <button
+                type="button"
+                onClick={() => guardTaxAction('Lagos LIRS Portal', () => launchGuidedPortal('state_irs', 'https://etax.lirs.net', 'Lagos'))}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '10px 16px', borderRadius: 12,
                   background: colors.pillBg,
                   color: colors.textPrimary,
                   border: colors.pillBorder,
-                  fontSize: 12.5, fontWeight: 600, textDecoration: 'none', cursor: 'pointer',
+                  fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
                 }}
               >
                 Lagos LIRS Portal
                 <ArrowUpRight size={13} />
-              </a>
+              </button>
 
-              <a
-                href={isComingSoonGated ? undefined : 'https://etax.kirs.gov.ng'}
-                target={isComingSoonGated ? undefined : '_blank'}
-                rel="noopener noreferrer"
-                onClick={(e) => {
-                  if (isComingSoonGated) {
-                    e.preventDefault();
-                    triggerComingSoon('Kano KIRS Portal');
-                  }
-                }}
+              <button
+                type="button"
+                onClick={() => guardTaxAction('Kano KIRS Portal', () => launchGuidedPortal('state_irs', 'https://etax.kirs.gov.ng', 'Kano'))}
                 style={{
                   display: 'inline-flex', alignItems: 'center', gap: 5,
                   padding: '10px 16px', borderRadius: 12,
                   background: colors.pillBg,
                   color: colors.textPrimary,
                   border: colors.pillBorder,
-                  fontSize: 12.5, fontWeight: 600, textDecoration: 'none', cursor: 'pointer',
+                  fontSize: 12.5, fontWeight: 600, cursor: 'pointer',
                 }}
               >
                 Kano KIRS Portal
                 <ArrowUpRight size={13} />
-              </a>
+              </button>
             </div>
           </div>
         </div>
@@ -1872,9 +1858,33 @@ export default function TaxPage() {
           </div>
         </div>
       </Modal>
-      <MonthlyVatReturnModal open={showVatModal} onClose={() => setShowVatModal(false)} onSaved={() => loadData(true)} />
-      <WhtScheduleModal open={showWhtModal} onClose={() => setShowWhtModal(false)} onSaved={() => loadData(true)} />
-      <CgtCalculatorModal open={showCgtModal} onClose={() => setShowCgtModal(false)} onSaved={() => loadData(true)} />
+      <MonthlyVatReturnModal
+        open={showVatModal}
+        onClose={() => setShowVatModal(false)}
+        onSaved={() => loadData(true)}
+        onOpenPortal={() => {
+          setShowVatModal(false);
+          launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng');
+        }}
+      />
+      <WhtScheduleModal
+        open={showWhtModal}
+        onClose={() => setShowWhtModal(false)}
+        onSaved={() => loadData(true)}
+        onOpenPortal={() => {
+          setShowWhtModal(false);
+          launchGuidedPortal('vat_wht_nrs', 'https://taxpromax.firs.gov.ng');
+        }}
+      />
+      <CgtCalculatorModal
+        open={showCgtModal}
+        onClose={() => setShowCgtModal(false)}
+        onSaved={() => loadData(true)}
+        onOpenPortal={() => {
+          setShowCgtModal(false);
+          launchGuidedPortal('cgt_stamp', 'https://taxpromax.firs.gov.ng');
+        }}
+      />
       {user && (
         <>
           <StampDutyModal
@@ -1883,6 +1893,10 @@ export default function TaxPage() {
             userId={user.id}
             transactions={transactions}
             onSaved={() => loadData(true)}
+            onOpenPortal={() => {
+              setShowStampModal(false);
+              launchGuidedPortal('cgt_stamp', 'https://www.stampduty.gov.ng');
+            }}
           />
           <PresumptiveTaxModal
             open={showPresumptiveModal}
@@ -1890,6 +1904,10 @@ export default function TaxPage() {
             userId={user.id}
             transactions={transactions}
             onSaved={() => loadData(true)}
+            onOpenPortal={(stateName) => {
+              setShowPresumptiveModal(false);
+              launchGuidedPortal('state_irs', 'https://etax.lirs.net', stateName);
+            }}
           />
           <CacAnnualReturnsModal
             open={showCacModal}
@@ -1910,6 +1928,14 @@ export default function TaxPage() {
         onClose={() => setShowTccModal(false)}
         businessName={profile?.business_name || profile?.full_name || 'Your Business'}
         records={records}
+        onOpenPortal={(track) => {
+          setShowTccModal(false);
+          if (track === 'pit') {
+            launchGuidedPortal('state_irs', 'https://etax.lirs.net', 'Lagos');
+          } else {
+            launchGuidedPortal('cit_nrs', 'https://taxpromax.firs.gov.ng');
+          }
+        }}
       />
       <StateTaxGuideModal
         open={showStateGuideModal}

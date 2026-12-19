@@ -13,6 +13,7 @@ interface StampDutyModalProps {
   userId: string;
   transactions: Transaction[];
   onSaved: () => void;
+  onOpenPortal?: () => void;
 }
 
 type InstrumentType =
@@ -82,7 +83,7 @@ const INSTRUMENTS: Array<{
   },
 ];
 
-export default function StampDutyModal({ open, onClose, userId, transactions, onSaved }: StampDutyModalProps) {
+export default function StampDutyModal({ open, onClose, userId, transactions, onSaved, onOpenPortal }: StampDutyModalProps) {
   const [instrument, setInstrument] = useState<InstrumentType>('tenancy_short');
   const [instrumentValue, setInstrumentValue] = useState('');
   const [description, setDescription] = useState('');
@@ -231,7 +232,13 @@ export default function StampDutyModal({ open, onClose, userId, transactions, on
           </div>
           <button
             type="button"
-            onClick={() => openTaxPortalSideBySide('https://www.stampduty.gov.ng')}
+            onClick={() => {
+              if (onOpenPortal) {
+                onOpenPortal();
+              } else {
+                openTaxPortalSideBySide('https://www.stampduty.gov.ng');
+              }
+            }}
             style={{
               display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
               borderRadius: 10, border: 'none',
@@ -240,7 +247,7 @@ export default function StampDutyModal({ open, onClose, userId, transactions, on
             }}
           >
             <PanelRightOpen size={13} />
-            Open stampduty.gov.ng Side-by-Side
+            Open stampduty.gov.ng &amp; Step-by-Step Guide
             <ExternalLink size={12} />
           </button>
         </div>

@@ -225,8 +225,13 @@ export default function PitWizardPage() {
   }, [profile, user]);
 
   // Keep personal.taxYear & stateOfOperation synced neatly
-  const stateCode = personal.stateOfResidence;
-  const jurisdiction = PIT_JURISDICTIONS[stateCode];
+  const stateCode: PitStateCode = PIT_JURISDICTIONS[personal.stateOfResidence] ? personal.stateOfResidence : 'LAGOS';
+  const jurisdiction = PIT_JURISDICTIONS[stateCode] || PIT_JURISDICTIONS.LAGOS;
+
+  const goToStep = (nextStep: number) => {
+    setStep(nextStep);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const isEmployed =
     classification === 'individual' &&
@@ -308,33 +313,43 @@ export default function PitWizardPage() {
     if (!user || !started) return;
     let active = true;
     (async () => {
-      const { data } = await supabase
-        .from('pit_filings')
-        .select('*')
-        .eq('user_id', user.id)
-        .eq('tax_year', taxYear)
-        .eq('state_code', stateCode)
-        .maybeSingle();
+      try {
+        const { data } = await supabase
+          .from('pit_filings')
+          .select('*')
+          .eq('user_id', user.id)
+          .eq('tax_year', taxYear)
+          .eq('state_code', stateCode)
+          .maybeSingle();
 
-      if (!active || !data) return;
-      const prof = (data.taxpayer_profile || {}) as Record<string, any>;
-      if (prof.personal) setPersonal((p) => ({ ...p, ...prof.personal }));
-      if (Array.isArray(prof.activities)) setActivities(prof.activities);
-      if (prof.employment) setEmployment((e) => ({ ...e, ...prof.employment }));
-      if (prof.businessDetails) setBusinessDetails((b) => ({ ...b, ...prof.businessDetails }));
-      if (prof.obligations) setObligations((o) => ({ ...o, ...prof.obligations }));
-      if (prof.otherIndividualIncome) setOtherIndividualIncome((o) => ({ ...o, ...prof.otherIndividualIncome }));
-      if (prof.businessFinancials) setBusinessFinancials((b) => ({ ...b, ...prof.businessFinancials }));
-      if (data.deductions_data && Object.keys(data.deductions_data).length > 0) {
-        setDeductions((d) => ({ ...d, ...(data.deductions_data as Partial<PitDeductionsInput>) }));
+        if (!active || !data) return;
+        const prof = (data.taxpayer_profile || {}) as Record<string, any>;
+        if (prof.personal) {
+          const safeState =
+            prof.personal.stateOfResidence && PIT_JURISDICTIONS[prof.personal.stateOfResidence as PitStateCode]
+              ? (prof.personal.stateOfResidence as PitStateCode)
+              : stateCode;
+          setPersonal((p) => ({ ...p, ...prof.personal, stateOfResidence: safeState }));
+        }
+        if (Array.isArray(prof.activities)) setActivities(prof.activities);
+        if (prof.employment) setEmployment((e) => ({ ...e, ...prof.employment }));
+        if (prof.businessDetails) setBusinessDetails((b) => ({ ...b, ...prof.businessDetails }));
+        if (prof.obligations) setObligations((o) => ({ ...o, ...prof.obligations }));
+        if (prof.otherIndividualIncome) setOtherIndividualIncome((o) => ({ ...o, ...prof.otherIndividualIncome }));
+        if (prof.businessFinancials) setBusinessFinancials((b) => ({ ...b, ...prof.businessFinancials }));
+        if (data.deductions_data && Object.keys(data.deductions_data).length > 0) {
+          setDeductions((d) => ({ ...d, ...(data.deductions_data as Partial<PitDeductionsInput>) }));
+        }
+        if (Array.isArray(data.supporting_docs)) {
+          setDocs(data.supporting_docs as PitUploadedDocItem[]);
+        }
+        setVerifiedByTaxpayer(Boolean(data.verified_by_taxpayer));
+        setAcknowledgementRef(data.acknowledgement_ref || '');
+        setAcknowledgementUrl(data.acknowledgement_url || '');
+        setStatusMessage(`Loaded saved ${data.status} PIT draft for ${data.authority_code} (${taxYear}).`);
+      } catch (err) {
+        console.warn('[PitWizardPage] saved draft load skipped:', err);
       }
-      if (Array.isArray(data.supporting_docs)) {
-        setDocs(data.supporting_docs as PitUploadedDocItem[]);
-      }
-      setVerifiedByTaxpayer(Boolean(data.verified_by_taxpayer));
-      setAcknowledgementRef(data.acknowledgement_ref || '');
-      setAcknowledgementUrl(data.acknowledgement_url || '');
-      setStatusMessage(`Loaded saved ${data.status} PIT draft for ${data.authority_code} (${taxYear}).`);
     })();
     return () => {
       active = false;
@@ -659,12 +674,13 @@ export default function PitWizardPage() {
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
             <Button
+              type="button"
               variant="primary"
               size="lg"
               icon={<ArrowRight size={16} />}
               onClick={() => {
                 setStarted(true);
-                setStep(1);
+                goToStep(1);
               }}
             >
               Continue
@@ -820,10 +836,10 @@ export default function PitWizardPage() {
       )}
 
       <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-        <Button variant="secondary" onClick={() => setStarted(false)}>
+        <Button type="button" variant="secondary" onClick={() => setStarted(false)}>
           Change Journey
         </Button>
-        <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(2)}>
+        <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(2)}>
           Continue
         </Button>
       </div>
@@ -1173,10 +1189,10 @@ export default function PitWizardPage() {
               </div>
 
               <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-                <Button variant="secondary" onClick={() => setStep(1)}>
+                <Button type="button" variant="secondary" onClick={() => goToStep(1)}>
                   Back
                 </Button>
-                <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(isEmployed ? 3 : 4)}>
+                <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(isEmployed ? 3 : 4)}>
                   Continue
                 </Button>
               </div>
@@ -1240,10 +1256,10 @@ export default function PitWizardPage() {
               </div>
 
               <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-                <Button variant="secondary" onClick={() => setStep(2)}>
+                <Button type="button" variant="secondary" onClick={() => goToStep(2)}>
                   Back
                 </Button>
-                <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(4)}>
+                <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(4)}>
                   Continue to Other Income
                 </Button>
               </div>
@@ -1293,10 +1309,10 @@ export default function PitWizardPage() {
               </div>
 
               <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-                <Button variant="secondary" onClick={() => setStep(isEmployed ? 3 : 2)}>
+                <Button type="button" variant="secondary" onClick={() => goToStep(isEmployed ? 3 : 2)}>
                   Back
                 </Button>
-                <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(5)}>
+                <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(5)}>
                   Continue to Tax Reliefs
                 </Button>
               </div>
@@ -1353,10 +1369,10 @@ export default function PitWizardPage() {
               )}
 
               <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-                <Button variant="secondary" onClick={() => setStep(4)}>
+                <Button type="button" variant="secondary" onClick={() => goToStep(4)}>
                   Back
                 </Button>
-                <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(6)}>
+                <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(6)}>
                   Continue to Upload Documents &amp; Return
                 </Button>
               </div>
@@ -1437,10 +1453,10 @@ export default function PitWizardPage() {
               </label>
 
               <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-                <Button variant="secondary" onClick={() => setStep(1)}>
+                <Button type="button" variant="secondary" onClick={() => goToStep(1)}>
                   Back
                 </Button>
-                <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(3)}>
+                <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(3)}>
                   Continue to Business Financials
                 </Button>
               </div>
@@ -1536,10 +1552,10 @@ export default function PitWizardPage() {
                 )}
 
                 <div style={{ marginTop: 20, display: 'flex', justifyContent: 'space-between' }}>
-                  <Button variant="secondary" onClick={() => setStep(2)}>
+                  <Button type="button" variant="secondary" onClick={() => goToStep(2)}>
                     Back
                   </Button>
-                  <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(4)}>
+                  <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(4)}>
                     Continue to Business Documents
                   </Button>
                 </div>
@@ -1586,10 +1602,10 @@ export default function PitWizardPage() {
                   </ul>
                 )}
                 <div style={{ marginTop: 14, display: 'flex', justifyContent: 'space-between' }}>
-                  <Button variant="secondary" onClick={() => setStep(3)}>
+                  <Button type="button" variant="secondary" onClick={() => goToStep(3)}>
                     Back
                   </Button>
-                  <Button variant="primary" icon={<ArrowRight size={16} />} onClick={() => setStep(5)}>
+                  <Button type="button" variant="primary" icon={<ArrowRight size={16} />} onClick={() => goToStep(5)}>
                     Continue to Employees &amp; Submission
                   </Button>
                 </div>
