@@ -1,6 +1,6 @@
-import { subscribeToPush, getExistingPushSubscription, isPushSupported, triggerServerBackgroundTestPush, scheduleServiceWorkerBackgroundNotification } from '../lib/webPush.ts';
+import { subscribeToPush, getExistingPushSubscription, isPushSupported } from '../lib/webPush.ts';
 import { useEffect, useState } from 'react';
-import { Clock, Bell, Volume2, Check, X } from 'lucide-react';
+import { Clock, Bell, Volume2, Check, X, Sparkles, ShieldCheck } from 'lucide-react';
 import Button from './ui/Button';
 import Badge from './ui/Badge';
 import {
@@ -37,8 +37,6 @@ export default function TransactionReminderModal({
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [isSubscribed, setIsSubscribed] = useState(false);
   const [subscribing, setSubscribing] = useState(false);
-  const [testingPush, setTestingPush] = useState(false);
-  const [testPushMsg, setTestPushMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (isOpen && userId) {
@@ -68,24 +66,6 @@ export default function TransactionReminderModal({
     }
   }
 
-  async function handleTestOutsideAlert() {
-    setTestingPush(true);
-    setTestPushMsg(null);
-    try {
-      const res = await triggerServerBackgroundTestPush(userId, 5);
-      if (res.success) {
-        setIsSubscribed(true);
-        setBrowserPermission('granted');
-        setTestPushMsg('Test sent! Minimize or switch away from ROVA for 5s to confirm outside-app lock-screen alert.');
-      } else {
-        const localRes = await scheduleServiceWorkerBackgroundNotification(5, 'ROVA Daily Reminder', 'Outside-app alert active for transactions, bills & invoices.');
-        setTestPushMsg(localRes.message || res.message || 'Check browser notification permissions.');
-      }
-    } finally {
-      setTestingPush(false);
-    }
-  }
-
   function handleSave() {
     saveReminderConfig(userId, config);
     setSavedSuccess(true);
@@ -102,13 +82,44 @@ export default function TransactionReminderModal({
     }, 600);
   }
 
+  const triggerRules = [
+    {
+      key: 'onlyIfMissingToday' as const,
+      checked: config.onlyIfMissingToday,
+      title: 'Missing daily entries',
+      subtitle: 'Alert if no transactions have been recorded today',
+      onChange: (checked: boolean) => setConfig((prev) => ({ ...prev, onlyIfMissingToday: checked })),
+    },
+    {
+      key: 'checkUncategorized' as const,
+      checked: config.checkUncategorized,
+      title: 'Uncategorised transactions',
+      subtitle: 'Alert when imported or logged items need a category',
+      onChange: (checked: boolean) => setConfig((prev) => ({ ...prev, checkUncategorized: checked })),
+    },
+    {
+      key: 'checkBillsDue' as const,
+      checked: config.checkBillsDue !== false,
+      title: 'Upcoming & overdue bills',
+      subtitle: 'Notify before supplier bills fall due or become overdue',
+      onChange: (checked: boolean) => setConfig((prev) => ({ ...prev, checkBillsDue: checked })),
+    },
+    {
+      key: 'checkInvoicesDue' as const,
+      checked: config.checkInvoicesDue !== false,
+      title: 'Customer invoices due',
+      subtitle: 'Remind you to follow up on unpaid customer invoices',
+      onChange: (checked: boolean) => setConfig((prev) => ({ ...prev, checkInvoicesDue: checked })),
+    },
+  ];
+
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.72)',
-        backdropFilter: 'blur(5px)',
+        background: 'rgba(9, 9, 11, 0.78)',
+        backdropFilter: 'blur(8px)',
         zIndex: 1000,
         display: 'flex',
         alignItems: 'center',
@@ -121,10 +132,13 @@ export default function TransactionReminderModal({
         style={{
           background: 'var(--bg-card)',
           border: '1px solid var(--bg-border)',
-          borderRadius: 'var(--radius-xl)',
+          borderRadius: 18,
           width: '100%',
-          maxWidth: 480,
-          boxShadow: 'var(--shadow-xl)',
+          maxWidth: 500,
+          maxHeight: '92vh',
+          display: 'flex',
+          flexDirection: 'column',
+          boxShadow: '0 24px 60px rgba(0, 0, 0, 0.45)',
           overflow: 'hidden',
           animation: 'fadeIn 0.2s ease',
         }}
@@ -133,80 +147,94 @@ export default function TransactionReminderModal({
         {/* Header */}
         <div
           style={{
-            padding: '18px 20px',
+            padding: '20px 22px',
             borderBottom: '1px solid var(--bg-border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'var(--bg-elevated)',
+            background: 'linear-gradient(135deg, var(--bg-elevated) 0%, rgba(124, 58, 237, 0.06) 100%)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
             <div
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 'var(--radius-md)',
+                width: 40,
+                height: 40,
+                borderRadius: 12,
                 background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
                 color: 'white',
-                boxShadow: '0 4px 12px rgba(102, 45, 145, 0.25)',
+                boxShadow: '0 6px 18px rgba(102, 45, 145, 0.32)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
+                flexShrink: 0,
               }}
             >
-              <Clock size={20} />
+              <Clock size={19} />
             </div>
             <div>
-              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
-                Daily Transaction Reminder
+              <h3 style={{ fontSize: 16, fontWeight: 700, margin: 0, color: 'var(--text-primary)', letterSpacing: '-0.01em' }}>
+                Daily Reminder Schedule
               </h3>
-              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-                Set a time to record &amp; categorise transactions daily
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: '2px 0 0' }}>
+                Automated outside-app alerts for books, bills &amp; invoices
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
+            aria-label="Close reminder settings"
             style={{
-              background: 'none',
-              border: 'none',
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--bg-border)',
               color: 'var(--text-muted)',
               cursor: 'pointer',
-              padding: 4,
-              borderRadius: 6,
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
-            <X size={18} />
+            <X size={15} />
           </button>
         </div>
 
         {/* Body */}
-        <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {/* Enable toggle */}
+        <div style={{ padding: '20px 22px', display: 'flex', flexDirection: 'column', gap: 20, overflowY: 'auto' }}>
+          {/* Master Enable Toggle */}
           <div
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '12px 14px',
-              borderRadius: 'var(--radius-md)',
-              background: config.enabled ? 'var(--accent-dim)' : 'var(--bg-surface)',
+              padding: '14px 16px',
+              borderRadius: 12,
+              background: config.enabled
+                ? 'linear-gradient(135deg, var(--accent-dim), rgba(124, 58, 237, 0.08))'
+                : 'var(--bg-surface)',
               border: `1px solid ${config.enabled ? 'var(--accent-border)' : 'var(--bg-border)'}`,
               transition: 'all 0.2s',
             }}
           >
             <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                Enable Daily Reminder
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Daily Automated Reminder
+                </span>
+                <Badge variant={config.enabled ? 'success' : 'default'}>
+                  {config.enabled ? 'Active' : 'Paused'}
+                </Badge>
               </div>
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
                 {config.enabled
-                  ? `Active every day at ${formatTimeDisplay(config.time)}`
-                  : 'Reminders are currently paused'}
+                  ? `Scheduled every day at ${formatTimeDisplay(config.time)} WAT`
+                  : 'Turn on to receive daily bookkeeping & cash flow alerts'}
               </div>
             </div>
-            <label style={{ position: 'relative', display: 'inline-block', width: 44, height: 24, cursor: 'pointer' }}>
+            <label style={{ position: 'relative', display: 'inline-block', width: 46, height: 26, cursor: 'pointer', flexShrink: 0 }}>
               <input
                 type="checkbox"
                 checked={config.enabled}
@@ -217,20 +245,21 @@ export default function TransactionReminderModal({
                 style={{
                   position: 'absolute',
                   inset: 0,
-                  borderRadius: 24,
-                  background: config.enabled ? 'var(--accent-primary)' : 'var(--bg-border)',
+                  borderRadius: 26,
+                  background: config.enabled ? 'linear-gradient(135deg, var(--accent-primary), #7c3aed)' : 'var(--bg-border)',
                   transition: '0.2s',
                 }}
               >
                 <span
                   style={{
                     position: 'absolute',
-                    height: 18,
-                    width: 18,
-                    left: config.enabled ? 22 : 3,
+                    height: 20,
+                    width: 20,
+                    left: config.enabled ? 23 : 3,
                     bottom: 3,
                     borderRadius: '50%',
                     background: 'white',
+                    boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
                     transition: '0.2s',
                   }}
                 />
@@ -240,8 +269,8 @@ export default function TransactionReminderModal({
 
           {/* Time Picker */}
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 6 }}>
-              Reminder Time
+            <label style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', display: 'block', marginBottom: 8 }}>
+              Delivery Time
             </label>
             <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
               <input
@@ -251,7 +280,7 @@ export default function TransactionReminderModal({
                 style={{
                   flex: 1,
                   padding: '10px 14px',
-                  borderRadius: 'var(--radius-md)',
+                  borderRadius: 10,
                   background: 'var(--bg-surface)',
                   border: '1px solid var(--bg-border)',
                   color: 'var(--text-primary)',
@@ -263,13 +292,13 @@ export default function TransactionReminderModal({
               <div
                 style={{
                   padding: '10px 16px',
-                  borderRadius: 'var(--radius-md)',
+                  borderRadius: 10,
                   background: 'var(--bg-elevated)',
-                  border: '1px solid var(--bg-border)',
+                  border: '1px solid var(--accent-border)',
                   fontSize: 14,
                   fontWeight: 700,
                   color: 'var(--accent-light)',
-                  minWidth: 100,
+                  minWidth: 106,
                   textAlign: 'center',
                 }}
               >
@@ -278,7 +307,7 @@ export default function TransactionReminderModal({
             </div>
 
             {/* Presets */}
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 10 }}>
               {PRESET_TIMES.map((p) => {
                 const isSelected = config.time === p.time;
                 return (
@@ -287,14 +316,14 @@ export default function TransactionReminderModal({
                     type="button"
                     onClick={() => setConfig((prev) => ({ ...prev, time: p.time }))}
                     style={{
-                      padding: '4px 10px',
-                      borderRadius: 'var(--radius-sm)',
-                      fontSize: 11,
+                      padding: '5px 11px',
+                      borderRadius: 999,
+                      fontSize: 11.5,
                       fontWeight: 600,
                       cursor: 'pointer',
                       border: `1px solid ${isSelected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
                       background: isSelected ? 'var(--accent-primary)' : 'var(--bg-surface)',
-                      color: isSelected ? 'white' : 'var(--text-muted)',
+                      color: isSelected ? 'white' : 'var(--text-secondary)',
                       transition: 'all 0.15s',
                     }}
                   >
@@ -305,19 +334,21 @@ export default function TransactionReminderModal({
             </div>
 
             {parseInt(config.time.split(':')[0], 10) < 6 && (
-              <div style={{
-                marginTop: 8,
-                padding: '8px 12px',
-                background: 'rgba(245, 158, 11, 0.1)',
-                border: '1px solid rgba(245, 158, 11, 0.25)',
-                borderRadius: 'var(--radius-sm)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 8,
-              }}>
+              <div
+                style={{
+                  marginTop: 10,
+                  padding: '9px 12px',
+                  background: 'rgba(245, 158, 11, 0.1)',
+                  border: '1px solid rgba(245, 158, 11, 0.28)',
+                  borderRadius: 10,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
                 <span style={{ fontSize: 12, color: 'var(--warning)' }}>
-                  {formatTimeDisplay(config.time)} is in the early morning. Did you mean afternoon?
+                  {formatTimeDisplay(config.time)} is early morning. Did you mean evening?
                 </span>
                 <button
                   type="button"
@@ -335,8 +366,8 @@ export default function TransactionReminderModal({
                     color: 'var(--warning)',
                     background: 'none',
                     border: '1px solid var(--warning)',
-                    borderRadius: 4,
-                    padding: '2px 8px',
+                    borderRadius: 6,
+                    padding: '3px 9px',
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
                   }}
@@ -349,125 +380,81 @@ export default function TransactionReminderModal({
 
           {/* Trigger Criteria */}
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 8 }}>
-              When to Alert You
+            <label style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', display: 'block', marginBottom: 8 }}>
+              Smart Alert Triggers
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={config.onlyIfMissingToday}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, onlyIfMissingToday: e.target.checked }))}
-                />
-                <span>Alert if no transactions have been added today</span>
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={config.checkUncategorized}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, checkUncategorized: e.target.checked }))}
-                />
-                <span>Alert if there are uncategorised transactions waiting</span>
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={config.checkBillsDue !== false}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, checkBillsDue: e.target.checked }))}
-                />
-                <span>Alert for upcoming or overdue Bills</span>
-              </label>
-
-              <label
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  fontSize: 13,
-                  cursor: 'pointer',
-                  color: 'var(--text-primary)',
-                }}
-              >
-                <input
-                  type="checkbox"
-                  checked={config.checkInvoicesDue !== false}
-                  onChange={(e) => setConfig((prev) => ({ ...prev, checkInvoicesDue: e.target.checked }))}
-                />
-                <span>Alert for due or overdue Customer Invoices</span>
-              </label>
+              {triggerRules.map((rule) => (
+                <label
+                  key={rule.key}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 12,
+                    padding: '10px 13px',
+                    borderRadius: 10,
+                    background: rule.checked ? 'var(--bg-elevated)' : 'var(--bg-surface)',
+                    border: `1px solid ${rule.checked ? 'var(--accent-border)' : 'var(--bg-border)'}`,
+                    cursor: 'pointer',
+                    transition: 'all 0.15s',
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{rule.title}</div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 1 }}>{rule.subtitle}</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={rule.checked}
+                    onChange={(e) => rule.onChange(e.target.checked)}
+                    style={{ width: 16, height: 16, accentColor: 'var(--accent-primary)', cursor: 'pointer', flexShrink: 0 }}
+                  />
+                </label>
+              ))}
             </div>
           </div>
 
-          {/* Channels & Browser Alerts */}
+          {/* Delivery Channels */}
           <div>
-            <label style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', display: 'block', marginBottom: 8 }}>
-              Notification Channels
+            <label style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', display: 'block', marginBottom: 8 }}>
+              Delivery Channels
             </label>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {/* Web Push (Service Worker) notification check */}
               <div
                 style={{
-                  padding: '12px 14px',
-                  borderRadius: 'var(--radius-md)',
+                  padding: '13px 15px',
+                  borderRadius: 12,
                   background: 'var(--bg-surface)',
-                  border: '1px solid var(--bg-border)',
+                  border: `1px solid ${isSubscribed ? 'rgba(34, 197, 94, 0.28)' : 'var(--bg-border)'}`,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: 10,
+                  gap: 12,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
                   <div
                     style={{
-                      width: 32,
-                      height: 32,
-                      borderRadius: 8,
-                      background: 'var(--accent-dim)',
-                      color: 'var(--accent-light)',
+                      width: 34,
+                      height: 34,
+                      borderRadius: 10,
+                      background: isSubscribed ? 'var(--success-dim)' : 'var(--accent-dim)',
+                      color: isSubscribed ? 'var(--success)' : 'var(--accent-light)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                       flexShrink: 0,
                     }}
                   >
-                    <Bell size={16} />
+                    {isSubscribed ? <ShieldCheck size={17} /> : <Bell size={17} />}
                   </div>
                   <div>
-                    <span style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
-                      Push Notifications
-                    </span>
-                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                      Alerts your phone or desktop screen even when ROVA is closed
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Background Push Alerts
+                    </div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
+                      Delivers to your phone or desktop even when ROVA is closed
                     </div>
                   </div>
                 </div>
@@ -475,12 +462,7 @@ export default function TransactionReminderModal({
                 {browserPermission === 'denied' ? (
                   <Badge variant="error">Blocked</Badge>
                 ) : isSubscribed ? (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
-                    <Badge variant="success">Active</Badge>
-                    <Button variant="secondary" size="sm" onClick={handleTestOutsideAlert} disabled={testingPush}>
-                      {testingPush ? 'Sending...' : 'Test (5s)'}
-                    </Button>
-                  </div>
+                  <Badge variant="success">Active</Badge>
                 ) : (
                   <Button
                     variant="primary"
@@ -488,34 +470,36 @@ export default function TransactionReminderModal({
                     onClick={handleEnableWebPush}
                     disabled={subscribing}
                   >
-                    {subscribing ? 'Connecting...' : 'Enable Alerts'}
+                    {subscribing ? 'Connecting...' : 'Enable'}
                   </Button>
                 )}
               </div>
-              {testPushMsg && (
-                <div style={{ fontSize: 11.5, color: 'var(--accent-light)', background: 'var(--accent-dim)', padding: '8px 10px', borderRadius: 8 }}>
-                  {testPushMsg}
-                </div>
-              )}
 
-              {/* Sound alert toggle */}
               <label
                 style={{
                   display: 'flex',
                   alignItems: 'center',
-                  gap: 8,
+                  justifyContent: 'space-between',
+                  gap: 10,
+                  padding: '11px 14px',
+                  borderRadius: 10,
+                  background: 'var(--bg-surface)',
+                  border: '1px solid var(--bg-border)',
                   fontSize: 13,
                   cursor: 'pointer',
                   color: 'var(--text-primary)',
                 }}
               >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 9 }}>
+                  <Volume2 size={15} color="var(--text-muted)" />
+                  <span>Play a gentle chime on reminder alerts</span>
+                </span>
                 <input
                   type="checkbox"
                   checked={config.sound}
                   onChange={(e) => setConfig((prev) => ({ ...prev, sound: e.target.checked }))}
+                  style={{ width: 16, height: 16, accentColor: 'var(--accent-primary)', cursor: 'pointer' }}
                 />
-                <Volume2 size={15} color="var(--text-muted)" />
-                <span>Play a gentle chime when the reminder alerts</span>
               </label>
             </div>
           </div>
@@ -524,26 +508,32 @@ export default function TransactionReminderModal({
         {/* Footer */}
         <div
           style={{
-            padding: '14px 20px',
+            padding: '15px 22px',
             borderTop: '1px solid var(--bg-border)',
             display: 'flex',
             alignItems: 'center',
-            justifyContent: 'flex-end',
+            justifyContent: 'space-between',
             background: 'var(--bg-elevated)',
-            gap: 8,
+            gap: 10,
           }}
         >
-          <Button variant="secondary" size="sm" onClick={onClose}>
-            Cancel
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={handleSave}
-            icon={savedSuccess ? <Check size={14} /> : undefined}
-          >
-            {savedSuccess ? 'Saved' : 'Save Reminder'}
-          </Button>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--text-muted)' }}>
+            <Sparkles size={13} color="var(--accent-light)" />
+            Synced automatically across your devices
+          </span>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Button variant="secondary" size="sm" onClick={onClose}>
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={handleSave}
+              icon={savedSuccess ? <Check size={14} /> : undefined}
+            >
+              {savedSuccess ? 'Saved' : 'Save Schedule'}
+            </Button>
+          </div>
         </div>
       </div>
     </div>

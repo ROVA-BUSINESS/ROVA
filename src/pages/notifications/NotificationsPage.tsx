@@ -352,100 +352,273 @@ export default function NotificationsPage() {
 
   const filtered = notifications.filter(n => filter === 'all' || !n.is_read);
   const unreadCount = notifications.filter(n => !n.is_read).length;
+  const urgentCount = notifications.filter(n => !n.is_read && (n.severity === 'critical' || n.severity === 'warning')).length;
 
   return (
-    <div style={{ padding: 24, maxWidth: 900, animation: 'fadeIn 0.3s ease' }}>
+    <div style={{ padding: '28px 24px 48px', maxWidth: 960, margin: '0 auto', animation: 'fadeIn 0.3s ease' }}>
+      {/* Premium Header */}
       <div style={{ marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 16 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 15 }}>
           <div style={{
-            width: 44,
-            height: 44,
-            borderRadius: 'var(--radius-lg)',
+            width: 48,
+            height: 48,
+            borderRadius: 14,
             background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             color: 'white',
-            boxShadow: '0 4px 14px rgba(102, 45, 145, 0.28)',
+            boxShadow: '0 8px 22px rgba(102, 45, 145, 0.32)',
             flexShrink: 0,
           }}>
-            <Bell size={20} />
+            <Bell size={22} />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 2 }}>
-              <h1 style={{ fontSize: 22, fontWeight: 800, margin: 0, letterSpacing: '-0.02em' }}>Reminders & Alerts</h1>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 3 }}>
+              <h1 style={{ fontSize: 24, fontWeight: 800, margin: 0, letterSpacing: '-0.025em', color: 'var(--text-primary)' }}>
+                Reminders &amp; Alerts
+              </h1>
               {unreadCount > 0 && (
-                <span style={{ padding: '2px 8px', borderRadius: 'var(--radius-full)', background: 'var(--error)', color: 'white', fontSize: 11, fontWeight: 700 }}>{unreadCount} new</span>
+                <span style={{
+                  padding: '3px 10px',
+                  borderRadius: 'var(--radius-full)',
+                  background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                  color: 'white',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  letterSpacing: '0.02em',
+                }}>
+                  {unreadCount} unread
+                </span>
               )}
             </div>
-            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: 0 }}>Daily transaction reminders, automated warnings, and financial alerts</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: 13.5, margin: 0 }}>
+              Real-time cash flow warnings, tax deadlines, overdue invoices, and daily bookkeeping reminders
+            </p>
           </div>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button
-            variant={reminderConfig.enabled ? 'primary' : 'secondary'}
-            icon={<Clock size={13} />}
-            onClick={() => setShowReminderModal(true)}
-            title="Configure daily transaction reminder time"
-            style={{ fontWeight: 600 }}
+            variant="secondary"
+            icon={<RefreshCw size={13} style={{ animation: generating ? 'spin 0.8s linear infinite' : 'none' }} />}
+            onClick={generateSmartNotifications}
           >
-            Daily Reminder: {formatTimeDisplay(reminderConfig.time)} ({reminderConfig.enabled ? 'Active' : 'Off'})
+            {generating ? 'Scanning...' : 'Scan Now'}
           </Button>
-          <Button variant="secondary" icon={<RefreshCw size={13} style={{ animation: generating ? 'spin 0.8s linear infinite' : 'none' }} />} onClick={generateSmartNotifications}>
-            {generating ? 'Scanning...' : 'Scan for Alerts'}
-          </Button>
-          {unreadCount > 0 && <Button variant="secondary" icon={<CheckCheck size={13} />} onClick={markAllRead}>Mark All Read</Button>}
+          {unreadCount > 0 && (
+            <Button variant="secondary" icon={<CheckCheck size={13} />} onClick={markAllRead}>
+              Mark All Read
+            </Button>
+          )}
         </div>
       </div>
 
-      <div style={{ padding: '14px 18px', borderRadius: 'var(--radius-lg)', background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)', marginBottom: 20, display: 'flex', gap: 12, alignItems: 'center' }}>
-        <div style={{ width: 32, height: 32, borderRadius: 'var(--radius-md)', background: 'var(--accent-dim)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-          <Zap size={16} color="var(--accent-light)" />
+      {/* Executive Summary Strip */}
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))',
+        gap: 14,
+        marginBottom: 24,
+      }}>
+        {/* Schedule Control Card */}
+        <div
+          onClick={() => setShowReminderModal(true)}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => e.key === 'Enter' && setShowReminderModal(true)}
+          style={{
+            padding: '16px 18px',
+            borderRadius: 14,
+            background: 'linear-gradient(135deg, var(--bg-elevated) 0%, rgba(124, 58, 237, 0.08) 100%)',
+            border: '1px solid var(--accent-border)',
+            cursor: 'pointer',
+            transition: 'all 0.2s ease',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'none'; }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+              Daily Push Schedule
+            </span>
+            <Badge variant={reminderConfig.enabled ? 'success' : 'default'}>
+              {reminderConfig.enabled ? 'Active' : 'Paused'}
+            </Badge>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8 }}>
+            <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em', fontFamily: 'Space Grotesk, sans-serif' }}>
+              {formatTimeDisplay(reminderConfig.time)}
+            </span>
+            <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-light)', display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+              <Clock size={12} /> Configure →
+            </span>
+          </div>
         </div>
-        <div style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          Click <strong style={{ color: 'var(--accent-light)' }}>Scan for Alerts</strong> to auto-generate smart reminders and notifications from your live data — including overdue invoices, low stock, cash flow warnings, and upcoming tax deadlines.
+
+        {/* Unread & Priority Card */}
+        <div
+          style={{
+            padding: '16px 18px',
+            borderRadius: 14,
+            background: 'var(--bg-card)',
+            border: '1px solid var(--bg-border)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+              Action Queue
+            </span>
+            {urgentCount > 0 ? (
+              <Badge variant="warning">{urgentCount} priority</Badge>
+            ) : (
+              <Badge variant="success">All clear</Badge>
+            )}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', fontFamily: 'Space Grotesk, sans-serif' }}>
+              {unreadCount}
+            </span>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+              of {notifications.length} total alert{notifications.length === 1 ? '' : 's'}
+            </span>
+          </div>
+        </div>
+
+        {/* Smart Monitor Card */}
+        <div
+          style={{
+            padding: '16px 18px',
+            borderRadius: 14,
+            background: 'var(--bg-card)',
+            border: '1px solid var(--bg-border)',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)' }}>
+              Smart Monitoring
+            </span>
+            <Zap size={14} color="var(--accent-light)" />
+          </div>
+          <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+            Watches overdue invoices, low stock, cash runway &amp; Nigerian tax deadlines automatically.
+          </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 16, justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ display: 'flex', gap: 6 }}>
+      {/* Filter & Actions Toolbar */}
+      <div style={{
+        display: 'flex',
+        gap: 10,
+        marginBottom: 16,
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        flexWrap: 'wrap',
+        paddingBottom: 12,
+        borderBottom: '1px solid var(--bg-border)',
+      }}>
+        <div style={{
+          display: 'inline-flex',
+          padding: 3,
+          borderRadius: 10,
+          background: 'var(--bg-elevated)',
+          border: '1px solid var(--bg-border)',
+          gap: 2,
+        }}>
           {(['all', 'unread'] as const).map(f => (
-            <button key={f} onClick={() => setFilter(f)}
+            <button
+              key={f}
+              onClick={() => setFilter(f)}
               style={{
-                padding: '6px 14px', borderRadius: 'var(--radius-md)', fontSize: 12, fontWeight: 500,
-                background: filter === f ? 'var(--accent-primary)' : 'var(--bg-elevated)',
+                padding: '6px 14px',
+                borderRadius: 8,
+                fontSize: 12.5,
+                fontWeight: 600,
+                background: filter === f ? 'var(--accent-primary)' : 'transparent',
                 color: filter === f ? 'white' : 'var(--text-secondary)',
-                border: `1px solid ${filter === f ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
-                transition: 'all 0.15s', textTransform: 'capitalize',
-              }}>{f === 'all' ? `All (${notifications.length})` : `Unread (${unreadCount})`}</button>
+                border: 'none',
+                transition: 'all 0.15s',
+                cursor: 'pointer',
+              }}
+            >
+              {f === 'all' ? `All (${notifications.length})` : `Unread (${unreadCount})`}
+            </button>
           ))}
         </div>
         {notifications.length > 0 && (
-          <button onClick={clearAll}
-            style={{ fontSize: 12, color: 'var(--text-muted)', transition: 'color 0.15s' }}
-            onMouseEnter={e => (e.currentTarget as HTMLElement).style.color = 'var(--error)'}
-            onMouseLeave={e => (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'}
-          >Clear all</button>
+          <button
+            onClick={clearAll}
+            style={{
+              fontSize: 12,
+              fontWeight: 500,
+              color: 'var(--text-muted)',
+              padding: '5px 10px',
+              borderRadius: 8,
+              transition: 'all 0.15s',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.color = 'var(--error)';
+              (e.currentTarget as HTMLElement).style.background = 'var(--error-dim)';
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)';
+              (e.currentTarget as HTMLElement).style.background = 'transparent';
+            }}
+          >
+            Clear all
+          </button>
         )}
       </div>
 
       {loading ? (
-        <div>{[1,2,3,4].map(i => <div key={i} className="skeleton" style={{ height: 80, marginBottom: 10 }} />)}</div>
+        <div>{[1,2,3,4].map(i => <div key={i} className="skeleton" style={{ height: 84, borderRadius: 14, marginBottom: 10 }} />)}</div>
       ) : filtered.length === 0 ? (
-        <Card>
-          <div style={{ textAlign: 'center', padding: '48px 0' }}>
-            <Bell size={36} color="var(--text-disabled)" style={{ margin: '0 auto 12px' }} />
-            <p style={{ color: 'var(--text-muted)', fontSize: 14 }}>
-              {filter === 'unread' ? 'All caught up! No unread notifications.' : 'No notifications yet'}
+        <Card style={{ borderRadius: 16 }}>
+          <div style={{ textAlign: 'center', padding: '56px 20px' }}>
+            <div style={{
+              width: 60,
+              height: 60,
+              borderRadius: 18,
+              background: 'linear-gradient(135deg, var(--accent-dim), rgba(124, 58, 237, 0.08))',
+              border: '1px solid var(--accent-border)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              margin: '0 auto 16px',
+            }}>
+              <Bell size={26} color="var(--accent-light)" />
+            </div>
+            <p style={{ color: 'var(--text-primary)', fontSize: 16, fontWeight: 700, margin: '0 0 6px' }}>
+              {filter === 'unread' ? 'You are all caught up' : 'No alerts right now'}
             </p>
-            <p style={{ color: 'var(--text-disabled)', fontSize: 12, marginTop: 4, marginBottom: 16 }}>
-              Click "Scan for Alerts" to analyse your data and generate smart notifications
+            <p style={{ color: 'var(--text-muted)', fontSize: 13, margin: '0 auto 20px', maxWidth: 380, lineHeight: 1.55 }}>
+              {filter === 'unread'
+                ? 'Every notification has been reviewed. Your daily push reminder will keep you updated automatically.'
+                : 'Run a live scan to check for overdue invoices, low stock, cash warnings, and upcoming tax deadlines.'}
             </p>
-            <Button variant="primary" icon={<RefreshCw size={13} />} onClick={generateSmartNotifications}>Scan for Alerts</Button>
+            <div style={{ display: 'inline-flex', gap: 10, flexWrap: 'wrap', justifyContent: 'center' }}>
+              <Button variant="primary" icon={<RefreshCw size={13} />} onClick={generateSmartNotifications}>
+                Scan for Alerts
+              </Button>
+              <Button variant="secondary" icon={<Clock size={13} />} onClick={() => setShowReminderModal(true)}>
+                Reminder Schedule
+              </Button>
+            </div>
           </div>
         </Card>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {filtered.map(notif => {
             const meta = TYPE_META[notif.type] ?? TYPE_META['info'];
             const Icon = meta.icon;
@@ -455,15 +628,16 @@ export default function NotificationsPage() {
               <div key={notif.id}
                 onClick={() => !notif.is_read && markRead(notif.id)}
                 style={{
-                  padding: '16px 18px',
-                  borderRadius: 'var(--radius-lg)',
+                  padding: '18px 20px',
+                  borderRadius: 14,
                   background: isAiClarification
                     ? 'rgba(168,85,247,0.06)'
                     : notif.is_read ? 'var(--bg-card)' : SEVERITY_BG[notif.severity],
                   border: isAiClarification
                     ? '1px solid rgba(168,85,247,0.25)'
                     : `1px solid ${notif.is_read ? 'var(--bg-border)' : SEVERITY_BORDER[notif.severity]}`,
-                  display: 'flex', gap: 14, alignItems: 'flex-start',
+                  borderLeft: !notif.is_read ? `3px solid ${meta.color}` : undefined,
+                  display: 'flex', gap: 15, alignItems: 'flex-start',
                   cursor: notif.is_read ? 'default' : 'pointer',
                   transition: 'all 0.2s cubic-bezier(0.4, 0, 0.2, 1)',
                   animation: 'fadeIn 0.25s ease',
@@ -482,32 +656,32 @@ export default function NotificationsPage() {
                 }}
               >
                 {!notif.is_read && (
-                  <div style={{ position: 'absolute', top: 16, right: 38, width: 8, height: 8, borderRadius: '50%', background: meta.color, boxShadow: `0 0 8px ${meta.color}` }} />
+                  <div style={{ position: 'absolute', top: 18, right: 42, width: 8, height: 8, borderRadius: '50%', background: meta.color, boxShadow: `0 0 8px ${meta.color}` }} />
                 )}
 
                 {/* Icon */}
                 <div style={{
-                  width: 36, height: 36, borderRadius: 'var(--radius-md)', flexShrink: 0,
-                  background: isAiClarification ? 'var(--accent-dim)' : notif.is_read ? 'var(--bg-elevated)' : `${meta.color}15`,
-                  border: isAiClarification ? '1px solid var(--accent-border)' : `1px solid ${notif.is_read ? 'var(--bg-border)' : `${meta.color}35`}`,
+                  width: 38, height: 38, borderRadius: 11, flexShrink: 0,
+                  background: isAiClarification ? 'var(--accent-dim)' : notif.is_read ? 'var(--bg-elevated)' : `${meta.color}18`,
+                  border: isAiClarification ? '1px solid var(--accent-border)' : `1px solid ${notif.is_read ? 'var(--bg-border)' : `${meta.color}38`}`,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                 }}>
-                  <Icon size={16} color={meta.color} />
+                  <Icon size={17} color={meta.color} />
                 </div>
 
                 {/* Content */}
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 3 }}>
-                    <span style={{ fontSize: 13, fontWeight: notif.is_read ? 500 : 700, color: 'var(--text-primary)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 14, fontWeight: notif.is_read ? 600 : 700, color: 'var(--text-primary)' }}>
                       {notif.title}
                     </span>
                     <Badge variant={isAiClarification ? 'purple' : notif.severity === 'critical' ? 'error' : notif.severity === 'warning' ? 'warning' : notif.severity === 'success' ? 'success' : 'purple'}>
                       {meta.label}
                     </Badge>
                   </div>
-                  <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>{notif.body}</p>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 8 }}>
-                    <span style={{ fontSize: 11, color: 'var(--text-disabled)' }}>
+                  <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>{notif.body}</p>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 10 }}>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
                       {new Date(notif.created_at).toLocaleString('en-NG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
                     </span>
                     {isAiClarification ? (
@@ -515,18 +689,18 @@ export default function NotificationsPage() {
                         href="/app/assistant"
                         onClick={e => { e.stopPropagation(); markRead(notif.id); }}
                         style={{
-                          fontSize: 12, color: 'var(--accent-light)', fontWeight: 600,
-                          textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 4,
+                          fontSize: 12.5, color: 'var(--accent-light)', fontWeight: 600,
+                          textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 4,
                         }}
                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.textDecoration = 'underline'}
                         onMouseLeave={e => (e.currentTarget as HTMLElement).style.textDecoration = 'none'}
                       >
-                        <MessageCircle size={11} />
+                        <MessageCircle size={12} />
                         Clarify in Assistant →
                       </a>
                     ) : notif.action_label && notif.action_url ? (
                       <a href={notif.action_url} onClick={e => e.stopPropagation()}
-                        style={{ fontSize: 12, color: meta.color, fontWeight: 500, textDecoration: 'none' }}
+                        style={{ fontSize: 12.5, color: meta.color, fontWeight: 600, textDecoration: 'none' }}
                         onMouseEnter={e => (e.currentTarget as HTMLElement).style.textDecoration = 'underline'}
                         onMouseLeave={e => (e.currentTarget as HTMLElement).style.textDecoration = 'none'}
                       >
@@ -538,10 +712,11 @@ export default function NotificationsPage() {
 
                 {/* Dismiss */}
                 <button onClick={e => { e.stopPropagation(); dismiss(notif.id); }}
-                  style={{ padding: 4, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s', flexShrink: 0 }}
+                  aria-label="Dismiss notification"
+                  style={{ padding: 6, borderRadius: 8, color: 'var(--text-muted)', transition: 'all 0.15s', flexShrink: 0 }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'; (e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'; }}
                   onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
-                ><Trash2 size={13} /></button>
+                ><Trash2 size={14} /></button>
               </div>
             );
           })}
