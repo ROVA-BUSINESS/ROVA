@@ -10,6 +10,10 @@ import {
   saveTransactions,
   LARGE_AMOUNT_THRESHOLD,
 } from "./recordTransactions.ts";
+import {
+  CREATE_WHATSAPP_DOCUMENT_TOOL,
+  createWhatsAppDocumentAndPdf,
+} from "./whatsappDocuments.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -1169,7 +1173,7 @@ serve(async (req: Request) => {
     }
     if (isWhatsApp) {
       latestSystemDirectives.push(
-        "CHANNEL (WHATSAPP): The user is talking to ROVA AI directly from WhatsApp. Write clear, concise answers formatted for WhatsApp (short bullet points, Naira amounts with ₦). You CAN read the user's live Business Notepad (including any tables in their notes) from section 6 of the snapshot below. Never refer to inline web forms or buttons below. If they ask to generate a PDF invoice or receipt, confirm the details they need and direct them to https://www.rovabusiness.com/app/invoices or /app/receipts."
+        "CHANNEL (WHATSAPP): The user is talking to ROVA AI directly from WhatsApp. Write clear, concise answers formatted for WhatsApp (short bullet points, Naira amounts with ₦). You CAN read the user's live Business Notepad (including any tables in their notes) from section 6 of the snapshot below. You CAN create real Invoices and Receipts and send branded PDFs directly in WhatsApp by calling `create_whatsapp_document` whenever the user asks to create, make, generate, or issue an invoice or receipt and provides customer name + item/amount (if customer name or amount is missing, ask a brief 1-line follow-up question first). Never tell WhatsApp users to go to the website to create an invoice or receipt."
       );
     } else {
       latestSystemDirectives.push(
@@ -1190,7 +1194,7 @@ serve(async (req: Request) => {
 
     // ── Call official DeepSeek API directly with Tool Calling ─────────────────
     const toolsList = isWhatsApp
-      ? (isAdvisoryQuestion ? [] : [RECORD_TRANSACTIONS_TOOL])
+      ? (isAdvisoryQuestion ? [CREATE_WHATSAPP_DOCUMENT_TOOL] : [RECORD_TRANSACTIONS_TOOL, CREATE_WHATSAPP_DOCUMENT_TOOL])
       : (isAdvisoryQuestion ? [OPEN_DOCUMENT_BUILDER_TOOL] : [RECORD_TRANSACTIONS_TOOL, OPEN_DOCUMENT_BUILDER_TOOL]);
 
     const deepseekBody: Record<string, any> = {
@@ -1238,8 +1242,35 @@ serve(async (req: Request) => {
     const messageObj = data.choices?.[0]?.message;
     const toolCalls = messageObj?.tool_calls;
 
-    // ── Check if DeepSeek requested the inline Invoice/Receipt builder ────────
-    const docBuilderCall = Array.isArray(toolCalls)
+    // ── Check if DeepSeek requested WhatsApp Invoice/Receipt creation (WhatsApp ONLY) ──
+    const waDocCall = isWhatsApp && Array.isArray(toolCalls)
+      ? toolCalls.find((tc: any) => tc.function?.name === "create_whatsapp_document")
+      : null;
+
+    if (waDocCall && ownerId && supabaseUrl && supabaseServiceKey) {
+      let parsedWaDocArgs: any = {};
+      try {
+        parsedWaDocArgs = JSON.parse(waDocCall.function.arguments || "{}");
+      } catch (_e) {
+        parsedWaDocArgs = {};
+      }
+      const db = createClient(supabaseUrl, supabaseServiceKey);
+      const docResult = await createWhatsAppDocumentAndPdf(db, ownerId, parsedWaDocArgs, today);
+      return new Response(
+        JSON.stringify({
+          reply: docResult.reply,
+          documentToSend: docResult.documentToSend,
+          toolExecuted: true,
+        }),
+        {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 200,
+        }
+      );
+    }
+
+    // ── Check if DeepSeek requested the inline Invoice/Receipt builder (Web ONLY) ──
+    const docBuilderCall = !isWhatsApp && Array.isArray(toolCalls)
       ? toolCalls.find((tc: any) => tc.function?.name === "open_document_builder")
       : null;
 
