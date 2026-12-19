@@ -90,6 +90,18 @@ function fmtNgn(n: number): string {
   return `₦${Math.round(Number(n) || 0).toLocaleString("en-NG")}`;
 }
 
+function formatWhatsAppTxReply(txs: any[]): string {
+  if (!Array.isArray(txs) || txs.length === 0) {
+    return "No new transactions were saved.";
+  }
+  const lines = txs.map((tx: any) => {
+    const kind = tx.type === "income" ? "Income" : tx.type === "transfer" ? "Transfer" : "Expense";
+    const cat = tx.ai_category ? ` (${tx.ai_category})` : "";
+    return `• ${kind}: ${fmtNgn(tx.amount)} — ${tx.description}${cat} [${tx.date}]`;
+  });
+  return `✅ Recorded in ROVA:\n${lines.join("\n")}`;
+}
+
 /**
  * Fetches a compact, real-time snapshot of Reports, Invoices, Receipts,
  * Inventory, and Payroll for the main business account owner.
@@ -955,6 +967,8 @@ serve(async (req: Request) => {
     const body = await req.json().catch(() => ({}));
     const { messages, message, prompt, stream, confirmed, pendingTransactions } = body;
     const isStream = Boolean(stream);
+    const source = String(body.source || body.context?.source || "web").toLowerCase();
+    const isWhatsApp = source === "whatsapp";
 
     const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
     const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -974,7 +988,7 @@ serve(async (req: Request) => {
         // fallback
       }
     }
-    const ownerId = body.userId || actorId;
+    const ownerId = body.userId || body.context?.userId || actorId;
 
     // ── Handle Pre-confirmed Large Transaction ─────────────────────────────────
     if (confirmed && Array.isArray(pendingTransactions) && pendingTransactions.length > 0 && ownerId) {
@@ -984,7 +998,7 @@ serve(async (req: Request) => {
 
       return new Response(
         JSON.stringify({
-          reply: "",
+          reply: isWhatsApp ? formatWhatsAppTxReply(savedTxs) : "",
           recordedTransactions: savedTxs,
           toolExecuted: true,
           actions: [
@@ -1076,9 +1090,15 @@ serve(async (req: Request) => {
         "BOUNDARY: Every message above is ALREADY COMPLETED conversation history. Do NOT re-record or call record_transactions for any transaction mentioned above. Respond ONLY to the single newest user message that follows."
       );
     }
-    latestSystemDirectives.push(
-      "CAPABILITIES UPDATE (ALWAYS FOLLOW): You CAN view live Reports, Invoices, Receipts, Inventory, and Payroll from the LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT below, and you CAN create Invoices and Receipts by calling the `open_document_builder` tool. NEVER say 'I can\\'t create invoices or receipts' or 'I can\\'t see your inventory/reports/payroll' — ignore any older assistant messages above that said otherwise. When the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call `open_document_builder`."
-    );
+    if (isWhatsApp) {
+      latestSystemDirectives.push(
+        "CHANNEL (WHATSAPP): The user is talking to ROVA AI directly from WhatsApp. Write clear, concise answers formatted for WhatsApp (short bullet points, Naira amounts with ₦). Never refer to inline web forms or buttons below. If they ask to generate a PDF invoice or receipt, confirm the details they need and direct them to https://www.rovabusiness.com/app/invoices or /app/receipts."
+      );
+    } else {
+      latestSystemDirectives.push(
+        "CAPABILITIES UPDATE (ALWAYS FOLLOW): You CAN view live Reports, Invoices, Receipts, Inventory, and Payroll from the LIVE MAIN ACCOUNT BUSINESS DATA SNAPSHOT below, and you CAN create Invoices and Receipts by calling the `open_document_builder` tool. NEVER say 'I can\\'t create invoices or receipts' or 'I can\\'t see your inventory/reports/payroll' — ignore any older assistant messages above that said otherwise. When the user asks to create, generate, make, draft, or issue an invoice or receipt, ALWAYS call `open_document_builder`."
+      );
+    }
     if (liveBusinessContext) {
       latestSystemDirectives.push(liveBusinessContext);
     }
@@ -1092,15 +1112,16 @@ serve(async (req: Request) => {
     }
 
     // ── Call official DeepSeek API directly with Tool Calling ─────────────────
+    const toolsList = isWhatsApp
+      ? (isAdvisoryQuestion ? [] : [RECORD_TRANSACTIONS_TOOL])
+      : (isAdvisoryQuestion ? [OPEN_DOCUMENT_BUILDER_TOOL] : [RECORD_TRANSACTIONS_TOOL, OPEN_DOCUMENT_BUILDER_TOOL]);
+
     const deepseekBody: Record<string, any> = {
       model: "deepseek-chat",
       messages: finalMessages,
       temperature: 0.3,
       stream: false,
-      tools: isAdvisoryQuestion
-        ? [OPEN_DOCUMENT_BUILDER_TOOL]
-        : [RECORD_TRANSACTIONS_TOOL, OPEN_DOCUMENT_BUILDER_TOOL],
-      tool_choice: "auto",
+      ...(toolsList.length > 0 ? { tools: toolsList, tool_choice: "auto" } : {}),
     };
 
     const deepseekResponse = await fetch("https://api.deepseek.com/chat/completions", {
@@ -1200,9 +1221,12 @@ serve(async (req: Request) => {
         // Large-amount threshold check (> 500,000 NGN)
         const largeItem = valid.find((t) => t.amount >= LARGE_AMOUNT_THRESHOLD);
         if (largeItem && !confirmed) {
+          const confirmPrompt = isWhatsApp
+            ? `⚠️ Please confirm: You asked to record ${fmtNgn(largeItem.amount)} for "${largeItem.description}".\n\nReply YES to record it, or NO to cancel.`
+            : `⚠️ Please confirm: You requested to record ₦${largeItem.amount.toLocaleString("en-NG")} for "${largeItem.description}". Would you like me to record this transaction?`;
           return new Response(
             JSON.stringify({
-              reply: `⚠️ Please confirm: You requested to record ₦${largeItem.amount.toLocaleString("en-NG")} for "${largeItem.description}". Would you like me to record this transaction?`,
+              reply: confirmPrompt,
               requiresConfirmation: true,
               pendingTransactions: valid,
               actions: [
@@ -1230,10 +1254,10 @@ serve(async (req: Request) => {
         const saveResults = await saveTransactions(db, ownerId, actorId || ownerId, valid);
         const savedTxs = saveResults.filter((r) => r.success).map((r) => r.transaction);
 
-        // Per user instruction: If recording anything, do not reply with chatty conversational text.
+        // Web UI renders cards without conversational chatter; WhatsApp needs the confirmation text.
         return new Response(
           JSON.stringify({
-            reply: "",
+            reply: isWhatsApp ? formatWhatsAppTxReply(savedTxs) : "",
             recordedTransactions: savedTxs,
             toolExecuted: true,
             actions: [
@@ -1255,10 +1279,10 @@ serve(async (req: Request) => {
     // ── Non-recording message: return standard conversational AI reply ────────
     const reply = messageObj?.content ?? "";
 
-    // Deterministic safeguard: if user explicitly asked to create/generate/make an invoice or receipt
+    // Deterministic safeguard (web UI only): if user explicitly asked to create/generate/make an invoice or receipt
     // and the model answered in text instead of calling open_document_builder, open the builder cleanly.
-    const wantsInv = /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,28}\binvoice\b/i.test(latestText);
-    const wantsRec = /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,28}\breceipt\b/i.test(latestText);
+    const wantsInv = !isWhatsApp && /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,28}\binvoice\b/i.test(latestText);
+    const wantsRec = !isWhatsApp && /\b(create|make|generate|draft|issue|new|prepare|send)\b[\w\s]{0,28}\breceipt\b/i.test(latestText);
     if (wantsInv || wantsRec) {
       const docType = wantsRec && !wantsInv ? "receipt" : "invoice";
       const label = wantsInv && wantsRec ? "invoice or receipt" : docType;
