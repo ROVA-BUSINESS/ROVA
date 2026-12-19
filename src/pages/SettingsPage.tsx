@@ -1,7 +1,7 @@
 import WhatsAppIcon from '../components/ui/WhatsAppIcon';
 import { subscribeToPush, getExistingPushSubscription, isPushSupported, triggerServerBackgroundTestPush, scheduleServiceWorkerBackgroundNotification } from '../lib/webPush.ts';
 import { useEffect, useState, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import {
@@ -1842,6 +1842,58 @@ export default function SettingsPage() {
                   Only Business Owners, Admins, or Accountants can modify the lock date.
                 </span>
               )}
+            </div>
+          </div>
+
+          <div
+            style={{
+              padding: '20px 24px',
+              borderRadius: 12,
+              background: isDark ? 'rgba(255, 255, 255, 0.02)' : '#ffffff',
+              border: `1px solid ${cardBorder}`,
+              marginBottom: 16,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700, color: isDark ? '#f8fafc' : '#0f172a' }}>
+                <Lock size={16} />
+                Legal &amp; Compliance Documents
+              </div>
+              {typeof user?.user_metadata?.legal_accepted_at === 'string' && (
+                <span style={{ fontSize: 12, color: isDark ? '#a78bfa' : '#6d28d9', fontWeight: 600 }}>
+                  Terms accepted {new Date(user.user_metadata.legal_accepted_at).toLocaleDateString()}
+                  {user.user_metadata.legal_policy_version ? ` (v${user.user_metadata.legal_policy_version})` : ''}
+                </span>
+              )}
+            </div>
+            <p style={{ fontSize: 13, color: isDark ? '#94a3b8' : '#64748b', lineHeight: 1.55, margin: '0 0 12px 0' }}>
+              Review the legal policies, data-processing guarantees, and license agreements governing your RovaFlow workspace (ROVA SOFTWARE LIMITED).
+            </p>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              {[
+                { to: '/privacy', label: 'Privacy Policy (NDPA & GDPR)' },
+                { to: '/terms', label: 'Terms of Service' },
+                { to: '/eula', label: 'EULA' },
+                { to: '/dpa', label: 'Data Processing Agreement' },
+                { to: '/cookies', label: 'Cookie Policy' },
+              ].map((doc) => (
+                <Link
+                  key={doc.to}
+                  to={doc.to}
+                  style={{
+                    fontSize: 12.5,
+                    fontWeight: 600,
+                    padding: '7px 12px',
+                    borderRadius: 8,
+                    border: `1px solid ${cardBorder}`,
+                    background: secondaryBtnBg,
+                    color: secondaryBtnText,
+                    textDecoration: 'none',
+                  }}
+                >
+                  {doc.label}
+                </Link>
+              ))}
             </div>
           </div>
 

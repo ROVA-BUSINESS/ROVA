@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, Shield, Users } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { LEGAL_POLICY_VERSION, PENDING_LEGAL_CONSENT_KEY, useAuth } from '../../contexts/AuthContext';
 import Button from '../../components/ui/Button';
 import Input from '../../components/ui/Input';
 
@@ -19,6 +19,12 @@ export default function LoginPage() {
   async function handleGoogleSignIn() {
     setError('');
     setGoogleLoading(true);
+    try {
+      localStorage.setItem(
+        PENDING_LEGAL_CONSENT_KEY,
+        JSON.stringify({ acceptedAt: new Date().toISOString(), version: LEGAL_POLICY_VERSION })
+      );
+    } catch {}
     const { error } = await signInWithGoogle();
     setGoogleLoading(false);
     if (error) setError(error.message || 'Google sign-in failed. Please try again.');
@@ -198,6 +204,22 @@ export default function LoginPage() {
               </button>
             </>
           )}
+
+          <p style={{ marginTop: 18, marginBottom: 0, textAlign: 'center', fontSize: 12, lineHeight: 1.55, color: 'var(--text-muted)' }}>
+            By signing in, you agree to ROVA SOFTWARE LIMITED&apos;s{' '}
+            <Link to="/terms" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
+              Terms of Service
+            </Link>
+            ,{' '}
+            <Link to="/privacy" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
+              Privacy Policy
+            </Link>
+            , and{' '}
+            <Link to="/eula" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}>
+              EULA
+            </Link>
+            .
+          </p>
         </div>
 
         <p style={{ textAlign: 'center', marginTop: 32, color: 'var(--text-muted)', fontSize: 13 }}>

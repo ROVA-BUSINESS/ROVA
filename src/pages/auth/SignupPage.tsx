@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, Lock, Phone, User, Gift } from 'lucide-react';
-import { useAuth } from '../../contexts/AuthContext';
+import { LEGAL_POLICY_VERSION, PENDING_LEGAL_CONSENT_KEY, useAuth } from '../../contexts/AuthContext';
 import {
   captureReferralCodeFromUrl,
   getPendingReferralCapture,
@@ -51,7 +51,8 @@ export default function SignupPage() {
 
     setLoading(true);
     const displayName = fullName.trim() || email.split('@')[0];
-    const { error: signUpError, needsEmailConfirmation } = await signUp(email, password, displayName, phone);
+    const acceptedAt = new Date().toISOString();
+    const { error: signUpError, needsEmailConfirmation } = await signUp(email, password, displayName, phone, acceptedAt);
 
     if (signUpError) {
       setLoading(false);
@@ -274,7 +275,13 @@ export default function SignupPage() {
                 setError('Please accept the Terms of Service, Privacy Policy, and EULA before continuing with Google.');
                 return;
               }
-              try { sessionStorage.setItem('rova_just_signed_up', '1'); } catch {}
+              try {
+                sessionStorage.setItem('rova_just_signed_up', '1');
+                localStorage.setItem(
+                  PENDING_LEGAL_CONSENT_KEY,
+                  JSON.stringify({ acceptedAt: new Date().toISOString(), version: LEGAL_POLICY_VERSION })
+                );
+              } catch {}
               const { error } = await signInWithGoogle();
               if (error) setError(error.message || 'Google sign-up failed.');
             }}

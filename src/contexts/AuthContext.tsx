@@ -15,6 +15,9 @@ import {
   loadBusinessPrivacyConfig,
 } from '../lib/rbac';
 
+export const LEGAL_POLICY_VERSION = '2026-12-19';
+export const PENDING_LEGAL_CONSENT_KEY = 'rova_pending_legal_consent';
+
 type AuthContextType = {
   user: User | null;
   session: Session | null;
@@ -29,7 +32,7 @@ type AuthContextType = {
   loading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signInWithGoogle: () => Promise<{ error: Error | null }>;
-  signUp: (email: string, password: string, fullName: string, phone?: string) => Promise<{ error: Error | null; needsEmailConfirmation?: boolean }>;
+  signUp: (email: string, password: string, fullName: string, phone?: string, legalAcceptedAt?: string) => Promise<{ error: Error | null; needsEmailConfirmation?: boolean }>;
   signOut: () => Promise<void>;
   updateProfile: (updates: Partial<Profile>) => Promise<{ error: Error | null }>;
   refreshAuth: () => Promise<void>;
@@ -199,6 +202,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!resolvedStaff) {
       void submitPendingReferralAttribution();
     }
+
+    // Persist any legal consent timestamp captured prior to OAuth sign-in
+    try {
+      const pendingConsentRaw = localStorage.getItem(PENDING_LEGAL_CONSENT_KEY);
+      if (pendingConsentRaw) {
+        const parsed = JSON.parse(pendingConsentRaw) as { acceptedAt?: string; version?: string };
+        localStorage.removeItem(PENDING_LEGAL_CONSENT_KEY);
+        const { data: userData } = await supabase.auth.getUser();
+        if (userData?.user && !userData.user.user_metadata?.legal_accepted_at && parsed.acceptedAt) {
+          const { data: updated } = await supabase.auth.updateUser({
+            data: {
+              legal_accepted_at: parsed.acceptedAt,
+              legal_policy_version: parsed.version || LEGAL_POLICY_VERSION,
+            },
+          });
+          if (updated?.user) setUser(updated.user);
+        }
+      }
+    } catch {
+      // Ignore storage or metadata sync errors cleanly
+    }
     })();
 
     inFlightLoadRef.current = run;
@@ -233,7 +257,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error };
   }
 
-  async function signUp(email: string, password: string, fullName: string, phone?: string) {
+  async function signUp(email: string, password: string, fullName: string, phone?: string, legalAcceptedAt?: string) {
     const cleanEmail = email.trim().toLowerCase();
 
     // Check if email has been onboarded by an Admin as staff
@@ -250,7 +274,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       };
     }
 
-    const { data, error } = await supabase.auth.signUp({ email, password });
+    const acceptedTimestamp = legalAcceptedAt || new Date().toISOString();
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+          phone: phone || '',
+          legal_accepted_at: acceptedTimestamp,
+          legal_policy_version: LEGAL_POLICY_VERSION,
+        },
+      },
+    });
     if (!error && data.user) {
       await supabase.from('profiles').upsert({
         id: data.user.id,
