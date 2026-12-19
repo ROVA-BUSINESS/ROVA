@@ -23,10 +23,12 @@ import { AssistantProvider } from '../../contexts/AssistantContext';
 import FloatingAssistant from '../assistant/FloatingAssistant';
 import OfflineSyncBanner from '../pwa/OfflineSyncBanner';
 import PushNotificationPrompt from '../PushNotificationPrompt';
+import WhatsAppConnectModal, { ROVA_WHATSAPP_URL } from '../WhatsAppConnectModal';
 
 
 export default function AppLayout() {
   const [waComingSoon, setWaComingSoon] = useState(false);
+  const [isWaConnectOpen, setIsWaConnectOpen] = useState(false);
   const { user, profile, isStaff, staffData, refreshAuth, signOut } = useAuth();
   const { isBusiness } = useSubscription();
 
@@ -386,11 +388,11 @@ export default function AppLayout() {
               type="button"
               onClick={() => {
                 if (isBusiness) {
-                  window.open(
-                    'https://wa.me/2349132957881?text=Hello%20ROVA!%20I%20want%20to%20start%20logging%20my%20transactions.',
-                    '_blank',
-                    'noopener,noreferrer'
-                  );
+                  if (profile?.phone?.trim()) {
+                    window.open(ROVA_WHATSAPP_URL, '_blank', 'noopener,noreferrer');
+                  } else {
+                    setIsWaConnectOpen(true);
+                  }
                 } else {
                   setWaComingSoon(true);
                   setTimeout(() => setWaComingSoon(false), 3000);
@@ -906,6 +908,7 @@ export default function AppLayout() {
         </div>
       )}
       <SearchModal isOpen={isSearchOpen} onClose={() => setIsSearchOpen(false)} />
+      <WhatsAppConnectModal isOpen={isWaConnectOpen} onClose={() => setIsWaConnectOpen(false)} />
       <FloatingAssistant />
     </div>
   </AssistantProvider>

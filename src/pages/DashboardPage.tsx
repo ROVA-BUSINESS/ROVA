@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { 
   ArrowUpRight, ArrowDownRight, 
   Plus, Wallet, RefreshCw, TrendingUp,
-  FileText, Receipt, Package
+  FileText, Receipt, Package, X
 } from 'lucide-react';
 import { 
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
@@ -14,6 +14,7 @@ import { formatCurrency, formatDate, cleanDescription } from '../lib/format';
 import { useNavigate } from 'react-router-dom';
 import BankConnectChoiceModal from '../components/BankConnectChoiceModal';
 import QuickAddModal from '../components/QuickAddModal';
+import WhatsAppConnectModal, { ROVA_WHATSAPP_URL } from '../components/WhatsAppConnectModal';
 import TaxDeadlineBanner, { isTaxSectionGatedForUser } from '../components/tax/TaxDeadlineBanner';
 import Modal from '../components/ui/Modal';
 import { useMobile } from '../hooks/useMobile';
@@ -43,6 +44,14 @@ export default function DashboardPage() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [unpaidInvoices, setUnpaidInvoices] = useState<{ total: number; count: number }>({ total: 0, count: 0 });
   const [unpaidBills, setUnpaidBills] = useState<{ total: number; count: number }>({ total: 0, count: 0 });
+  const [isWaConnectOpen, setIsWaConnectOpen] = useState(false);
+  const [waBannerDismissed, setWaBannerDismissed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('rova_wa_setup_banner_dismissed') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [lowStockItems, setLowStockItems] = useState<{ id: string; name: string; current_stock: number; reorder_level: number }[]>([]);
   const [loading, setLoading] = useState(true);
   const [isSyncing, setIsSyncing] = useState(false);
@@ -455,10 +464,15 @@ export default function DashboardPage() {
         {/* Quick Action Buttons */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', width: isMobile ? '100%' : 'auto' }}>
           {isBusiness ? (
-            <a
-              href="https://wa.me/2349132957881"
-              target="_blank"
-              rel="noopener noreferrer"
+            <button
+              type="button"
+              onClick={() => {
+                if (profile?.phone?.trim()) {
+                  window.open(ROVA_WHATSAPP_URL, '_blank', 'noopener,noreferrer');
+                } else {
+                  setIsWaConnectOpen(true);
+                }
+              }}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px',
                 borderRadius: 20,
@@ -466,12 +480,12 @@ export default function DashboardPage() {
                 border: colors.pillBorder,
                 color: colors.textPrimary,
                 fontSize: 12.5, fontWeight: 600,
-                textDecoration: 'none', transition: 'all 0.15s'
+                cursor: 'pointer', transition: 'all 0.15s'
               }}
             >
               <WhatsAppIcon size={16} color="#25D366" />
-              <span>WhatsApp AI</span>
-            </a>
+              <span>{profile?.phone?.trim() ? 'WhatsApp AI' : 'Connect WhatsApp'}</span>
+            </button>
           ) : (
             <button
               type="button"
@@ -544,6 +558,95 @@ export default function DashboardPage() {
           </button>
         </div>
       </div>
+
+      {/* First-Time WhatsApp AI Quick-Start Card (Business plan users who haven't linked a phone yet) */}
+      {isBusiness && !isStaff && !profile?.phone?.trim() && !waBannerDismissed && (
+        <div
+          style={{
+            marginBottom: 18,
+            padding: '15px 20px',
+            borderRadius: 16,
+            background: isDark
+              ? 'linear-gradient(135deg, rgba(37, 211, 102, 0.12) 0%, rgba(17, 17, 20, 0.92) 100%)'
+              : 'linear-gradient(135deg, rgba(37, 211, 102, 0.10) 0%, #ffffff 100%)',
+            border: '1px solid rgba(37, 211, 102, 0.32)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 14,
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 13, minWidth: 0, flex: '1 1 280px' }}>
+            <div
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: 12,
+                background: '#25D366',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+                boxShadow: '0 4px 12px rgba(37, 211, 102, 0.28)',
+              }}
+            >
+              <WhatsAppIcon size={20} color="#ffffff" />
+            </div>
+            <div>
+              <div style={{ fontSize: 14, fontWeight: 700, color: colors.textPrimary }}>
+                Use ROVA AI right inside WhatsApp
+              </div>
+              <div style={{ fontSize: 12.5, color: colors.textSecondary, marginTop: 2 }}>
+                Link your WhatsApp number in 10 seconds to log expenses, send voice notes, scan receipts, and generate PDF invoices &amp; receipts.
+              </div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setIsWaConnectOpen(true)}
+              style={{
+                padding: '9px 16px',
+                borderRadius: 10,
+                background: '#25D366',
+                color: '#ffffff',
+                border: 'none',
+                fontSize: 12.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              Connect WhatsApp →
+            </button>
+            <button
+              type="button"
+              aria-label="Dismiss WhatsApp setup banner"
+              onClick={() => {
+                setWaBannerDismissed(true);
+                try {
+                  localStorage.setItem('rova_wa_setup_banner_dismissed', '1');
+                } catch {}
+              }}
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 8,
+                background: 'transparent',
+                border: 'none',
+                color: colors.textSecondary,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+              }}
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Upcoming Nigerian Statutory Tax Deadline Reminder (10th PAYE / 21st VAT & WHT / Annual) */}
       {!isStaff && !isTaxSectionGatedForUser(user?.email) && <TaxDeadlineBanner dismissible />}
@@ -1490,6 +1593,7 @@ export default function DashboardPage() {
           </div>
         )}
       </Modal>
+      <WhatsAppConnectModal isOpen={isWaConnectOpen} onClose={() => setIsWaConnectOpen(false)} />
     </div>
   );
 }
