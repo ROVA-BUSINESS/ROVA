@@ -17,12 +17,17 @@ import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
 import {
-  createReceipt,
-  getReceipts,
+  buildReceiptRecord,
   cancelReceipt,
-  downloadReceiptPDF,
-  generateReceiptImageDataUrl,
   checkExistingReceiptForTransaction,
+  computeNextReceiptNumber,
+  createReceipt,
+  downloadReceiptPDF,
+  generateClientReceiptUuid,
+  generateReceiptImageDataUrl,
+  getReceipts,
+  registerReceiptSync,
+  waitForReceiptSync,
 } from '../lib/receiptService';
 import { generateReceiptPdfFile } from '../lib/pdfDocumentGenerator';
 
@@ -236,7 +241,7 @@ export default function ReceiptsPage() {
 
   async function handleCreateSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!effectiveUserId) return;
+    if (!effectiveUserId || saving) return;
 
     if (!customerName.trim()) {
       alert('Please enter a customer name.');
@@ -252,51 +257,66 @@ export default function ReceiptsPage() {
       return;
     }
 
-    setSaving(true);
-    try {
-      const finalMethod =
-        paymentMethod === 'Other' && customPaymentMethod.trim()
-          ? customPaymentMethod.trim()
-          : paymentMethod;
+    const finalMethod =
+      paymentMethod === 'Other' && customPaymentMethod.trim()
+        ? customPaymentMethod.trim()
+        : paymentMethod;
 
-      const actorText = isStaff
-        ? 'Staff'
-        : profile?.full_name
-        ? `Admin (${profile.full_name})`
-        : 'Admin';
+    const actorText = isStaff
+      ? 'Staff'
+      : profile?.full_name
+      ? `Admin (${profile.full_name})`
+      : 'Admin';
 
-      const newReceipt = await createReceipt({
-        userId: effectiveUserId,
-        transaction_id: selectedTxId || null,
-        customer_name: customerName,
-        customer_phone: customerPhone,
-        customer_email: customerEmail,
-        payment_method: finalMethod,
-        payment_reference: paymentReference,
-        description,
-        receipt_date: receiptDate,
-        created_by: actorText,
-        items: validItems.map((i) => ({
-          product_id: i.product_id || null,
-          description: i.description,
-          quantity: Number(i.quantity) || 1,
-          unit_price: Number(i.unit_price) || 0,
-          discount: Number(i.discount) || 0,
-        })),
+    const optimisticId = generateClientReceiptUuid();
+    const receiptNumber = computeNextReceiptNumber(receipts.map((r) => r.receipt_number));
+    const verificationCode = `ROVA-RCPT-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+
+    const createPayload = {
+      id: optimisticId,
+      receipt_number: receiptNumber,
+      verification_code: verificationCode,
+      existingReceiptNumbers: receipts.map((r) => r.receipt_number),
+      userId: effectiveUserId,
+      transaction_id: selectedTxId || null,
+      customer_name: customerName,
+      customer_phone: customerPhone,
+      customer_email: customerEmail,
+      payment_method: finalMethod,
+      payment_reference: paymentReference,
+      description,
+      receipt_date: receiptDate,
+      created_by: actorText,
+      items: validItems.map((i) => ({
+        product_id: i.product_id || null,
+        description: i.description,
+        quantity: Number(i.quantity) || 1,
+        unit_price: Number(i.unit_price) || 0,
+        discount: Number(i.discount) || 0,
+      })),
+    };
+
+    const optimisticReceipt = buildReceiptRecord(createPayload);
+
+    // Instant (0ms) UI update: prepend receipt, close modal, open preview immediately
+    setReceipts((prev) => [optimisticReceipt, ...prev]);
+    setShowCreateModal(false);
+    resetForm();
+    void handleOpenPreview(optimisticReceipt);
+
+    // Persist in background with safe sync tracking and automatic rollback on failure
+    const syncPromise = createReceipt(createPayload)
+      .then(() => {
+        void loadData(true);
+      })
+      .catch((err: any) => {
+        console.error('Failed to create receipt:', err);
+        setReceipts((prev) => prev.filter((r) => r.id !== optimisticId));
+        setPreviewReceipt((prev) => (prev?.id === optimisticId ? null : prev));
+        alert(err?.message || 'Error generating receipt. Please try again.');
       });
 
-      setShowCreateModal(false);
-      resetForm();
-      await loadData();
-
-      // Show preview immediately for instant download/send
-      handleOpenPreview(newReceipt);
-    } catch (err: any) {
-      console.error('Failed to create receipt:', err);
-      alert(err.message || 'Error generating receipt. Please try again.');
-    } finally {
-      setSaving(false);
-    }
+    registerReceiptSync(optimisticId, syncPromise);
   }
 
   async function handleOpenPreview(receipt: Receipt) {
@@ -307,6 +327,7 @@ export default function ReceiptsPage() {
 
   async function handleCancelReceipt(receiptId: string) {
     if (!confirm('Are you sure you want to cancel this receipt? Financial audit records will be preserved.')) return;
+    await waitForReceiptSync(receiptId);
     const ok = await cancelReceipt(receiptId);
     if (ok) {
       setReceipts((prev) =>

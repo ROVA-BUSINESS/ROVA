@@ -2,6 +2,10 @@ import { supabase, type Receipt, type Profile } from './supabase';
 import { formatCurrency, formatDate } from './format';
 
 export type CreateReceiptInput = {
+  id?: string;
+  receipt_number?: string;
+  verification_code?: string;
+  existingReceiptNumbers?: string[];
   userId: string;
   transaction_id?: string | null;
   customer_id?: string | null;
@@ -22,36 +26,146 @@ export type CreateReceiptInput = {
   }>;
 };
 
+const pendingReceiptSyncs = new Map<string, Promise<unknown>>();
+
+export function registerReceiptSync(receiptId: string, promise: Promise<unknown>) {
+  const tracked = promise.finally(() => {
+    if (pendingReceiptSyncs.get(receiptId) === tracked) {
+      pendingReceiptSyncs.delete(receiptId);
+    }
+  });
+  pendingReceiptSyncs.set(receiptId, tracked);
+  return tracked;
+}
+
+export async function waitForReceiptSync(receiptId: string): Promise<void> {
+  const pending = pendingReceiptSyncs.get(receiptId);
+  if (pending) {
+    try {
+      await pending;
+    } catch {
+      // Error is handled by the creator's catch handler
+    }
+  }
+}
+
+export function generateClientReceiptUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+export function computeNextReceiptNumber(existingNumbers: (string | null | undefined)[]): string {
+  let maxNum = 0;
+  for (const num of existingNumbers) {
+    if (!num) continue;
+    const match = num.match(/(?:REC|RCPT)-(\d+)/i);
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  if (maxNum === 0 && existingNumbers.length > 0) {
+    maxNum = existingNumbers.length;
+  }
+  return `REC-${String(maxNum + 1).padStart(3, '0')}`;
+}
+
 /**
-  Generate next sequential receipt number per user (e.g. RCPT-000001)
+  Generate next sequential receipt number per user (e.g. REC-001)
 */
 export async function getNextReceiptNumber(userId: string): Promise<string> {
   try {
-    // Check highest existing receipt number for chronological order REC-001, REC-002...
     const { data: allReceipts } = await supabase
       .from('receipts')
       .select('receipt_number')
       .eq('user_id', userId);
 
-    let maxNum = 0;
-    if (allReceipts && allReceipts.length > 0) {
-      for (const r of allReceipts) {
-        if (!r.receipt_number) continue;
-        const match = r.receipt_number.match(/(?:REC|RCPT)-(\d+)/i);
-        if (match) {
-          const n = parseInt(match[1], 10);
-          if (n > maxNum) maxNum = n;
-        }
-      }
-      if (maxNum === 0) maxNum = allReceipts.length;
-    }
-
-    const nextNum = maxNum + 1;
-    return `REC-${String(nextNum).padStart(3, '0')}`;
+    return computeNextReceiptNumber((allReceipts || []).map((r) => r.receipt_number));
   } catch (e) {
     console.warn('getNextReceiptNumber fallback:', e);
     return 'REC-001';
   }
+}
+
+export function buildReceiptRecord(
+  input: CreateReceiptInput & { id: string; receipt_number: string; verification_code: string }
+): Receipt {
+  const {
+    id,
+    receipt_number,
+    verification_code,
+    userId,
+    transaction_id = null,
+    customer_id = null,
+    customer_name,
+    customer_phone = '',
+    customer_email = '',
+    payment_method = 'Bank Transfer',
+    payment_reference = '',
+    description = '',
+    receipt_date = new Date().toISOString().split('T')[0],
+    created_by = 'Admin',
+    items = [],
+  } = input;
+
+  let subtotal = 0;
+  let totalDiscount = 0;
+
+  const preparedItems = items.map((item) => {
+    const qty = Number(item.quantity) || 1;
+    const price = Number(item.unit_price) || 0;
+    const itemDiscount = Number(item.discount) || 0;
+    const lineTotal = qty * price - itemDiscount;
+
+    subtotal += qty * price;
+    totalDiscount += itemDiscount;
+
+    return {
+      id: generateClientReceiptUuid(),
+      receipt_id: id,
+      product_id: item.product_id || null,
+      description: item.description || 'Payment item',
+      quantity: qty,
+      unit_price: price,
+      discount: itemDiscount,
+      total: Math.max(0, lineTotal),
+    };
+  });
+
+  const total = Math.max(0, subtotal - totalDiscount);
+  const nowIso = new Date().toISOString();
+
+  return {
+    id,
+    user_id: userId,
+    transaction_id,
+    customer_id,
+    customer_name: customer_name.trim(),
+    customer_phone: customer_phone.trim(),
+    customer_email: customer_email.trim(),
+    receipt_number,
+    amount: total,
+    currency: 'NGN',
+    payment_method,
+    payment_reference: payment_reference.trim(),
+    description: description.trim(),
+    receipt_date,
+    subtotal,
+    discount: totalDiscount,
+    total,
+    status: 'generated',
+    verification_code,
+    created_by,
+    created_at: nowIso,
+    updated_at: nowIso,
+    items: preparedItems,
+  } as Receipt;
 }
 
 /**
@@ -74,111 +188,80 @@ export async function checkExistingReceiptForTransaction(userId: string, transac
  * Create a new payment receipt with line items
  */
 export async function createReceipt(input: CreateReceiptInput): Promise<Receipt> {
-  const {
-    userId,
-    transaction_id = null,
-    customer_id = null,
-    customer_name,
-    customer_phone = '',
-    customer_email = '',
-    payment_method = 'Bank Transfer',
-    payment_reference = '',
-    description = '',
-    receipt_date = new Date().toISOString().split('T')[0],
-    created_by = 'Admin',
-    items = [],
-  } = input;
-
-  if (!customer_name || !customer_name.trim()) {
+  if (!input.customer_name || !input.customer_name.trim()) {
     throw new Error('Customer name is required to create a receipt');
   }
 
-  if (!items || items.length === 0) {
+  if (!input.items || input.items.length === 0) {
     throw new Error('At least one item is required on a receipt');
   }
 
-  // Generate unique verification code
-  const verification_code = `ROVA-RCPT-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+  const receiptId = input.id || generateClientReceiptUuid();
+  const verification_code =
+    input.verification_code ||
+    `ROVA-RCPT-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
 
-  // Server-side sequential receipt number
-  const receipt_number = await getNextReceiptNumber(userId);
+  const receipt_number =
+    input.receipt_number ||
+    (input.existingReceiptNumbers
+      ? computeNextReceiptNumber(input.existingReceiptNumbers)
+      : await getNextReceiptNumber(input.userId));
 
-  // Calculate totals deterministically
-  let subtotal = 0;
-  let totalDiscount = 0;
-
-  const preparedItems = items.map((item) => {
-    const qty = Number(item.quantity) || 1;
-    const price = Number(item.unit_price) || 0;
-    const itemDiscount = Number(item.discount) || 0;
-    const lineTotal = qty * price - itemDiscount;
-
-    subtotal += qty * price;
-    totalDiscount += itemDiscount;
-
-    return {
-      product_id: item.product_id || null,
-      description: item.description || 'Payment item',
-      quantity: qty,
-      unit_price: price,
-      discount: itemDiscount,
-      total: Math.max(0, lineTotal),
-    };
+  const record = buildReceiptRecord({
+    ...input,
+    id: receiptId,
+    receipt_number,
+    verification_code,
   });
 
-  const total = Math.max(0, subtotal - totalDiscount);
-
-  // 1. Insert receipt header record
-  const { data: receiptRecord, error: receiptErr } = await supabase
-    .from('receipts')
-    .insert({
-      user_id: userId,
-      transaction_id,
-      customer_id,
-      customer_name: customer_name.trim(),
-      customer_phone: customer_phone.trim(),
-      customer_email: customer_email.trim(),
-      receipt_number,
-      amount: total,
-      currency: 'NGN',
-      payment_method,
-      payment_reference: payment_reference.trim(),
-      description: description.trim(),
-      receipt_date,
-      subtotal,
-      discount: totalDiscount,
-      total,
-      status: 'generated',
-      verification_code,
-      created_by,
-    })
-    .select()
-    .single();
+  // 1. Insert receipt header record (skip RETURNING * overhead)
+  const { error: receiptErr } = await supabase.from('receipts').insert({
+    id: record.id,
+    user_id: record.user_id,
+    transaction_id: record.transaction_id,
+    customer_id: record.customer_id,
+    customer_name: record.customer_name,
+    customer_phone: record.customer_phone,
+    customer_email: record.customer_email,
+    receipt_number: record.receipt_number,
+    amount: record.amount,
+    currency: record.currency,
+    payment_method: record.payment_method,
+    payment_reference: record.payment_reference,
+    description: record.description,
+    receipt_date: record.receipt_date,
+    subtotal: record.subtotal,
+    discount: record.discount,
+    total: record.total,
+    status: record.status,
+    verification_code: record.verification_code,
+    created_by: record.created_by,
+  });
 
   if (receiptErr) {
     console.error('Failed to insert receipt:', receiptErr);
     throw new Error(`Receipt creation failed: ${receiptErr.message}`);
   }
 
-  // 2. Insert line items
-  const itemRows = preparedItems.map((item) => ({
-    receipt_id: receiptRecord.id,
-    ...item,
+  // 2. Insert line items (skip RETURNING * overhead)
+  const itemRows = (record.items || []).map((item) => ({
+    receipt_id: record.id,
+    product_id: item.product_id || null,
+    description: item.description,
+    quantity: item.quantity,
+    unit_price: item.unit_price,
+    discount: item.discount,
+    total: item.total,
   }));
 
-  const { data: insertedItems, error: itemsErr } = await supabase
-    .from('receipt_items')
-    .insert(itemRows)
-    .select();
-
-  if (itemsErr) {
-    console.error('Failed to insert receipt items:', itemsErr);
+  if (itemRows.length > 0) {
+    const { error: itemsErr } = await supabase.from('receipt_items').insert(itemRows);
+    if (itemsErr) {
+      console.error('Failed to insert receipt items:', itemsErr);
+    }
   }
 
-  return {
-    ...receiptRecord,
-    items: insertedItems || [],
-  };
+  return record;
 }
 
 /**
