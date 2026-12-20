@@ -72,7 +72,6 @@ export default function ReceiptsPage() {
   const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null);
   const [shareData, setShareData] = useState<ShareDocumentData | null>(null);
   const [previewImageDataUrl, setPreviewImageDataUrl] = useState<string>('');
-  const [saving, setSaving] = useState(false);
 
   // Duplicate Warning State
   const [existingReceiptWarning, setExistingReceiptWarning] = useState<Receipt | null>(null);
@@ -241,7 +240,7 @@ export default function ReceiptsPage() {
 
   async function handleCreateSubmit(e: FormEvent) {
     e.preventDefault();
-    if (!effectiveUserId || saving) return;
+    if (!effectiveUserId) return;
 
     if (!customerName.trim()) {
       alert('Please enter a customer name.');
@@ -1478,7 +1477,7 @@ export default function ReceiptsPage() {
             <Button variant="secondary" type="button" onClick={() => setShowCreateModal(false)}>
               Cancel
             </Button>
-            <Button variant="primary" loading={saving} type="submit">
+            <Button variant="primary" type="submit">
               Generate Receipt
             </Button>
           </div>

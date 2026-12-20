@@ -664,12 +664,34 @@ export default function InvoicesPage() {
   }
 
   async function confirmDelete(id: string) {
-    await waitForInvoiceSync(id);
-    await supabase.from('invoice_items').delete().eq('invoice_id', id);
-    await supabase.from('invoices').delete().eq('id', id);
+    const previousInvoices = invoices;
     setInvoices(prev => prev.filter(inv => inv.id !== id));
     setConfirmDeleteId(null);
     if (viewInvoice?.id === id) setViewInvoice(null);
+
+    try {
+      await waitForInvoiceSync(id);
+      const { error: itemsErr } = await supabase.from('invoice_items').delete().eq('invoice_id', id);
+      if (itemsErr) {
+        console.warn('Error deleting invoice items:', itemsErr.message);
+      }
+      const { data: deletedRows, error: invErr } = await supabase
+        .from('invoices')
+        .delete()
+        .eq('id', id)
+        .select('id');
+
+      if (invErr) throw invErr;
+      if (!deletedRows || deletedRows.length === 0) {
+        throw new Error('Could not delete invoice. You may not have permission or the period may be locked.');
+      }
+
+      invalidateOnInvoiceMutation(effectiveUserId);
+    } catch (err: any) {
+      console.error('Failed to delete invoice:', err);
+      setInvoices(previousInvoices);
+      alert(err?.message || 'Failed to delete invoice. Please try again.');
+    }
   }
 
   async function handleRecordPayment(e: FormEvent) {
