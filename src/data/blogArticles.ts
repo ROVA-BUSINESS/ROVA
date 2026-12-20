@@ -17,6 +17,10 @@ import { BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES } from './blogNigerianTaxSearchFa
 import { BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES } from './blogNigerianTaxHighIntent';
 import { BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES } from './blogNigerianTaxSpecialTopics';
 import { BLOG_ROVA_PRICING_AND_TAXES_ARTICLES } from './blogRovaPricingAndTaxes';
+import { BLOG_TAX_FILING_SEO_ARTICLES } from './blogTaxFilingSeo';
+import { BLOG_TAX_POPULAR_QUESTIONS_ARTICLES } from './blogTaxPopularQuestions';
+import { BLOG_BOOKKEEPING_SEO_ARTICLES } from './blogBookkeepingSeo';
+import { BLOG_PROFIT_MARGIN_SEO_ARTICLES } from './blogProfitMarginSeo';
 
 export type { BlogArticleDef, BlogCategory };
 
@@ -29,6 +33,10 @@ export const BLOG_CATEGORIES: BlogCategory[] = [
 
 export const BLOG_ARTICLES: BlogArticleDef[] = [
   ...BLOG_ROVA_PRICING_AND_TAXES_ARTICLES,
+  ...BLOG_TAX_POPULAR_QUESTIONS_ARTICLES,
+  ...BLOG_TAX_FILING_SEO_ARTICLES,
+  ...BLOG_BOOKKEEPING_SEO_ARTICLES,
+  ...BLOG_PROFIT_MARGIN_SEO_ARTICLES,
   ...BLOG_NIGERIAN_TAX_HIGH_INTENT_ARTICLES,
   ...BLOG_NIGERIAN_TAX_SPECIAL_TOPICS_ARTICLES,
   ...BLOG_NIGERIAN_TAX_SEARCH_FAQ_ARTICLES,
