@@ -12,7 +12,17 @@ import Badge from '../components/ui/Badge';
 import Modal from '../components/ui/Modal';
 import Input from '../components/ui/Input';
 import { useMobile } from '../hooks/useMobile';
-import { createInvoice, updateInvoice, getInvoicePayments, recordInvoicePayment } from '../lib/invoiceService';
+import {
+  buildInvoiceRecord,
+  computeNextInvoiceNumber,
+  createInvoice,
+  generateClientUuid,
+  getInvoicePayments,
+  recordInvoicePayment,
+  registerInvoiceSync,
+  updateInvoice,
+  waitForInvoiceSync,
+} from '../lib/invoiceService';
 import { generateInvoicePdfFile } from '../lib/pdfDocumentGenerator';
 import { getSettlementAccounts } from '../lib/paymentService';
 import {
@@ -220,6 +230,7 @@ export default function InvoicesPage() {
   const [viewInvoicePayments, setViewInvoicePayments] = useState<InvoicePayment[]>([]);
   const [shareData, setShareData] = useState<ShareDocumentData | null>(null);
   const [saving, setSaving] = useState(false);
+  const [savingMode, setSavingMode] = useState<'draft' | 'submit' | null>(null);
   const [statusFilter, setStatusFilter] = useState<InvoiceStatus | 'all'>('all');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
@@ -362,6 +373,7 @@ export default function InvoicesPage() {
   }
 
   async function loadInvoiceWithItems(id: string) {
+    await waitForInvoiceSync(id);
     const [invRes, itemsRes, paymentsData] = await Promise.all([
       supabase.from('invoices').select('*').eq('id', id).maybeSingle(),
       supabase.from('invoice_items').select('*').eq('invoice_id', id),
@@ -451,11 +463,12 @@ export default function InvoicesPage() {
 
   async function handleSubmit(e: FormEvent, saveAsDraft = false) {
     e.preventDefault();
+    if (savingMode) return;
+    setSavingMode(saveAsDraft ? 'draft' : 'submit');
     setSaving(true);
     try {
       if (!form.client_name.trim()) {
         alert('Please enter a Customer / Client name.');
-        setSaving(false);
         return;
       }
 
@@ -470,15 +483,15 @@ export default function InvoicesPage() {
 
       if (validItems.length === 0) {
         alert('Please add at least one line item with a description and unit price greater than 0.');
-        setSaving(false);
         return;
       }
 
       const effectiveDueDate = form.due_date || getDefaultDueDate();
 
       if (editingInvoiceId) {
-        await updateInvoice({
-          invoiceId: editingInvoiceId,
+        const editedId = editingInvoiceId;
+        const updatedInv = await updateInvoice({
+          invoiceId: editedId,
           userId: effectiveUserId!,
           client_name: form.client_name.trim(),
           client_email: form.client_email?.trim() || '',
@@ -494,17 +507,27 @@ export default function InvoicesPage() {
           minimum_partial_amount: form.allow_partial_payments && form.minimum_partial_amount ? Number(form.minimum_partial_amount) : null,
           fixed_deposit_amount: form.allow_partial_payments && form.fixed_deposit_amount ? Number(form.fixed_deposit_amount) : null,
         });
+        setInvoices(prev => prev.map(inv => inv.id === editedId ? { ...inv, ...updatedInv } : inv));
+        if (viewInvoice && viewInvoice.id === editedId) {
+          setViewInvoice(prev => prev ? { ...prev, ...updatedInv } : null);
+        }
         setShowModal(false);
         setEditingInvoiceId(null);
         resetForm();
-        await loadInvoices(true);
-        if (viewInvoice && viewInvoice.id === editingInvoiceId) {
-          await loadInvoiceWithItems(editingInvoiceId);
-        }
+        void loadInvoices(true);
         return;
       }
 
-      const createdInv = await createInvoice({
+      // Instant optimistic invoice creation (0ms UI response) with safe background persistence
+      const optimisticId = generateClientUuid();
+      const invoiceNumber = computeNextInvoiceNumber(invoices.map(i => i.invoice_number));
+      const notesWithReminder = form.repayment_reminder_date
+        ? (form.notes ? `${form.notes} | Repayment Reminder: ${form.repayment_reminder_date}` : `Repayment Reminder: ${form.repayment_reminder_date}`)
+        : form.notes;
+
+      const createPayload = {
+        id: optimisticId,
+        invoice_number: invoiceNumber,
         userId: effectiveUserId!,
         client_name: form.client_name.trim(),
         client_email: form.client_email?.trim() || '',
@@ -512,67 +535,94 @@ export default function InvoicesPage() {
         due_date: effectiveDueDate,
         tax_rate: Number(form.tax_rate) || 0,
         discount_rate: Number(form.discount_rate) || 0,
-        notes: form.repayment_reminder_date ? (form.notes ? `${form.notes} | Repayment Reminder: ${form.repayment_reminder_date}` : `Repayment Reminder: ${form.repayment_reminder_date}`) : form.notes,
+        notes: notesWithReminder,
         save_as_draft: saveAsDraft,
-        payment_status: saveAsDraft ? 'unpaid' : form.payment_status,
+        payment_status: saveAsDraft ? ('unpaid' as const) : form.payment_status,
         amount_paid: saveAsDraft ? 0 : (Number(form.amount_paid) || 0),
         items: validItems,
         allow_partial_payments: form.allow_partial_payments,
-        partial_payment_type: form.allow_partial_payments ? form.partial_payment_type : 'any',
+        partial_payment_type: form.allow_partial_payments ? form.partial_payment_type : ('any' as const),
         minimum_partial_amount: form.allow_partial_payments && form.minimum_partial_amount ? Number(form.minimum_partial_amount) : undefined,
         fixed_deposit_amount: form.allow_partial_payments && form.fixed_deposit_amount ? Number(form.fixed_deposit_amount) : undefined,
-      });
+        existingInvoiceNumbers: invoices.map(i => i.invoice_number),
+        inventoryItemsCache: inventoryItems,
+      };
 
+      const optimisticInv = buildInvoiceRecord(createPayload) as unknown as Invoice;
 
-      // Save any custom items marked "+ Add Item" to inventory with sequential chronological SKUs
+      // Capture "+ Add Item" custom inventory rows before resetting form
       const toAddToInventory = items.filter(i => i.addToInventory && !i.inventory_item_id && i.description);
-      if (toAddToInventory.length > 0) {
-        let maxNum = 0;
-        for (const item of inventoryItems) {
-          if (!item.sku) continue;
-          const match = item.sku.match(/SKU-(\d+)/i);
-          if (match) {
-            const n = parseInt(match[1], 10);
-            if (n > maxNum) maxNum = n;
-          }
-        }
-        if (maxNum === 0 && inventoryItems.length > 0) maxNum = inventoryItems.length;
+      const currentInventorySnapshot = inventoryItems;
 
-        await supabase.from('inventory_items').insert(
-          toAddToInventory.map((i, idx) => ({
-            user_id: effectiveUserId!,
-            name: i.description,
-            selling_price: Number(i.unit_price) || 0,
-            cost_price: Number(i.unit_price) || 0,
-            current_stock: 0,
-            reorder_level: 0,
-            status: 'active' as const,
-            sku: `SKU-${String(maxNum + idx + 1).padStart(3, '0')}`,
-            description: '',
-            category: '',
-            unit: '',
-            notes: 'Added from invoice',
-            supplier_id: null,
-          }))
-        );
-      }
+      // Update UI immediately (0ms)
+      setInvoices(prev => [optimisticInv, ...prev]);
       setShowModal(false);
       resetForm();
-      void loadInvoices(true);
+      if (!saveAsDraft) {
+        setPostSaveInvoice(optimisticInv);
+      }
 
-      if (saveAsDraft) return;
+      // Persist in the background and track via registerInvoiceSync so dependent actions wait safely
+      const addInventoryPromise = toAddToInventory.length > 0
+        ? (() => {
+            let maxNum = 0;
+            for (const item of currentInventorySnapshot) {
+              if (!item.sku) continue;
+              const match = item.sku.match(/SKU-(\d+)/i);
+              if (match) {
+                const n = parseInt(match[1], 10);
+                if (n > maxNum) maxNum = n;
+              }
+            }
+            if (maxNum === 0 && currentInventorySnapshot.length > 0) maxNum = currentInventorySnapshot.length;
 
-      // #5 — Let user choose whether to create a Payment Link or just view/stay
-      setPostSaveInvoice(createdInv);
+            return supabase.from('inventory_items').insert(
+              toAddToInventory.map((i, idx) => ({
+                user_id: effectiveUserId!,
+                name: i.description,
+                selling_price: Number(i.unit_price) || 0,
+                cost_price: Number(i.unit_price) || 0,
+                current_stock: 0,
+                reorder_level: 0,
+                status: 'active' as const,
+                sku: `SKU-${String(maxNum + idx + 1).padStart(3, '0')}`,
+                description: '',
+                category: '',
+                unit: '',
+                notes: 'Added from invoice',
+                supplier_id: null,
+              }))
+            );
+          })()
+        : Promise.resolve(null);
+
+      const syncPromise = Promise.all([
+        createInvoice(createPayload),
+        addInventoryPromise,
+      ])
+        .then(() => {
+          void loadInvoices(true);
+        })
+        .catch((err: any) => {
+          console.error('Failed to persist invoice:', err);
+          setInvoices(prev => prev.filter(inv => inv.id !== optimisticId));
+          setPostSaveInvoice(prev => (prev?.id === optimisticId ? null : prev));
+          setViewInvoice(prev => (prev?.id === optimisticId ? null : prev));
+          alert(err?.message || 'Error creating invoice. Please try again.');
+        });
+
+      registerInvoiceSync(optimisticId, syncPromise);
     } catch (err: any) {
       console.error('Failed to create invoice:', err);
       alert(err?.message || 'Error creating invoice. Please try again.');
     } finally {
       setSaving(false);
+      setSavingMode(null);
     }
   }
 
   async function updateStatus(id: string, status: InvoiceStatus) {
+    await waitForInvoiceSync(id);
     const inv = invoices.find(i => i.id === id);
     const { error } = await supabase.from('invoices').update({ status }).eq('id', id);
     if (error) {
@@ -614,6 +664,7 @@ export default function InvoicesPage() {
   }
 
   async function confirmDelete(id: string) {
+    await waitForInvoiceSync(id);
     await supabase.from('invoice_items').delete().eq('invoice_id', id);
     await supabase.from('invoices').delete().eq('id', id);
     setInvoices(prev => prev.filter(inv => inv.id !== id));
@@ -1098,14 +1149,15 @@ export default function InvoicesPage() {
                   <Button
                     variant="secondary"
                     type="button"
-                    loading={saving}
+                    loading={savingMode === 'draft'}
+                    disabled={savingMode !== null}
                     onClick={(e) => handleSubmit(e as any, true)}
                   >
                     Save as Draft
                   </Button>
                 </>
               )}
-              <Button variant="primary" loading={saving} type="submit" form="invoice-editor-form">
+              <Button variant="primary" loading={savingMode === 'submit'} disabled={savingMode !== null} type="submit" form="invoice-editor-form">
                 {editingInvoiceId ? 'Save Changes' : 'Create Invoice'}
               </Button>
             </div>
@@ -1838,9 +1890,10 @@ export default function InvoicesPage() {
               <Button
                 variant="primary"
                 icon={<Link2 size={14} />}
-                onClick={() => {
+                onClick={async () => {
                   const inv = postSaveInvoice;
                   setPostSaveInvoice(null);
+                  await waitForInvoiceSync(inv.id);
                   navigate('/app/payment?tab=links', { state: { openCreateLink: true, invoice: inv } });
                 }}
               >

@@ -1,6 +1,8 @@
 import { supabase } from './supabase';
 
 export interface CreateInvoiceInput {
+  id?: string;
+  invoice_number?: string;
   userId: string;
   client_name: string;
   client_email?: string;
@@ -17,6 +19,13 @@ export interface CreateInvoiceInput {
   partial_payment_type?: 'any' | 'minimum' | 'fixed_deposit';
   minimum_partial_amount?: number | null;
   fixed_deposit_amount?: number | null;
+  existingInvoiceNumbers?: string[];
+  inventoryItemsCache?: Array<{
+    id: string;
+    name: string;
+    current_stock: number;
+    cost_price: number;
+  }>;
   items: {
     description: string;
     quantity: number;
@@ -25,52 +34,72 @@ export interface CreateInvoiceInput {
   }[];
 }
 
-export async function createInvoice(input: CreateInvoiceInput) {
+const pendingInvoiceSyncs = new Map<string, Promise<unknown>>();
+
+export function registerInvoiceSync(invoiceId: string, promise: Promise<unknown>) {
+  const tracked = promise.finally(() => {
+    if (pendingInvoiceSyncs.get(invoiceId) === tracked) {
+      pendingInvoiceSyncs.delete(invoiceId);
+    }
+  });
+  pendingInvoiceSyncs.set(invoiceId, tracked);
+  return tracked;
+}
+
+export async function waitForInvoiceSync(invoiceId: string): Promise<void> {
+  const pending = pendingInvoiceSyncs.get(invoiceId);
+  if (pending) {
+    try {
+      await pending;
+    } catch {
+      // Error is handled by the creator's catch handler
+    }
+  }
+}
+
+export function generateClientUuid(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+export function computeNextInvoiceNumber(existingNumbers: (string | null | undefined)[]): string {
+  let maxInvNum = 0;
+  const usedNumbers = new Set<string>();
+  for (const num of existingNumbers) {
+    if (!num) continue;
+    usedNumbers.add(num.toUpperCase());
+    const match = num.match(/^INV-(\d+)$/i);
+    if (match) {
+      const n = parseInt(match[1], 10);
+      // Ignore legacy random timestamp/6-digit numbers like INV-949151
+      if (n > 0 && n < 10000 && n > maxInvNum) {
+        maxInvNum = n;
+      }
+    }
+  }
+  let nextNum = maxInvNum + 1;
+  let candidate = `INV-${String(nextNum).padStart(3, '0')}`;
+  while (usedNumbers.has(candidate.toUpperCase())) {
+    nextNum += 1;
+    candidate = `INV-${String(nextNum).padStart(3, '0')}`;
+  }
+  return candidate;
+}
+
+export function buildInvoiceRecord(input: CreateInvoiceInput & { id: string; invoice_number: string }) {
   const discountRate = input.discount_rate ?? 0;
   const taxRate = input.tax_rate ?? 0;
   const subtotal = input.items.reduce((sum, item) => sum + item.quantity * item.unit_price, 0);
   const discountAmount = subtotal * (discountRate / 100);
   const taxAmount = (subtotal - discountAmount) * (taxRate / 100);
   const total = subtotal - discountAmount + taxAmount;
-  // Sequential chronological invoice number per user starting from INV-001 (ignoring legacy 5-6+ digit random IDs)
-  let invoiceNumber = 'INV-001';
-  try {
-    const { data: existingInvs } = await supabase
-      .from('invoices')
-      .select('invoice_number')
-      .eq('user_id', input.userId);
-
-    let maxInvNum = 0;
-    const usedNumbers = new Set<string>();
-    if (existingInvs && existingInvs.length > 0) {
-      for (const inv of existingInvs) {
-        if (!inv.invoice_number) continue;
-        usedNumbers.add(inv.invoice_number.toUpperCase());
-        const match = inv.invoice_number.match(/^INV-(\d+)$/i);
-        if (match) {
-          const n = parseInt(match[1], 10);
-          // Ignore legacy random timestamp/6-digit numbers like INV-949151
-          if (n > 0 && n < 10000 && n > maxInvNum) {
-            maxInvNum = n;
-          }
-        }
-      }
-    }
-    let nextNum = maxInvNum + 1;
-    let candidate = `INV-${String(nextNum).padStart(3, '0')}`;
-    while (usedNumbers.has(candidate.toUpperCase())) {
-      nextNum += 1;
-      candidate = `INV-${String(nextNum).padStart(3, '0')}`;
-    }
-    invoiceNumber = candidate;
-  } catch (err) {
-    const { count: invCount } = await supabase
-      .from('invoices')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', input.userId);
-    const nextInvNum = ((invCount ?? 0) + 1).toString().padStart(3, '0');
-    invoiceNumber = `INV-${nextInvNum}`;
-  }
+  const todayStr = new Date().toISOString().split('T')[0];
 
   let initialAmountPaid = 0;
   let status: 'draft' | 'sent' | 'unpaid' | 'partially_paid' | 'paid' | 'overdue' | 'cancelled' = input.save_as_draft ? 'draft' : 'sent';
@@ -90,15 +119,25 @@ export async function createInvoice(input: CreateInvoiceInput) {
     }
   }
 
-  // Insert invoice
-  const { data: inv, error: invError } = await supabase.from('invoices').insert({
+  const validItems = input.items.filter(item => item.description && item.unit_price > 0);
+  const itemRowsToInsert = validItems.map(item => ({
+    invoice_id: input.id,
+    description: item.description,
+    inventory_item_id: item.inventory_item_id || null,
+    quantity: item.quantity,
+    unit_price: item.unit_price,
+    amount: item.quantity * item.unit_price,
+  }));
+
+  return {
+    id: input.id,
     user_id: input.userId,
-    invoice_number: invoiceNumber,
+    invoice_number: input.invoice_number,
     client_name: input.client_name,
-    client_email: input.client_email || null,
-    client_address: input.client_address || null,
-    issue_date: input.issue_date || new Date().toISOString().split('T')[0],
-    due_date: input.payment_status === 'paid_in_full' ? new Date().toISOString().split('T')[0] : input.due_date,
+    client_email: input.client_email || '',
+    client_address: input.client_address || '',
+    issue_date: input.issue_date || todayStr,
+    due_date: input.payment_status === 'paid_in_full' ? todayStr : input.due_date,
     discount_rate: discountRate,
     discount_amount: discountAmount,
     tax_rate: taxRate,
@@ -110,114 +149,216 @@ export async function createInvoice(input: CreateInvoiceInput) {
     partial_payment_type: input.partial_payment_type || 'any',
     minimum_partial_amount: input.minimum_partial_amount || null,
     fixed_deposit_amount: input.fixed_deposit_amount || null,
-    notes: input.notes || null,
+    notes: input.notes || '',
     status,
-  }).select().maybeSingle();
+    currency: 'NGN',
+    created_at: new Date().toISOString(),
+    items: itemRowsToInsert,
+  };
+}
+
+export async function createInvoice(input: CreateInvoiceInput) {
+  const invoiceId = input.id || generateClientUuid();
+  const todayStr = new Date().toISOString().split('T')[0];
+
+  // Sequential chronological invoice number per user starting from INV-001 (ignoring legacy 5-6+ digit random IDs)
+  let invoiceNumber = input.invoice_number || 'INV-001';
+  if (!input.invoice_number) {
+    if (input.existingInvoiceNumbers) {
+      invoiceNumber = computeNextInvoiceNumber(input.existingInvoiceNumbers);
+    } else {
+      try {
+        const { data: existingInvs } = await supabase
+          .from('invoices')
+          .select('invoice_number')
+          .eq('user_id', input.userId);
+        invoiceNumber = computeNextInvoiceNumber((existingInvs || []).map((i) => i.invoice_number));
+      } catch {
+        const { count: invCount } = await supabase
+          .from('invoices')
+          .select('*', { count: 'exact', head: true })
+          .eq('user_id', input.userId);
+        const nextInvNum = ((invCount ?? 0) + 1).toString().padStart(3, '0');
+        invoiceNumber = `INV-${nextInvNum}`;
+      }
+    }
+  }
+
+  const record = buildInvoiceRecord({ ...input, id: invoiceId, invoice_number: invoiceNumber });
+  const initialAmountPaid = record.amount_paid;
+  const itemRowsToInsert = record.items;
+  const validItems = input.items.filter(item => item.description && item.unit_price > 0);
+
+  // Insert invoice (skip RETURNING * overhead since we already have the client UUID and payload)
+  const { error: invError } = await supabase.from('invoices').insert({
+    id: record.id,
+    user_id: record.user_id,
+    invoice_number: record.invoice_number,
+    client_name: record.client_name,
+    client_email: input.client_email || null,
+    client_address: input.client_address || null,
+    issue_date: record.issue_date,
+    due_date: record.due_date,
+    discount_rate: record.discount_rate,
+    discount_amount: record.discount_amount,
+    tax_rate: record.tax_rate,
+    tax_amount: record.tax_amount,
+    subtotal: record.subtotal,
+    total: record.total,
+    amount_paid: record.amount_paid,
+    allow_partial_payments: record.allow_partial_payments,
+    partial_payment_type: record.partial_payment_type,
+    minimum_partial_amount: record.minimum_partial_amount,
+    fixed_deposit_amount: record.fixed_deposit_amount,
+    notes: input.notes || null,
+    status: record.status,
+  });
 
   if (invError) throw invError;
-  if (!inv) throw new Error('Failed to insert invoice');
 
-  // Insert items
-  const validItems = input.items.filter(item => item.description && item.unit_price > 0);
-  if (validItems.length > 0) {
-    const { error: itemsError } = await supabase.from('invoice_items').insert(
-      validItems.map(item => ({
-        invoice_id: inv.id,
-        description: item.description,
-        inventory_item_id: item.inventory_item_id || null,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        amount: item.quantity * item.unit_price,
-      }))
+  // Run line-item insert, inventory updates, and immediate payment recording in parallel
+  const parallelTasks: Promise<unknown>[] = [];
+
+  if (itemRowsToInsert.length > 0) {
+    parallelTasks.push(
+      (async () => {
+        const { error: itemsError } = await supabase.from('invoice_items').insert(itemRowsToInsert);
+        if (itemsError) throw itemsError;
+      })()
     );
-    if (itemsError) throw itemsError;
 
-    // Fetch details of inventory items to perform stock updates
-    const linkedItemIds = validItems
-      .map(item => item.inventory_item_id)
-      .filter((id): id is string => !!id);
+    const linkedItemIds = Array.from(
+      new Set(
+        validItems
+          .map(item => item.inventory_item_id)
+          .filter((id): id is string => !!id)
+      )
+    );
 
     if (linkedItemIds.length > 0) {
-      const { data: inventoryItems } = await supabase
-        .from('inventory_items')
-        .select('*')
-        .in('id', linkedItemIds);
-
-      if (inventoryItems) {
-        for (const item of validItems) {
-          if (item.inventory_item_id) {
-            const invItem = inventoryItems.find(x => x.id === item.inventory_item_id);
-            if (invItem) {
-              // Update stock
-              await supabase.from('inventory_items').update({
-                current_stock: invItem.current_stock - item.quantity
-              }).eq('id', item.inventory_item_id);
-
-              // Record stock transaction
-              await supabase.from('inventory_transactions').insert({
-                user_id: input.userId,
-                item_id: item.inventory_item_id,
-                type: 'sale',
-                quantity: item.quantity,
-                unit_cost: invItem.cost_price,
-                total_cost: item.quantity * invItem.cost_price,
-                reference: invoiceNumber,
-                notes: `Sold to ${input.client_name}`,
-                date: new Date().toISOString().split('T')[0],
-              });
-
-              // Record COGS Expense transaction
-              if (invItem.cost_price > 0) {
-                await supabase.from('transactions').insert({
-                  user_id: input.userId,
-                  amount: item.quantity * invItem.cost_price,
-                  type: 'expense',
-                  description: `COGS — ${invItem.name}`,
-                  date: new Date().toISOString().split('T')[0],
-                  notes: `Cost of goods sold for ${invoiceNumber}`,
-                });
-              }
+      parallelTasks.push(
+        (async () => {
+          const cachedMap = new Map(
+            (input.inventoryItemsCache || []).map((it) => [it.id, it])
+          );
+          const missingIds = linkedItemIds.filter((id) => !cachedMap.has(id));
+          if (missingIds.length > 0) {
+            const { data: fetchedItems } = await supabase
+              .from('inventory_items')
+              .select('id, name, current_stock, cost_price')
+              .in('id', missingIds);
+            for (const fetched of fetchedItems || []) {
+              cachedMap.set(fetched.id, fetched);
             }
           }
-        }
-      }
+
+          const qtyByItemId = new Map<string, number>();
+          const stockTxRows: Array<Record<string, any>> = [];
+          const cogsTxRows: Array<Record<string, any>> = [];
+
+          for (const item of validItems) {
+            if (!item.inventory_item_id) continue;
+            const invItem = cachedMap.get(item.inventory_item_id);
+            if (!invItem) continue;
+
+            qtyByItemId.set(
+              item.inventory_item_id,
+              (qtyByItemId.get(item.inventory_item_id) || 0) + item.quantity
+            );
+
+            stockTxRows.push({
+              user_id: input.userId,
+              item_id: item.inventory_item_id,
+              type: 'sale',
+              quantity: item.quantity,
+              unit_cost: invItem.cost_price,
+              total_cost: item.quantity * invItem.cost_price,
+              reference: invoiceNumber,
+              notes: `Sold to ${input.client_name}`,
+              date: todayStr,
+            });
+
+            if (invItem.cost_price > 0) {
+              cogsTxRows.push({
+                user_id: input.userId,
+                amount: item.quantity * invItem.cost_price,
+                type: 'expense',
+                description: `COGS — ${invItem.name}`,
+                date: todayStr,
+                notes: `Cost of goods sold for ${invoiceNumber}`,
+              });
+            }
+          }
+
+          const inventoryOps: Promise<unknown>[] = [];
+          for (const [itemId, totalQty] of qtyByItemId.entries()) {
+            const invItem = cachedMap.get(itemId);
+            if (!invItem) continue;
+            inventoryOps.push(
+              Promise.resolve(
+                supabase
+                  .from('inventory_items')
+                  .update({ current_stock: invItem.current_stock - totalQty })
+                  .eq('id', itemId)
+              )
+            );
+          }
+          if (stockTxRows.length > 0) {
+            inventoryOps.push(
+              Promise.resolve(supabase.from('inventory_transactions').insert(stockTxRows))
+            );
+          }
+          if (cogsTxRows.length > 0) {
+            inventoryOps.push(
+              Promise.resolve(supabase.from('transactions').insert(cogsTxRows))
+            );
+          }
+          await Promise.all(inventoryOps);
+        })()
+      );
     }
   }
 
   // Insert payment transactions and invoice_payment entry if paid immediately or part payment
   if (initialAmountPaid > 0) {
-    const paymentRef = `INIT-${invoiceNumber}-${Date.now().toString().slice(-4)}`;
-    const { data: tx } = await supabase.from('transactions').insert({
-      user_id: input.userId,
-      amount: initialAmountPaid,
-      type: 'income',
-      description: `Payment for ${invoiceNumber}`,
-      reference: paymentRef,
-      date: new Date().toISOString().split('T')[0],
-      is_verified: true,
-      ai_category: 'Sales Revenue',
-      notes: input.payment_status === 'paid_in_full' 
-        ? `Full immediate payment from ${input.client_name}` 
-        : `Initial part payment from ${input.client_name}`,
-    }).select('id').maybeSingle();
+    parallelTasks.push(
+      (async () => {
+        const paymentRef = `INIT-${invoiceNumber}-${Date.now().toString().slice(-4)}`;
+        const { data: tx } = await supabase.from('transactions').insert({
+          user_id: input.userId,
+          amount: initialAmountPaid,
+          type: 'income',
+          description: `Payment for ${invoiceNumber}`,
+          reference: paymentRef,
+          date: todayStr,
+          is_verified: true,
+          ai_category: 'Sales Revenue',
+          notes: input.payment_status === 'paid_in_full'
+            ? `Full immediate payment from ${input.client_name}`
+            : `Initial part payment from ${input.client_name}`,
+        }).select('id').maybeSingle();
 
-    await supabase.from('invoice_payments').insert({
-      user_id: input.userId,
-      invoice_id: inv.id,
-      amount: initialAmountPaid,
-      currency: 'NGN',
-      payment_method: 'Direct/Immediate',
-      payment_reference: paymentRef,
-      payment_date: new Date().toISOString(),
-      status: 'verified',
-      transaction_id: tx?.id || null,
-      payer_name: input.client_name,
-      payer_email: input.client_email || null,
-      notes: input.payment_status === 'paid_in_full' ? 'Initial payment in full' : 'Initial deposit / partial payment',
-    });
+        await supabase.from('invoice_payments').insert({
+          user_id: input.userId,
+          invoice_id: record.id,
+          amount: initialAmountPaid,
+          currency: 'NGN',
+          payment_method: 'Direct/Immediate',
+          payment_reference: paymentRef,
+          payment_date: new Date().toISOString(),
+          status: 'verified',
+          transaction_id: tx?.id || null,
+          payer_name: input.client_name,
+          payer_email: input.client_email || null,
+          notes: input.payment_status === 'paid_in_full' ? 'Initial payment in full' : 'Initial deposit / partial payment',
+        });
+      })()
+    );
   }
 
-  return inv;
+  await Promise.all(parallelTasks);
+
+  return record;
 }
 
 /**
@@ -376,34 +517,33 @@ export async function updateInvoice(input: UpdateInvoiceInput) {
     updatePayload.issue_date = input.issue_date;
   }
 
-  const { data: updatedInv, error: invError } = await supabase
-    .from('invoices')
-    .update(updatePayload)
-    .eq('id', input.invoiceId)
-    .eq('user_id', input.userId)
-    .select()
-    .maybeSingle();
+  const [{ data: updatedInv, error: invError }] = await Promise.all([
+    supabase
+      .from('invoices')
+      .update(updatePayload)
+      .eq('id', input.invoiceId)
+      .eq('user_id', input.userId)
+      .select()
+      .maybeSingle(),
+    supabase.from('invoice_items').delete().eq('invoice_id', input.invoiceId),
+  ]);
 
   if (invError) throw invError;
   if (!updatedInv) throw new Error('Failed to update invoice.');
 
-  // Replace line items
-  await supabase.from('invoice_items').delete().eq('invoice_id', input.invoiceId);
-
   const validItems = input.items.filter(item => item.description && item.unit_price > 0);
-  if (validItems.length > 0) {
-    const { error: itemsError } = await supabase.from('invoice_items').insert(
-      validItems.map(item => ({
-        invoice_id: input.invoiceId,
-        description: item.description,
-        inventory_item_id: item.inventory_item_id || null,
-        quantity: item.quantity,
-        unit_price: item.unit_price,
-        amount: item.quantity * item.unit_price,
-      }))
-    );
+  const itemRowsToInsert = validItems.map(item => ({
+    invoice_id: input.invoiceId,
+    description: item.description,
+    inventory_item_id: item.inventory_item_id || null,
+    quantity: item.quantity,
+    unit_price: item.unit_price,
+    amount: item.quantity * item.unit_price,
+  }));
+  if (itemRowsToInsert.length > 0) {
+    const { error: itemsError } = await supabase.from('invoice_items').insert(itemRowsToInsert);
     if (itemsError) throw itemsError;
   }
 
-  return updatedInv;
+  return { ...updatedInv, items: itemRowsToInsert };
 }
