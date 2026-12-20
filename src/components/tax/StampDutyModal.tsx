@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Save, ExternalLink, PanelRightOpen } from 'lucide-react';
+import { Download, Save, ExternalLink } from 'lucide-react';
 import { openTaxPortalSideBySide } from '../../lib/taxPortalLauncher';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -230,8 +230,15 @@ export default function StampDutyModal({ open, onClose, userId, transactions, on
               {formatCurrency(calculatedDuty)}
             </div>
           </div>
-          <button
-            type="button"
+        </div>
+
+        {error && <div style={{ fontSize: 12.5, color: 'var(--error)' }}>{error}</div>}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--bg-border)' }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ExternalLink size={13} />}
             onClick={() => {
               if (onOpenPortal) {
                 onOpenPortal();
@@ -239,28 +246,17 @@ export default function StampDutyModal({ open, onClose, userId, transactions, on
                 openTaxPortalSideBySide('https://www.stampduty.gov.ng');
               }
             }}
-            style={{
-              display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px',
-              borderRadius: 10, border: 'none',
-              background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
-              color: '#ffffff', fontSize: 12, fontWeight: 700, cursor: 'pointer',
-            }}
           >
-            <PanelRightOpen size={13} />
             File Stamp Duty
-            <ExternalLink size={12} />
-          </button>
-        </div>
-
-        {error && <div style={{ fontSize: 12.5, color: 'var(--error)' }}>{error}</div>}
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportCSV}>
-            Export CSV
           </Button>
-          <Button variant="primary" size="sm" icon={<Save size={13} />} loading={saving} onClick={handleSaveRecord}>
-            Save to Tax Records
-          </Button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportCSV}>
+              Export CSV
+            </Button>
+            <Button variant="primary" size="sm" icon={<Save size={13} />} loading={saving} onClick={handleSaveRecord}>
+              Save to Tax Records
+            </Button>
+          </div>
         </div>
       </div>
     </Modal>

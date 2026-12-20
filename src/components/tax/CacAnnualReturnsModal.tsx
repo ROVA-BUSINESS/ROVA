@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Download, Save, ExternalLink, AlertTriangle, PanelRightOpen } from 'lucide-react';
+import { Download, Save, ExternalLink, AlertTriangle } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import { supabase, type Transaction } from '../../lib/supabase';
@@ -255,33 +255,6 @@ export default function CacAnnualReturnsModal({
             <span style={{ color: 'var(--text-muted)' }}>
               Estimated statutory CAC filing fee (on-time): <strong style={{ color: 'var(--text-primary)' }}>{formatCurrency(estimatedCacFee)}</strong>
             </span>
-            <button
-              type="button"
-              onClick={() => {
-                if (onOpenPortal) {
-                  onOpenPortal();
-                } else {
-                  openTaxPortalSideBySide('https://post.cac.gov.ng');
-                }
-              }}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '7px 12px',
-                borderRadius: 9,
-                background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
-                color: '#ffffff',
-                border: 'none',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <PanelRightOpen size={13} />
-              File CAC Annual Returns
-              <ExternalLink size={12} />
-            </button>
           </div>
         </div>
 
@@ -296,13 +269,29 @@ export default function CacAnnualReturnsModal({
 
         {error && <div style={{ fontSize: 12.5, color: 'var(--error)' }}>{error}</div>}
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' }}>
-          <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportSummary}>
-            Export CAC Summary CSV
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', paddingTop: 10, borderTop: '1px solid var(--bg-border)' }}>
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<ExternalLink size={13} />}
+            onClick={() => {
+              if (onOpenPortal) {
+                onOpenPortal();
+              } else {
+                openTaxPortalSideBySide('https://post.cac.gov.ng');
+              }
+            }}
+          >
+            File CAC Annual Returns
           </Button>
-          <Button variant="primary" size="sm" icon={<Save size={13} />} loading={saving} onClick={handleSaveRecord}>
-            Track in Tax Records
-          </Button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <Button variant="secondary" size="sm" icon={<Download size={13} />} onClick={handleExportSummary}>
+              Export CAC Summary CSV
+            </Button>
+            <Button variant="primary" size="sm" icon={<Save size={13} />} loading={saving} onClick={handleSaveRecord}>
+              Track in Tax Records
+            </Button>
+          </div>
         </div>
       </div>
     </Modal>
