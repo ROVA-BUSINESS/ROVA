@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, Receipt, Send, Check, Eye, Trash2, X, Download, Package, Share2, Link2, Edit2, Copy, ArrowUpDown } from 'lucide-react';
+import { Plus, Receipt, Send, Check, Eye, Trash2, X, Download, Package, Share2, Link2, Edit2, Copy, ArrowUpDown, Palette } from 'lucide-react';
 import ShareDocumentModal, { type ShareDocumentData } from '../components/ShareDocumentModal';
 import { supabase, type Invoice, type InventoryItem, type InvoicePayment } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -24,6 +24,14 @@ import {
   waitForInvoiceSync,
 } from '../lib/invoiceService';
 import { generateInvoicePdfFile } from '../lib/pdfDocumentGenerator';
+import {
+  INVOICE_TEMPLATES,
+  getBusinessInitials,
+  getInvoiceTemplate,
+  loadSavedInvoiceTemplate,
+  saveInvoiceTemplate,
+  type InvoiceTemplateId,
+} from '../lib/invoiceTemplates';
 import { getSettlementAccounts } from '../lib/paymentService';
 import {
   CACHE_TTL,
@@ -56,11 +64,14 @@ function downloadInvoicePDF(
   inv: Invoice,
   businessName: string,
   businessLogoUrl?: string | null,
-  bankDetails?: InvoiceBankDetails
+  bankDetails?: InvoiceBankDetails,
+  templateId: InvoiceTemplateId = 'modern-purple'
 ) {
+  const tpl = getInvoiceTemplate(templateId);
+  const isBanner = tpl.headerStyle === 'banner';
   const items = inv.items || [];
-  const itemRows = items.map(item => `
-    <tr>
+  const itemRows = items.map((item, idx) => `
+    <tr class="${idx % 2 === 1 && tpl.headerStyle !== 'minimal' ? 'alt-row' : ''}">
       <td class="item-desc">${item.description}</td>
       <td class="item-num">${item.quantity}</td>
       <td class="item-num">${formatCurrency(item.unit_price)}</td>
@@ -76,9 +87,14 @@ function downloadInvoicePDF(
   const balanceVal = Math.max(0, totalVal - paidVal);
 
   const displayBiz = businessName || 'Business Name';
+  const initials = getBusinessInitials(displayBiz);
   const displayBank = bankDetails?.bankName || 'Example Bank';
   const displayAccName = bankDetails?.accountName || displayBiz;
   const displayAccNumber = bankDetails?.accountNumber || '0000000000';
+
+  const logoHtml = businessLogoUrl
+    ? `<div class="logo-box"><img src="${businessLogoUrl}" alt="${displayBiz}" /></div>`
+    : `<div class="logo-monogram">${initials}</div>`;
 
   const html = `<!DOCTYPE html>
 <html>
@@ -86,120 +102,153 @@ function downloadInvoicePDF(
   <meta charset="utf-8" />
   <title>Invoice ${inv.invoice_number}</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; color: #000000; }
-    body { font-family: 'Helvetica Neue', Arial, sans-serif; color: #000000; background: #ffffff; font-size: 13px; line-height: 1.5; }
-    .page { max-width: 800px; margin: 0 auto; padding: 48px; }
-    .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
-    .brand { display: flex; flex-direction: row; align-items: center; gap: 12px; }
-    .brand-name { font-size: 26px; font-weight: 900; color: #000000; letter-spacing: -0.5px; text-transform: uppercase; line-height: 1.1; }
-    .brand-sub { font-size: 11px; font-weight: 700; color: #000000; letter-spacing: 0.8px; text-transform: uppercase; margin-top: 2px; }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif; color: #111827; background: #ffffff; font-size: 13px; line-height: 1.5; }
+    .page { max-width: 820px; margin: 0 auto; background: #ffffff; }
+    .top-bar { height: ${tpl.headerStyle === 'split-bar' ? '10px' : '6px'}; background: ${tpl.swatchGradient}; }
+    .header {
+      display: flex; justify-content: space-between; align-items: center; gap: 20px;
+      padding: ${isBanner ? '36px 44px' : '36px 44px 24px'};
+      background: ${isBanner ? tpl.swatchGradient : '#ffffff'};
+      border-bottom: ${isBanner ? `4px solid ${tpl.accent}` : `2px solid ${tpl.softBorder}`};
+    }
+    .brand { display: flex; flex-direction: row; align-items: center; gap: 16px; }
+    .logo-box {
+      width: 60px; height: 60px; border-radius: 12px; background: #ffffff;
+      border: 1.5px solid ${isBanner ? 'rgba(255,255,255,0.4)' : tpl.softBorder};
+      padding: 4px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    .logo-box img { width: 100%; height: 100%; object-fit: contain; border-radius: 8px; }
+    .logo-monogram {
+      width: 56px; height: 56px; border-radius: 12px; flex-shrink: 0;
+      background: ${isBanner ? 'rgba(255,255,255,0.18)' : tpl.softBg};
+      border: 1.5px solid ${isBanner ? 'rgba(255,255,255,0.45)' : tpl.softBorder};
+      color: ${isBanner ? '#ffffff' : tpl.primary};
+      font-size: 20px; font-weight: 900; display: flex; align-items: center; justify-content: center;
+    }
+    .brand-name { font-size: 24px; font-weight: 900; color: ${tpl.headerText}; letter-spacing: -0.4px; text-transform: uppercase; line-height: 1.15; }
+    .brand-sub { font-size: 11px; font-weight: 700; color: ${tpl.headerSubText}; letter-spacing: 1px; text-transform: uppercase; margin-top: 3px; }
     .invoice-meta { text-align: right; }
-    .invoice-number { font-size: 22px; font-weight: 800; color: #000000; margin-bottom: 4px; }
-    .status-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #000000; background: #f4f4f5; color: #000000; }
-    .divider { border: none; border-top: 1.5px solid #000000; margin: 24px 0; }
-    .parties { display: flex; justify-content: space-between; margin-bottom: 24px; }
-    .party h3 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000000; margin-bottom: 6px; }
-    .party p { font-size: 13px; color: #000000; margin-bottom: 2px; }
-    .party .name { font-size: 15px; font-weight: 700; color: #000000; margin-bottom: 4px; }
-    .dates { display: flex; gap: 40px; margin-bottom: 28px; }
-    .date-item h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000000; margin-bottom: 4px; }
-    .date-item p { font-size: 13px; font-weight: 600; color: #000000; }
-    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; }
-    thead tr { background: #f4f4f5; }
-    th { padding: 10px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: #000000; border-bottom: 2px solid #000000; }
-    td { padding: 12px 14px; border-bottom: 1px solid #d4d4d8; color: #000000; }
-    .item-desc { color: #000000; font-weight: 600; }
-    .item-num { text-align: right; color: #000000; }
-    .total-cell { font-weight: 700; color: #000000; }
-    .totals { margin-left: auto; width: 280px; }
-    .totals-row { display: flex; justify-content: space-between; padding: 6px 0; font-size: 13.5px; color: #000000; }
-    .totals-row.grand { font-size: 16px; font-weight: 900; color: #000000; border-top: 2px solid #000000; padding-top: 10px; margin-top: 6px; }
-    .totals-row.balance { font-weight: 800; color: #000000; }
-    .payment-details { margin-top: 28px; padding: 16px 18px; background: #fafafa; border: 1px solid #d4d4d8; border-radius: 8px; }
-    .payment-details h4 { font-size: 13px; font-weight: 800; color: #000000; margin-bottom: 8px; }
-    .payment-details p { font-size: 13px; color: #000000; margin-bottom: 3px; }
-    .notes { margin-top: 18px; padding: 14px 16px; background: #fafafa; border-radius: 8px; border: 1px solid #d4d4d8; }
-    .notes h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #000000; margin-bottom: 6px; }
-    .notes p { font-size: 12.5px; color: #000000; line-height: 1.6; }
-    .footer { margin-top: 40px; text-align: center; font-size: 13px; font-weight: 700; color: #000000; border-top: 1px solid #d4d4d8; padding-top: 18px; }
+    .invoice-label { font-size: 10px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: ${tpl.headerSubText}; }
+    .invoice-number { font-size: 22px; font-weight: 800; color: ${tpl.headerText}; margin: 2px 0 6px; }
+    .status-badge {
+      display: inline-block; padding: 3px 12px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: 0.6px;
+      border: 1px solid ${tpl.badgeBorder}; background: ${tpl.badgeBg}; color: ${tpl.badgeText};
+    }
+    .content { padding: 32px 44px 44px; }
+    .meta-grid { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-bottom: 28px; }
+    .party h3, .date-item h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: ${tpl.primary}; margin-bottom: 5px; }
+    .party p { font-size: 13px; color: #4b5563; margin-bottom: 2px; }
+    .party .name { font-size: 16px; font-weight: 800; color: #111827; margin-bottom: 4px; }
+    .dates { display: flex; gap: 32px; background: ${tpl.softBg}; border: 1px solid ${tpl.softBorder}; padding: 12px 18px; border-radius: 10px; }
+    .date-item p { font-size: 13px; font-weight: 700; color: #111827; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 24px; border-radius: 8px; overflow: hidden; }
+    thead tr { background: ${tpl.tableHeaderBg}; }
+    th { padding: 11px 14px; text-align: left; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; color: ${tpl.tableHeaderText}; }
+    td { padding: 12px 14px; border-bottom: 1px solid #e5e7eb; color: #111827; }
+    tr.alt-row td { background: ${tpl.softBg}; }
+    .item-desc { color: #111827; font-weight: 600; }
+    .item-num { text-align: right; color: #374151; }
+    .total-cell { font-weight: 700; color: #111827; }
+    .totals { margin-left: auto; width: 300px; }
+    .totals-row { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; color: #4b5563; }
+    .totals-row span:last-child { font-weight: 600; color: #111827; }
+    .totals-row.grand {
+      font-size: 16px; font-weight: 900; color: ${tpl.primaryDark};
+      background: ${tpl.softBg}; border: 1.5px solid ${tpl.softBorder}; border-radius: 8px;
+      padding: 10px 14px; margin: 8px 0;
+    }
+    .totals-row.grand span:last-child { color: ${tpl.primary}; font-weight: 900; }
+    .totals-row.paid span:last-child { color: #047857; }
+    .totals-row.balance { font-weight: 800; color: #111827; }
+    .payment-details { margin-top: 26px; padding: 16px 20px; background: ${tpl.softBg}; border: 1px solid ${tpl.softBorder}; border-radius: 10px; }
+    .payment-details h4 { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: ${tpl.primaryDark}; margin-bottom: 8px; }
+    .payment-details p { font-size: 13px; color: #1f2937; margin-bottom: 3px; }
+    .notes { margin-top: 16px; padding: 14px 18px; background: #fafafa; border-radius: 10px; border: 1px solid #e5e7eb; }
+    .notes h4 { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: ${tpl.primaryDark}; margin-bottom: 6px; }
+    .notes p { font-size: 12.5px; color: #374151; line-height: 1.6; }
+    .footer { margin-top: 36px; text-align: center; font-size: 12.5px; font-weight: 700; color: ${tpl.primaryDark}; border-top: 1.5px solid ${tpl.softBorder}; padding-top: 16px; }
     @media print { body { print-color-adjust: exact; -webkit-print-color-adjust: exact; } }
   </style>
 </head>
 <body>
   <div class="page">
+    ${!isBanner ? '<div class="top-bar"></div>' : ''}
     <div class="header">
       <div class="brand">
-        ${businessLogoUrl ? `<img src="${businessLogoUrl}" alt="" style="width: 44px; height: 44px; border-radius: 8px; object-fit: cover; border: 1px solid #d4d4d8;" />` : ''}
+        ${logoHtml}
         <div>
           <div class="brand-name">${displayBiz}</div>
           <div class="brand-sub">Official Invoice</div>
         </div>
       </div>
       <div class="invoice-meta">
+        <div class="invoice-label">Invoice</div>
         <div class="invoice-number">${inv.invoice_number}</div>
-        <span class="status-badge">${inv.status}</span>
+        <span class="status-badge">${inv.status.replace('_', ' ')}</span>
       </div>
     </div>
 
-    <hr class="divider" />
-
-    <div class="parties">
-      <div class="party">
-        <h3>Billed To (Customer)</h3>
-        <p class="name">${inv.client_name}</p>
-        ${inv.client_email ? `<p>${inv.client_email}</p>` : ''}
-        ${inv.client_address ? `<p>${inv.client_address}</p>` : ''}
+    <div class="content">
+      <div class="meta-grid">
+        <div class="party">
+          <h3>Billed To</h3>
+          <p class="name">${inv.client_name}</p>
+          ${inv.client_email ? `<p>${inv.client_email}</p>` : ''}
+          ${inv.client_address ? `<p>${inv.client_address}</p>` : ''}
+        </div>
+        <div class="dates">
+          <div class="date-item">
+            <h4>Issue Date</h4>
+            <p>${formatDate(inv.issue_date)}</p>
+          </div>
+          <div class="date-item">
+            <h4>Due Date</h4>
+            <p>${formatDate(inv.due_date)}</p>
+          </div>
+        </div>
       </div>
-    </div>
 
-    <div class="dates">
-      <div class="date-item">
-        <h4>Issue Date</h4>
-        <p>${formatDate(inv.issue_date)}</p>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:50%">Description</th>
+            <th style="text-align:right">Qty</th>
+            <th style="text-align:right">Unit Price</th>
+            <th style="text-align:right">Amount</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${itemRows || `<tr><td colspan="4" style="text-align:center;color:#6b7280;padding:20px">No line items</td></tr>`}
+        </tbody>
+      </table>
+
+      <div class="totals">
+        <div class="totals-row"><span>Subtotal</span><span>${formatCurrency(subtotalVal)}</span></div>
+        <div class="totals-row"><span>Discount</span><span>${discountVal > 0 ? '-' + formatCurrency(discountVal) : formatCurrency(0)}</span></div>
+        <div class="totals-row"><span>VAT</span><span>${formatCurrency(vatVal)}</span></div>
+        <div class="totals-row grand"><span>TOTAL</span><span>${formatCurrency(totalVal)}</span></div>
+        <div class="totals-row paid"><span>Amount paid</span><span>${formatCurrency(paidVal)}</span></div>
+        <div class="totals-row balance"><span>Balance due</span><span>${formatCurrency(balanceVal)}</span></div>
       </div>
-      <div class="date-item">
-        <h4>Due Date</h4>
-        <p>${formatDate(inv.due_date)}</p>
+
+      <div class="payment-details">
+        <h4>Payment Details</h4>
+        <p><strong>Bank:</strong> ${displayBank}</p>
+        <p><strong>Account Name:</strong> ${displayAccName}</p>
+        <p><strong>Account Number:</strong> ${displayAccNumber}</p>
       </div>
+
+      ${inv.notes ? `
+      <div class="notes">
+        <h4>Notes</h4>
+        <p>${inv.notes}</p>
+      </div>` : ''}
+
+      <div class="footer">Thank you for your business!</div>
     </div>
-
-    <table>
-      <thead>
-        <tr>
-          <th style="width:50%">Description</th>
-          <th style="text-align:right">Qty</th>
-          <th style="text-align:right">Unit Price</th>
-          <th style="text-align:right">Amount</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${itemRows || `<tr><td colspan="4" style="text-align:center;color:#000000;padding:20px">No line items</td></tr>`}
-      </tbody>
-    </table>
-
-    <div class="totals">
-      <div class="totals-row"><span>Subtotal</span><span>${formatCurrency(subtotalVal)}</span></div>
-      <div class="totals-row"><span>Discount</span><span>${discountVal > 0 ? '-' + formatCurrency(discountVal) : formatCurrency(0)}</span></div>
-      <div class="totals-row"><span>VAT</span><span>${formatCurrency(vatVal)}</span></div>
-      <div class="totals-row grand"><span>TOTAL</span><span>${formatCurrency(totalVal)}</span></div>
-      <div class="totals-row"><span>Amount paid</span><span>${formatCurrency(paidVal)}</span></div>
-      <div class="totals-row balance"><span>Balance due</span><span>${formatCurrency(balanceVal)}</span></div>
-    </div>
-
-    <div class="payment-details">
-      <h4>Payment Details</h4>
-      <p><strong>Bank:</strong> ${displayBank}</p>
-      <p><strong>Account Name:</strong> ${displayAccName}</p>
-      <p><strong>Account Number:</strong> ${displayAccNumber}</p>
-    </div>
-
-    ${inv.notes ? `
-    <div class="notes">
-      <h4>Notes</h4>
-      <p>${inv.notes}</p>
-    </div>` : ''}
-
-    <div class="footer">Thank you for your business!</div>
   </div>
 </body>
 </html>`;
@@ -236,6 +285,13 @@ export default function InvoicesPage() {
   const [editingInvoiceId, setEditingInvoiceId] = useState<string | null>(null);
   const [postSaveInvoice, setPostSaveInvoice] = useState<Invoice | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [invoiceTemplate, setInvoiceTemplate] = useState<InvoiceTemplateId>(() => loadSavedInvoiceTemplate(effectiveUserId));
+  const activeTemplate = useMemo(() => getInvoiceTemplate(invoiceTemplate), [invoiceTemplate]);
+
+  function handleSelectTemplate(id: InvoiceTemplateId) {
+    setInvoiceTemplate(id);
+    saveInvoiceTemplate(id, effectiveUserId);
+  }
 
   const getDefaultDueDate = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
@@ -262,6 +318,7 @@ export default function InvoicesPage() {
 
   useEffect(() => {
     if (effectiveUserId) {
+      setInvoiceTemplate(loadSavedInvoiceTemplate(effectiveUserId));
       loadInvoices();
       getSettlementAccounts(effectiveUserId)
         .then((accts) => {
@@ -421,7 +478,7 @@ export default function InvoicesPage() {
       status: inv.status,
       businessName,
       notes: inv.notes,
-      onDownloadPDF: () => downloadInvoicePDF(inv, businessName, businessLogoUrl, bankDetails),
+      onDownloadPDF: () => downloadInvoicePDF(inv, businessName, businessLogoUrl, bankDetails, invoiceTemplate),
       onGeneratePdfFile: async () => {
         let invItems = (inv.items || []).map((it) => ({
           description: it.description,
@@ -445,6 +502,7 @@ export default function InvoicesPage() {
           ...inv,
           businessName: businessName || 'Business Name',
           businessLogoUrl,
+          templateId: invoiceTemplate,
           bankName: bankDetails.bankName,
           accountName: bankDetails.accountName,
           accountNumber: bankDetails.accountNumber,
@@ -1582,6 +1640,54 @@ export default function InvoicesPage() {
             )}
           </div>
 
+          {/* Invoice Design Template Selector */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                <Palette size={14} color="var(--accent-light)" />
+                <span>Invoice Template &amp; Logo</span>
+              </div>
+              {businessLogoUrl ? (
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: 'var(--success)' }}>
+                  <img src={businessLogoUrl} alt="Logo" style={{ width: 20, height: 20, borderRadius: 4, objectFit: 'contain', background: '#fff', padding: 1 }} />
+                  <span>Your logo is active</span>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => { setShowModal(false); navigate('/app/settings'); }}
+                  style={{ fontSize: 11, color: 'var(--accent-light)', background: 'none', border: 'none', cursor: 'pointer', textDecoration: 'underline', padding: 0 }}
+                >
+                  + Add business logo in Settings
+                </button>
+              )}
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8 }}>
+              {INVOICE_TEMPLATES.map((tpl) => {
+                const selected = invoiceTemplate === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => handleSelectTemplate(tpl.id)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+                      borderRadius: 'var(--radius-sm)', cursor: 'pointer', textAlign: 'left',
+                      background: selected ? 'rgba(124, 58, 237, 0.14)' : 'var(--bg-base)',
+                      border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    <span style={{ width: 20, height: 20, borderRadius: 6, background: tpl.swatchGradient, flexShrink: 0, border: '1px solid rgba(255,255,255,0.2)' }} />
+                    <span style={{ fontSize: 12, fontWeight: selected ? 700 : 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {tpl.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <Input label="Notes" placeholder="Payment terms, bank details, etc." value={form.notes} onChange={e => setForm(p => ({ ...p, notes: e.target.value }))} />
         </form>
       </Modal>
@@ -1589,24 +1695,113 @@ export default function InvoicesPage() {
       {viewInvoice && (
         <Modal open={!!viewInvoice} onClose={() => setViewInvoice(null)} title={`Invoice ${viewInvoice.invoice_number}`} size="md">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 16, width: '100%', minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                {businessLogoUrl && (
-                  <img
-                    src={businessLogoUrl}
-                    alt={businessName || 'Business Logo'}
-                    style={{ width: 40, height: 40, borderRadius: 8, objectFit: 'cover', border: '1px solid var(--bg-border)', flexShrink: 0 }}
-                  />
-                )}
-                <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 15.5, fontWeight: 900, color: 'var(--text-primary)', textTransform: 'uppercase', letterSpacing: '-0.2px', marginBottom: 3, wordBreak: 'break-word' }}>{businessName || 'ROVA Business'}</div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>Bill To: {viewInvoice.client_name}</div>
-                  {viewInvoice.client_email && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, wordBreak: 'break-all' }}>{viewInvoice.client_email}</div>}
-                  {viewInvoice.client_address && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>{viewInvoice.client_address}</div>}
+            {/* Live Template Switcher */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 10px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                <Palette size={13} color="var(--accent-light)" />
+                <span>Template:</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                {INVOICE_TEMPLATES.map((tpl) => {
+                  const selected = invoiceTemplate === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => handleSelectTemplate(tpl.id)}
+                      title={tpl.tagline}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 8px',
+                        borderRadius: 999, cursor: 'pointer', fontSize: 11, fontWeight: selected ? 700 : 500,
+                        background: selected ? 'var(--bg-base)' : 'transparent',
+                        color: selected ? 'var(--text-primary)' : 'var(--text-muted)',
+                        border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                        transition: 'all 0.15s',
+                      }}
+                    >
+                      <span style={{ width: 11, height: 11, borderRadius: '50%', background: tpl.swatchGradient, display: 'inline-block' }} />
+                      {tpl.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Branded Invoice Header Preview matching Selected Template */}
+            <div
+              style={{
+                borderRadius: 'var(--radius-md)',
+                overflow: 'hidden',
+                border: `1.5px solid ${activeTemplate.headerStyle === 'banner' ? activeTemplate.primary : activeTemplate.softBorder}`,
+                background: activeTemplate.headerStyle === 'banner' ? activeTemplate.swatchGradient : '#ffffff',
+              }}
+            >
+              {activeTemplate.headerStyle !== 'banner' && (
+                <div style={{ height: activeTemplate.headerStyle === 'split-bar' ? 7 : 4, background: activeTemplate.swatchGradient }} />
+              )}
+              <div style={{ padding: '16px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+                  {businessLogoUrl ? (
+                    <div
+                      style={{
+                        width: 48, height: 48, borderRadius: 10, background: '#ffffff', padding: 3,
+                        border: `1.5px solid ${activeTemplate.headerStyle === 'banner' ? 'rgba(255,255,255,0.4)' : activeTemplate.softBorder}`,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+                      }}
+                    >
+                      <img
+                        src={businessLogoUrl}
+                        alt={businessName || 'Business Logo'}
+                        style={{ width: '100%', height: '100%', objectFit: 'contain', borderRadius: 6 }}
+                      />
+                    </div>
+                  ) : (
+                    <div
+                      style={{
+                        width: 46, height: 46, borderRadius: 10, flexShrink: 0,
+                        background: activeTemplate.headerStyle === 'banner' ? 'rgba(255,255,255,0.18)' : activeTemplate.softBg,
+                        border: `1.5px solid ${activeTemplate.headerStyle === 'banner' ? 'rgba(255,255,255,0.45)' : activeTemplate.softBorder}`,
+                        color: activeTemplate.headerStyle === 'banner' ? '#ffffff' : activeTemplate.primary,
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 16, fontWeight: 900,
+                      }}
+                    >
+                      {getBusinessInitials(businessName || 'ROVA Business')}
+                    </div>
+                  )}
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 15.5, fontWeight: 900, color: activeTemplate.headerText, textTransform: 'uppercase', letterSpacing: '-0.2px', wordBreak: 'break-word' }}>
+                      {businessName || 'ROVA Business'}
+                    </div>
+                    <div style={{ fontSize: 10.5, fontWeight: 700, letterSpacing: '0.8px', textTransform: 'uppercase', color: activeTemplate.headerSubText, marginTop: 2 }}>
+                      Official Invoice · {activeTemplate.name}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{ fontSize: 15, fontWeight: 800, color: activeTemplate.headerText }}>{viewInvoice.invoice_number}</div>
+                  <span
+                    style={{
+                      display: 'inline-block', marginTop: 4, padding: '2px 10px', borderRadius: 999,
+                      fontSize: 10, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.5px',
+                      background: activeTemplate.badgeBg, color: activeTemplate.badgeText,
+                      border: `1px solid ${activeTemplate.badgeBorder}`,
+                    }}
+                  >
+                    {viewInvoice.status.replace('_', ' ')}
+                  </span>
                 </div>
               </div>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+              <div style={{ minWidth: 0 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.6px', color: 'var(--text-muted)', marginBottom: 2 }}>Bill To</div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)' }}>{viewInvoice.client_name}</div>
+                {viewInvoice.client_email && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2, wordBreak: 'break-all' }}>{viewInvoice.client_email}</div>}
+                {viewInvoice.client_address && <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>{viewInvoice.client_address}</div>}
+              </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', justifyContent: 'flex-start' }}>
-                <Badge variant={statusVariant[viewInvoice.status]}>{viewInvoice.status}</Badge>
                 <button
                   onClick={() => openEditInvoice(viewInvoice)}
                   title="Edit invoice"
@@ -1646,7 +1841,7 @@ export default function InvoicesPage() {
                   <Share2 size={13} /> Share
                 </button>
                 <button
-                  onClick={() => downloadInvoicePDF(viewInvoice, businessName, businessLogoUrl, bankDetails)}
+                  onClick={() => downloadInvoicePDF(viewInvoice, businessName, businessLogoUrl, bankDetails, invoiceTemplate)}
                   title="Download PDF"
                   style={{
                     display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px',
