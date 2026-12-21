@@ -449,20 +449,20 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
   drawTotalRow('Discount', discountVal > 0 ? `-${fmtNaira(discountVal)}` : fmtNaira(0));
   drawTotalRow('VAT', fmtNaira(vatVal));
 
-  // Highlighted Grand Total Pill
-  drawRoundedRect(ctx, totX, y - 24, totW, 52, 10, tpl.softBg, tpl.softBorder);
-  ctx.fillStyle = tpl.primaryDark;
+  // Highlighted Grand Total Pill (Pure Black Numbers)
+  drawRoundedRect(ctx, totX, y - 24, totW, 52, 8, tpl.softBg, tpl.softBorder);
+  ctx.fillStyle = '#000000';
   ctx.font = `900 22px ${FONT_STACK}`;
   ctx.fillText('TOTAL', totX + 16, y + 10);
   ctx.textAlign = 'right';
-  ctx.fillStyle = tpl.primary;
+  ctx.fillStyle = '#000000';
   ctx.font = `900 24px ${FONT_STACK}`;
   ctx.fillText(fmtNaira(totalVal), W - M - 16, y + 10);
   ctx.textAlign = 'left';
   y += 58;
 
-  drawTotalRow('Amount paid', fmtNaira(paidVal), false, '#047857');
-  drawTotalRow('Balance due', fmtNaira(balanceVal), true, balanceVal > 0 ? tpl.primaryDark : '#047857');
+  drawTotalRow('Amount paid', fmtNaira(paidVal), false, '#000000');
+  drawTotalRow('Balance due', fmtNaira(balanceVal), true, '#000000');
 
   // Payment Details Block
   y = Math.max(y + 24, 1280);

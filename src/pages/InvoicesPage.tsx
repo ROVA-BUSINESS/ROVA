@@ -153,16 +153,16 @@ function downloadInvoicePDF(
     .item-num { text-align: right; color: #374151; }
     .total-cell { font-weight: 700; color: #111827; }
     .totals { margin-left: auto; width: 300px; }
-    .totals-row { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; color: #4b5563; }
-    .totals-row span:last-child { font-weight: 600; color: #111827; }
+    .totals-row { display: flex; justify-content: space-between; padding: 6px 12px; font-size: 13px; color: #374151; }
+    .totals-row span:last-child { font-weight: 600; color: #000000; }
     .totals-row.grand {
-      font-size: 16px; font-weight: 900; color: ${tpl.primaryDark};
-      background: ${tpl.softBg}; border: 1.5px solid ${tpl.softBorder}; border-radius: 8px;
+      font-size: 16px; font-weight: 900; color: #000000;
+      background: ${tpl.softBg}; border: 1.5px solid ${tpl.softBorder}; border-radius: 6px;
       padding: 10px 14px; margin: 8px 0;
     }
-    .totals-row.grand span:last-child { color: ${tpl.primary}; font-weight: 900; }
-    .totals-row.paid span:last-child { color: #047857; }
-    .totals-row.balance { font-weight: 800; color: #111827; }
+    .totals-row.grand span:last-child { color: #000000; font-weight: 900; }
+    .totals-row.paid span:last-child { color: #000000; }
+    .totals-row.balance { font-weight: 800; color: #000000; }
     .payment-details { margin-top: 26px; padding: 16px 20px; background: ${tpl.softBg}; border: 1px solid ${tpl.softBorder}; border-radius: 10px; }
     .payment-details h4 { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: ${tpl.primaryDark}; margin-bottom: 8px; }
     .payment-details p { font-size: 13px; color: #1f2937; margin-bottom: 3px; }
