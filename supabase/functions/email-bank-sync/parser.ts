@@ -7,6 +7,36 @@ export interface ParsedBankEmail {
   date: string;
 }
 
+const AVAILABLE_BALANCE_PATTERNS = [
+  /(?:available balance|available bal)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN|\s*CR|\s*DR)?/i,
+];
+
+const OTHER_BALANCE_PATTERNS = [
+  // First Bank: "Cleared Balance  NGN57,744.27 CR"
+  /(?:cleared balance|ledger balance)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*CR|\s*DR)?/i,
+  /(?:new balance|current balance|account balance|palmpay balance|wallet balance|balance after|bal)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
+  /(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:available|balance)/i,
+];
+
+export function extractBalanceFromEmail(body: string): number | null {
+  const text = body.replace(/[ \t]+/g, ' ').trim();
+  for (const p of AVAILABLE_BALANCE_PATTERNS) {
+    const m = text.match(p);
+    if (m) {
+      const parsed = parseFloat(m[1].replace(/,/g, ''));
+      if (!isNaN(parsed)) return parsed;
+    }
+  }
+  for (const p of OTHER_BALANCE_PATTERNS) {
+    const m = text.match(p);
+    if (m) {
+      const parsed = parseFloat(m[1].replace(/,/g, ''));
+      if (!isNaN(parsed)) return parsed;
+    }
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------
 // Parse email text for Nigerian bank transaction data
 // ------------------------------------------------------------------
@@ -35,19 +65,8 @@ export function parseEmailBody(
   ];
 
   // ---- BALANCE ----
-  // First Bank: "Cleared Balance  NGN57,744.27 CR"
-  // FCMB:       "Available Balance: 9,349.81 (NGN)"
-  // PalmPay:    "Your available balance is now: NGN 3,940.48"
-  const availableBalancePatterns = [
-    /(?:available balance|available bal)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN|\s*CR|\s*DR)?/i,
-  ];
-
-  const otherBalancePatterns = [
-    // First Bank: "Cleared Balance  NGN57,744.27 CR"
-    /(?:cleared balance|ledger balance)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*CR|\s*DR)?/i,
-    /(?:new balance|current balance|account balance|palmpay balance|wallet balance|balance after|bal)(?:\s+is(?:\s+now)?)?[:\s\r\n]*(?:NGN|₦|ngn)?\s*([\d,]+(?:\.\d{1,2})?)(?:\s*\(NGN\)|\s*NGN)?/i,
-    /(?:NGN|₦)\s*([\d,]+(?:\.\d{1,2})?)\s*(?:available|balance)/i,
-  ];
+  const availableBalancePatterns = AVAILABLE_BALANCE_PATTERNS;
+  const otherBalancePatterns = OTHER_BALANCE_PATTERNS;
 
   // ---- TYPE ----
   // Check explicit credit/debit indicators first, AND prioritize PalmPay/fintech
@@ -183,3 +202,4 @@ export function parseEmailBody(
     date: txDate,
   };
 }
+

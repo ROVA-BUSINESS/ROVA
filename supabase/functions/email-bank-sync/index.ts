@@ -1,7 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { encryptText, decryptText } from "./crypto.ts";
-import { parseEmailBody } from "./parser.ts";
+import { parseEmailBody, extractBalanceFromEmail } from "./parser.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -78,8 +78,10 @@ serve(async (req) => {
         .update({ sync_status: "active", last_synced_at: new Date().toISOString() })
         .eq("id", accountId);
 
-      // 3. Trigger an immediate initial sync for this account
-      const syncResult = await syncAccount(supabaseClient, accountId, tokenData.access_token);
+      // 3. Trigger an immediate initial sync for this account (seed latest balance from recent alerts)
+      const syncResult = await syncAccount(supabaseClient, accountId, tokenData.access_token, {
+        seedBalanceIfMissing: true,
+      });
 
       return new Response(JSON.stringify({ success: true, syncResult }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -167,12 +169,18 @@ serve(async (req) => {
     }
 
     // -------------------------------------------------------------
-    // DEFAULT ACTION: SYNC ALL ACCOUNTS
+    // DEFAULT ACTION: SYNC ALL ACCOUNTS (or a specific user's accounts)
     // -------------------------------------------------------------
-    const { data: syncSettings, error: fetchError } = await supabaseClient
+    let settingsQuery = supabaseClient
       .from("bank_email_sync_settings")
       .select("*")
       .not("refresh_token", "is", null);
+
+    if (body.userId) {
+      settingsQuery = settingsQuery.eq("user_id", body.userId);
+    }
+
+    const { data: syncSettings, error: fetchError } = await settingsQuery;
 
     if (fetchError) throw fetchError;
 
@@ -288,11 +296,16 @@ function stripHtml(html: string): string {
 // ------------------------------------------------------------------
 // Sync a single account: fetch emails → parse → update DB
 // ------------------------------------------------------------------
-async function syncAccount(supabaseClient: any, accountId: string, accessToken: string) {
+async function syncAccount(
+  supabaseClient: any,
+  accountId: string,
+  accessToken: string,
+  options?: { seedBalanceIfMissing?: boolean }
+) {
   // 1. Fetch settings and account info
   const { data: setting } = await supabaseClient
     .from("bank_email_sync_settings")
-    .select("*, accounts(last_synced_at)")
+    .select("*, accounts(last_synced_at, balance)")
     .eq("account_id", accountId)
     .single();
 
@@ -334,111 +347,152 @@ async function syncAccount(supabaseClient: any, accountId: string, accessToken: 
 
   console.log(`Gmail query: ${fromQuery} → found ${listData.messages?.length ?? 0} messages`);
 
-  if (!listData.messages || listData.messages.length === 0) {
-    return { emailsFound: 0, transactionsSaved: 0, gmailQuery: fromQuery };
-  }
-
   let latestBalance: number | null = null;
   let transactionsSaved = 0;
 
-  // Process emails from newest to oldest — stop after first successful parse
-  for (const msg of listData.messages) {
-    const msgResponse = await fetch(
-      `https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}?format=full`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
-    );
-    const msgData = await msgResponse.json();
+  if (listData.messages && listData.messages.length > 0) {
+    // Process emails from newest to oldest
+    for (const msg of listData.messages) {
+      const msgResponse = await fetch(
+        `https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}?format=full`,
+        { headers: { Authorization: `Bearer ${accessToken}` } }
+      );
+      const msgData = await msgResponse.json();
 
-    const { plainText, htmlText } = extractEmailBody(msgData.payload);
-    const subjectHeader = (msgData.payload?.headers || []).find(
-      (h: any) => String(h.name || '').toLowerCase() === 'subject'
-    )?.value || '';
+      const { plainText, htmlText } = extractEmailBody(msgData.payload);
+      const subjectHeader = (msgData.payload?.headers || []).find(
+        (h: any) => String(h.name || '').toLowerCase() === 'subject'
+      )?.value || '';
 
-    // Prefer HTML stripped version since most bank emails are HTML
-    const rawBodyText = htmlText ? stripHtml(htmlText) : plainText;
-    const textToparse = subjectHeader ? `Subject: ${subjectHeader}\n${rawBodyText}` : rawBodyText;
+      // Prefer HTML stripped version since most bank emails are HTML
+      const rawBodyText = htmlText ? stripHtml(htmlText) : plainText;
+      const textToparse = subjectHeader ? `Subject: ${subjectHeader}\n${rawBodyText}` : rawBodyText;
 
-    console.log(`Parsing email ${msg.id}, subject: "${subjectHeader}", text length: ${textToparse.length}`);
+      console.log(`Parsing email ${msg.id}, subject: "${subjectHeader}", text length: ${textToparse.length}`);
 
-    const parsed = parseEmailBody(textToparse, setting.bank_name, msg.id, msgData.internalDate);
+      const parsed = parseEmailBody(textToparse, setting.bank_name, msg.id, msgData.internalDate);
 
-    if (parsed) {
-      console.log(`Parsed successfully:`, JSON.stringify(parsed));
+      if (parsed) {
+        console.log(`Parsed successfully:`, JSON.stringify(parsed));
 
-      // Track the most recent balance
-      if (latestBalance === null && parsed.balanceAfter !== null) {
-        latestBalance = parsed.balanceAfter;
-      }
+        // Track the most recent balance
+        if (latestBalance === null && parsed.balanceAfter !== null) {
+          latestBalance = parsed.balanceAfter;
+        }
 
-      // 3. Deduplicate by reference — always try to insert, skip if already exists.
-      //    We no longer filter by linkDate here because:
-      //    (a) the initial sync already ran at link time via exchange_token,
-      //    (b) cron re-syncs need to catch any emails that failed to parse the first time,
-      //    (c) the duplicate reference check below is the correct guard.
-      const { data: existingTx } = await supabaseClient
-        .from("transactions")
-        .select("id")
-        .eq("account_id", setting.account_id)
-        .eq("reference", parsed.reference)
-        .maybeSingle();
+        // 3. Deduplicate by reference — always try to insert, skip if already exists.
+        const { data: existingTx } = await supabaseClient
+          .from("transactions")
+          .select("id")
+          .eq("account_id", setting.account_id)
+          .eq("reference", parsed.reference)
+          .maybeSingle();
 
-      if (existingTx) {
-        console.log(`Transaction ${parsed.reference} already exists, skipping.`);
-        transactionsSaved++; // Count as successfully processed
-        continue;
-      }
+        if (existingTx) {
+          console.log(`Transaction ${parsed.reference} already exists, skipping.`);
+          transactionsSaved++; // Count as successfully processed
+          continue;
+        }
 
-      const { data: txData, error: txError } = await supabaseClient
-        .from("transactions")
-        .insert({
-          user_id: setting.user_id,
-          account_id: setting.account_id,
-          amount: parsed.amount,
-          type: parsed.type,
-          description: parsed.description,
-          date: parsed.date,
-          created_at: parsed.date,
-          reference: parsed.reference,
-          source: 'email',
-          is_verified: true
-        })
-        .select()
-        .single();
+        const { data: txData, error: txError } = await supabaseClient
+          .from("transactions")
+          .insert({
+            user_id: setting.user_id,
+            account_id: setting.account_id,
+            amount: parsed.amount,
+            type: parsed.type,
+            description: parsed.description,
+            date: parsed.date,
+            created_at: parsed.date,
+            reference: parsed.reference,
+            source: 'email',
+            is_verified: true
+          })
+          .select()
+          .single();
 
-      if (!txError || txError.code === '23505') {
-        transactionsSaved++;
+        if (!txError || txError.code === '23505') {
+          transactionsSaved++;
 
-        // ── Call ai-classify to classify and detect intents ──────────────
-        if (txData?.id) {
-          try {
-            await fetch(
-              `${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-classify`,
-              {
-                method: "POST",
-                headers: {
-                  "Content-Type": "application/json",
-                  "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
-                },
-                body: JSON.stringify({
-                  transaction: {
-                    id: txData.id,
-                    description: parsed.description,
-                    amount: parsed.amount,
-                    type: parsed.type,
-                    date: parsed.date,
+          // ── Call ai-classify to classify and detect intents ──────────────
+          if (txData?.id) {
+            try {
+              await fetch(
+                `${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-classify`,
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")}`,
                   },
-                  userId: setting.user_id,
-                  mode: "full",
-                }),
-              }
-            );
-          } catch (classifyErr) {
-            console.error("ai-classify call failed (non-fatal):", classifyErr);
+                  body: JSON.stringify({
+                    transaction: {
+                      id: txData.id,
+                      description: parsed.description,
+                      amount: parsed.amount,
+                      type: parsed.type,
+                      date: parsed.date,
+                    },
+                    userId: setting.user_id,
+                    mode: "full",
+                  }),
+                }
+              );
+            } catch (classifyErr) {
+              console.error("ai-classify call failed (non-fatal):", classifyErr);
+            }
+          }
+        }
+      } else {
+        console.log(`Could not parse email ${msg.id}`);
+        if (latestBalance === null) {
+          const fallbackBal = extractBalanceFromEmail(textToparse);
+          if (fallbackBal !== null) {
+            latestBalance = fallbackBal;
           }
         }
       }
-    } else {
-      console.log(`Could not parse email ${msg.id}`);
+    }
+  }
+
+  // Fallback: if no post-connection email yielded a balance yet (e.g. user's last
+  // bank alert arrived before they linked the bank), seed the initial balance from
+  // the most recent bank email in the last 90 days WITHOUT importing old transactions.
+  const currentAccountBalance = Number(setting.accounts?.balance ?? 0);
+  if (latestBalance === null && (options?.seedBalanceIfMissing || currentAccountBalance === 0)) {
+    const seedQuery = encodeURIComponent(`(${fromQuery}) newer_than:90d`);
+    const seedListRes = await fetch(
+      `https://gmail.googleapis.com/gmail/v1/users/me/messages?q=${seedQuery}&maxResults=10`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
+    const seedListData = await seedListRes.json();
+
+    if (seedListData.messages && seedListData.messages.length > 0) {
+      for (const msg of seedListData.messages) {
+        const msgResponse = await fetch(
+          `https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}?format=full`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        const msgData = await msgResponse.json();
+        const { plainText, htmlText } = extractEmailBody(msgData.payload);
+        const subjectHeader = (msgData.payload?.headers || []).find(
+          (h: any) => String(h.name || '').toLowerCase() === 'subject'
+        )?.value || '';
+        const rawBodyText = htmlText ? stripHtml(htmlText) : plainText;
+        const textToparse = subjectHeader ? `Subject: ${subjectHeader}\n${rawBodyText}` : rawBodyText;
+
+        const parsed = parseEmailBody(textToparse, setting.bank_name, msg.id, msgData.internalDate);
+        if (parsed && parsed.balanceAfter !== null) {
+          latestBalance = parsed.balanceAfter;
+          break;
+        }
+        const extractedBal = extractBalanceFromEmail(textToparse);
+        if (extractedBal !== null) {
+          latestBalance = extractedBal;
+          break;
+        }
+      }
+      console.log(`Balance-seed lookup found latestBalance: ${latestBalance}`);
     }
   }
 
@@ -460,6 +514,11 @@ async function syncAccount(supabaseClient: any, accountId: string, accessToken: 
       .eq("id", setting.account_id);
   }
 
-  return { emailsFound: listData.messages.length, transactionsSaved, latestBalance };
+  return {
+    emailsFound: listData.messages?.length ?? 0,
+    transactionsSaved,
+    latestBalance,
+    gmailQuery: fromQuery,
+  };
 }
 
