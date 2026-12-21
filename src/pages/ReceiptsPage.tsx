@@ -2,7 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Plus, Receipt as ReceiptIcon, Search, Download, Send, Eye,
-  X, Share2, AlertTriangle, ArrowLeftRight
+  X, Share2, AlertTriangle, ArrowLeftRight, Palette
 } from 'lucide-react';
 import { supabase, type Receipt, type InventoryItem, type Transaction } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
@@ -30,6 +30,12 @@ import {
   waitForReceiptSync,
 } from '../lib/receiptService';
 import { generateReceiptPdfFile } from '../lib/pdfDocumentGenerator';
+import {
+  INVOICE_TEMPLATES,
+  loadSavedReceiptTemplate,
+  saveReceiptTemplate,
+  type InvoiceTemplateId,
+} from '../lib/invoiceTemplates';
 
 type ReceiptStatus = Receipt['status'];
 
@@ -72,6 +78,18 @@ export default function ReceiptsPage() {
   const [previewReceipt, setPreviewReceipt] = useState<Receipt | null>(null);
   const [shareData, setShareData] = useState<ShareDocumentData | null>(null);
   const [previewImageDataUrl, setPreviewImageDataUrl] = useState<string>('');
+  const [receiptTemplate, setReceiptTemplate] = useState<InvoiceTemplateId>(() =>
+    loadSavedReceiptTemplate(effectiveUserId)
+  );
+
+  async function handleSelectReceiptTemplate(id: InvoiceTemplateId) {
+    setReceiptTemplate(id);
+    saveReceiptTemplate(id, effectiveUserId);
+    if (previewReceipt) {
+      const dataUrl = await generateReceiptImageDataUrl(previewReceipt, profile, id);
+      setPreviewImageDataUrl(dataUrl);
+    }
+  }
 
   // Duplicate Warning State
   const [existingReceiptWarning, setExistingReceiptWarning] = useState<Receipt | null>(null);
@@ -102,7 +120,10 @@ export default function ReceiptsPage() {
   ]);
 
   useEffect(() => {
-    if (effectiveUserId) loadData(false);
+    if (effectiveUserId) {
+      setReceiptTemplate(loadSavedReceiptTemplate(effectiveUserId));
+      loadData(false);
+    }
   }, [effectiveUserId]);
 
   // Handle location state navigation (e.g. from Transactions page "Generate Receipt")
@@ -320,7 +341,7 @@ export default function ReceiptsPage() {
 
   async function handleOpenPreview(receipt: Receipt) {
     setPreviewReceipt(receipt);
-    const dataUrl = await generateReceiptImageDataUrl(receipt, profile);
+    const dataUrl = await generateReceiptImageDataUrl(receipt, profile, receiptTemplate);
     setPreviewImageDataUrl(dataUrl);
   }
 
@@ -356,6 +377,7 @@ export default function ReceiptsPage() {
       ...receipt,
       businessName: profile?.business_name || profile?.full_name || 'ROVA Business',
       businessLogoUrl: profile?.logo_url || null,
+      templateId: receiptTemplate,
       businessPhone: profile?.phone || undefined,
       businessAddress: profile?.address || undefined,
       items: rItems,
@@ -408,7 +430,7 @@ export default function ReceiptsPage() {
       status: receipt.status,
       businessName: profile?.business_name || profile?.full_name || 'ROVA Business',
       notes: receipt.description,
-      onDownloadPDF: () => downloadReceiptPDF(receipt, profile),
+      onDownloadPDF: () => downloadReceiptPDF(receipt, profile, receiptTemplate),
       onGeneratePdfFile: () => buildReceiptPdfFile(receipt),
     });
   }
@@ -1433,6 +1455,41 @@ export default function ReceiptsPage() {
             </div>
           </div>
 
+          {/* Receipt Template Selector */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '14px 16px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>
+                <Palette size={14} color="var(--accent-light)" />
+                <span>Receipt Template</span>
+              </div>
+              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>Crisp black &amp; white text</span>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(125px, 1fr))', gap: 8 }}>
+              {INVOICE_TEMPLATES.map((tpl) => {
+                const selected = receiptTemplate === tpl.id;
+                return (
+                  <button
+                    key={tpl.id}
+                    type="button"
+                    onClick={() => void handleSelectReceiptTemplate(tpl.id)}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: 8, padding: '8px 10px',
+                      borderRadius: 'var(--radius-sm)', cursor: 'pointer', textAlign: 'left',
+                      background: selected ? 'rgba(124, 58, 237, 0.14)' : 'var(--bg-base)',
+                      border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                      transition: 'all 0.15s',
+                    }}
+                  >
+                    <span style={{ width: 18, height: 18, borderRadius: 5, background: tpl.swatchGradient, flexShrink: 0, border: '1px solid rgba(255,255,255,0.2)' }} />
+                    <span style={{ fontSize: 12, fontWeight: selected ? 700 : 500, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {tpl.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           {/* Totals Summary */}
           <div
             style={{
@@ -1504,6 +1561,38 @@ export default function ReceiptsPage() {
               <Badge variant={statusVariant[previewReceipt.status]}>{previewReceipt.status}</Badge>
             </div>
 
+            {/* Live Receipt Template Switcher */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 10px', background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                <Palette size={13} color="var(--accent-light)" />
+                <span>Template:</span>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                {INVOICE_TEMPLATES.map((tpl) => {
+                  const selected = receiptTemplate === tpl.id;
+                  return (
+                    <button
+                      key={tpl.id}
+                      type="button"
+                      onClick={() => void handleSelectReceiptTemplate(tpl.id)}
+                      title={tpl.tagline}
+                      style={{
+                        display: 'inline-flex', alignItems: 'center', gap: 5, padding: '4px 8px',
+                        borderRadius: 999, cursor: 'pointer', fontSize: 11, fontWeight: selected ? 700 : 500,
+                        background: selected ? 'var(--bg-base)' : 'transparent',
+                        color: selected ? 'var(--text-primary)' : 'var(--text-muted)',
+                        border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                        transition: 'all 0.15s',
+                      }}
+                    >
+                      <span style={{ width: 11, height: 11, borderRadius: '50%', background: tpl.swatchGradient, display: 'inline-block' }} />
+                      {tpl.name}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             {/* Receipt Image / Card Canvas Preview */}
             {previewImageDataUrl && (
               <div
@@ -1537,7 +1626,7 @@ export default function ReceiptsPage() {
               <Button
                 variant="primary"
                 icon={<Download size={14} />}
-                onClick={() => downloadReceiptPDF(previewReceipt, profile)}
+                onClick={() => downloadReceiptPDF(previewReceipt, profile, receiptTemplate)}
               >
                 Print / PDF
               </Button>

@@ -41,6 +41,7 @@ export interface PdfReceiptInput {
   receipt_number: string;
   businessName: string;
   businessLogoUrl?: string | null;
+  templateId?: InvoiceTemplateId;
   businessPhone?: string | null;
   businessAddress?: string | null;
   customer_name: string;
@@ -507,6 +508,8 @@ export async function generateInvoicePdfFile(inv: PdfInvoiceInput): Promise<File
 }
 
 export async function generateReceiptPdfFile(receipt: PdfReceiptInput): Promise<File> {
+  const tpl = getInvoiceTemplate(receipt.templateId || 'classic-minimal');
+  const isBanner = tpl.headerStyle === 'banner';
   const W = 1240;
   const H = 1754;
   const M = 84;
@@ -518,36 +521,69 @@ export async function generateReceiptPdfFile(receipt: PdfReceiptInput): Promise<
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(0, 0, W, H);
 
-  // Top emerald/violet bar
-  ctx.fillStyle = '#6d28d9';
-  ctx.fillRect(0, 0, W, 14);
+  const bizName = (receipt.businessName || 'ROVA Business').trim();
+  const logoImg = await loadImageSafe(receipt.businessLogoUrl);
+
+  if (isBanner) {
+    const grad = ctx.createLinearGradient(0, 0, W, 224);
+    grad.addColorStop(0, tpl.primaryDark);
+    grad.addColorStop(1, tpl.primary);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 224);
+    ctx.fillStyle = tpl.accent;
+    ctx.fillRect(0, 220, W, 6);
+  } else if (tpl.headerStyle === 'split-bar') {
+    const grad = ctx.createLinearGradient(0, 0, W, 0);
+    grad.addColorStop(0, tpl.primaryDark);
+    grad.addColorStop(1, tpl.accent);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, W, 16);
+  } else {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, W, 10);
+  }
 
   // Optional Business Logo + Bold Business Name (Top Left)
-  const logoImg = await loadImageSafe(receipt.businessLogoUrl);
-  let textStartX = M;
+  const logoSize = 78;
+  const logoY = isBanner ? 62 : 48;
+  let textStartX = M + logoSize + 20;
   if (logoImg) {
-    const logoSize = 72;
+    drawRoundedRect(ctx, M, logoY, logoSize, logoSize, 12, '#ffffff', isBanner ? 'rgba(255,255,255,0.4)' : '#d4d4d8');
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect?.(M, 46, logoSize, logoSize, 12);
-    if (!ctx.roundRect) ctx.rect(M, 46, logoSize, logoSize);
+    ctx.roundRect?.(M + 4, logoY + 4, logoSize - 8, logoSize - 8, 9);
+    if (!ctx.roundRect) ctx.rect(M + 4, logoY + 4, logoSize - 8, logoSize - 8);
     ctx.clip();
-    ctx.drawImage(logoImg, M, 46, logoSize, logoSize);
+    ctx.drawImage(logoImg, M + 4, logoY + 4, logoSize - 8, logoSize - 8);
     ctx.restore();
-    textStartX = M + logoSize + 20;
+  } else {
+    drawRoundedRect(
+      ctx,
+      M,
+      logoY,
+      logoSize,
+      logoSize,
+      12,
+      isBanner ? 'rgba(255,255,255,0.18)' : '#f4f4f5',
+      isBanner ? 'rgba(255,255,255,0.45)' : '#d4d4d8'
+    );
+    ctx.fillStyle = isBanner ? '#ffffff' : '#111827';
+    ctx.font = `900 28px ${FONT_STACK}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(getBusinessInitials(bizName), M + logoSize / 2, logoY + 49);
+    ctx.textAlign = 'left';
   }
 
-  const bizName = (receipt.businessName || 'ROVA Business').trim();
-  ctx.fillStyle = '#111827';
-  ctx.font = `900 38px ${FONT_STACK}`;
-  const bizLines = wrapLines(ctx, bizName.toUpperCase(), logoImg ? 540 : 640);
-  let y = 84;
+  ctx.fillStyle = isBanner ? tpl.headerText : '#000000';
+  ctx.font = `900 36px ${FONT_STACK}`;
+  const bizLines = wrapLines(ctx, bizName.toUpperCase(), 520);
+  let y = isBanner ? 94 : 84;
   for (const line of bizLines.slice(0, 2)) {
     ctx.fillText(line, textStartX, y);
-    y += 44;
+    y += 42;
   }
 
-  ctx.fillStyle = '#4b5563';
+  ctx.fillStyle = isBanner ? tpl.headerSubText : '#374151';
   ctx.font = `500 16px ${FONT_STACK}`;
   if (receipt.businessPhone) {
     ctx.fillText(`Tel: ${receipt.businessPhone}`, textStartX, y + 4);
@@ -560,67 +596,73 @@ export async function generateReceiptPdfFile(receipt: PdfReceiptInput): Promise<
 
   // Receipt Meta (Top Right)
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#6d28d9';
-  ctx.font = `700 16px ${FONT_STACK}`;
-  ctx.fillText('OFFICIAL PAYMENT RECEIPT', W - M, 76);
-  ctx.fillStyle = '#111827';
-  ctx.font = `800 34px ${FONT_STACK}`;
-  ctx.fillText(receipt.receipt_number, W - M, 118);
-
-  const badgeText = receipt.status === 'voided' ? 'VOIDED' : 'PAID IN FULL';
-  const badgeBg = receipt.status === 'voided' ? '#fee2e2' : '#dcfce7';
-  const badgeFg = receipt.status === 'voided' ? '#b91c1c' : '#15803d';
+  ctx.fillStyle = isBanner ? tpl.headerSubText : '#111827';
   ctx.font = `700 15px ${FONT_STACK}`;
+  ctx.fillText('OFFICIAL PAYMENT RECEIPT', W - M, isBanner ? 78 : 74);
+  ctx.fillStyle = isBanner ? tpl.headerText : '#000000';
+  ctx.font = `800 34px ${FONT_STACK}`;
+  ctx.fillText(receipt.receipt_number, W - M, isBanner ? 120 : 116);
+
+  const badgeText = receipt.status === 'voided' || receipt.status === 'cancelled' ? 'CANCELLED' : 'PAID IN FULL';
+  const badgeBg = isBanner ? tpl.badgeBg : '#f4f4f5';
+  const badgeFg = isBanner ? tpl.badgeText : '#111827';
+  const badgeBorder = isBanner ? tpl.badgeBorder : '#111827';
+  ctx.font = `700 14px ${FONT_STACK}`;
   const badgeW = 148;
-  drawRoundedRect(ctx, W - M - badgeW, 134, badgeW, 34, 17, badgeBg);
+  const badgeY = isBanner ? 138 : 134;
+  drawRoundedRect(ctx, W - M - badgeW, badgeY, badgeW, 34, 17, badgeBg, badgeBorder);
   ctx.fillStyle = badgeFg;
   ctx.textAlign = 'center';
-  ctx.fillText(badgeText, W - M - badgeW / 2, 156);
+  ctx.fillText(badgeText, W - M - badgeW / 2, badgeY + 22);
   ctx.textAlign = 'left';
 
   // Divider
-  y = Math.max(y + 34, 206);
-  ctx.strokeStyle = '#e5e7eb';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(M, y);
-  ctx.lineTo(W - M, y);
-  ctx.stroke();
+  if (isBanner) {
+    y = 248;
+  } else {
+    y = Math.max(y + 34, 206);
+    ctx.strokeStyle = '#d4d4d8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(M, y);
+    ctx.lineTo(W - M, y);
+    ctx.stroke();
+  }
 
-  // Amount Highlight Card
+  // Amount Highlight Card (Crisp Black Text on White/Neutral Card)
   y += 38;
   const amt = receipt.total || receipt.amount || 0;
-  drawRoundedRect(ctx, M, y, W - M * 2, 132, 16, '#f5f3ff', '#ddd6fe');
-  ctx.fillStyle = '#6b7280';
+  drawRoundedRect(ctx, M, y, W - M * 2, 132, 12, '#fafafa', '#d4d4d8');
+  ctx.fillStyle = '#374151';
   ctx.font = `700 15px ${FONT_STACK}`;
   ctx.fillText('AMOUNT RECEIVED', M + 28, y + 44);
-  ctx.fillStyle = '#5b21b6';
+  ctx.fillStyle = '#000000';
   ctx.font = `900 44px ${FONT_STACK}`;
   ctx.fillText(fmtNaira(amt), M + 28, y + 100);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#6b7280';
+  ctx.fillStyle = '#374151';
   ctx.font = `700 15px ${FONT_STACK}`;
   ctx.fillText('DATE & METHOD', W - M - 28, y + 44);
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = '#000000';
   ctx.font = `700 20px ${FONT_STACK}`;
   ctx.fillText(fmtDateLabel(receipt.receipt_date), W - M - 28, y + 78);
-  ctx.fillStyle = '#4b5563';
+  ctx.fillStyle = '#374151';
   ctx.font = `600 17px ${FONT_STACK}`;
   ctx.fillText(receipt.payment_method || 'Cash / Transfer', W - M - 28, y + 108);
   ctx.textAlign = 'left';
 
   // Received From
   y += 176;
-  ctx.fillStyle = '#9ca3af';
+  ctx.fillStyle = '#374151';
   ctx.font = `700 15px ${FONT_STACK}`;
   ctx.fillText('RECEIVED FROM', M, y);
-  ctx.fillStyle = '#111827';
+  ctx.fillStyle = '#000000';
   ctx.font = `800 24px ${FONT_STACK}`;
   ctx.fillText(receipt.customer_name || 'Customer', M, y + 36);
 
   let infoY = y + 66;
-  ctx.fillStyle = '#4b5563';
+  ctx.fillStyle = '#374151';
   ctx.font = `400 17px ${FONT_STACK}`;
   if (receipt.customer_phone) {
     ctx.fillText(`Phone: ${receipt.customer_phone}`, M, infoY);
@@ -637,8 +679,8 @@ export async function generateReceiptPdfFile(receipt: PdfReceiptInput): Promise<
 
   // Line items or Description
   y = Math.max(infoY + 28, y + 114);
-  drawRoundedRect(ctx, M, y, W - M * 2, 48, 8, '#f9fafb');
-  ctx.fillStyle = '#4b5563';
+  drawRoundedRect(ctx, M, y, W - M * 2, 48, 8, tpl.tableHeaderBg, '#d4d4d8');
+  ctx.fillStyle = tpl.tableHeaderText;
   ctx.font = `700 15px ${FONT_STACK}`;
   ctx.fillText('ITEM / PAYMENT DETAILS', M + 18, y + 30);
   ctx.textAlign = 'right';

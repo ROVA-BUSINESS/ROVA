@@ -124,6 +124,7 @@ export const INVOICE_TEMPLATES: InvoiceTemplateConfig[] = [
 ];
 
 export const DEFAULT_INVOICE_TEMPLATE: InvoiceTemplateId = 'modern-purple';
+export const DEFAULT_RECEIPT_TEMPLATE: InvoiceTemplateId = 'classic-minimal';
 
 export function getInvoiceTemplate(id?: string | null): InvoiceTemplateConfig {
   return (
@@ -150,6 +151,30 @@ export function saveInvoiceTemplate(templateId: InvoiceTemplateId, userId?: stri
   if (typeof window === 'undefined') return;
   try {
     const key = userId ? `rova_invoice_template_${userId}` : 'rova_invoice_template';
+    window.localStorage.setItem(key, templateId);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function loadSavedReceiptTemplate(userId?: string | null): InvoiceTemplateId {
+  if (typeof window === 'undefined') return DEFAULT_RECEIPT_TEMPLATE;
+  try {
+    const key = userId ? `rova_receipt_template_${userId}` : 'rova_receipt_template';
+    const saved = window.localStorage.getItem(key);
+    if (saved && INVOICE_TEMPLATES.some((t) => t.id === saved)) {
+      return saved as InvoiceTemplateId;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_RECEIPT_TEMPLATE;
+}
+
+export function saveReceiptTemplate(templateId: InvoiceTemplateId, userId?: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    const key = userId ? `rova_receipt_template_${userId}` : 'rova_receipt_template';
     window.localStorage.setItem(key, templateId);
   } catch {
     // ignore storage errors
