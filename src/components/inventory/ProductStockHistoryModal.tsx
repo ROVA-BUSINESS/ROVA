@@ -3,7 +3,6 @@ import {
   ResponsiveContainer,
   ComposedChart,
   Area,
-  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -469,9 +468,6 @@ export default function ProductStockHistoryModal({ item, onClose }: Props) {
                       fill="rgba(124, 58, 237, 0.16)"
                       strokeWidth={2.5}
                     />
-                    <Bar dataKey="received" name="Received (+)" fill="#22c55e" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                    <Bar dataKey="sold" name="Sold (-)" fill="#8b5cf6" radius={[3, 3, 0, 0]} maxBarSize={18} />
-                    <Bar dataKey="otherOut" name="Other Out (-)" fill="#ef4444" radius={[3, 3, 0, 0]} maxBarSize={18} />
                     {analytics.chartData
                       .filter((d) => d.physicalCount !== undefined)
                       .map((d) => (
