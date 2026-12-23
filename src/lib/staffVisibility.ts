@@ -98,27 +98,58 @@ export function canStaffDeleteTransaction(
 }
 
 /**
- * Sends a notification and activity log entry to the Business Admin
- * whenever a Staff member performs an inventory action.
+ * Sends a notification, activity log entry, AND automatic email alert to the
+ * Business Admin whenever a Staff member performs an inventory action.
+ * Reuses the existing `activity_logs` and `notifications` tables.
  */
 export async function notifyAdminOfStaffInventoryActivity(params: {
   ownerId: string;
-  staffUser: { id: string; email?: string | null };
-  action: 'created' | 'updated' | 'deleted' | 'adjusted' | 'audited';
+  staffUser: { id: string; email?: string | null; user_metadata?: { full_name?: string; name?: string } };
+  action: 'created' | 'updated' | 'deleted' | 'adjusted' | 'audited' | 'counted';
   itemLabel: string;
   details: string;
+  entityId?: string;
+  changeType?: string;
+  previousValue?: string | number | null;
+  newValue?: string | number | null;
+  eventKey?: string;
+  sendEmail?: boolean;
 }) {
-  const { ownerId, staffUser, action, itemLabel, details } = params;
+  const {
+    ownerId,
+    staffUser,
+    action,
+    itemLabel,
+    details,
+    entityId,
+    changeType,
+    previousValue,
+    newValue,
+    eventKey,
+    sendEmail = true,
+  } = params;
   const staffLabel = staffUser.email || 'Staff member';
+  const staffName =
+    staffUser.user_metadata?.full_name ||
+    staffUser.user_metadata?.name ||
+    staffUser.email ||
+    'Staff member';
   const title = `Staff Inventory Activity: ${itemLabel}`;
   const message = `${staffLabel} ${details}`;
+  const actionTimestamp = new Date().toISOString();
+  const dedupeKey =
+    eventKey ||
+    `inv_${action}_${entityId || itemLabel.replace(/\s+/g, '_').toLowerCase()}_${actionTimestamp.slice(0, 16)}`;
 
-  await Promise.allSettled([
+  const ops: PromiseLike<any>[] = [
     supabase.from('notifications').insert({
       user_id: ownerId,
       type: 'inventory',
       title,
       message,
+      body: message,
+      action_url: entityId ? `/app/inventory?item=${entityId}` : '/app/inventory',
+      action_label: 'View Item',
       is_read: false,
     }),
     supabase.from('activity_logs').insert({
@@ -126,10 +157,109 @@ export async function notifyAdminOfStaffInventoryActivity(params: {
       owner_id: ownerId,
       action,
       entity_type: 'inventory',
+      entity_id: entityId || '',
       entity_label: itemLabel,
       metadata: {
         staff_email: staffUser.email || null,
+        staff_name: staffName,
+        change_type: changeType || action,
+        previous_value: previousValue ?? null,
+        new_value: newValue ?? null,
         details,
+        action_timestamp: actionTimestamp,
+      },
+    }),
+  ];
+
+  if (sendEmail) {
+    ops.push(
+      supabase.functions.invoke('send-admin-security-alert', {
+        body: {
+          ownerId,
+          alertType: 'inventory_change',
+          eventKey: dedupeKey,
+          staffUserId: staffUser.id,
+          staffEmail: staffUser.email || null,
+          staffName,
+          entityId: entityId || null,
+          entityLabel: itemLabel,
+          changeType: changeType || action,
+          previousValue: previousValue ?? null,
+          newValue: newValue ?? null,
+          details,
+          actionTimestamp,
+          linkPath: entityId ? `/app/inventory?item=${entityId}` : '/app/inventory',
+        },
+      })
+    );
+  }
+
+  await Promise.allSettled(ops);
+}
+
+/**
+ * Alerts the Business Admin via in-app notification + email whenever a staff
+ * member deletes, cancels, or reverses a transaction.
+ */
+export async function notifyAdminOfDeletedTransaction(params: {
+  ownerId: string;
+  staffUser: { id: string; email?: string | null; user_metadata?: { full_name?: string; name?: string } };
+  transactionId: string;
+  transactionRef?: string;
+  transactionAmount?: number;
+  transactionDate?: string;
+  description?: string;
+  reason?: string;
+}) {
+  const {
+    ownerId,
+    staffUser,
+    transactionId,
+    transactionRef,
+    transactionAmount,
+    transactionDate,
+    description,
+    reason,
+  } = params;
+  const staffName =
+    staffUser.user_metadata?.full_name ||
+    staffUser.user_metadata?.name ||
+    staffUser.email ||
+    'Staff member';
+  const actionTimestamp = new Date().toISOString();
+  const amountText = Number.isFinite(Number(transactionAmount))
+    ? `₦${Number(transactionAmount).toLocaleString('en-NG')}`
+    : '';
+  const message = `${staffName} deleted/cancelled transaction ${transactionRef || description || transactionId}${amountText ? ` (${amountText})` : ''}${reason ? ` — Reason: ${reason}` : ''}. Record preserved in audit log.`;
+
+  await Promise.allSettled([
+    supabase.from('notifications').insert({
+      user_id: ownerId,
+      type: 'security_alert',
+      severity: 'warning',
+      title: `Transaction Deleted: ${transactionRef || description || 'Alert'}`,
+      message,
+      body: message,
+      action_url: '/app/transactions',
+      action_label: 'View Transactions',
+      is_read: false,
+    }),
+    supabase.functions.invoke('send-admin-security-alert', {
+      body: {
+        ownerId,
+        alertType: 'transaction_deleted',
+        eventKey: `tx_del_${transactionId}`,
+        staffUserId: staffUser.id,
+        staffEmail: staffUser.email || null,
+        staffName,
+        entityId: transactionId,
+        entityLabel: description || transactionRef || 'Transaction',
+        transactionRef: transactionRef || transactionId,
+        transactionAmount: transactionAmount ?? null,
+        transactionDate: transactionDate || null,
+        actionTimestamp,
+        reason: reason || null,
+        linkPath: '/app/transactions',
       },
     }),
   ]);

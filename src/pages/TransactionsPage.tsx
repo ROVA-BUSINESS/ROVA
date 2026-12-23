@@ -30,6 +30,7 @@ import {
   isSensitiveTransactionForStaff,
   isTransactionCreatedByStaff,
   canStaffDeleteTransaction,
+  notifyAdminOfDeletedTransaction,
   DEFAULT_STAFF_VISIBILITY_LIMIT,
 } from '../lib/staffVisibility';
 import { isTransactionRestrictedByRbac } from '../lib/rbac';
@@ -317,6 +318,9 @@ export default function TransactionsPage() {
   const [loanReminderDate, setLoanReminderDate] = useState('');
   const [loanCounterparty, setLoanCounterparty] = useState('');
   const [duplicateReason, setDuplicateReason] = useState<'separate' | 'different_account' | null>(null);
+  const [deleteTargetTx, setDeleteTargetTx] = useState<Transaction | null>(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deletingTx, setDeletingTx] = useState(false);
   const [classification, setClassification] = useState<TransactionClassificationType>('ordinary');
   const [assetDraft, setAssetDraft] = useState<AssetPurchaseDraft>({
     asset_name: '',
@@ -753,35 +757,99 @@ export default function TransactionsPage() {
       alert('You do not have permission to delete this transaction. Staff can only delete transactions they personally created.');
       return;
     }
-    if (!confirm('Delete this transaction?')) return;
-    // Soft-delete first (preserving permanent audit trail), fallback to hard delete if deleted_at column is not migrated
-    const { error: softErr } = await supabase
-      .from('transactions')
-      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id || null } as any)
-      .eq('id', id);
-    if (softErr) {
-      await supabase.from('transactions').delete().eq('id', id);
-    }
-    setTransactions(prev => prev.filter(t => t.id !== id));
-    invalidateOnTransactionMutation(effectiveUserId, { linkedInventory: true, linkedInvoice: true });
-    if (effectiveUserId) {
-      try {
-        await supabase.from('activity_logs').insert({
-          owner_id: effectiveUserId,
-          user_id: user?.id || effectiveUserId,
-          action: 'deleted',
-          entity_type: 'transaction',
-          entity_id: id,
-          entity_label: `${targetTx?.description || 'Transaction'} — ₦${targetTx?.amount?.toLocaleString()}`,
-          metadata: {
-            amount: targetTx?.amount,
-            type: targetTx?.type,
-            description: targetTx?.description,
-          },
-        });
-      } catch (logErr) {
-        console.warn('Activity log error:', logErr);
+    if (!targetTx) return;
+    setDeleteReason('');
+    setDeleteTargetTx(targetTx);
+  }
+
+  async function confirmDeleteTransaction() {
+    if (!deleteTargetTx) return;
+    const targetTx = deleteTargetTx;
+    const id = targetTx.id;
+    const reasonText = deleteReason.trim();
+    const actionTimestamp = new Date().toISOString();
+    setDeletingTx(true);
+
+    try {
+      // Always soft-delete first to preserve permanent audit trail
+      const { error: softErr } = await supabase
+        .from('transactions')
+        .update({
+          deleted_at: actionTimestamp,
+          deleted_by: user?.id || null,
+          deletion_reason: reasonText || null,
+        } as any)
+        .eq('id', id);
+
+      if (softErr) {
+        if (isStaff) {
+          // Staff must NEVER permanently erase transaction audit history
+          alert('Unable to archive this transaction right now. Please contact your administrator so the audit trail can be preserved.');
+          return;
+        }
+        // Admin fallback if deletion_reason column isn't migrated yet
+        const { error: retrySoftErr } = await supabase
+          .from('transactions')
+          .update({ deleted_at: actionTimestamp, deleted_by: user?.id || null } as any)
+          .eq('id', id);
+        if (retrySoftErr) {
+          await supabase.from('transactions').delete().eq('id', id);
+        }
       }
+
+      setTransactions(prev => prev.filter(t => t.id !== id));
+      invalidateOnTransactionMutation(effectiveUserId, { linkedInventory: true, linkedInvoice: true });
+
+      if (effectiveUserId) {
+        const staffName =
+          user?.user_metadata?.full_name ||
+          user?.user_metadata?.name ||
+          user?.email ||
+          'Staff member';
+        const txRef = targetTx.reference || targetTx.id;
+
+        try {
+          await supabase.from('activity_logs').insert({
+            owner_id: effectiveUserId,
+            user_id: user?.id || effectiveUserId,
+            action: 'deleted',
+            entity_type: 'transaction',
+            entity_id: id,
+            entity_label: `${targetTx.description || 'Transaction'} — ₦${targetTx.amount?.toLocaleString()}`,
+            metadata: {
+              reference: txRef,
+              amount: targetTx.amount,
+              type: targetTx.type,
+              description: targetTx.description,
+              transaction_date: targetTx.date,
+              action_at: actionTimestamp,
+              reason: reasonText || null,
+              staff_email: user?.email || null,
+              staff_name: staffName,
+            },
+          });
+        } catch (logErr) {
+          console.warn('Activity log error:', logErr);
+        }
+
+        if (isStaff && user) {
+          void notifyAdminOfDeletedTransaction({
+            ownerId: effectiveUserId,
+            staffUser: user,
+            transactionId: id,
+            transactionRef: txRef,
+            transactionAmount: targetTx.amount,
+            transactionDate: targetTx.date,
+            description: targetTx.description,
+            reason: reasonText || undefined,
+          }).catch(() => {});
+        }
+      }
+
+      setDeleteTargetTx(null);
+      setDeleteReason('');
+    } finally {
+      setDeletingTx(false);
     }
   }
 
@@ -2292,6 +2360,71 @@ export default function TransactionsPage() {
           userId={effectiveUserId || user?.id || ''}
           onSaved={cfg => setReminderConfig(cfg)}
         />
+
+      <Modal
+        open={!!deleteTargetTx}
+        onClose={() => { if (!deletingTx) { setDeleteTargetTx(null); setDeleteReason(''); } }}
+        title="Delete / Cancel Transaction"
+        size="sm"
+      >
+        {deleteTargetTx && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{
+              padding: '12px 14px',
+              borderRadius: 'var(--radius-md)',
+              background: 'rgba(239,68,68,0.08)',
+              border: '1px solid rgba(239,68,68,0.22)',
+              fontSize: 13,
+              lineHeight: 1.55,
+              color: 'var(--text-secondary)',
+            }}>
+              <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
+                {deleteTargetTx.description || 'Transaction'}
+              </div>
+              <div>
+                Amount: <strong style={{ color: '#ef4444' }}>{formatCurrency(deleteTargetTx.amount)}</strong> · Date: <strong>{formatDate(deleteTargetTx.date)}</strong>
+              </div>
+              {deleteTargetTx.reference && (
+                <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Ref: {deleteTargetTx.reference}</div>
+              )}
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 6 }}>
+                The original record and its activity history will be preserved for audit purposes.{isStaff ? ' The business administrator will be notified by email.' : ''}
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-secondary)' }}>
+                Reason for deletion / cancellation (optional)
+              </label>
+              <textarea
+                rows={2}
+                value={deleteReason}
+                onChange={e => setDeleteReason(e.target.value)}
+                placeholder="e.g. Duplicate entry, wrong amount, customer cancelled..."
+                style={{
+                  padding: '9px 12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--bg-border)',
+                  color: 'var(--text-primary)',
+                  fontSize: 13,
+                  outline: 'none',
+                  resize: 'vertical',
+                }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <Button variant="secondary" type="button" onClick={() => { setDeleteTargetTx(null); setDeleteReason(''); }} disabled={deletingTx}>
+                Cancel
+              </Button>
+              <Button variant="danger" type="button" loading={deletingTx} onClick={confirmDeleteTransaction}>
+                Confirm Delete
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
 
         {/* #6 — Inline Category Settlement Prompt Modal */}
         <Modal

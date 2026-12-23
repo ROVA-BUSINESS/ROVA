@@ -27,7 +27,18 @@ export default function InventoryPage() {
     [effectiveUserId, user?.id, isStaff]
   );
   const location = useLocation();
-  const [tab, setTab] = useState<Tab>('stock');
+  const initialTab = (() => {
+    const t = new URLSearchParams(location.search).get('tab');
+    return t === 'audit' || t === 'suppliers' ? t : 'stock';
+  })();
+  const [tab, setTab] = useState<Tab>(initialTab);
+
+  useEffect(() => {
+    const t = new URLSearchParams(location.search).get('tab');
+    if (t === 'audit' || t === 'suppliers' || t === 'stock') {
+      setTab(t);
+    }
+  }, [location.search]);
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [pageLimit, setPageLimit] = useState(INVENTORY_PAGE_STEP);

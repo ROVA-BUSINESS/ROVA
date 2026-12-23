@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Plus, Pencil, Trash2, Package, TriangleAlert as AlertTriangle, TrendingDown, CircleArrowUp as ArrowUpCircle, CircleArrowDown as ArrowDownCircle, ArrowUpDown } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Plus, Pencil, Trash2, Package, TriangleAlert as AlertTriangle, TrendingDown, CircleArrowUp as ArrowUpCircle, CircleArrowDown as ArrowDownCircle, ArrowUpDown, BarChart3 } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { supabase, type InventoryItem, type Supplier } from '../../lib/supabase';
 import { getNextSku } from '../../lib/inventoryService';
+import ProductStockHistoryModal from '../../components/inventory/ProductStockHistoryModal';
 import {
   fetchCachedCategories,
   invalidateOnInventoryMutation,
@@ -50,9 +51,11 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     [effectiveUserId, user?.id, isStaff]
   );
   const navigate = useNavigate();
+  const location = useLocation();
   const isMobile = useMobile(1024);
   const [showItemModal, setShowItemModal] = useState(false);
   const [showMoveModal, setShowMoveModal] = useState(false);
+  const [historyItem, setHistoryItem] = useState<InventoryItem | null>(null);
   const [editing, setEditing] = useState<InventoryItem | null>(null);
   const [form, setForm] = useState(EMPTY_ITEM);
   const [movement, setMovement] = useState<StockMovement>({ itemId: '', type: 'purchase', quantity: '', unit_cost: '', notes: '', date: new Date().toISOString().split('T')[0] });
@@ -62,6 +65,15 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
   >('purchase_restock');
   const [saving, setSaving] = useState(false);
   const [filter, setFilter] = useState<'all' | 'low_stock' | 'out_of_stock'>('all');
+
+  // Deep-link from email notification: /app/inventory?item=<id>
+  useEffect(() => {
+    const itemId = new URLSearchParams(location.search).get('item');
+    if (itemId && items.length > 0) {
+      const found = items.find((i) => i.id === itemId);
+      if (found) setHistoryItem(found);
+    }
+  }, [location.search, items]);
 
   // #8 — Partial / credit purchase payment tracking
   const defaultDueDate = () => new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
@@ -282,13 +294,45 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       current_stock: Number(form.current_stock), reorder_level: Number(form.reorder_level),
       supplier_id: form.supplier_id || null, user_id: effectiveUserId,
     };
+    let savedItemId: string | undefined = editing?.id;
+    let prevSummary = '';
+    let newSummary = '';
+    let changeTypeLabel = editing ? 'Product Edited' : 'Product Added';
+
     if (editing) {
+      const diffs: Array<{ label: string; prev: string; next: string }> = [];
+      if (Number(editing.current_stock) !== payload.current_stock) {
+        diffs.push({ label: 'Stock', prev: `${editing.current_stock}`, next: `${payload.current_stock}` });
+      }
+      if (Number(editing.selling_price) !== payload.selling_price) {
+        diffs.push({ label: 'Selling Price', prev: formatCurrency(editing.selling_price), next: formatCurrency(payload.selling_price) });
+      }
+      if (Number(editing.cost_price) !== payload.cost_price) {
+        diffs.push({ label: 'Cost Price', prev: formatCurrency(editing.cost_price), next: formatCurrency(payload.cost_price) });
+      }
+      if (editing.name !== payload.name) {
+        diffs.push({ label: 'Name', prev: editing.name, next: payload.name });
+      }
+      if (editing.category !== payload.category) {
+        diffs.push({ label: 'Category', prev: editing.category || '—', next: payload.category || '—' });
+      }
+      if (Number(editing.reorder_level) !== payload.reorder_level) {
+        diffs.push({ label: 'Reorder Level', prev: `${editing.reorder_level}`, next: `${payload.reorder_level}` });
+      }
+      if (diffs.some((d) => d.label.includes('Price'))) changeTypeLabel = 'Price Changed';
+      else if (diffs.some((d) => d.label === 'Stock')) changeTypeLabel = 'Stock Quantity Changed';
+      prevSummary = diffs.map((d) => `${d.label}: ${d.prev}`).join(' | ');
+      newSummary = diffs.map((d) => `${d.label}: ${d.next}`).join(' | ');
+
       await supabase.from('inventory_items').update(payload).eq('id', editing.id);
     } else {
       const { data: createdItem } = await supabase.from('inventory_items').insert(payload).select('id').single();
+      savedItemId = createdItem?.id;
+      newSummary = `Stock: ${payload.current_stock} ${payload.unit} | Cost: ${formatCurrency(payload.cost_price)} | Sell: ${formatCurrency(payload.selling_price)}`;
       const qty = Number(form.current_stock) || 0;
       const costPrice = Number(form.cost_price) || 0;
       const totalCost = qty * costPrice;
+      const actorName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'User';
       if (itemRecordPurchase && totalCost > 0) {
         const supName = form.supplier_id
           ? (suppliers.find(s => s.id === form.supplier_id)?.name || purchaseVendor)
@@ -305,6 +349,9 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                 total_cost: totalCost,
                 notes: `Initial stock purchase (${purchasePayStatus === 'paid_in_full' ? 'Paid in full' : purchasePayStatus === 'part_payment' ? 'Part payment' : 'On credit'})`,
                 date: todayStr,
+                recorded_by: user?.id || null,
+                recorded_by_name: actorName,
+                recorded_by_email: user?.email || null,
               })
             : Promise.resolve(),
           recordPurchasePaymentAndBill({
@@ -321,14 +368,18 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     }
 
     if (isStaff && user && effectiveUserId) {
-      // Non-blocking background notification so the Save button closes instantly
+      // Non-blocking background notification + email so Save closes instantly
       void notifyAdminOfStaffInventoryActivity({
         ownerId: effectiveUserId,
         staffUser: user,
         action: editing ? 'updated' : 'created',
+        entityId: savedItemId,
+        changeType: changeTypeLabel,
+        previousValue: prevSummary || null,
+        newValue: newSummary || null,
         itemLabel: form.name || finalSku,
         details: editing
-          ? `updated inventory item "${form.name}" (Stock: ${form.current_stock} ${form.unit})`
+          ? `updated inventory item "${form.name}"${prevSummary ? ` (${prevSummary} → ${newSummary})` : ''}`
           : `added new inventory item "${form.name}" (Initial stock: ${form.current_stock} ${form.unit})`,
       }).catch(() => {});
     }
@@ -411,6 +462,7 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
     };
 
     // Build all DB operations and run them in ONE parallel batch (1 round-trip instead of 5-7 sequential ones)
+    const actorName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'User';
     const parallelOps: PromiseLike<any>[] = [
       supabase.from('inventory_transactions').insert({
         user_id: effectiveUserId,
@@ -421,6 +473,9 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         total_cost: totalCostVal,
         notes: movementNotes,
         date: movement.date,
+        recorded_by: user?.id || null,
+        recorded_by_name: actorName,
+        recorded_by_email: user?.email || null,
       }),
       supabase.from('inventory_items').update(itemUpdate).eq('id', movement.itemId),
     ];
@@ -541,11 +596,15 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
       const moveDesc = movement.type === 'adjustment'
         ? `adjusted stock (${adjustmentType === 'add' ? '+' : '-'}${qty} ${item.unit}, reason: ${reasonLabelMap[adjustmentReason]}) on "${item.name}" → New stock: ${newStock}`
         : `recorded stock ${movement.type} (${qty} ${item.unit}) on "${item.name}" → New stock: ${newStock}`;
-      // Non-blocking background notification so Save closes instantly
+      // Non-blocking background notification + email so Save closes instantly
       void notifyAdminOfStaffInventoryActivity({
         ownerId: effectiveUserId,
         staffUser: user,
         action: 'adjusted',
+        entityId: item.id,
+        changeType: movement.type === 'adjustment' ? `Stock Adjustment (${reasonLabelMap[adjustmentReason]})` : `Stock ${movement.type === 'purchase' ? 'Increase' : 'Reduction'}`,
+        previousValue: `${item.current_stock} ${item.unit || 'units'}`,
+        newValue: `${newStock} ${item.unit || 'units'}`,
         itemLabel: item.name,
         details: moveDesc,
       }).catch(() => {});
@@ -565,6 +624,10 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
         ownerId: effectiveUserId,
         staffUser: user,
         action: 'deleted',
+        entityId: id,
+        changeType: 'Product Removed',
+        previousValue: item ? `Stock: ${item.current_stock} ${item.unit || 'units'} | Sell: ${formatCurrency(item.selling_price)}` : null,
+        newValue: 'Removed',
         itemLabel: item?.name || 'Inventory item',
         details: `deleted inventory item "${item?.name || id}"`,
       });
@@ -680,9 +743,9 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                       onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--bg-hover)'}
                       onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
                     >
-                      <td className="mobile-tight-td" style={{ padding: '12px 14px' }}>
-                        <div className="mobile-desc-text" style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
-                        <div className="mobile-desc-text" style={{ fontSize: 11, color: 'var(--text-muted)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.unit}</div>
+                      <td className="mobile-tight-td" style={{ padding: '12px 14px', cursor: 'pointer' }} onClick={() => setHistoryItem(item)} title="Click to view stock movement chart & history">
+                        <div className="mobile-desc-text" style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent-light)', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</div>
+                        <div className="mobile-desc-text" style={{ fontSize: 11, color: 'var(--text-muted)', maxWidth: '140px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.unit}</div>
                       </td>
                       <td className="mobile-hide" style={{ padding: '12px 14px', fontSize: 12, color: 'var(--text-muted)', fontFamily: 'monospace' }}>{item.sku || '—'}</td>
                       <td className="mobile-hide" style={{ padding: '12px 14px' }}><Badge variant="default">{item.category || '—'}</Badge></td>
@@ -701,6 +764,11 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
                       <td className="mobile-hide" style={{ padding: '12px 14px', fontSize: 13, fontFamily: 'Space Grotesk', fontWeight: 600, color: 'var(--accent-light)' }}>{formatCurrency(item.current_stock * item.cost_price)}</td>
                       <td className="mobile-tight-td" style={{ padding: '12px 14px', paddingRight: 8 }}>
                         <div style={{ display: 'flex', gap: 2 }}>
+                          <button onClick={() => setHistoryItem(item)} title="View Stock Movement Chart & History"
+                            style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s' }}
+                            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--accent-dim)'; (e.currentTarget as HTMLElement).style.color = 'var(--accent-light)'; }}
+                            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent'; (e.currentTarget as HTMLElement).style.color = 'var(--text-muted)'; }}
+                          ><BarChart3 size={13} /></button>
                           <button onClick={() => openMove(item.id)} title="Add or Remove Stock (Stock Movement)"
                             style={{ padding: 5, borderRadius: 'var(--radius-sm)', color: 'var(--text-muted)', transition: 'all 0.15s' }}
                             onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--accent-dim)'; (e.currentTarget as HTMLElement).style.color = 'var(--accent-light)'; }}
@@ -1065,6 +1133,10 @@ export default function StockTab({ items, suppliers, onRefresh, locationState }:
           </div>
         </form>
       </Modal>
+      <ProductStockHistoryModal
+        item={historyItem}
+        onClose={() => setHistoryItem(null)}
+      />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   ShieldAlert, CheckCircle2, AlertTriangle, Download,
-  Search, Calendar, Save, History
+  Search, Calendar, Save, History, Bell, ClipboardCheck, Send
 } from 'lucide-react';
 import { supabase, type InventoryItem } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
@@ -11,6 +11,24 @@ import { formatCurrency, formatDate } from '../../lib/format';
 import { downloadCSV } from '../../lib/export';
 import Modal from '../../components/ui/Modal';
 import Button from '../../components/ui/Button';
+import ReconciliationScheduleModal, { type ReconciliationSettings } from '../../components/inventory/ReconciliationScheduleModal';
+
+interface StockCountRecord {
+  id: string;
+  item_id: string;
+  counted_by_email: string | null;
+  counted_by_name: string | null;
+  expected_quantity: number;
+  counted_quantity: number;
+  discrepancy: number;
+  discrepancy_value: number;
+  status: 'matched' | 'flagged' | 'reviewed' | 'resolved';
+  classification: string | null;
+  notes: string | null;
+  admin_notes: string | null;
+  count_date: string;
+  created_at: string;
+}
 
 interface InventoryTxRow {
   id: string;
@@ -64,15 +82,129 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
     diff: number;
     lossValue: number;
   } | null>(null);
-  const [discrepancyReason, setDiscrepancyReason] = useState('Suspected theft / unrecorded sales');
+  const [discrepancyReason, setDiscrepancyReason] = useState('Unexplained variance (under review)');
   const [discrepancyNote, setDiscrepancyNote] = useState('');
   const [savingDiscrepancy, setSavingDiscrepancy] = useState(false);
+
+  // Stock reconciliation reminder schedule + blind count submissions
+  const [reconSettings, setReconSettings] = useState<ReconciliationSettings | null>(null);
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [stockCounts, setStockCounts] = useState<StockCountRecord[]>([]);
+  const [blindNotes, setBlindNotes] = useState<Record<string, string>>({});
+  const [submittingBlindId, setSubmittingBlindId] = useState<string | null>(null);
+  const [submittedBlindMap, setSubmittedBlindMap] = useState<Record<string, string>>({});
+  const [reviewingCount, setReviewingCount] = useState<StockCountRecord | null>(null);
+  const [reviewClassification, setReviewClassification] = useState('under_investigation');
+  const [reviewNotes, setReviewNotes] = useState('');
+  const [savingReview, setSavingReview] = useState(false);
 
   const bounds = useMemo(() => getMonthBounds(selectedMonth), [selectedMonth]);
 
   useEffect(() => {
-    if (effectiveUserId) loadInventoryTransactions();
-  }, [effectiveUserId, selectedMonth]);
+    if (effectiveUserId) {
+      void loadInventoryTransactions();
+      void loadReconAndCounts();
+    }
+  }, [effectiveUserId, selectedMonth, isStaff]);
+
+  async function loadReconAndCounts() {
+    if (!effectiveUserId) return;
+    const [settingsRes, countsRes] = await Promise.all([
+      supabase
+        .from('stock_reconciliation_settings')
+        .select('*')
+        .eq('owner_id', effectiveUserId)
+        .maybeSingle(),
+      !isStaff
+        ? supabase
+            .from('stock_counts')
+            .select('*')
+            .eq('owner_id', effectiveUserId)
+            .order('created_at', { ascending: false })
+            .limit(50)
+        : Promise.resolve({ data: [] }),
+    ]);
+    if (settingsRes.data) setReconSettings(settingsRes.data as ReconciliationSettings);
+    if (!isStaff) setStockCounts((countsRes.data as StockCountRecord[]) || []);
+  }
+
+  async function handleSubmitBlindCount(item: InventoryItem) {
+    if (!effectiveUserId || !user) return;
+    const raw = actualCounts[item.id];
+    if (raw === undefined || raw.trim() === '' || isNaN(Number(raw)) || Number(raw) < 0) {
+      alert('Please enter a valid physical quantity (0 or greater).');
+      return;
+    }
+    setSubmittingBlindId(item.id);
+    try {
+      const todayStr = new Date().toISOString().split('T')[0];
+      const { error } = await supabase.rpc('submit_blind_stock_count', {
+        p_owner_id: effectiveUserId,
+        p_item_id: item.id,
+        p_counted_quantity: Number(raw),
+        p_notes: (blindNotes[item.id] || '').trim(),
+        p_count_date: todayStr,
+      });
+      if (error) throw error;
+
+      setSubmittedBlindMap((prev) => ({ ...prev, [item.id]: todayStr }));
+      setActualCounts((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      setBlindNotes((prev) => {
+        const next = { ...prev };
+        delete next[item.id];
+        return next;
+      });
+      if (!isStaff) {
+        void loadReconAndCounts();
+      }
+    } catch (err: any) {
+      alert('Failed to submit physical count: ' + (err.message || 'Unknown error'));
+    } finally {
+      setSubmittingBlindId(null);
+    }
+  }
+
+  async function handleSaveReview(nextStatus: 'reviewed' | 'resolved') {
+    if (!reviewingCount || !user || isStaff) return;
+    setSavingReview(true);
+    try {
+      const { error } = await supabase
+        .from('stock_counts')
+        .update({
+          status: nextStatus,
+          classification: reviewClassification,
+          admin_notes: reviewNotes.trim(),
+          reviewed_by: user.id,
+          reviewed_at: new Date().toISOString(),
+        })
+        .eq('id', reviewingCount.id)
+        .eq('owner_id', effectiveUserId);
+      if (error) throw error;
+      setReviewingCount(null);
+      setReviewNotes('');
+      void loadReconAndCounts();
+    } catch (err: any) {
+      alert('Failed to update review status: ' + (err.message || 'Unknown error'));
+    } finally {
+      setSavingReview(false);
+    }
+  }
+
+  const overdueInfo = useMemo(() => {
+    if (!reconSettings?.enabled || !reconSettings.next_due_date) return null;
+    const today = new Date().toISOString().slice(0, 10);
+    if (reconSettings.last_count_date && reconSettings.last_count_date >= reconSettings.next_due_date) {
+      return { status: 'ok' as const, label: `Next count due ${reconSettings.next_due_date}` };
+    }
+    if (today > reconSettings.next_due_date) {
+      return { status: 'overdue' as const, label: `Stock count overdue (was due ${reconSettings.next_due_date})` };
+    }
+    return { status: 'upcoming' as const, label: `Next count due ${reconSettings.next_due_date}` };
+  }, [reconSettings]);
 
   async function loadInventoryTransactions() {
     setLoadingTxs(true);
@@ -178,6 +310,7 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
       const costLoss = absQty * (Number(item.cost_price) || 0);
 
       // Run all 3 database writes in parallel (1 round-trip instead of 3 sequential ones)
+      const actorName = user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'User';
       const [txRes] = await Promise.all([
         supabase.from('inventory_transactions').insert({
           user_id: effectiveUserId,
@@ -188,6 +321,9 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
           total_cost: lossValue,
           date: auditDate,
           notes: `[Stock Audit ${bounds.label}] ${discrepancyReason}${discrepancyNote.trim() ? ` — ${discrepancyNote.trim()}` : ''}`,
+          recorded_by: user?.id || null,
+          recorded_by_name: actorName,
+          recorded_by_email: user?.email || null,
         }),
         supabase
           .from('inventory_items')
@@ -271,6 +407,131 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
   const textSecondary = isDark ? '#a1a1aa' : '#64748b';
   const textMuted = isDark ? '#71717a' : '#94a3b8';
 
+  // STAFF VIEW: Strict Blind Physical Stock Count (expected quantity NEVER revealed)
+  if (isStaff) {
+    const activeItems = items
+      .filter((i) => i.status === 'active')
+      .filter((i) => !search.trim() || i.name.toLowerCase().includes(search.toLowerCase()) || (i.sku || '').toLowerCase().includes(search.toLowerCase()));
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div style={{ background: cardBg, border: cardBorder, borderRadius: 16, padding: '20px 22px', display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{
+            width: 40, height: 40, borderRadius: 12,
+            background: 'var(--accent-dim)', color: 'var(--accent-light)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+          }}>
+            <ClipboardCheck size={20} />
+          </div>
+          <div>
+            <h2 style={{ fontSize: 16, fontWeight: 800, color: textPrimary, margin: 0 }}>
+              Physical Stock Count Verification
+            </h2>
+            <p style={{ fontSize: 12.5, color: textSecondary, margin: '3px 0 0' }}>
+              Count each item physically on the shelf and submit the actual quantity. Expected system quantities are hidden for independent verification.
+            </p>
+          </div>
+        </div>
+
+        <div style={{ background: cardBg, border: cardBorder, borderRadius: 16, overflow: 'hidden' }}>
+          <div style={{ padding: '14px 18px', borderBottom: cardBorder }}>
+            <div style={{ position: 'relative', maxWidth: 340 }}>
+              <Search size={14} style={{ position: 'absolute', left: 10, top: '50%', transform: 'translateY(-50%)', color: textMuted }} />
+              <input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search product by name or SKU..."
+                style={{
+                  width: '100%', padding: '8px 12px 8px 32px', borderRadius: 8,
+                  background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
+                  color: textPrimary, fontSize: 13, outline: 'none', boxSizing: 'border-box',
+                }}
+              />
+            </div>
+          </div>
+
+          {activeItems.length === 0 ? (
+            <div style={{ textAlign: 'center', padding: '44px 20px', color: textMuted, fontSize: 13 }}>
+              No active products available for physical stock verification.
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', minWidth: 620, borderCollapse: 'collapse', textAlign: 'left' }}>
+                <thead>
+                  <tr style={{ background: 'var(--bg-elevated)', borderBottom: cardBorder }}>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Product</th>
+                    <th style={{ padding: '11px 14px', fontSize: 11, fontWeight: 700, color: textMuted, textTransform: 'uppercase', textAlign: 'center' }}>Actual Quantity Counted</th>
+                    <th style={{ padding: '11px 14px', fontSize: 11, fontWeight: 700, color: textMuted, textTransform: 'uppercase' }}>Notes (Optional)</th>
+                    <th style={{ padding: '11px 16px', fontSize: 11, fontWeight: 700, color: textMuted, textTransform: 'uppercase', textAlign: 'right' }}>Submit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeItems.map((item, idx) => {
+                    const submittedAt = submittedBlindMap[item.id];
+                    return (
+                      <tr key={item.id} style={{ borderTop: idx > 0 ? cardBorder : 'none' }}>
+                        <td style={{ padding: '13px 16px' }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 700, color: textPrimary }}>{item.name}</div>
+                          <div style={{ fontSize: 11.5, color: textMuted }}>
+                            {item.sku ? `${item.sku} · ` : ''}Unit: {item.unit || 'unit'}
+                          </div>
+                        </td>
+                        <td style={{ padding: '13px 14px', textAlign: 'center' }}>
+                          <input
+                            type="number"
+                            min="0"
+                            step="any"
+                            placeholder="Enter count"
+                            value={actualCounts[item.id] ?? ''}
+                            onChange={(e) => setActualCounts((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                            style={{
+                              width: 110, padding: '7px 10px', borderRadius: 8,
+                              background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
+                              color: textPrimary, fontSize: 13, fontWeight: 700, textAlign: 'center', outline: 'none',
+                            }}
+                          />
+                        </td>
+                        <td style={{ padding: '13px 14px' }}>
+                          <input
+                            type="text"
+                            placeholder="Shelf condition, batch, etc."
+                            value={blindNotes[item.id] ?? ''}
+                            onChange={(e) => setBlindNotes((prev) => ({ ...prev, [item.id]: e.target.value }))}
+                            style={{
+                              width: '100%', padding: '7px 10px', borderRadius: 8,
+                              background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)',
+                              color: textPrimary, fontSize: 12.5, outline: 'none', boxSizing: 'border-box',
+                            }}
+                          />
+                        </td>
+                        <td style={{ padding: '13px 16px', textAlign: 'right', whiteSpace: 'nowrap' }}>
+                          {submittedAt ? (
+                            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, color: '#16a34a' }}>
+                              <CheckCircle2 size={14} /> Submitted ({submittedAt})
+                            </span>
+                          ) : (
+                            <Button
+                              variant="primary"
+                              icon={<Send size={13} />}
+                              loading={submittingBlindId === item.id}
+                              onClick={() => handleSubmitBlindCount(item)}
+                            >
+                              Submit Count
+                            </Button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
       {/* Header Controls Banner */}
@@ -335,11 +596,44 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
             />
           </div>
 
+          <Button variant="secondary" icon={<Bell size={14} />} onClick={() => setShowScheduleModal(true)}>
+            Reminder Schedule
+          </Button>
+
           <Button variant="secondary" icon={<Download size={14} />} onClick={handleExportAuditCSV}>
             Export Audit CSV
           </Button>
         </div>
       </div>
+
+      {overdueInfo && (
+        <div
+          style={{
+            padding: '10px 14px',
+            borderRadius: 12,
+            background: overdueInfo.status === 'overdue' ? 'rgba(239,68,68,0.1)' : 'rgba(124,58,237,0.08)',
+            border: `1px solid ${overdueInfo.status === 'overdue' ? 'rgba(239,68,68,0.28)' : 'rgba(124,58,237,0.22)'}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+            fontSize: 12.5,
+          }}
+        >
+          <span style={{ color: overdueInfo.status === 'overdue' ? '#ef4444' : textSecondary, fontWeight: 600 }}>
+            {overdueInfo.status === 'overdue' ? '⚠️ ' : '📅 '}
+            {overdueInfo.label} ({reconSettings?.frequency || 'monthly'} reconciliation)
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowScheduleModal(true)}
+            style={{ background: 'none', border: 'none', color: 'var(--accent-light)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+          >
+            Adjust Schedule
+          </button>
+        </div>
+      )}
 
       {/* 4 Summary KPI Cards */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 14 }}>
@@ -569,6 +863,86 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
         )}
       </div>
 
+      {/* Submitted Physical Stock Counts (Blind Verification Review) */}
+      {stockCounts.length > 0 && (
+        <div style={{ background: cardBg, border: cardBorder, borderRadius: 16, padding: '18px 20px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ClipboardCheck size={16} color="var(--accent-light)" />
+              <h3 style={{ fontSize: 14.5, fontWeight: 700, color: textPrimary, margin: 0 }}>
+                Physical Stock Count Submissions &amp; Discrepancies
+              </h3>
+            </div>
+            <span style={{ fontSize: 11.5, color: textMuted }}>
+              Discrepancies are flagged for review — not automatically classified as theft.
+            </span>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', minWidth: 740, borderCollapse: 'collapse', textAlign: 'left', fontSize: 12.5 }}>
+              <thead>
+                <tr style={{ background: 'var(--bg-elevated)', borderBottom: cardBorder }}>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600 }}>Product</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600 }}>Counted By</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600 }}>Date</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600, textAlign: 'right' }}>Expected</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600, textAlign: 'right' }}>Actual</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600, textAlign: 'right' }}>Diff</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600 }}>Status</th>
+                  <th style={{ padding: '9px 12px', color: textMuted, fontWeight: 600, textAlign: 'right' }}>Action</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stockCounts.map((sc, idx) => {
+                  const matchedItem = items.find((i) => i.id === sc.item_id);
+                  const diff = Number(sc.discrepancy) || 0;
+                  return (
+                    <tr key={sc.id} style={{ borderTop: idx > 0 ? cardBorder : 'none' }}>
+                      <td style={{ padding: '10px 12px', fontWeight: 700, color: textPrimary }}>{matchedItem?.name || 'Item'}</td>
+                      <td style={{ padding: '10px 12px', color: textSecondary }}>{sc.counted_by_name || sc.counted_by_email || 'Staff'}</td>
+                      <td style={{ padding: '10px 12px', color: textSecondary }}>{formatDate(sc.count_date)}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', color: textPrimary }}>{sc.expected_quantity}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: textPrimary }}>{sc.counted_quantity}</td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right', fontWeight: 700, color: diff === 0 ? '#16a34a' : '#ef4444' }}>
+                        {diff > 0 ? `+${diff}` : diff}
+                      </td>
+                      <td style={{ padding: '10px 12px' }}>
+                        <span style={{
+                          padding: '3px 8px',
+                          borderRadius: 10,
+                          fontSize: 11,
+                          fontWeight: 700,
+                          background: sc.status === 'flagged' ? 'rgba(245,158,11,0.16)' : sc.status === 'resolved' || sc.status === 'matched' ? 'rgba(34,197,94,0.14)' : 'rgba(59,130,246,0.14)',
+                          color: sc.status === 'flagged' ? '#d97706' : sc.status === 'resolved' || sc.status === 'matched' ? '#16a34a' : '#2563eb',
+                        }}>
+                          {sc.status === 'flagged' ? 'Flagged for Review' : sc.status.charAt(0).toUpperCase() + sc.status.slice(1)}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px 12px', textAlign: 'right' }}>
+                        {sc.status === 'flagged' || sc.status === 'reviewed' ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReviewingCount(sc);
+                              setReviewClassification(sc.classification || 'under_investigation');
+                              setReviewNotes(sc.admin_notes || '');
+                            }}
+                            style={{ background: 'none', border: 'none', color: 'var(--accent-light)', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            Investigate
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: 11.5, color: textMuted }}>Done</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Recent Discrepancy Audit Log */}
       {recentDiscrepancies.length > 0 && (
         <div style={{ background: cardBg, border: cardBorder, borderRadius: 16, padding: '18px 20px' }}>
@@ -664,10 +1038,11 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
                   outline: 'none',
                 }}
               >
-                <option value="Suspected theft / unrecorded sales">Suspected theft / unrecorded sales</option>
+                <option value="Unexplained variance (under review)">Unexplained variance (under review)</option>
                 <option value="Damaged / expired / spoiled goods">Damaged / expired / spoiled goods</option>
                 <option value="Counting error / stock correction">Counting error / stock correction</option>
                 <option value="Internal business usage / samples">Internal business usage / samples</option>
+                <option value="Unrecorded sales / suspected shrinkage">Unrecorded sales / suspected shrinkage</option>
               </select>
             </div>
 
@@ -701,6 +1076,71 @@ export default function StockAuditTab({ items, onRefresh }: StockAuditTabProps) 
                 onClick={handleConfirmDiscrepancy}
               >
                 Confirm &amp; Update Stock
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* Reconciliation Schedule Modal */}
+      {effectiveUserId && (
+        <ReconciliationScheduleModal
+          open={showScheduleModal}
+          onClose={() => setShowScheduleModal(false)}
+          ownerId={effectiveUserId}
+          settings={reconSettings}
+          onSaved={(next) => setReconSettings(next)}
+        />
+      )}
+
+      {/* Investigate / Resolve Flagged Physical Stock Count Modal */}
+      <Modal
+        open={!!reviewingCount}
+        onClose={() => setReviewingCount(null)}
+        title="Investigate Stock Count Discrepancy"
+        size="sm"
+      >
+        {reviewingCount && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ padding: '12px 14px', borderRadius: 10, background: 'rgba(245,158,11,0.08)', border: '1px solid rgba(245,158,11,0.25)', fontSize: 13, lineHeight: 1.6 }}>
+              <div>Product: <strong>{items.find((i) => i.id === reviewingCount.item_id)?.name || 'Item'}</strong></div>
+              <div>Expected: <strong>{reviewingCount.expected_quantity}</strong> · Counted: <strong>{reviewingCount.counted_quantity}</strong> · Diff: <strong style={{ color: '#ef4444' }}>{Number(reviewingCount.discrepancy) > 0 ? `+${reviewingCount.discrepancy}` : reviewingCount.discrepancy}</strong></div>
+              <div>Counted by: <strong>{reviewingCount.counted_by_name || reviewingCount.counted_by_email || 'Staff'}</strong> on {formatDate(reviewingCount.count_date)}</div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: textSecondary }}>Classification</label>
+              <select
+                value={reviewClassification}
+                onChange={(e) => setReviewClassification(e.target.value)}
+                style={{ padding: '9px 12px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: textPrimary, fontSize: 13 }}
+              >
+                <option value="under_investigation">Under Investigation</option>
+                <option value="counting_error">Counting Error</option>
+                <option value="unrecorded_sale">Unrecorded Sale</option>
+                <option value="damaged">Damaged / Expired</option>
+                <option value="normal_variance">Normal Variance</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <label style={{ fontSize: 12.5, fontWeight: 600, color: textSecondary }}>Investigation Notes</label>
+              <textarea
+                rows={2}
+                value={reviewNotes}
+                onChange={(e) => setReviewNotes(e.target.value)}
+                placeholder="Record findings after checking shelves, receipts, or CCTV..."
+                style={{ padding: '9px 12px', borderRadius: 8, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', color: textPrimary, fontSize: 13, resize: 'vertical' }}
+              />
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+              <Button variant="secondary" type="button" loading={savingReview} onClick={() => handleSaveReview('reviewed')}>
+                Mark Reviewed
+              </Button>
+              <Button variant="primary" type="button" loading={savingReview} onClick={() => handleSaveReview('resolved')}>
+                Mark Resolved
               </Button>
             </div>
           </div>
