@@ -350,7 +350,7 @@ export default function ProductStockHistoryModal({ item, onClose }: Props) {
       open={!!item}
       onClose={onClose}
       title={item ? `Stock Movement History — ${item.name}` : 'Stock Movement History'}
-      size="xl"
+      size="lg"
     >
       {item && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -565,3 +565,4 @@ export default function ProductStockHistoryModal({ item, onClose }: Props) {
     </Modal>
   );
 }
+
