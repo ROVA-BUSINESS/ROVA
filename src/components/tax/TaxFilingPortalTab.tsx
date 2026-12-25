@@ -419,7 +419,8 @@ interface TaxFilingPortalTabProps {
   outstandingLiability: number;
   savedCopyFields?: Array<{ key: string; label: string; display: string; raw: string }>;
   onOpenStateGuides: () => void;
-  onGoToBilling: () => void;
+  onGoToBilling?: () => void;
+  onBack?: () => void;
 }
 
 export default function TaxFilingPortalTab({
@@ -436,7 +437,7 @@ export default function TaxFilingPortalTab({
   outstandingLiability,
   savedCopyFields = [],
   onOpenStateGuides,
-  onGoToBilling,
+  onBack,
 }: TaxFilingPortalTabProps) {
   const [selectedId, setSelectedId] = useState<PortalId>(initialPortalId || 'cit_nrs');
   const [selectedState, setSelectedState] = useState<string>(() => {
@@ -776,6 +777,27 @@ export default function TaxFilingPortalTab({
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {onBack && (
+              <button
+                type="button"
+                onClick={onBack}
+                style={{
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  background: subtleBg,
+                  color: textPrimary,
+                  border: cardBorder,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <ArrowLeft size={14} /> Back
+              </button>
+            )}
             <button
               type="button"
               onClick={() => handleOpenPortalAndStart(portal.url)}
@@ -1135,41 +1157,29 @@ export default function TaxFilingPortalTab({
             </div>
           )}
 
-          {/* Managed Tax Filing Shortcut */}
-          <div
-            style={{
-              marginTop: 20,
-              padding: '13px 16px',
-              borderRadius: 12,
-              background: subtleBg,
-              border: cardBorder,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              flexWrap: 'wrap',
-              gap: 10,
-            }}
-          >
-            <div style={{ fontSize: 12.5, color: textSecondary }}>
-              Prefer us to handle it for you? <strong style={{ color: textPrimary }}>Managed Tax Filing is ₦5,000 one-time per filing</strong>.
+          {onBack && (
+            <div style={{ marginTop: 18, display: 'flex', justifyContent: 'flex-start' }}>
+              <button
+                type="button"
+                onClick={onBack}
+                style={{
+                  padding: '9px 16px',
+                  borderRadius: 10,
+                  background: subtleBg,
+                  color: textPrimary,
+                  border: cardBorder,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                }}
+              >
+                <ArrowLeft size={14} /> Back to Tax Page
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onGoToBilling}
-              style={{
-                padding: '7px 14px',
-                borderRadius: 8,
-                background: isDark ? '#ffffff' : '#111827',
-                color: isDark ? '#111827' : '#ffffff',
-                border: 'none',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              Request Managed Filing →
-            </button>
-          </div>
+          )}
         </div>
       </div>
     </div>
