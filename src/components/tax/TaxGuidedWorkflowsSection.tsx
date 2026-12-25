@@ -331,9 +331,38 @@ export default function TaxGuidedWorkflowsSection({
               onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, accommType: e.target.value } }))}
               style={inputStyle}
             >
-              <option value="Residential">Residential</option>
-              <option value="Commercial">Commercial</option>
-              <option value="Mixed">Mixed</option>
+              <optgroup label="Residential (Long-Term Housing)">
+                <option value="Residential">Residential (General)</option>
+                <option value="Apartment / Flat">Apartment / Flat</option>
+                <option value="Mini-Flat (Studio)">Mini-Flat (Studio)</option>
+                <option value="Bungalow">Bungalow</option>
+                <option value="Duplex">Duplex</option>
+                <option value="Townhouse">Townhouse</option>
+                <option value="Boys' Quarters (BQ)">Boys&apos; Quarters (BQ)</option>
+              </optgroup>
+              <optgroup label="Institutional (Group Living)">
+                <option value="School Hostel">School Hostel</option>
+                <option value="Hall of Residence">Hall of Residence</option>
+                <option value="Boarding House">Boarding House</option>
+                <option value="Staff Quarters">Staff Quarters</option>
+                <option value="Military Barracks">Military Barracks</option>
+              </optgroup>
+              <optgroup label="Commercial & Hospitality (Short-Term Stays)">
+                <option value="Hotel">Hotel</option>
+                <option value="Short-Let / Serviced Apartment">Short-Let / Serviced Apartment</option>
+                <option value="Motel">Motel</option>
+                <option value="Resort">Resort</option>
+                <option value="Guest House">Guest House</option>
+                <option value="Bed & Breakfast (B&B)">Bed &amp; Breakfast (B&amp;B)</option>
+              </optgroup>
+              <optgroup label="Budget, Shared & Outdoor">
+                <option value="Backpacker Hostel">Backpacker Hostel</option>
+                <option value="Homestay">Homestay</option>
+                <option value="Capsule Hotel">Capsule Hotel</option>
+                <option value="Lodge">Lodge</option>
+                <option value="Cabin">Cabin</option>
+                <option value="Campsite / Glamping">Campsite / Glamping</option>
+              </optgroup>
             </select>
           </div>
           <div>
