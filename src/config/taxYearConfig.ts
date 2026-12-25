@@ -224,26 +224,57 @@ export interface TaxRecommendation {
   reason: string;
 }
 
-export type PitIncomeSource = 'salary' | 'business' | 'freelance' | 'partnership' | 'passive' | 'ltd_founder';
-export type PitPassiveType = 'dividends_interest' | 'rental' | 'capital_gains';
-export type PitPayerType = 'salaried_staff' | 'contractors_vendors' | 'neither';
-export type PitReliefType = 'rent' | 'pension_nhf_nhis' | 'wht_credits' | 'none';
-
 export interface PitWorkflowAnswers {
   completed: boolean;
   state: string;
-  hasPayerId: 'yes' | 'no';
   payerId: string;
-  incomeSources: PitIncomeSource[];
-  isBusinessRegisteredBn: 'yes' | 'no';
-  bnNumber: string;
-  earnedForeignCurrency: 'yes' | 'no';
-  partnershipSharePct: string;
-  passiveTypes: PitPassiveType[];
-  employerDeductedPaye: 'yes' | 'no';
-  paysOthers: PitPayerType[];
-  reliefs: PitReliefType[];
-  annualRentPaid: string;
+  // Tab 1: Statement of Income (Gross Annual Income)
+  salary: string;
+  commission: string;
+  tradeIncome: string;
+  allowance: string;
+  pension: string;
+  annuity: string;
+  gratuities: string;
+  foreignIncome: string;
+  dividend: string;
+  interest: string;
+  rentIncome: string;
+  otherIncome: string;
+  // Tab 2: Mandatory Disclosure of Accommodation
+  accommAddress: string;
+  accommType: string;
+  ownershipType: string;
+  ownerName: string;
+  ownerPayerId: string;
+  ownerAddress: string;
+  dateStarted: string;
+  dateEnded: string;
+  // Tab 3: Support Staff
+  hasSupportStaff: 'no' | 'yes';
+  staffType: string;
+  staffRole: string;
+  staffFullName: string;
+  staffHomeAddress: string;
+  staffIncomePaid: string;
+  // Tab 4: Assets
+  hasAssets: 'no' | 'yes';
+  assetType: 'none' | 'property' | 'vehicle';
+  propertyAddress: string;
+  propertyDateAcquired: string;
+  propertyValue: string;
+  vehicleDatePurchased: string;
+  vehicleCost: string;
+  vehicleBrand: string;
+  vehicleModel: string;
+  vehicleYear: string;
+  // Tab 5: Other Disclosure for Reliefs
+  reliefLifeAssurance: 'no' | 'yes';
+  reliefNhis: 'no' | 'yes';
+  reliefNps: 'no' | 'yes';
+  reliefNhf: 'no' | 'yes';
+  reliefOwnerOccupiedInterest: 'no' | 'yes';
+  reliefVoluntaryPension: 'no' | 'yes';
 }
 
 export type CitSpecialItem = 'fixed_assets' | 'wht_deducted' | 'prior_losses_ca' | 'none';
@@ -322,7 +353,6 @@ export function createDefaultTaxWorkflowState(
   const defaultState = profileDefaults?.state || 'Lagos';
   const defaultTin = profileDefaults?.tin || '';
   const defaultRcBn = profileDefaults?.rcBn || '';
-  const isRegistered = profileDefaults?.registrationType === 'registered';
   const isRc = /^RC/i.test(defaultRcBn);
 
   return {
@@ -332,18 +362,49 @@ export function createDefaultTaxWorkflowState(
     pit: {
       completed: false,
       state: defaultState,
-      hasPayerId: defaultTin ? 'yes' : 'no',
       payerId: defaultTin,
-      incomeSources: [],
-      isBusinessRegisteredBn: isRegistered && !isRc ? 'yes' : 'no',
-      bnNumber: !isRc ? defaultRcBn : '',
-      earnedForeignCurrency: 'no',
-      partnershipSharePct: '50',
-      passiveTypes: [],
-      employerDeductedPaye: 'yes',
-      paysOthers: [],
-      reliefs: [],
-      annualRentPaid: '',
+      salary: '0',
+      commission: '0',
+      tradeIncome: '',
+      allowance: '0',
+      pension: '0',
+      annuity: '0',
+      gratuities: '0',
+      foreignIncome: '0',
+      dividend: '0',
+      interest: '0',
+      rentIncome: '0',
+      otherIncome: '0',
+      accommAddress: '',
+      accommType: 'Residential',
+      ownershipType: 'Rented',
+      ownerName: '',
+      ownerPayerId: '',
+      ownerAddress: '',
+      dateStarted: `${taxYear - 1}-01-01`,
+      dateEnded: `${taxYear - 1}-12-31`,
+      hasSupportStaff: 'no',
+      staffType: 'Other Support Staff',
+      staffRole: '',
+      staffFullName: '',
+      staffHomeAddress: '',
+      staffIncomePaid: '',
+      hasAssets: 'no',
+      assetType: 'none',
+      propertyAddress: '',
+      propertyDateAcquired: '',
+      propertyValue: '',
+      vehicleDatePurchased: '',
+      vehicleCost: '',
+      vehicleBrand: '',
+      vehicleModel: '',
+      vehicleYear: '',
+      reliefLifeAssurance: 'no',
+      reliefNhis: 'no',
+      reliefNps: 'no',
+      reliefNhf: 'no',
+      reliefOwnerOccupiedInterest: 'no',
+      reliefVoluntaryPension: 'no',
     },
     cit: {
       completed: false,

@@ -22,10 +22,6 @@ import {
   type CitPayerType,
   type CitSpecialItem,
   type PersistedTaxWorkflowState,
-  type PitIncomeSource,
-  type PitPassiveType,
-  type PitPayerType,
-  type PitReliefType,
   type TaxWorkflowCategory,
 } from '../../config/taxYearConfig';
 import { formatCurrency } from '../../lib/format';
@@ -182,54 +178,53 @@ export default function TaxGuidedWorkflowsSection({
 }: TaxGuidedWorkflowsSectionProps) {
   const cfg = getActiveTaxYearConfig(workflowState.taxYear);
   const [editing, setEditing] = useState<Partial<Record<TaxWorkflowCategory, boolean>>>({});
+  const [pitTab, setPitTab] = useState<'income' | 'accommodation' | 'staff' | 'assets' | 'reliefs'>('income');
 
   const isEditingOrIncomplete = (cat: TaxWorkflowCategory) =>
     Boolean(editing[cat]) || !workflowState[cat].completed;
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // SECTION A: PERSONAL INCOME TAX (PIT - State IRS, Due March 31)
+  // SECTION A: PERSONAL INCOME TAX (PIT - Exact 5 Portal Tabs)
   // ═══════════════════════════════════════════════════════════════════════════
   const pit = workflowState.pit;
   const pitStateInfo = resolveStateTaxGuide(pit.state);
   const pitDeadline = getNextAnnualDeadline(cfg.pit.annualDeadlineMonth, cfg.pit.annualDeadlineDay);
-  const pitHasSalary = pit.incomeSources.includes('salary');
-  const pitHasBusiness = pit.incomeSources.includes('business');
-  const pitHasFreelance = pit.incomeSources.includes('freelance');
-  const pitHasPartnership = pit.incomeSources.includes('partnership');
-  const pitHasPassive = pit.incomeSources.includes('passive');
-  const pitHasFounder = pit.incomeSources.includes('ltd_founder');
-  const pitShowQ4 = pitHasBusiness || pitHasFreelance || pitHasPartnership;
 
-  const pitRentRelief = pit.reliefs.includes('rent')
-    ? Math.min(cfg.pit.rentReliefCap, (Number(pit.annualRentPaid) || 0) * cfg.pit.rentReliefRate)
-    : 0;
-  const pitShareMultiplier = pitHasPartnership ? Math.min(100, Math.max(1, Number(pit.partnershipSharePct) || 50)) / 100 : 1;
-  const pitBaseProfit = Math.max(0, metrics.netProfit) * pitShareMultiplier;
-  const pitChargeable = Math.max(0, pitBaseProfit - pitRentRelief);
-  const pitEstimatedTax = pitChargeable <= cfg.pit.exemptThreshold ? 0 : computeProgressivePit(pitChargeable, cfg);
+  const effectiveTradeIncome =
+    pit.tradeIncome !== '' ? Number(pit.tradeIncome) || 0 : Math.round(metrics.turnover);
+  const pitGrossTotal =
+    (Number(pit.salary) || 0) +
+    (Number(pit.commission) || 0) +
+    effectiveTradeIncome +
+    (Number(pit.allowance) || 0) +
+    (Number(pit.pension) || 0) +
+    (Number(pit.annuity) || 0) +
+    (Number(pit.gratuities) || 0) +
+    (Number(pit.foreignIncome) || 0) +
+    (Number(pit.dividend) || 0) +
+    (Number(pit.interest) || 0) +
+    (Number(pit.rentIncome) || 0) +
+    (Number(pit.otherIncome) || 0);
+  const pitEstimatedTax =
+    pitGrossTotal <= cfg.pit.exemptThreshold ? 0 : computeProgressivePit(pitGrossTotal, cfg);
   const pitIsNil = pitEstimatedTax === 0;
 
-  const pitScenarios: string[] = [];
-  if (pitHasBusiness && pit.isBusinessRegisteredBn === 'yes') pitScenarios.push('Business Name (BN) Form A + CAC Reminder');
-  if (pitHasSalary && pitHasBusiness) pitScenarios.push('Consolidated 9-to-5 + Business Form A (PAYE Credit Applied)');
-  if (pitHasSalary && !pitHasBusiness && !pitHasFreelance && !pitHasPartnership && !pitHasFounder) pitScenarios.push('Pure 9-to-5 PAYE Reconciliation for TCC');
-  if (pitHasFreelance) pitScenarios.push(pit.earnedForeignCurrency === 'yes' ? 'Freelancer / Creator + FX-to-Naira Log & Foreign Tax Credit' : 'Freelancer / Creator Income & Work-Expense Ledger');
-  if (pitHasBusiness && pit.isBusinessRegisteredBn === 'no') pitScenarios.push(pitIsNil ? `Unregistered Micro-Vendor (≤ ₦${(cfg.pit.exemptThreshold / 1000).toLocaleString()}k - Nil PIT Return)` : 'Unregistered Vendor - Standard Form A');
-  if (pitHasPartnership) pitScenarios.push(`Partnership Information Return (${pit.partnershipSharePct || 50}% Share to Form A)`);
-  if (pitHasPassive) pitScenarios.push('Passive / Mixed Income (Final-WHT Dividends/Interest Exempt + Rent/CGT Schedules)');
-  if (pitHasFounder) pitScenarios.push('LTD Founder Personal Form A (Separate from Company CIT)');
-  if (pit.paysOthers.includes('salaried_staff')) pitScenarios.push('PAYE Section Activated (Monthly 10th + Jan 31 Form H1)');
+  const PIT_TABS = [
+    { id: 'income' as const, label: '1. Statement of Income' },
+    { id: 'accommodation' as const, label: '2. Accommodation' },
+    { id: 'staff' as const, label: '3. Support Staff' },
+    { id: 'assets' as const, label: '4. Assets' },
+    { id: 'reliefs' as const, label: '5. Reliefs' },
+  ];
+
+  const pitTabIdx = PIT_TABS.findIndex((t) => t.id === pitTab);
 
   const pitBody = isEditingOrIncomplete('pit') ? (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 14 }}>
-      <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--accent-light)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-        Quick Setup Questions · Step 1 of 2
-      </div>
-
-      {/* Q1 */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
+      {/* State & Payer ID Header */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
         <div>
-          <label style={labelStyle}>Q1. Which Nigerian state did you live in for most of this tax year?</label>
+          <label style={labelStyle}>State IRS</label>
           <select
             value={pit.state}
             onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, state: e.target.value } }))}
@@ -243,267 +238,449 @@ export default function TaxGuidedWorkflowsSection({
           </select>
         </div>
         <div>
-          <label style={labelStyle}>Do you have your State Payer ID / TIN?</label>
-          <div style={{ display: 'flex', gap: 6 }}>
-            {(['yes', 'no'] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, hasPayerId: v } }))}
-                style={{ ...chipBtnStyle(pit.hasPayerId === v), flex: 1, textAlign: 'center' }}
-              >
-                {v === 'yes' ? 'Yes - I have it' : 'No - Need Payer ID'}
-              </button>
-            ))}
-          </div>
+          <label style={labelStyle}>Payer ID / TIN (Saved for Portal Login)</label>
+          <input
+            value={pit.payerId}
+            onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, payerId: e.target.value } }))}
+            placeholder="e.g. N-1234567"
+            style={inputStyle}
+          />
         </div>
-        {pit.hasPayerId === 'yes' && (
-          <div>
-            <label style={labelStyle}>State Payer ID / TIN</label>
-            <input
-              value={pit.payerId}
-              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, payerId: e.target.value } }))}
-              placeholder="e.g. N-1234567 or TIN"
-              style={inputStyle}
-            />
-          </div>
-        )}
       </div>
 
-      {/* Q2 */}
-      <div>
-        <label style={labelStyle}>
-          Q2. How did you earn money this year? <MultiSelectHint />
-        </label>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 8 }}>
+      {/* Exact 5 Portal Tabs */}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: '1px solid var(--bg-border)', paddingBottom: 10 }}>
+        {PIT_TABS.map((tab) => {
+          const active = pitTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setPitTab(tab.id)}
+              style={{
+                padding: '6px 11px',
+                borderRadius: 8,
+                border: `1.5px solid ${active ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                background: active ? 'var(--accent-primary)' : 'var(--bg-elevated)',
+                color: active ? '#ffffff' : 'var(--text-secondary)',
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Tab 1: Statement of Income (Gross Annual Income) */}
+      {pitTab === 'income' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
           {(
             [
-              { id: 'salary', label: 'A. Salaried 9-to-5 job' },
-              { id: 'business', label: 'B. Own business / trading (BN or unregistered)' },
-              { id: 'freelance', label: 'C. Freelancing, remote work, consulting, or creator' },
-              { id: 'partnership', label: 'D. Partnership / co-owned business (non-LTD)' },
-              { id: 'passive', label: 'E. Passive / investment (Rent, Dividends, Crypto/Assets)' },
-              { id: 'ltd_founder', label: 'F. Salary or dividends from my own LTD' },
-            ] as Array<{ id: PitIncomeSource; label: string }>
-          ).map((opt) => (
-            <CheckboxOption
-              key={opt.id}
-              checked={pit.incomeSources.includes(opt.id)}
-              label={opt.label}
-              onClick={() =>
-                onUpdateState((s) => ({
-                  ...s,
-                  pit: { ...s.pit, incomeSources: toggleInArray(s.pit.incomeSources, opt.id) },
-                }))
-              }
-            />
-          ))}
-        </div>
-      </div>
-
-      {/* Q3 Conditional */}
-      {(pitHasBusiness || pitHasFreelance || pitHasPartnership || pitHasPassive || pitHasSalary || pitHasFounder) && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>Q3. Follow-up details for your selected income</div>
-          {pitHasBusiness && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 8 }}>
-              <div>
-                <label style={labelStyle}>Q3a. Is your business registered with CAC as a Business Name?</label>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {(['yes', 'no'] as const).map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, isBusinessRegisteredBn: v } }))}
-                      style={{ ...chipBtnStyle(pit.isBusinessRegisteredBn === v), flex: 1, textAlign: 'center' }}
-                    >
-                      {v === 'yes' ? 'Yes (BN)' : 'No (Unregistered)'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-              {pit.isBusinessRegisteredBn === 'yes' && (
-                <div>
-                  <label style={labelStyle}>CAC BN Number</label>
-                  <input
-                    value={pit.bnNumber}
-                    onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, bnNumber: e.target.value } }))}
-                    placeholder="e.g. BN 3492018"
-                    style={inputStyle}
-                  />
-                </div>
-              )}
-            </div>
-          )}
-
-          {pitHasFreelance && (
-            <div>
-              <label style={labelStyle}>Q3b. Did you earn in foreign currency (USD/GBP/EUR) or pay tax abroad?</label>
-              <div style={{ display: 'flex', gap: 6, maxWidth: 260 }}>
-                {(['yes', 'no'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, earnedForeignCurrency: v } }))}
-                    style={{ ...chipBtnStyle(pit.earnedForeignCurrency === v), flex: 1, textAlign: 'center' }}
-                  >
-                    {v === 'yes' ? 'Yes' : 'No'}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {pitHasPartnership && (
-            <div style={{ maxWidth: 240 }}>
-              <label style={labelStyle}>Q3c. What is your profit-sharing percentage (%)?</label>
+              { key: 'salary', label: 'Salary (₦)' },
+              { key: 'commission', label: 'Commission (₦)' },
+              { key: 'tradeIncome', label: 'Trade Income (₦)', placeholder: String(Math.round(metrics.turnover)) },
+              { key: 'allowance', label: 'Allowance (₦)' },
+              { key: 'pension', label: 'Pension (₦)' },
+              { key: 'annuity', label: 'Annuity (₦)' },
+              { key: 'gratuities', label: 'Gratuities (₦)' },
+              { key: 'foreignIncome', label: 'Foreign Income (₦)' },
+              { key: 'dividend', label: 'Dividend (₦)' },
+              { key: 'interest', label: 'Interest (₦)' },
+              { key: 'rentIncome', label: 'Rent Income (₦)' },
+              { key: 'otherIncome', label: 'Other Income(s) (₦)' },
+            ] as const
+          ).map((f) => (
+            <div key={f.key}>
+              <label style={labelStyle}>{f.label}</label>
               <input
                 type="number"
-                min="1"
-                max="100"
-                value={pit.partnershipSharePct}
-                onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, partnershipSharePct: e.target.value } }))}
+                min="0"
+                step="0.01"
+                value={f.key === 'tradeIncome' && pit.tradeIncome === '' ? String(Math.round(metrics.turnover)) : pit[f.key]}
+                onChange={(e) =>
+                  onUpdateState((s) => ({
+                    ...s,
+                    pit: { ...s.pit, [f.key]: e.target.value },
+                  }))
+                }
+                placeholder={'placeholder' in f ? f.placeholder : '0.00'}
                 style={inputStyle}
               />
             </div>
-          )}
+          ))}
+        </div>
+      )}
 
-          {pitHasPassive && (
-            <div>
-              <label style={labelStyle}>Q3d. Which passive income types? <MultiSelectHint /></label>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                {(
-                  [
-                    { id: 'dividends_interest', label: 'Dividends / Bank Interest (Final WHT)' },
-                    { id: 'rental', label: 'Rental Income' },
-                    { id: 'capital_gains', label: 'Property / Shares / Crypto Disposal' },
-                  ] as Array<{ id: PitPassiveType; label: string }>
-                ).map((opt) => (
-                  <CheckboxOption
-                    key={opt.id}
-                    checked={pit.passiveTypes.includes(opt.id)}
-                    label={opt.label}
-                    onClick={() =>
-                      onUpdateState((s) => ({
-                        ...s,
-                        pit: { ...s.pit, passiveTypes: toggleInArray(s.pit.passiveTypes, opt.id) },
-                      }))
-                    }
-                  />
-                ))}
+      {/* Tab 2: Mandatory Disclosure of Accommodation */}
+      {pitTab === 'accommodation' && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 10 }}>
+          <div>
+            <label style={labelStyle}>Address *</label>
+            <input
+              value={pit.accommAddress}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, accommAddress: e.target.value } }))}
+              placeholder="e.g. 28, Ifelodun Street"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Accommodation Type *</label>
+            <select
+              value={pit.accommType}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, accommType: e.target.value } }))}
+              style={inputStyle}
+            >
+              <option value="Residential">Residential</option>
+              <option value="Commercial">Commercial</option>
+              <option value="Mixed">Mixed</option>
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Ownership Type *</label>
+            <select
+              value={pit.ownershipType}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, ownershipType: e.target.value } }))}
+              style={inputStyle}
+            >
+              <option value="Rented">Rented</option>
+              <option value="Owned">Owned</option>
+              <option value="Others">Others</option>
+            </select>
+          </div>
+          <div>
+            <label style={labelStyle}>Owner Name</label>
+            <input
+              value={pit.ownerName}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, ownerName: e.target.value } }))}
+              placeholder="Landlord / Owner Name"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Owner Payer ID</label>
+            <input
+              value={pit.ownerPayerId}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, ownerPayerId: e.target.value } }))}
+              placeholder="Owner Payer ID (if known)"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Owner Address</label>
+            <input
+              value={pit.ownerAddress}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, ownerAddress: e.target.value } }))}
+              placeholder="Owner Address"
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Date Started *</label>
+            <input
+              type="date"
+              value={pit.dateStarted}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, dateStarted: e.target.value } }))}
+              style={inputStyle}
+            />
+          </div>
+          <div>
+            <label style={labelStyle}>Date Ended *</label>
+            <input
+              type="date"
+              value={pit.dateEnded}
+              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, dateEnded: e.target.value } }))}
+              style={inputStyle}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Tab 3: Support Staff */}
+      {pitTab === 'staff' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div>
+            <label style={labelStyle}>Do you have any support staff?</label>
+            <div style={{ display: 'flex', gap: 8, maxWidth: 260 }}>
+              {(['no', 'yes'] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, hasSupportStaff: v } }))}
+                  style={{ ...chipBtnStyle(pit.hasSupportStaff === v), flex: 1, textAlign: 'center' }}
+                >
+                  {v === 'yes' ? 'Yes' : 'No'}
+                </button>
+              ))}
+            </div>
+          </div>
+          {pit.hasSupportStaff === 'yes' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+              <div>
+                <label style={labelStyle}>Staff Type</label>
+                <select
+                  value={pit.staffType}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, staffType: e.target.value } }))}
+                  style={inputStyle}
+                >
+                  {['Other Support Staff', 'Driver', 'Cook', 'Security', 'Cleaner', 'Gardener'].map((t) => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={labelStyle}>Role *</label>
+                <input
+                  value={pit.staffRole}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, staffRole: e.target.value } }))}
+                  placeholder="Role"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Full Name *</label>
+                <input
+                  value={pit.staffFullName}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, staffFullName: e.target.value } }))}
+                  placeholder="Full Name"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Home Address *</label>
+                <input
+                  value={pit.staffHomeAddress}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, staffHomeAddress: e.target.value } }))}
+                  placeholder="Home Address"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Income Paid (₦) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={pit.staffIncomePaid}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, staffIncomePaid: e.target.value } }))}
+                  placeholder="Income Paid"
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 4: Assets */}
+      {pitTab === 'assets' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div>
+            <label style={labelStyle}>Do you have any assets to declare?</label>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              {(
+                [
+                  { id: 'none', label: 'No Assets' },
+                  { id: 'property', label: 'House / Real Estate / Property' },
+                  { id: 'vehicle', label: 'Vehicle' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() =>
+                    onUpdateState((s) => ({
+                      ...s,
+                      pit: { ...s.pit, hasAssets: opt.id === 'none' ? 'no' : 'yes', assetType: opt.id },
+                    }))
+                  }
+                  style={chipBtnStyle(pit.assetType === opt.id)}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {pit.assetType === 'property' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+              <div>
+                <label style={labelStyle}>Property Address *</label>
+                <input
+                  value={pit.propertyAddress}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, propertyAddress: e.target.value } }))}
+                  placeholder="Address"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Date Of Acquisition *</label>
+                <input
+                  type="date"
+                  value={pit.propertyDateAcquired}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, propertyDateAcquired: e.target.value } }))}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Value Of Property (₦) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={pit.propertyValue}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, propertyValue: e.target.value } }))}
+                  placeholder="Value Of Property"
+                  style={inputStyle}
+                />
               </div>
             </div>
           )}
 
-          {(pitHasSalary || pitHasFounder) && (
-            <div>
-              <label style={labelStyle}>Q3e. Did your employer or company already deduct monthly PAYE?</label>
-              <div style={{ display: 'flex', gap: 6, maxWidth: 260 }}>
+          {pit.assetType === 'vehicle' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: 10 }}>
+              <div>
+                <label style={labelStyle}>Date Of Purchase *</label>
+                <input
+                  type="date"
+                  value={pit.vehicleDatePurchased}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, vehicleDatePurchased: e.target.value } }))}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Cost (₦) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={pit.vehicleCost}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, vehicleCost: e.target.value } }))}
+                  placeholder="Cost"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Brand *</label>
+                <input
+                  value={pit.vehicleBrand}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, vehicleBrand: e.target.value } }))}
+                  placeholder="e.g. Toyota"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Model *</label>
+                <input
+                  value={pit.vehicleModel}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, vehicleModel: e.target.value } }))}
+                  placeholder="e.g. Corolla"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Year Of Manufacture *</label>
+                <input
+                  value={pit.vehicleYear}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, vehicleYear: e.target.value } }))}
+                  placeholder="e.g. 2020"
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 5: Other Disclosure for Reliefs (Exact 6 Yes/No Toggles) */}
+      {pitTab === 'reliefs' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {(
+            [
+              { key: 'reliefLifeAssurance', label: 'LIFE ASSURANCE' },
+              { key: 'reliefNhis', label: 'NATIONAL HEALTH INSURANCE SCHEME (NHIS)' },
+              { key: 'reliefNps', label: 'NATIONAL PENSION SCHEME (NPS)' },
+              { key: 'reliefNhf', label: 'NATIONAL HOUSING FUNDS (NHF)' },
+              { key: 'reliefOwnerOccupiedInterest', label: 'INTEREST ON OWNER OCCUPIED ACCOMMODATION' },
+              { key: 'reliefVoluntaryPension', label: 'VOLUNTARY PENSION CONTRIBUTION' },
+            ] as const
+          ).map((r) => (
+            <div
+              key={r.key}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                padding: '9px 12px',
+                borderRadius: 9,
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--bg-border)',
+              }}
+            >
+              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{r.label}</span>
+              <div style={{ display: 'flex', gap: 6 }}>
                 {(['yes', 'no'] as const).map((v) => (
                   <button
                     key={v}
                     type="button"
-                    onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, employerDeductedPaye: v } }))}
-                    style={{ ...chipBtnStyle(pit.employerDeductedPaye === v), flex: 1, textAlign: 'center' }}
+                    onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, [r.key]: v } }))}
+                    style={{
+                      padding: '4px 12px',
+                      borderRadius: 7,
+                      border: `1.5px solid ${pit[r.key] === v ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                      background: pit[r.key] === v ? 'var(--accent-primary)' : 'var(--bg-base)',
+                      color: pit[r.key] === v ? '#ffffff' : 'var(--text-secondary)',
+                      fontSize: 11.5,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
                   >
                     {v === 'yes' ? 'Yes' : 'No'}
                   </button>
                 ))}
               </div>
             </div>
-          )}
-        </div>
-      )}
-
-      {/* Q4 (only if B, C, or D) */}
-      {pitShowQ4 && (
-        <div>
-          <label style={labelStyle}>Q4. Do you pay salaried staff or regular contractors/vendors? <MultiSelectHint /></label>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {(
-              [
-                { id: 'salaried_staff', label: 'Salaried Staff' },
-                { id: 'contractors_vendors', label: 'Contractors / Vendors' },
-                { id: 'neither', label: 'Neither' },
-              ] as Array<{ id: PitPayerType; label: string }>
-            ).map((opt) => (
-              <CheckboxOption
-                key={opt.id}
-                checked={pit.paysOthers.includes(opt.id)}
-                label={opt.label}
-                onClick={() =>
-                  onUpdateState((s) => ({
-                    ...s,
-                    pit: { ...s.pit, paysOthers: toggleInArray(s.pit.paysOthers, opt.id, 'neither') },
-                  }))
-                }
-              />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Q5 */}
-      <div>
-        <label style={labelStyle}>Q5. Which personal reliefs or credits apply? <MultiSelectHint /></label>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {(
-            [
-              { id: 'rent', label: 'Personal Rent Paid' },
-              { id: 'pension_nhf_nhis', label: 'Pension / NHF / NHIS / Life Assurance' },
-              { id: 'wht_credits', label: 'Client WHT Credit Notes' },
-              { id: 'none', label: 'None' },
-            ] as Array<{ id: PitReliefType; label: string }>
-          ).map((opt) => (
-            <CheckboxOption
-              key={opt.id}
-              checked={pit.reliefs.includes(opt.id)}
-              label={opt.label}
-              onClick={() =>
-                onUpdateState((s) => ({
-                  ...s,
-                  pit: { ...s.pit, reliefs: toggleInArray(s.pit.reliefs, opt.id, 'none') },
-                }))
-              }
-            />
           ))}
         </div>
-        {pit.reliefs.includes('rent') && (
-          <div style={{ marginTop: 8, maxWidth: 280 }}>
-            <label style={labelStyle}>Annual Rent Paid (₦) - 20% relief capped at {formatCurrency(cfg.pit.rentReliefCap)}</label>
-            <input
-              type="number"
-              min="0"
-              placeholder="e.g. 1500000"
-              value={pit.annualRentPaid}
-              onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, annualRentPaid: e.target.value } }))}
-              style={inputStyle}
-            />
-          </div>
-        )}
-      </div>
+      )}
 
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, paddingTop: 8 }}>
+      {/* Step Navigation */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 8, borderTop: '1px solid var(--bg-border)' }}>
         <Button
-          variant="primary"
+          variant="secondary"
           size="sm"
-          icon={<Sparkles size={13} />}
-          onClick={() => {
-            onUpdateState((s) => {
-              const nextRecs = [...s.recommendedCategories];
-              if (s.pit.paysOthers.includes('salaried_staff') && !nextRecs.includes('paye')) nextRecs.push('paye');
-              if (s.pit.isBusinessRegisteredBn === 'yes' && !nextRecs.includes('cac')) nextRecs.push('cac');
-              return {
-                ...s,
-                recommendedCategories: nextRecs,
-                pit: { ...s.pit, completed: true },
-              };
-            });
-            setEditing((e) => ({ ...e, pit: false }));
-          }}
+          icon={<ArrowLeft size={13} />}
+          disabled={pitTabIdx === 0}
+          onClick={() => pitTabIdx > 0 && setPitTab(PIT_TABS[pitTabIdx - 1].id)}
         >
-          Build My PIT Action Workspace
+          Previous Tab
         </Button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          {pitTabIdx < PIT_TABS.length - 1 ? (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => setPitTab(PIT_TABS[pitTabIdx + 1].id)}
+            >
+              Next: {PIT_TABS[pitTabIdx + 1].label}
+            </Button>
+          ) : (
+            <Button
+              variant="primary"
+              size="sm"
+              icon={<Sparkles size={13} />}
+              onClick={() => {
+                onUpdateState((s) => ({
+                  ...s,
+                  pit: { ...s.pit, completed: true },
+                }));
+                setEditing((e) => ({ ...e, pit: false }));
+              }}
+            >
+              Save &amp; Ready to Copy-Paste
+            </Button>
+          )}
+        </div>
       </div>
     </div>
   ) : (
@@ -530,56 +707,9 @@ export default function TaxGuidedWorkflowsSection({
         </div>
       </div>
 
-      {/* Active Scenario Badges */}
-      {pitScenarios.length > 0 && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-          {pitScenarios.map((sc) => (
-            <span
-              key={sc}
-              style={{
-                padding: '4px 10px',
-                borderRadius: 999,
-                fontSize: 11.5,
-                fontWeight: 600,
-                background: 'rgba(124,58,237,0.12)',
-                color: 'var(--accent-light)',
-                border: '1px solid rgba(124,58,237,0.28)',
-              }}
-            >
-              {sc}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {/* Pre-Flight & Required Documents Checklist */}
-      <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', fontSize: 12.5 }}>
-        <div style={{ fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>Required Documents &amp; Pre-Flight Checklist</div>
-        <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
-          {pit.hasPayerId === 'no' && (
-            <li style={{ color: '#f59e0b', fontWeight: 600 }}>
-              Action Needed: Register for your {pitStateInfo.authorityCode} State Payer ID / TIN before filing.
-            </li>
-          )}
-          {metrics.uncategorizedCount > 0 && (
-            <li style={{ color: 'var(--text-secondary)' }}>
-              <strong>Optional:</strong> {metrics.uncategorizedCount} uncategorized transaction(s) in your ledger - you can still file now or categorize them anytime for sharper expense deductions.
-            </li>
-          )}
-          <li>Consolidated Form A Income &amp; Allowable Expense Summary (Chargeable: {formatCurrency(pitChargeable)}).</li>
-          {(pitHasSalary || pitHasFounder) && pit.employerDeductedPaye === 'yes' && (
-            <li>Upload Employer PAYE Tax Deduction Card / Payslips to claim PAYE credit already paid.</li>
-          )}
-          {pitHasFreelance && pit.earnedForeignCurrency === 'yes' && (
-            <li>Attach FX-to-Naira Conversion Log &amp; any Foreign Tax Credit receipts.</li>
-          )}
-          {pitHasPassive && pit.passiveTypes.includes('dividends_interest') && (
-            <li>Dividends &amp; Bank Interest (Final WHT) tagged as Exempt from extra PIT.</li>
-          )}
-          {pit.reliefs.includes('rent') && (
-            <li>Tenancy agreement / rent receipt (Rent Relief applied: {formatCurrency(pitRentRelief)}).</li>
-          )}
-        </ul>
+      <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+        <strong style={{ color: 'var(--text-primary)' }}>All 5 portal tabs saved!</strong> Click{' '}
+        <strong>View {pitStateInfo.authorityCode} Filing Steps</strong> below to open the tax website side-by-side with 1-click Copy &amp; Paste for every field you entered.
       </div>
 
       {/* Primary Action Bar */}

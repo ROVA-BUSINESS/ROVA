@@ -217,8 +217,6 @@ export default function TaxPage() {
     updateWorkflowState((prev) => {
       const isLtd = answers.entitySetup === 'ltd_plc';
       const isNgo = answers.entitySetup === 'ngo_it';
-      const isBn = answers.entitySetup === 'bn_partnership';
-      const isUnreg = answers.entitySetup === 'unregistered';
       const isDormant = answers.revenueTier === 'dormant';
       const isHighRev = answers.revenueTier === 'above_100m';
 
@@ -229,15 +227,6 @@ export default function TaxPage() {
         recommendationReasons: reasonMap,
         pit: {
           ...prev.pit,
-          isBusinessRegisteredBn: isBn ? 'yes' : prev.pit.isBusinessRegisteredBn,
-          incomeSources:
-            prev.pit.incomeSources.length > 0
-              ? prev.pit.incomeSources
-              : isLtd && answers.whoDoYouPay.includes('founders_directors')
-              ? ['ltd_founder']
-              : isBn || isUnreg
-              ? ['business']
-              : ['salary'],
         },
         cit: {
           ...prev.cit,
@@ -853,25 +842,55 @@ export default function TaxPage() {
             outstandingLiability={outstandingLiability}
             savedCopyFields={[
               ...(workflowState.pit.payerId
-                ? [{ key: 'payerId', label: 'State Payer ID / TIN', display: workflowState.pit.payerId, raw: workflowState.pit.payerId }]
+                ? [{ key: 'payerId', label: 'Payer ID / TIN', display: workflowState.pit.payerId, raw: workflowState.pit.payerId }]
                 : []),
-              ...(workflowState.pit.bnNumber
-                ? [{ key: 'bnNumber', label: 'CAC BN Number', display: workflowState.pit.bnNumber, raw: workflowState.pit.bnNumber }]
+              ...(Number(workflowState.pit.salary) > 0
+                ? [{ key: 'salary', label: 'Salary', display: formatCurrency(Number(workflowState.pit.salary)), raw: workflowState.pit.salary }]
+                : []),
+              ...(Number(workflowState.pit.commission) > 0
+                ? [{ key: 'commission', label: 'Commission', display: formatCurrency(Number(workflowState.pit.commission)), raw: workflowState.pit.commission }]
+                : []),
+              {
+                key: 'tradeIncome',
+                label: 'Trade Income',
+                display: formatCurrency(workflowState.pit.tradeIncome !== '' ? Number(workflowState.pit.tradeIncome) || 0 : Math.round(totalIncome)),
+                raw: workflowState.pit.tradeIncome !== '' ? workflowState.pit.tradeIncome : String(Math.round(totalIncome)),
+              },
+              ...(Number(workflowState.pit.allowance) > 0
+                ? [{ key: 'allowance', label: 'Allowance', display: formatCurrency(Number(workflowState.pit.allowance)), raw: workflowState.pit.allowance }]
+                : []),
+              ...(Number(workflowState.pit.foreignIncome) > 0
+                ? [{ key: 'foreignIncome', label: 'Foreign Income', display: formatCurrency(Number(workflowState.pit.foreignIncome)), raw: workflowState.pit.foreignIncome }]
+                : []),
+              ...(Number(workflowState.pit.rentIncome) > 0
+                ? [{ key: 'rentIncome', label: 'Rent Income', display: formatCurrency(Number(workflowState.pit.rentIncome)), raw: workflowState.pit.rentIncome }]
+                : []),
+              ...(workflowState.pit.accommAddress
+                ? [{ key: 'accommAddress', label: 'Accommodation Address', display: workflowState.pit.accommAddress, raw: workflowState.pit.accommAddress }]
+                : []),
+              ...(workflowState.pit.ownerName
+                ? [{ key: 'ownerName', label: 'Owner Name', display: workflowState.pit.ownerName, raw: workflowState.pit.ownerName }]
+                : []),
+              ...(workflowState.pit.ownerPayerId
+                ? [{ key: 'ownerPayerId', label: 'Owner Payer ID', display: workflowState.pit.ownerPayerId, raw: workflowState.pit.ownerPayerId }]
+                : []),
+              ...(workflowState.pit.ownerAddress
+                ? [{ key: 'ownerAddress', label: 'Owner Address', display: workflowState.pit.ownerAddress, raw: workflowState.pit.ownerAddress }]
+                : []),
+              ...(workflowState.pit.hasSupportStaff === 'yes' && workflowState.pit.staffFullName
+                ? [{ key: 'staffFullName', label: `Support Staff (${workflowState.pit.staffRole || workflowState.pit.staffType})`, display: `${workflowState.pit.staffFullName} - ${formatCurrency(Number(workflowState.pit.staffIncomePaid) || 0)}`, raw: workflowState.pit.staffFullName }]
+                : []),
+              ...(workflowState.pit.assetType === 'property' && workflowState.pit.propertyAddress
+                ? [{ key: 'property', label: 'Property Asset', display: `${workflowState.pit.propertyAddress} (${formatCurrency(Number(workflowState.pit.propertyValue) || 0)})`, raw: workflowState.pit.propertyAddress }]
+                : []),
+              ...(workflowState.pit.assetType === 'vehicle' && workflowState.pit.vehicleBrand
+                ? [{ key: 'vehicle', label: 'Vehicle Asset', display: `${workflowState.pit.vehicleBrand} ${workflowState.pit.vehicleModel} (${workflowState.pit.vehicleYear})`, raw: `${workflowState.pit.vehicleBrand} ${workflowState.pit.vehicleModel}` }]
                 : []),
               ...(workflowState.cit.rcNumber
                 ? [{ key: 'rcNumber', label: 'CAC RC Number', display: workflowState.cit.rcNumber, raw: workflowState.cit.rcNumber }]
                 : []),
               ...(workflowState.cit.nrsTaxId
                 ? [{ key: 'nrsTaxId', label: 'NRS Tax ID (TIN)', display: workflowState.cit.nrsTaxId, raw: workflowState.cit.nrsTaxId }]
-                : []),
-              ...(Number(workflowState.pit.annualRentPaid) > 0
-                ? [{ key: 'rent', label: 'Annual Rent Paid', display: formatCurrency(Number(workflowState.pit.annualRentPaid)), raw: String(Math.round(Number(workflowState.pit.annualRentPaid))) }]
-                : []),
-              ...(workflowState.cit.director1Name
-                ? [{ key: 'dir1', label: 'Signatory Director 1', display: workflowState.cit.director1Name, raw: workflowState.cit.director1Name }]
-                : []),
-              ...(workflowState.cit.director2Name
-                ? [{ key: 'dir2', label: 'Signatory Director 2', display: workflowState.cit.director2Name, raw: workflowState.cit.director2Name }]
                 : []),
             ]}
             onOpenStateGuides={() => setShowStateGuideModal(true)}
