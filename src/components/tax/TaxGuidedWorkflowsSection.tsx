@@ -594,14 +594,11 @@ export default function TaxGuidedWorkflowsSection({
               Categorize Later / Optional ({metrics.uncategorizedCount})
             </Button>
           )}
-          <Button variant="secondary" size="sm" icon={<ExternalLink size={13} />} onClick={() => onOpenPortal('pit', pit.state)}>
-            View {pitStateInfo.authorityCode} Filing Steps
-          </Button>
           <Button variant="secondary" size="sm" icon={<Upload size={13} />} onClick={() => onRecordProofModal('PIT')}>
             Upload Receipt &amp; Mark Filed
           </Button>
-          <Button variant="primary" size="sm" icon={<FileSpreadsheet size={13} />} onClick={onOpenPitWizard}>
-            {pitIsNil ? 'Generate Nil PIT Pack' : 'Generate Form A Pack'}
+          <Button variant="primary" size="sm" icon={<ExternalLink size={13} />} onClick={() => onOpenPortal('pit', pit.state)}>
+            View {pitStateInfo.authorityCode} Filing Steps
           </Button>
         </div>
       </div>
