@@ -845,7 +845,7 @@ export default function TaxGuidedWorkflowsSection({
 
       <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
         <strong style={{ color: 'var(--text-primary)' }}>All 5 portal tabs saved!</strong> Click{' '}
-        <strong>View {pitStateInfo.authorityCode} Filing Steps</strong> below to open the tax website side-by-side with 1-click Copy &amp; Paste for every field you entered.
+        <strong>File Tax on Portal</strong> below to open the tax website side-by-side with 1-click Copy &amp; Paste for every field you entered.
       </div>
 
       {/* Primary Action Bar */}
@@ -858,7 +858,7 @@ export default function TaxGuidedWorkflowsSection({
             Upload Receipt &amp; Mark Filed
           </Button>
           <Button variant="primary" size="sm" icon={<ExternalLink size={13} />} onClick={() => onOpenPortal('pit', pit.state)}>
-            View {pitStateInfo.authorityCode} Filing Steps
+            File Tax on Portal
           </Button>
         </div>
       </div>
