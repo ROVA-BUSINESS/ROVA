@@ -563,8 +563,8 @@ export default function TaxGuidedWorkflowsSection({
             </li>
           )}
           {metrics.uncategorizedCount > 0 && (
-            <li style={{ color: '#f59e0b', fontWeight: 600 }}>
-              Pre-Flight Check: {metrics.uncategorizedCount} uncategorized/suspense transaction(s) in your ledger - clear them first.
+            <li style={{ color: 'var(--text-secondary)' }}>
+              <strong>Optional:</strong> {metrics.uncategorizedCount} uncategorized transaction(s) in your ledger - you can still file now or categorize them anytime for sharper expense deductions.
             </li>
           )}
           <li>Consolidated Form A Income &amp; Allowable Expense Summary (Chargeable: {formatCurrency(pitChargeable)}).</li>
@@ -591,7 +591,7 @@ export default function TaxGuidedWorkflowsSection({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {metrics.uncategorizedCount > 0 && (
             <Button variant="secondary" size="sm" icon={<AlertTriangle size={13} />} onClick={onOpenTransactions}>
-              Clear Uncategorized ({metrics.uncategorizedCount})
+              Categorize Later / Optional ({metrics.uncategorizedCount})
             </Button>
           )}
           <Button variant="secondary" size="sm" icon={<ExternalLink size={13} />} onClick={() => onOpenPortal('pit', pit.state)}>
