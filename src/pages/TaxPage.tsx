@@ -851,12 +851,9 @@ export default function TaxPage() {
               ...(Number(workflowState.pit.commission) > 0
                 ? [{ key: 'commission', label: 'Commission', display: formatCurrency(Number(workflowState.pit.commission)), raw: workflowState.pit.commission }]
                 : []),
-              {
-                key: 'tradeIncome',
-                label: 'Trade Income',
-                display: formatCurrency(workflowState.pit.tradeIncome !== '' ? Number(workflowState.pit.tradeIncome) || 0 : Math.round(totalIncome)),
-                raw: workflowState.pit.tradeIncome !== '' ? workflowState.pit.tradeIncome : String(Math.round(totalIncome)),
-              },
+              ...(Number(workflowState.pit.tradeIncome) > 0
+                ? [{ key: 'tradeIncome', label: 'Trade Income', display: formatCurrency(Number(workflowState.pit.tradeIncome)), raw: workflowState.pit.tradeIncome }]
+                : []),
               ...(Number(workflowState.pit.allowance) > 0
                 ? [{ key: 'allowance', label: 'Allowance', display: formatCurrency(Number(workflowState.pit.allowance)), raw: workflowState.pit.allowance }]
                 : []),
