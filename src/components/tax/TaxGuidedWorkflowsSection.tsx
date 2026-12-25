@@ -1,24 +1,16 @@
 import { useState } from 'react';
 import {
   AlertTriangle,
-  Building2,
-  Calendar,
-  CheckCircle2,
-  ChevronDown,
-  ChevronUp,
   Edit3,
   ExternalLink,
   FileCheck2,
   FileSpreadsheet,
   Info,
-  Landmark,
-  Receipt,
-  ShieldCheck,
   Sparkles,
   Upload,
-  Users,
 } from 'lucide-react';
 import Button from '../ui/Button';
+import Modal from '../ui/Modal';
 import { ALL_STATE_TAX_DIRECTORY, resolveStateTaxGuide } from '../../config/stateTaxDirectory';
 import {
   computeCitDeadline,
@@ -128,144 +120,10 @@ export default function TaxGuidedWorkflowsSection({
   onRecordProofModal,
 }: TaxGuidedWorkflowsSectionProps) {
   const cfg = getActiveTaxYearConfig(workflowState.taxYear);
-  const hasFinderRun = Boolean(workflowState.finder?.completed && workflowState.recommendedCategories.length > 0);
   const [editing, setEditing] = useState<Partial<Record<TaxWorkflowCategory, boolean>>>({});
-
-  const isRecommended = (cat: TaxWorkflowCategory) =>
-    !hasFinderRun || workflowState.recommendedCategories.includes(cat);
 
   const isEditingOrIncomplete = (cat: TaxWorkflowCategory) =>
     Boolean(editing[cat]) || !workflowState[cat].completed;
-
-  function renderCategoryShell(
-    cat: TaxWorkflowCategory,
-    title: string,
-    subtitle: string,
-    icon: React.ReactNode,
-    body: React.ReactNode
-  ) {
-    const rec = isRecommended(cat);
-    const open = expandedCategory === cat;
-    const completed = workflowState[cat].completed;
-    const reason = workflowState.recommendationReasons[cat];
-
-    return (
-      <div
-        key={cat}
-        id={`tax-workflow-${cat}`}
-        style={{
-          borderRadius: 14,
-          border: `1.5px solid ${
-            hasFinderRun && rec
-              ? 'var(--accent-primary)'
-              : completed
-              ? 'rgba(16,185,129,0.35)'
-              : 'var(--bg-border)'
-          }`,
-          background: 'var(--bg-surface)',
-          opacity: hasFinderRun && !rec ? 0.72 : 1,
-          transition: 'all 0.2s ease',
-          overflow: 'hidden',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => onExpandCategory(open ? null : cat)}
-          style={{
-            width: '100%',
-            padding: '14px 16px',
-            background: 'transparent',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: 12,
-            cursor: 'pointer',
-            textAlign: 'left',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 10,
-                background: hasFinderRun && rec ? 'rgba(124,58,237,0.14)' : 'var(--bg-elevated)',
-                color: hasFinderRun && rec ? 'var(--accent-light)' : 'var(--text-primary)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              {icon}
-            </div>
-            <div style={{ minWidth: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontSize: 14.5, fontWeight: 800, color: 'var(--text-primary)' }}>{title}</span>
-                {hasFinderRun && rec && (
-                  <span
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      background: 'rgba(124,58,237,0.16)',
-                      color: 'var(--accent-light)',
-                      border: '1px solid rgba(124,58,237,0.35)',
-                    }}
-                  >
-                    Recommended for You
-                  </span>
-                )}
-                {hasFinderRun && !rec && (
-                  <span
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      fontSize: 10.5,
-                      fontWeight: 600,
-                      background: 'var(--bg-elevated)',
-                      color: 'var(--text-muted)',
-                      border: '1px solid var(--bg-border)',
-                    }}
-                  >
-                    Likely Not Required
-                  </span>
-                )}
-                {completed && (
-                  <span
-                    style={{
-                      padding: '2px 8px',
-                      borderRadius: 999,
-                      fontSize: 10.5,
-                      fontWeight: 700,
-                      background: 'rgba(16,185,129,0.14)',
-                      color: '#10b981',
-                    }}
-                  >
-                    Workspace Ready
-                  </span>
-                )}
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                {reason || subtitle}
-              </div>
-            </div>
-          </div>
-          <div style={{ color: 'var(--text-muted)', flexShrink: 0 }}>
-            {open ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          </div>
-        </button>
-
-        {open && (
-          <div style={{ padding: '0 16px 16px', borderTop: '1px solid var(--bg-border)' }}>
-            {body}
-          </div>
-        )}
-      </div>
-    );
-  }
 
   // ═══════════════════════════════════════════════════════════════════════════
   // SECTION A: PERSONAL INCOME TAX (PIT — State IRS, Due March 31)
@@ -1479,91 +1337,73 @@ export default function TaxGuidedWorkflowsSection({
     </div>
   );
 
+  if (!expandedCategory) return null;
+
+  const modalTitleMap: Record<TaxWorkflowCategory, string> = {
+    pit: 'Personal Income Tax (PIT) — Guided Setup & Filing',
+    cit: 'Company Income Tax (CIT) — Guided Setup & Filing',
+    vat: `Value Added Tax (VAT — ${cfg.vat.standardRate * 100}%) — Guided Setup`,
+    wht: 'Withholding Tax (WHT) — Guided Setup & Remittance',
+    paye: 'Monthly PAYE & Annual Form H1 — Guided Setup',
+    cac: 'CAC Annual Returns — Guided Setup & Checklist',
+  };
+
+  const activeBodyMap: Record<TaxWorkflowCategory, React.ReactNode> = {
+    pit: pitBody,
+    cit: citBody,
+    vat: vatBody,
+    wht: whtBody,
+    paye: payeBody,
+    cac: cacBody,
+  };
+
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 24 }}>
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <div>
-          <h2 style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-primary)', margin: 0 }}>
-            Guided Tax Workflows ({workflowState.taxYear} · {cfg.lawReference})
-          </h2>
-          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', margin: '2px 0 0' }}>
-            Answer quick setup questions inside any category below to unlock your tailored filing pack, deadlines, and portal steps.
-          </p>
-        </div>
-        {hasFinderRun && (
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 700, color: '#10b981' }}>
-            <CheckCircle2 size={14} /> {workflowState.recommendedCategories.length} recommended filing(s) highlighted
-          </span>
+    <Modal
+      open={!!expandedCategory}
+      onClose={() => onExpandCategory(null)}
+      title={modalTitleMap[expandedCategory]}
+      size="lg"
+    >
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+        {workflowState.recommendationReasons[expandedCategory] && (
+          <div
+            style={{
+              padding: '9px 12px',
+              borderRadius: 10,
+              background: 'rgba(124,58,237,0.08)',
+              border: '1px solid rgba(124,58,237,0.22)',
+              fontSize: 12,
+              color: 'var(--text-secondary)',
+            }}
+          >
+            <strong style={{ color: 'var(--accent-light)' }}>Why this applies:</strong>{' '}
+            {workflowState.recommendationReasons[expandedCategory]}
+          </div>
         )}
+
+        {activeBodyMap[expandedCategory]}
+
+        {/* Subtle Compliance Disclaimer */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '10px 12px',
+            borderRadius: 10,
+            background: 'var(--bg-elevated)',
+            border: '1px solid var(--bg-border)',
+            fontSize: 11.5,
+            color: 'var(--text-muted)',
+            marginTop: 4,
+          }}
+        >
+          <Info size={14} style={{ flexShrink: 0 }} />
+          <span>
+            RovaFlow prepares guided schedules and packs under {cfg.lawReference}; review figures or share with a licensed accountant/auditor before final submission.
+          </span>
+        </div>
       </div>
-
-      {renderCategoryShell(
-        'pit',
-        'Personal Income Tax (PIT)',
-        `State IRS · Due ${cfg.pit.annualDeadlineLabel} annually (Form A)`,
-        <Users size={18} />,
-        pitBody
-      )}
-
-      {renderCategoryShell(
-        'cit',
-        'Company Income Tax (CIT)',
-        `NRS / TaxPro Max · ${cfg.cit.monthsPostFyEnd} months post FY-end (0% Small Co. / ${Math.round(cfg.cit.standardRate * 100)}% Standard)`,
-        <Building2 size={18} />,
-        citBody
-      )}
-
-      {renderCategoryShell(
-        'vat',
-        `Value Added Tax (VAT — ${cfg.vat.standardRate * 100}%)`,
-        `NRS · Due ${cfg.vat.monthlyDeadlineDay}st of every month`,
-        <Receipt size={18} />,
-        vatBody
-      )}
-
-      {renderCategoryShell(
-        'wht',
-        'Withholding Tax (WHT Remittance)',
-        `NRS (LTD) / SIRS (Ind & BN) · Due ${cfg.wht.monthlyDeadlineDay}st monthly`,
-        <Landmark size={18} />,
-        whtBody
-      )}
-
-      {renderCategoryShell(
-        'paye',
-        'Monthly PAYE & Annual Form H1',
-        `State IRS · Monthly ${cfg.paye.monthlyDeadlineDay}th & Annual ${cfg.paye.formH1Label}`,
-        <Calendar size={18} />,
-        payeBody
-      )}
-
-      {renderCategoryShell(
-        'cac',
-        'CAC Annual Returns (Separate from Tax)',
-        `Corporate Affairs Commission · BN by ${cfg.cac.bnDeadlineLabel} / LTD within ${cfg.cac.ltdDaysAfterAgm}d of AGM`,
-        <ShieldCheck size={18} />,
-        cacBody
-      )}
-
-      {/* Subtle Compliance Disclaimer */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          padding: '10px 12px',
-          borderRadius: 10,
-          background: 'var(--bg-elevated)',
-          border: '1px solid var(--bg-border)',
-          fontSize: 11.5,
-          color: 'var(--text-muted)',
-        }}
-      >
-        <Info size={14} style={{ flexShrink: 0 }} />
-        <span>
-          RovaFlow prepares guided schedules and packs under {cfg.lawReference}; review figures or share with a licensed accountant/auditor before final submission.
-        </span>
-      </div>
-    </div>
+    </Modal>
   );
 }

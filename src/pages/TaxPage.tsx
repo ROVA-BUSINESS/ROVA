@@ -173,7 +173,7 @@ export default function TaxPage() {
   const [showTccModal, setShowTccModal] = useState(false);
   const [showStateGuideModal, setShowStateGuideModal] = useState(false);
   const [showTaxFinder, setShowTaxFinder] = useState(false);
-  const [expandedWorkflowCategory, setExpandedWorkflowCategory] = useState<TaxWorkflowCategory | null>('pit');
+  const [expandedWorkflowCategory, setExpandedWorkflowCategory] = useState<TaxWorkflowCategory | null>(null);
   const currentTaxYear = new Date().getFullYear();
   const [workflowState, setWorkflowState] = useState<PersistedTaxWorkflowState>(() =>
     loadTaxWorkflowState(user?.id, currentTaxYear, {
@@ -874,11 +874,26 @@ export default function TaxPage() {
           uncategorizedCount: transactions.filter((t) => !t.category_id && !t.ai_category).length,
           employees,
         }}
-        onOpenPitWizard={() => guardTaxAction('Start PIT Filing', () => navigate('/app/tax/pit/new'))}
-        onOpenCitWizard={() => guardTaxAction('Start CIT Filing', () => navigate('/app/tax/cit/new'))}
-        onOpenVatModal={() => guardTaxAction('Open Monthly VAT Return', () => setShowVatModal(true))}
-        onOpenWhtModal={() => guardTaxAction('Open WHT Schedule', () => setShowWhtModal(true))}
-        onOpenCacModal={() => guardTaxAction('Open CAC Annual Returns', () => setShowCacModal(true))}
+        onOpenPitWizard={() => {
+          setExpandedWorkflowCategory(null);
+          guardTaxAction('Start PIT Filing', () => navigate('/app/tax/pit/new'));
+        }}
+        onOpenCitWizard={() => {
+          setExpandedWorkflowCategory(null);
+          guardTaxAction('Start CIT Filing', () => navigate('/app/tax/cit/new'));
+        }}
+        onOpenVatModal={() => {
+          setExpandedWorkflowCategory(null);
+          guardTaxAction('Open Monthly VAT Return', () => setShowVatModal(true));
+        }}
+        onOpenWhtModal={() => {
+          setExpandedWorkflowCategory(null);
+          guardTaxAction('Open WHT Schedule', () => setShowWhtModal(true));
+        }}
+        onOpenCacModal={() => {
+          setExpandedWorkflowCategory(null);
+          guardTaxAction('Open CAC Annual Returns', () => setShowCacModal(true));
+        }}
         onOpenPayroll={() => navigate('/app/payroll')}
         onOpenTransactions={() => navigate('/app/transactions')}
         onExportPaye={(kind) => handleExportStatePaye(kind)}
@@ -1067,7 +1082,7 @@ export default function TaxPage() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => guardTaxAction('Start CIT Filing', () => navigate('/app/tax/cit/new'))}
+                onClick={() => guardTaxAction('Start CIT Filing', () => setExpandedWorkflowCategory('cit'))}
                 style={{
                   flex: 1,
                   minWidth: 'fit-content',
@@ -1147,7 +1162,7 @@ export default function TaxPage() {
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
               <button
                 type="button"
-                onClick={() => guardTaxAction('Start PIT Filing', () => navigate('/app/tax/pit/new'))}
+                onClick={() => guardTaxAction('Start PIT Filing', () => setExpandedWorkflowCategory('pit'))}
                 style={{
                   flex: 1,
                   minWidth: 'fit-content',
@@ -1328,7 +1343,7 @@ export default function TaxPage() {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowVatModal(true)}>
+              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setExpandedWorkflowCategory('vat')}>
                 Open Monthly VAT Return
               </Button>
               <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng')}>
@@ -1359,7 +1374,7 @@ export default function TaxPage() {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setShowWhtModal(true)}>
+              <Button variant="primary" size="sm" icon={<FileText size={13} />} onClick={() => setExpandedWorkflowCategory('wht')}>
                 Open WHT Schedule
               </Button>
               <Button variant="secondary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng')}>
@@ -1635,7 +1650,7 @@ export default function TaxPage() {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setShowCacModal(true)}>
+              <Button variant="secondary" size="sm" icon={<FileText size={13} />} onClick={() => setExpandedWorkflowCategory('cac')}>
                 Prepare CAC Annual Return
               </Button>
               <Button variant="primary" size="sm" icon={<ArrowUpRight size={13} />} onClick={() => launchGuidedPortal('cac_returns', 'https://post.cac.gov.ng')}>
