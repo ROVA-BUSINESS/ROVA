@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen, MapPin } from 'lucide-react';
+import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen, MapPin, Compass } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -30,6 +30,17 @@ import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirs
 import { BUILTIN_STATE_PAYE_TEMPLATES, buildUniversalPayeDataset, exportPayeByTemplate } from '../lib/payeTemplateEngine';
 import { DEFAULT_TAX_RULE_VERSIONS } from '../lib/payrollRuleEngine';
 import TaxDeadlineBanner, { TAX_SECTION_COMING_SOON, isTaxSectionGatedForUser } from '../components/tax/TaxDeadlineBanner';
+import TaxFinderModal from '../components/tax/TaxFinderModal';
+import TaxGuidedWorkflowsSection from '../components/tax/TaxGuidedWorkflowsSection';
+import {
+  loadTaxWorkflowState,
+  saveTaxWorkflowState,
+  type FinderEntitySetup,
+  type PersistedTaxWorkflowState,
+  type TaxFinderAnswers,
+  type TaxRecommendation,
+  type TaxWorkflowCategory,
+} from '../config/taxYearConfig';
 
 const NGN_TAX_TYPES = [
   {
@@ -161,6 +172,102 @@ export default function TaxPage() {
   const [showCacModal, setShowCacModal] = useState(false);
   const [showTccModal, setShowTccModal] = useState(false);
   const [showStateGuideModal, setShowStateGuideModal] = useState(false);
+  const [showTaxFinder, setShowTaxFinder] = useState(false);
+  const [expandedWorkflowCategory, setExpandedWorkflowCategory] = useState<TaxWorkflowCategory | null>('pit');
+  const currentTaxYear = new Date().getFullYear();
+  const [workflowState, setWorkflowState] = useState<PersistedTaxWorkflowState>(() =>
+    loadTaxWorkflowState(user?.id, currentTaxYear, {
+      state: (profile as any)?.state || 'Lagos',
+      tin: (profile as any)?.tin || (profile as any)?.tax_id || '',
+      rcBn: profile?.rc_bn_number || '',
+      registrationType: profile?.registration_type,
+    })
+  );
+
+  useEffect(() => {
+    if (user?.id) {
+      setWorkflowState(
+        loadTaxWorkflowState(user.id, currentTaxYear, {
+          state: (profile as any)?.state || 'Lagos',
+          tin: (profile as any)?.tin || (profile as any)?.tax_id || '',
+          rcBn: profile?.rc_bn_number || '',
+          registrationType: profile?.registration_type,
+        })
+      );
+    }
+  }, [user?.id, currentTaxYear, profile?.rc_bn_number, profile?.registration_type]);
+
+  function updateWorkflowState(updater: (prev: PersistedTaxWorkflowState) => PersistedTaxWorkflowState) {
+    setWorkflowState((prev) => {
+      const next = updater(prev);
+      saveTaxWorkflowState(user?.id, currentTaxYear, next);
+      return next;
+    });
+  }
+
+  function handleApplyFinderRecommendations(
+    answers: TaxFinderAnswers,
+    recommendations: TaxRecommendation[],
+    startCategory?: TaxWorkflowCategory
+  ) {
+    const recCats = recommendations.map((r) => r.category);
+    const reasonMap: Partial<Record<TaxWorkflowCategory, string>> = {};
+    for (const r of recommendations) reasonMap[r.category] = r.reason;
+
+    updateWorkflowState((prev) => {
+      const isLtd = answers.entitySetup === 'ltd_plc';
+      const isNgo = answers.entitySetup === 'ngo_it';
+      const isBn = answers.entitySetup === 'bn_partnership';
+      const isUnreg = answers.entitySetup === 'unregistered';
+      const isDormant = answers.revenueTier === 'dormant';
+      const isHighRev = answers.revenueTier === 'above_100m';
+
+      return {
+        ...prev,
+        finder: answers,
+        recommendedCategories: recCats,
+        recommendationReasons: reasonMap,
+        pit: {
+          ...prev.pit,
+          isBusinessRegisteredBn: isBn ? 'yes' : prev.pit.isBusinessRegisteredBn,
+          incomeSources:
+            prev.pit.incomeSources.length > 0
+              ? prev.pit.incomeSources
+              : isLtd && answers.whoDoYouPay.includes('founders_directors')
+              ? ['ltd_founder']
+              : isBn || isUnreg
+              ? ['business']
+              : ['salary'],
+        },
+        cit: {
+          ...prev.cit,
+          corporateType: isNgo ? 'ngo_it' : 'ltd_plc',
+          isActive: isDormant ? 'no' : 'yes',
+          isProfessionalServices: answers.isProfessionalServices ? 'yes' : 'no',
+        },
+        vat: {
+          ...prev.vat,
+          isVatRegisteredOrAboveThreshold: isHighRev ? 'yes' : prev.vat.isVatRegisteredOrAboveThreshold,
+        },
+        wht: {
+          ...prev.wht,
+          paidEligibleVendorsThisMonth: answers.whoDoYouPay.includes('contractors_vendors') ? 'yes' : 'no',
+        },
+        cac: {
+          ...prev.cac,
+          entityKind: isLtd ? 'ltd' : isNgo ? 'it' : 'bn',
+        },
+      };
+    });
+
+    if (startCategory) {
+      setTaxView('overview');
+      setExpandedWorkflowCategory(startCategory);
+      setTimeout(() => {
+        document.getElementById(`tax-workflow-${startCategory}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 80);
+    }
+  }
   const [taxView, setTaxView] = useState<'overview' | 'portal'>('overview');
   const [selectedPortalId, setSelectedPortalId] = useState<PortalId>('cit_nrs');
   const [selectedPortalState, setSelectedPortalState] = useState<string>('');
@@ -591,6 +698,20 @@ export default function TaxPage() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: isMobile ? '100%' : 'auto' }}>
             <button
               type="button"
+              onClick={() => setShowTaxFinder(true)}
+              style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                padding: '9px 14px', borderRadius: 12,
+                background: isDark ? 'rgba(124,58,237,0.16)' : 'rgba(124,58,237,0.08)',
+                border: '1.5px solid var(--accent-primary)', color: colors.purpleText,
+                fontSize: 12.5, fontWeight: 700, cursor: 'pointer',
+              }}
+            >
+              <Compass size={14} /> Don't know what to file?
+            </button>
+
+            <button
+              type="button"
               onClick={() => setShowGuide(true)}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -736,6 +857,48 @@ export default function TaxPage() {
         </section>
       ) : (
         <>
+      {/* ── Interactive 6-Category Tax Onboarding & Action Workspaces ── */}
+      <TaxGuidedWorkflowsSection
+        workflowState={workflowState}
+        onUpdateState={updateWorkflowState}
+        expandedCategory={expandedWorkflowCategory}
+        onExpandCategory={setExpandedWorkflowCategory}
+        metrics={{
+          turnover: totalIncome,
+          expenses: totalExpense,
+          netProfit,
+          fixedAssetsTotal: fixedAssets.reduce((sum, a) => sum + (Number((a as any).purchase_cost ?? (a as any).cost ?? 0) || 0), 0),
+          outputVat: invoices.reduce((sum, inv) => sum + (Number(inv.tax_amount) || 0), 0),
+          inputVat: 0,
+          whtCreditsTotal: whtNotes.reduce((sum, n) => sum + (Number((n as any).wht_amount ?? (n as any).amount ?? 0) || 0), 0),
+          uncategorizedCount: transactions.filter((t) => !t.category_id && !t.ai_category).length,
+          employees,
+        }}
+        onOpenPitWizard={() => guardTaxAction('Start PIT Filing', () => navigate('/app/tax/pit/new'))}
+        onOpenCitWizard={() => guardTaxAction('Start CIT Filing', () => navigate('/app/tax/cit/new'))}
+        onOpenVatModal={() => guardTaxAction('Open Monthly VAT Return', () => setShowVatModal(true))}
+        onOpenWhtModal={() => guardTaxAction('Open WHT Schedule', () => setShowWhtModal(true))}
+        onOpenCacModal={() => guardTaxAction('Open CAC Annual Returns', () => setShowCacModal(true))}
+        onOpenPayroll={() => navigate('/app/payroll')}
+        onOpenTransactions={() => navigate('/app/transactions')}
+        onExportPaye={(kind) => handleExportStatePaye(kind)}
+        onOpenPortal={(cat, stateName) => {
+          if (cat === 'pit' || cat === 'paye') {
+            launchGuidedPortal('state_irs', 'https://etax.lirs.net', stateName || 'Lagos');
+          } else if (cat === 'cac') {
+            launchGuidedPortal('cac_returns', 'https://post.cac.gov.ng');
+          } else if (cat === 'vat' || cat === 'wht') {
+            launchGuidedPortal('vat_wht_nrs', 'https://tssp.nrs.gov.ng');
+          } else {
+            launchGuidedPortal('cit_nrs', 'https://tssp.nrs.gov.ng');
+          }
+        }}
+        onRecordProofModal={(taxType) => {
+          setForm((prev) => ({ ...prev, tax_type: taxType === 'CAC' || taxType === 'PAYE' ? 'PIT' : taxType }));
+          setShowModal(true);
+        }}
+      />
+
       {/* ── Section 1: Tax Summary Overview ─────────── */}
       <section style={{ marginBottom: 32 }}>
         <h2 style={{
@@ -1954,6 +2117,20 @@ export default function TaxPage() {
             guardTaxAction('Prepare CAC Annual Return', () => setShowCacModal(true));
           }
         }}
+      />
+      <TaxFinderModal
+        open={showTaxFinder}
+        onClose={() => setShowTaxFinder(false)}
+        initialAnswers={workflowState.finder}
+        ledgerTurnover={totalIncome}
+        defaultEntitySetup={
+          /^RC/i.test(profile?.rc_bn_number || '')
+            ? 'ltd_plc'
+            : profile?.registration_type === 'registered'
+            ? 'bn_partnership'
+            : ('unregistered' as FinderEntitySetup)
+        }
+        onApplyRecommendations={handleApplyFinderRecommendations}
       />
     </div>
   );
