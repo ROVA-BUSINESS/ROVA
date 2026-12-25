@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react';
 import {
   AlertTriangle,
-  Edit3,
+  ArrowLeft,
   ExternalLink,
   FileCheck2,
   FileSpreadsheet,
@@ -529,8 +529,8 @@ export default function TaxGuidedWorkflowsSection({
 
       {/* Primary Action Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant="secondary" size="sm" icon={<Edit3 size={13} />} onClick={() => setEditing((e) => ({ ...e, pit: true }))}>
-          Edit Answers
+        <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, pit: true }))}>
+          Back / Edit Answers
         </Button>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {metrics.uncategorizedCount > 0 && (
@@ -932,8 +932,8 @@ export default function TaxGuidedWorkflowsSection({
 
       {/* Actions */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant="secondary" size="sm" icon={<Edit3 size={13} />} onClick={() => setEditing((e) => ({ ...e, cit: true }))}>
-          Edit Answers
+        <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, cit: true }))}>
+          Back / Edit Answers
         </Button>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {cit.paysOthers.includes('founders_directors') && (
@@ -1039,8 +1039,8 @@ export default function TaxGuidedWorkflowsSection({
         </div>
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant="secondary" size="sm" icon={<Edit3 size={13} />} onClick={() => setEditing((e) => ({ ...e, vat: true }))}>
-          Edit Answers
+        <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, vat: true }))}>
+          Back / Edit Answers
         </Button>
         {vat.isVatRegisteredOrAboveThreshold === 'yes' && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1146,8 +1146,8 @@ export default function TaxGuidedWorkflowsSection({
         </div>
       )}
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant="secondary" size="sm" icon={<Edit3 size={13} />} onClick={() => setEditing((e) => ({ ...e, wht: true }))}>
-          Edit Answers
+        <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, wht: true }))}>
+          Back / Edit Answers
         </Button>
         {wht.paidEligibleVendorsThisMonth === 'yes' && (
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1235,8 +1235,8 @@ export default function TaxGuidedWorkflowsSection({
         </div>
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant="secondary" size="sm" icon={<Edit3 size={13} />} onClick={() => setEditing((e) => ({ ...e, paye: true }))}>
-          Edit Answers
+        <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, paye: true }))}>
+          Back / Edit Answers
         </Button>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="sm" onClick={() => onExportPaye('monthly_paye')}>
@@ -1322,8 +1322,8 @@ export default function TaxGuidedWorkflowsSection({
       )}
 
       <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-        <Button variant="secondary" size="sm" icon={<Edit3 size={13} />} onClick={() => setEditing((e) => ({ ...e, cac: true }))}>
-          Edit Answers
+        <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, cac: true }))}>
+          Back / Edit Answers
         </Button>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="secondary" size="sm" icon={<Upload size={13} />} onClick={() => onRecordProofModal('CAC')}>

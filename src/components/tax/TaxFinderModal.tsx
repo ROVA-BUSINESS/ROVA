@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from 'react';
-import { ArrowRight, CheckCircle2, Compass, RotateCcw, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Compass, Sparkles } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import {
@@ -387,8 +387,8 @@ export default function TaxFinderModal({
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, paddingTop: 10, borderTop: '1px solid var(--bg-border)' }}>
-              <Button variant="secondary" type="button" icon={<RotateCcw size={13} />} onClick={() => setShowResults(false)}>
-                Edit Answers
+              <Button variant="secondary" type="button" icon={<ArrowLeft size={13} />} onClick={() => setShowResults(false)}>
+                Back to Questions
               </Button>
               <div style={{ display: 'flex', gap: 8 }}>
                 <Button variant="secondary" type="button" onClick={onClose}>
