@@ -1,6 +1,5 @@
 ﻿import { useState } from 'react';
 import {
-  AlertTriangle,
   ArrowLeft,
   ExternalLink,
   FileCheck2,
@@ -171,7 +170,6 @@ export default function TaxGuidedWorkflowsSection({
   onOpenWhtModal,
   onOpenCacModal,
   onOpenPayroll,
-  onOpenTransactions,
   onExportPaye,
   onOpenPortal,
   onRecordProofModal,
@@ -715,14 +713,9 @@ export default function TaxGuidedWorkflowsSection({
       {/* Primary Action Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
         <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setEditing((e) => ({ ...e, pit: true }))}>
-          Back / Edit Answers
+          Back
         </Button>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          {metrics.uncategorizedCount > 0 && (
-            <Button variant="secondary" size="sm" icon={<AlertTriangle size={13} />} onClick={onOpenTransactions}>
-              Categorize Later / Optional ({metrics.uncategorizedCount})
-            </Button>
-          )}
           <Button variant="secondary" size="sm" icon={<Upload size={13} />} onClick={() => onRecordProofModal('PIT')}>
             Upload Receipt &amp; Mark Filed
           </Button>
