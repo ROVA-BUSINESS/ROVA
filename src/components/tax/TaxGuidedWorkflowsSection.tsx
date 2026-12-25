@@ -170,7 +170,6 @@ export default function TaxGuidedWorkflowsSection({
   expandedCategory,
   onExpandCategory,
   metrics,
-  onOpenPitWizard,
   onOpenCitWizard,
   onOpenVatModal,
   onOpenWhtModal,
