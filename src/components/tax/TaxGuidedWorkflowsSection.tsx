@@ -102,6 +102,68 @@ function toggleInArray<T>(arr: T[], item: T, exclusiveItem?: T): T[] {
   return filtered.includes(item) ? filtered.filter((x) => x !== item) : [...filtered, item];
 }
 
+function MultiSelectHint() {
+  return (
+    <span
+      style={{
+        marginLeft: 6,
+        padding: '2px 7px',
+        borderRadius: 999,
+        fontSize: 10.5,
+        fontWeight: 700,
+        background: 'rgba(124,58,237,0.14)',
+        color: 'var(--accent-light)',
+        border: '1px solid rgba(124,58,237,0.3)',
+      }}
+    >
+      Check all that apply
+    </span>
+  );
+}
+
+function CheckboxOption({
+  checked,
+  label,
+  onClick,
+}: {
+  checked: boolean;
+  label: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        ...chipBtnStyle(checked),
+        display: 'flex',
+        alignItems: 'center',
+        gap: 9,
+      }}
+    >
+      <span
+        style={{
+          width: 16,
+          height: 16,
+          borderRadius: 4,
+          border: `1.5px solid ${checked ? 'var(--accent-primary)' : 'var(--text-muted)'}`,
+          background: checked ? 'var(--accent-primary)' : 'transparent',
+          color: '#ffffff',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: 11,
+          fontWeight: 900,
+          flexShrink: 0,
+        }}
+      >
+        {checked ? '✓' : ''}
+      </span>
+      <span>{label}</span>
+    </button>
+  );
+}
+
 export default function TaxGuidedWorkflowsSection({
   workflowState,
   onUpdateState,
@@ -211,7 +273,9 @@ export default function TaxGuidedWorkflowsSection({
 
       {/* Q2 */}
       <div>
-        <label style={labelStyle}>Q2. How did you earn money this year? (Select all that apply)</label>
+        <label style={labelStyle}>
+          Q2. How did you earn money this year? <MultiSelectHint />
+        </label>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 8 }}>
           {(
             [
@@ -223,19 +287,17 @@ export default function TaxGuidedWorkflowsSection({
               { id: 'ltd_founder', label: 'F. Salary or dividends from my own LTD' },
             ] as Array<{ id: PitIncomeSource; label: string }>
           ).map((opt) => (
-            <button
+            <CheckboxOption
               key={opt.id}
-              type="button"
+              checked={pit.incomeSources.includes(opt.id)}
+              label={opt.label}
               onClick={() =>
                 onUpdateState((s) => ({
                   ...s,
                   pit: { ...s.pit, incomeSources: toggleInArray(s.pit.incomeSources, opt.id) },
                 }))
               }
-              style={chipBtnStyle(pit.incomeSources.includes(opt.id))}
-            >
-              {pit.incomeSources.includes(opt.id) ? '✓ ' : ''}{opt.label}
-            </button>
+            />
           ))}
         </div>
       </div>
@@ -309,7 +371,7 @@ export default function TaxGuidedWorkflowsSection({
 
           {pitHasPassive && (
             <div>
-              <label style={labelStyle}>Q3d. Which passive income types?</label>
+              <label style={labelStyle}>Q3d. Which passive income types? <MultiSelectHint /></label>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {(
                   [
@@ -318,19 +380,17 @@ export default function TaxGuidedWorkflowsSection({
                     { id: 'capital_gains', label: 'Property / Shares / Crypto Disposal' },
                   ] as Array<{ id: PitPassiveType; label: string }>
                 ).map((opt) => (
-                  <button
+                  <CheckboxOption
                     key={opt.id}
-                    type="button"
+                    checked={pit.passiveTypes.includes(opt.id)}
+                    label={opt.label}
                     onClick={() =>
                       onUpdateState((s) => ({
                         ...s,
                         pit: { ...s.pit, passiveTypes: toggleInArray(s.pit.passiveTypes, opt.id) },
                       }))
                     }
-                    style={chipBtnStyle(pit.passiveTypes.includes(opt.id))}
-                  >
-                    {pit.passiveTypes.includes(opt.id) ? '✓ ' : ''}{opt.label}
-                  </button>
+                  />
                 ))}
               </div>
             </div>
@@ -359,7 +419,7 @@ export default function TaxGuidedWorkflowsSection({
       {/* Q4 (only if B, C, or D) */}
       {pitShowQ4 && (
         <div>
-          <label style={labelStyle}>Q4. Do you pay salaried staff or regular contractors/vendors?</label>
+          <label style={labelStyle}>Q4. Do you pay salaried staff or regular contractors/vendors? <MultiSelectHint /></label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(
               [
@@ -368,19 +428,17 @@ export default function TaxGuidedWorkflowsSection({
                 { id: 'neither', label: 'Neither' },
               ] as Array<{ id: PitPayerType; label: string }>
             ).map((opt) => (
-              <button
+              <CheckboxOption
                 key={opt.id}
-                type="button"
+                checked={pit.paysOthers.includes(opt.id)}
+                label={opt.label}
                 onClick={() =>
                   onUpdateState((s) => ({
                     ...s,
                     pit: { ...s.pit, paysOthers: toggleInArray(s.pit.paysOthers, opt.id, 'neither') },
                   }))
                 }
-                style={chipBtnStyle(pit.paysOthers.includes(opt.id))}
-              >
-                {pit.paysOthers.includes(opt.id) ? '✓ ' : ''}{opt.label}
-              </button>
+              />
             ))}
           </div>
         </div>
@@ -388,7 +446,7 @@ export default function TaxGuidedWorkflowsSection({
 
       {/* Q5 */}
       <div>
-        <label style={labelStyle}>Q5. Which personal reliefs or credits apply?</label>
+        <label style={labelStyle}>Q5. Which personal reliefs or credits apply? <MultiSelectHint /></label>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {(
             [
@@ -398,19 +456,17 @@ export default function TaxGuidedWorkflowsSection({
               { id: 'none', label: 'None' },
             ] as Array<{ id: PitReliefType; label: string }>
           ).map((opt) => (
-            <button
+            <CheckboxOption
               key={opt.id}
-              type="button"
+              checked={pit.reliefs.includes(opt.id)}
+              label={opt.label}
               onClick={() =>
                 onUpdateState((s) => ({
                   ...s,
                   pit: { ...s.pit, reliefs: toggleInArray(s.pit.reliefs, opt.id, 'none') },
                 }))
               }
-              style={chipBtnStyle(pit.reliefs.includes(opt.id))}
-            >
-              {pit.reliefs.includes(opt.id) ? '✓ ' : ''}{opt.label}
-            </button>
+            />
           ))}
         </div>
         {pit.reliefs.includes('rent') && (
@@ -726,7 +782,7 @@ export default function TaxGuidedWorkflowsSection({
           </div>
 
           <div>
-            <label style={labelStyle}>Q4. Which apply this year? (Multi-select)</label>
+            <label style={labelStyle}>Q4. Which apply this year? <MultiSelectHint /></label>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {(
                 [
@@ -736,25 +792,23 @@ export default function TaxGuidedWorkflowsSection({
                   { id: 'none', label: 'None' },
                 ] as Array<{ id: CitSpecialItem; label: string }>
               ).map((opt) => (
-                <button
+                <CheckboxOption
                   key={opt.id}
-                  type="button"
+                  checked={cit.specialItems.includes(opt.id)}
+                  label={opt.label}
                   onClick={() =>
                     onUpdateState((s) => ({
                       ...s,
                       cit: { ...s.cit, specialItems: toggleInArray(s.cit.specialItems, opt.id, 'none') },
                     }))
                   }
-                  style={chipBtnStyle(cit.specialItems.includes(opt.id))}
-                >
-                  {cit.specialItems.includes(opt.id) ? '✓ ' : ''}{opt.label}
-                </button>
+                />
               ))}
             </div>
           </div>
 
           <div>
-            <label style={labelStyle}>Q5. Who does the company pay? (Multi-select)</label>
+            <label style={labelStyle}>Q5. Who does the company pay? <MultiSelectHint /></label>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
               {(
                 [
@@ -764,19 +818,17 @@ export default function TaxGuidedWorkflowsSection({
                   { id: 'none', label: 'None' },
                 ] as Array<{ id: CitPayerType; label: string }>
               ).map((opt) => (
-                <button
+                <CheckboxOption
                   key={opt.id}
-                  type="button"
+                  checked={cit.paysOthers.includes(opt.id)}
+                  label={opt.label}
                   onClick={() =>
                     onUpdateState((s) => ({
                       ...s,
                       cit: { ...s.cit, paysOthers: toggleInArray(s.cit.paysOthers, opt.id, 'none') },
                     }))
                   }
-                  style={chipBtnStyle(cit.paysOthers.includes(opt.id))}
-                >
-                  {cit.paysOthers.includes(opt.id) ? '✓ ' : ''}{opt.label}
-                </button>
+                />
               ))}
             </div>
           </div>
@@ -1082,7 +1134,7 @@ export default function TaxGuidedWorkflowsSection({
 
       {wht.paidEligibleVendorsThisMonth === 'yes' && (
         <div>
-          <label style={labelStyle}>W2. Vendor types paid (auto-splits remittance authority)</label>
+          <label style={labelStyle}>W2. Vendor types paid (auto-splits remittance authority) <MultiSelectHint /></label>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(
               [
@@ -1090,19 +1142,17 @@ export default function TaxGuidedWorkflowsSection({
                 { id: 'individual_bn', label: 'Individuals / Business Names (BN + TIN → SIRS)' },
               ] as const
             ).map((opt) => (
-              <button
+              <CheckboxOption
                 key={opt.id}
-                type="button"
+                checked={wht.vendorTypes.includes(opt.id)}
+                label={opt.label}
                 onClick={() =>
                   onUpdateState((s) => ({
                     ...s,
                     wht: { ...s.wht, vendorTypes: toggleInArray(s.wht.vendorTypes, opt.id) },
                   }))
                 }
-                style={chipBtnStyle(wht.vendorTypes.includes(opt.id))}
-              >
-                {wht.vendorTypes.includes(opt.id) ? '✓ ' : ''}{opt.label}
-              </button>
+              />
             ))}
           </div>
         </div>
