@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+﻿import { useEffect, useState } from 'react';
 import { ArrowRight, CheckCircle2, Compass, RotateCcw, Sparkles } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
@@ -134,7 +134,7 @@ export default function TaxFinderModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Don't Know What to File? — 3-Step Tax Finder"
+      title="Don't Know What to File? - 3-Step Tax Finder"
       size="lg"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>

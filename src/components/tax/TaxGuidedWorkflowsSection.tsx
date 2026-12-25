@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import {
   AlertTriangle,
   Edit3,
@@ -126,7 +126,7 @@ export default function TaxGuidedWorkflowsSection({
     Boolean(editing[cat]) || !workflowState[cat].completed;
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // SECTION A: PERSONAL INCOME TAX (PIT — State IRS, Due March 31)
+  // SECTION A: PERSONAL INCOME TAX (PIT - State IRS, Due March 31)
   // ═══════════════════════════════════════════════════════════════════════════
   const pit = workflowState.pit;
   const pitStateInfo = resolveStateTaxGuide(pit.state);
@@ -153,7 +153,7 @@ export default function TaxGuidedWorkflowsSection({
   if (pitHasSalary && pitHasBusiness) pitScenarios.push('Consolidated 9-to-5 + Business Form A (PAYE Credit Applied)');
   if (pitHasSalary && !pitHasBusiness && !pitHasFreelance && !pitHasPartnership && !pitHasFounder) pitScenarios.push('Pure 9-to-5 PAYE Reconciliation for TCC');
   if (pitHasFreelance) pitScenarios.push(pit.earnedForeignCurrency === 'yes' ? 'Freelancer / Creator + FX-to-Naira Log & Foreign Tax Credit' : 'Freelancer / Creator Income & Work-Expense Ledger');
-  if (pitHasBusiness && pit.isBusinessRegisteredBn === 'no') pitScenarios.push(pitIsNil ? `Unregistered Micro-Vendor (≤ ₦${(cfg.pit.exemptThreshold / 1000).toLocaleString()}k — Nil PIT Return)` : 'Unregistered Vendor — Standard Form A');
+  if (pitHasBusiness && pit.isBusinessRegisteredBn === 'no') pitScenarios.push(pitIsNil ? `Unregistered Micro-Vendor (≤ ₦${(cfg.pit.exemptThreshold / 1000).toLocaleString()}k - Nil PIT Return)` : 'Unregistered Vendor - Standard Form A');
   if (pitHasPartnership) pitScenarios.push(`Partnership Information Return (${pit.partnershipSharePct || 50}% Share to Form A)`);
   if (pitHasPassive) pitScenarios.push('Passive / Mixed Income (Final-WHT Dividends/Interest Exempt + Rent/CGT Schedules)');
   if (pitHasFounder) pitScenarios.push('LTD Founder Personal Form A (Separate from Company CIT)');
@@ -191,7 +191,7 @@ export default function TaxGuidedWorkflowsSection({
                 onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, hasPayerId: v } }))}
                 style={{ ...chipBtnStyle(pit.hasPayerId === v), flex: 1, textAlign: 'center' }}
               >
-                {v === 'yes' ? 'Yes — I have it' : 'No — Need Payer ID'}
+                {v === 'yes' ? 'Yes - I have it' : 'No - Need Payer ID'}
               </button>
             ))}
           </div>
@@ -415,7 +415,7 @@ export default function TaxGuidedWorkflowsSection({
         </div>
         {pit.reliefs.includes('rent') && (
           <div style={{ marginTop: 8, maxWidth: 280 }}>
-            <label style={labelStyle}>Annual Rent Paid (₦) — 20% relief capped at {formatCurrency(cfg.pit.rentReliefCap)}</label>
+            <label style={labelStyle}>Annual Rent Paid (₦) - 20% relief capped at {formatCurrency(cfg.pit.rentReliefCap)}</label>
             <input
               type="number"
               min="0"
@@ -508,7 +508,7 @@ export default function TaxGuidedWorkflowsSection({
           )}
           {metrics.uncategorizedCount > 0 && (
             <li style={{ color: '#f59e0b', fontWeight: 600 }}>
-              Pre-Flight Check: {metrics.uncategorizedCount} uncategorized/suspense transaction(s) in your ledger — clear them first.
+              Pre-Flight Check: {metrics.uncategorizedCount} uncategorized/suspense transaction(s) in your ledger - clear them first.
             </li>
           )}
           <li>Consolidated Form A Income &amp; Allowable Expense Summary (Chargeable: {formatCurrency(pitChargeable)}).</li>
@@ -553,7 +553,7 @@ export default function TaxGuidedWorkflowsSection({
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // SECTION B: COMPANY INCOME TAX (CIT — NRS / TaxPro Max)
+  // SECTION B: COMPANY INCOME TAX (CIT - NRS / TaxPro Max)
   // ═══════════════════════════════════════════════════════════════════════════
   const cit = workflowState.cit;
   const isNgo = cit.corporateType === 'ngo_it';
@@ -608,8 +608,8 @@ export default function TaxGuidedWorkflowsSection({
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(
               [
-                { id: 'no', label: 'No — Charitable Only' },
-                { id: 'yes', label: 'Yes — Has Commercial Arm' },
+                { id: 'no', label: 'No - Charitable Only' },
+                { id: 'yes', label: 'Yes - Has Commercial Arm' },
               ] as const
             ).map((opt) => (
               <button
@@ -689,8 +689,8 @@ export default function TaxGuidedWorkflowsSection({
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(
               [
-                { id: 'yes', label: 'Yes — Active' },
-                { id: 'no', label: 'No — Dormant' },
+                { id: 'yes', label: 'Yes - Active' },
+                { id: 'no', label: 'No - Dormant' },
               ] as const
             ).map((opt) => (
               <button
@@ -880,13 +880,13 @@ export default function TaxGuidedWorkflowsSection({
         }}
       >
         {isNgoCharitableOnly
-          ? 'NGO Charitable-Only — Exempt NRS Annual Return (Income & Expenditure)'
+          ? 'NGO Charitable-Only - Exempt NRS Annual Return (Income & Expenditure)'
           : isNgo
-          ? 'NGO with Commercial Arm — Separate Charitable Fund (Exempt) vs. Commercial Profit (CIT)'
+          ? 'NGO with Commercial Arm - Separate Charitable Fund (Exempt) vs. Commercial Profit (CIT)'
           : isDormant
-          ? 'Dormant LTD — Statement of Affairs + Nil CIT Return Required'
+          ? 'Dormant LTD - Statement of Affairs + Nil CIT Return Required'
           : isSmallLtd
-          ? `Small Company — 0% CIT & Audit Exempt (Turnover ≤ ₦${cfg.cit.smallCompanyTurnoverCeiling / 1_000_000}M & Fixed Assets ≤ ₦${cfg.cit.smallCompanyFixedAssetsCeiling / 1_000_000}M)`
+          ? `Small Company - 0% CIT & Audit Exempt (Turnover ≤ ₦${cfg.cit.smallCompanyTurnoverCeiling / 1_000_000}M & Fixed Assets ≤ ₦${cfg.cit.smallCompanyFixedAssetsCeiling / 1_000_000}M)`
           : `Standard CIT (${Math.round(cfg.cit.standardRate * 100)}%) + ${Math.round(cfg.cit.developmentLevyRate * 100)}% Dev Levy + External Audit Required (CA Cap ${(cfg.cit.capitalAllowanceCapRate * 100).toFixed(2)}%)`}
       </div>
 
@@ -956,7 +956,7 @@ export default function TaxGuidedWorkflowsSection({
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // SECTION C: VAT (NRS — Due 21st Monthly)
+  // SECTION C: VAT (NRS - Due 21st Monthly)
   // ═══════════════════════════════════════════════════════════════════════════
   const vat = workflowState.vat;
   const vatDeadline = getNextMonthlyDeadline(cfg.vat.monthlyDeadlineDay);
@@ -988,8 +988,8 @@ export default function TaxGuidedWorkflowsSection({
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             {(
               [
-                { id: 'no', label: `No — All ${cfg.vat.standardRate * 100}%` },
-                { id: 'yes', label: 'Yes — Mixed / Exempt' },
+                { id: 'no', label: `No - All ${cfg.vat.standardRate * 100}%` },
+                { id: 'yes', label: 'Yes - Mixed / Exempt' },
               ] as const
             ).map((opt) => (
               <button
@@ -1057,7 +1057,7 @@ export default function TaxGuidedWorkflowsSection({
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // SECTION D: WHT REMITTANCE (NRS / SIRS — Due 21st Monthly)
+  // SECTION D: WHT REMITTANCE (NRS / SIRS - Due 21st Monthly)
   // ═══════════════════════════════════════════════════════════════════════════
   const wht = workflowState.wht;
   const whtDeadline = getNextMonthlyDeadline(cfg.wht.monthlyDeadlineDay);
@@ -1164,7 +1164,7 @@ export default function TaxGuidedWorkflowsSection({
   );
 
   // ═══════════════════════════════════════════════════════════════════════════
-  // SECTION E: MONTHLY PAYE & ANNUAL FORM H1 (SIRS — 10th Monthly / Jan 31)
+  // SECTION E: MONTHLY PAYE & ANNUAL FORM H1 (SIRS - 10th Monthly / Jan 31)
   // ═══════════════════════════════════════════════════════════════════════════
   const paye = workflowState.paye;
   const payeDeadline = getNextMonthlyDeadline(cfg.paye.monthlyDeadlineDay);
@@ -1266,8 +1266,8 @@ export default function TaxGuidedWorkflowsSection({
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {(
             [
-              { id: 'yes', label: 'Yes — Upload Proof' },
-              { id: 'no', label: 'No — Show Checklist & Reminder' },
+              { id: 'yes', label: 'Yes - Upload Proof' },
+              { id: 'no', label: 'No - Show Checklist & Reminder' },
             ] as const
           ).map((opt) => (
             <button
@@ -1340,12 +1340,12 @@ export default function TaxGuidedWorkflowsSection({
   if (!expandedCategory) return null;
 
   const modalTitleMap: Record<TaxWorkflowCategory, string> = {
-    pit: 'Personal Income Tax (PIT) — Guided Setup & Filing',
-    cit: 'Company Income Tax (CIT) — Guided Setup & Filing',
-    vat: `Value Added Tax (VAT — ${cfg.vat.standardRate * 100}%) — Guided Setup`,
-    wht: 'Withholding Tax (WHT) — Guided Setup & Remittance',
-    paye: 'Monthly PAYE & Annual Form H1 — Guided Setup',
-    cac: 'CAC Annual Returns — Guided Setup & Checklist',
+    pit: 'Personal Income Tax (PIT) - Guided Setup & Filing',
+    cit: 'Company Income Tax (CIT) - Guided Setup & Filing',
+    vat: `Value Added Tax (VAT - ${cfg.vat.standardRate * 100}%) - Guided Setup`,
+    wht: 'Withholding Tax (WHT) - Guided Setup & Remittance',
+    paye: 'Monthly PAYE & Annual Form H1 - Guided Setup',
+    cac: 'CAC Annual Returns - Guided Setup & Checklist',
   };
 
   const activeBodyMap: Record<TaxWorkflowCategory, React.ReactNode> = {

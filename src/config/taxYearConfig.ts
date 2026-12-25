@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Versioned Nigerian Tax Year Configuration (NTA 2025 / NTAA 2025)
  * Single source of truth for all statutory thresholds, rates, deadlines, and workflow state.
  */
@@ -449,7 +449,7 @@ export function computeFinderRecommendations(
   if (entitySetup === 'individual' || entitySetup === 'unregistered' || entitySetup === 'bn_partnership') {
     add(
       'pit',
-      'Personal Income Tax (PIT — State IRS)',
+      'Personal Income Tax (PIT - State IRS)',
       revenueTier === 'up_to_800k' || revenueTier === 'dormant'
         ? `Individuals and Business Names file annual Form A by ${cfg.pit.annualDeadlineLabel} (₦0 Nil Return if chargeable income ≤ ₦${(cfg.pit.exemptThreshold / 1000).toLocaleString()}k).`
         : `Required annually by ${cfg.pit.annualDeadlineLabel} with your State IRS for personal, freelance, or Business Name income.`
@@ -459,7 +459,7 @@ export function computeFinderRecommendations(
   if (entitySetup === 'ltd_plc') {
     add(
       'cit',
-      'Company Income Tax (CIT — NRS)',
+      'Company Income Tax (CIT - NRS)',
       revenueTier === 'dormant'
         ? 'Dormant Limited Companies must still file a Statement of Affairs & Nil CIT Return with NRS.'
         : revenueTier === 'above_100m' || isProfessionalServices
@@ -469,7 +469,7 @@ export function computeFinderRecommendations(
     if (paysFounders) {
       add(
         'pit',
-        'Personal Income Tax (Founder PIT — State IRS)',
+        'Personal Income Tax (Founder PIT - State IRS)',
         `Founders/Directors taking salary or dividends from an LTD still file personal Form A by ${cfg.pit.annualDeadlineLabel}.`
       );
     }
@@ -486,7 +486,7 @@ export function computeFinderRecommendations(
   if (revenueTier === 'above_100m' || (entitySetup === 'ltd_plc' && isProfessionalServices && revenueTier !== 'dormant')) {
     add(
       'vat',
-      `Value Added Tax (VAT — ${cfg.vat.standardRate * 100}% Monthly)`,
+      `Value Added Tax (VAT - ${cfg.vat.standardRate * 100}% Monthly)`,
       `Required monthly by the ${cfg.vat.monthlyDeadlineDay}st on NRS once above the small-business VAT threshold or VAT-registered.`
     );
   }
@@ -494,7 +494,7 @@ export function computeFinderRecommendations(
   if (paysVendors && revenueTier !== 'dormant') {
     add(
       'wht',
-      'Withholding Tax (WHT — Monthly Remittance)',
+      'Withholding Tax (WHT - Monthly Remittance)',
       `Paying contractors, vendors, or landlords triggers monthly WHT remittance by the ${cfg.wht.monthlyDeadlineDay}st (NRS for LTD vendors, SIRS for individuals/BN).`
     );
   }
