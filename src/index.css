@@ -7,6 +7,7 @@
 }
 
 :root {
+  color-scheme: dark;
   --bg-base: #09090b;
   --nav-bg: rgba(9,9,11,0.92);
   --grid-line-color: rgba(255,255,255,0.04);
@@ -49,6 +50,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --nav-bg: rgba(255,255,255,0.94);
   --grid-line-color: rgba(0,0,0,0.04);
   --bg-base: #f4f4f5;
@@ -323,3 +325,30 @@ input, textarea, select { font-family: inherit; font-size: inherit; }
 .animate-gradient { background-size: 200% 200%; animation: gradientMove 15s ease infinite; }
 .animate-slideUpFade { animation: slideUpFade 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
 .animate-scaleIn { animation: scaleIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+/* Ensure native date/time calendar icons & pickers are crisp and clearly visible in dark mode */
+input[type="date"],
+input[type="datetime-local"],
+input[type="month"] {
+  color-scheme: dark;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator,
+input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+input[type="month"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 0.9;
+  filter: brightness(1.2);
+}
+
+[data-theme="light"] input[type="date"],
+[data-theme="light"] input[type="datetime-local"],
+[data-theme="light"] input[type="month"] {
+  color-scheme: light;
+}
+
+[data-theme="light"] input[type="date"]::-webkit-calendar-picker-indicator,
+[data-theme="light"] input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+[data-theme="light"] input[type="month"]::-webkit-calendar-picker-indicator {
+  filter: none;
+}

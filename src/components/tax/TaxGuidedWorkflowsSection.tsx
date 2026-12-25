@@ -372,8 +372,8 @@ export default function TaxGuidedWorkflowsSection({
               onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, ownershipType: e.target.value } }))}
               style={inputStyle}
             >
-              <option value="Rented">Rented</option>
-              <option value="Owned">Owned</option>
+              <option value="Tenant">Tenant</option>
+              <option value="Landlord">Landlord</option>
               <option value="Others">Others</option>
             </select>
           </div>

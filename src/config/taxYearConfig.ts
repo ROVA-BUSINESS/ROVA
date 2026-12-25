@@ -377,7 +377,7 @@ export function createDefaultTaxWorkflowState(
       otherIncome: '0',
       accommAddress: '',
       accommType: 'Residential',
-      ownershipType: 'Rented',
+      ownershipType: 'Tenant',
       ownerName: '',
       ownerPayerId: '',
       ownerAddress: '',
