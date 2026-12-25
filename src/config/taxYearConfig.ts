@@ -271,13 +271,27 @@ export interface PitWorkflowAnswers {
   otherAssetDescription: string;
   otherAssetDateAcquired: string;
   otherAssetValue: string;
-  // Tab 5: Other Disclosure for Reliefs
+  // Tab 5: Other Disclosure for Reliefs (Claim Allowances)
   reliefLifeAssurance: 'no' | 'yes';
+  lifeAssuranceCompany: string;
+  lifeAssurancePolicyName: string;
+  lifeAssurancePremium: string;
   reliefNhis: 'no' | 'yes';
+  nhisAmount: string;
   reliefNps: 'no' | 'yes';
+  npsRsa: string;
+  npsPfa: string;
+  npsTotalContribution: string;
   reliefNhf: 'no' | 'yes';
+  nhfAmount: string;
   reliefOwnerOccupiedInterest: 'no' | 'yes';
+  mortgageInstitution: string;
+  mortgageCapitalSum: string;
+  mortgageTotalInterest: string;
   reliefVoluntaryPension: 'no' | 'yes';
+  voluntaryPensionRsa: string;
+  voluntaryPensionPfa: string;
+  voluntaryPensionTotalContribution: string;
 }
 
 export type CitSpecialItem = 'fixed_assets' | 'wht_deducted' | 'prior_losses_ca' | 'none';
@@ -406,11 +420,25 @@ export function createDefaultTaxWorkflowState(
       otherAssetDateAcquired: '',
       otherAssetValue: '',
       reliefLifeAssurance: 'no',
+      lifeAssuranceCompany: '',
+      lifeAssurancePolicyName: '',
+      lifeAssurancePremium: '',
       reliefNhis: 'no',
+      nhisAmount: '',
       reliefNps: 'no',
+      npsRsa: '',
+      npsPfa: '',
+      npsTotalContribution: '',
       reliefNhf: 'no',
+      nhfAmount: '',
       reliefOwnerOccupiedInterest: 'no',
+      mortgageInstitution: '',
+      mortgageCapitalSum: '',
+      mortgageTotalInterest: '',
       reliefVoluntaryPension: 'no',
+      voluntaryPensionRsa: '',
+      voluntaryPensionPfa: '',
+      voluntaryPensionTotalContribution: '',
     },
     cit: {
       completed: false,

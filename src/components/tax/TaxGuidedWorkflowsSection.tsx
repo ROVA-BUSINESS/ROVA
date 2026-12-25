@@ -653,54 +653,128 @@ export default function TaxGuidedWorkflowsSection({
         </div>
       )}
 
-      {/* Tab 5: Other Disclosure for Reliefs (Exact 6 Yes/No Toggles) */}
+      {/* Tab 5: Other Disclosure for Reliefs (Claim Allowances - Exact 6 LIRS items) */}
       {pitTab === 'reliefs' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {(
             [
-              { key: 'reliefLifeAssurance', label: 'LIFE ASSURANCE' },
-              { key: 'reliefNhis', label: 'NATIONAL HEALTH INSURANCE SCHEME (NHIS)' },
-              { key: 'reliefNps', label: 'NATIONAL PENSION SCHEME (NPS)' },
-              { key: 'reliefNhf', label: 'NATIONAL HOUSING FUNDS (NHF)' },
-              { key: 'reliefOwnerOccupiedInterest', label: 'INTEREST ON OWNER OCCUPIED ACCOMMODATION' },
-              { key: 'reliefVoluntaryPension', label: 'VOLUNTARY PENSION CONTRIBUTION' },
+              {
+                key: 'reliefLifeAssurance',
+                label: 'LIFE ASSURANCE',
+                docs: 'Portal requires: Policy Document, Certificate Of Premium, Receipt Of Payment',
+                fields: [
+                  { fieldKey: 'lifeAssuranceCompany', label: 'Name Of Company *', placeholder: 'Insurance company name', type: 'text' },
+                  { fieldKey: 'lifeAssurancePolicyName', label: 'Policy Name *', placeholder: 'Policy name', type: 'text' },
+                  { fieldKey: 'lifeAssurancePremium', label: 'Premium Payment (₦) *', placeholder: '0.00', type: 'number' },
+                ],
+              },
+              {
+                key: 'reliefNhis',
+                label: 'NATIONAL HEALTH INSURANCE SCHEME (NHIS)',
+                docs: 'Portal requires: Policy Document',
+                fields: [
+                  { fieldKey: 'nhisAmount', label: 'Amount (₦) *', placeholder: '0.00', type: 'number' },
+                ],
+              },
+              {
+                key: 'reliefNps',
+                label: 'NATIONAL PENSION SCHEME (NPS)',
+                docs: 'Portal requires: RAS Statement For Year',
+                fields: [
+                  { fieldKey: 'npsRsa', label: 'Retirement Savings Account *', placeholder: 'PENxxxxxxxxxxxx', type: 'text' },
+                  { fieldKey: 'npsPfa', label: 'Pension Fund Administrator *', placeholder: 'e.g. Stanbic IBTC Pension', type: 'text' },
+                  { fieldKey: 'npsTotalContribution', label: 'Total Contribution (₦) *', placeholder: '0.00', type: 'number' },
+                ],
+              },
+              {
+                key: 'reliefNhf',
+                label: 'NATIONAL HOUSING FUNDS (NHF)',
+                docs: 'Portal requires: Policy Document',
+                fields: [
+                  { fieldKey: 'nhfAmount', label: 'Amount (₦) *', placeholder: '0.00', type: 'number' },
+                ],
+              },
+              {
+                key: 'reliefOwnerOccupiedInterest',
+                label: 'INTEREST ON OWNER OCCUPIED ACCOMMODATION',
+                docs: 'Portal requires: Utility Bill For The Residence, Bank Statements Reflecting Mortgage Deductions',
+                fields: [
+                  { fieldKey: 'mortgageInstitution', label: 'Primary Mortgage Institution *', placeholder: 'Mortgage bank / institution', type: 'text' },
+                  { fieldKey: 'mortgageCapitalSum', label: 'Capital Sum on Mortgage (₦) *', placeholder: '0.00', type: 'number' },
+                  { fieldKey: 'mortgageTotalInterest', label: 'Total Interest Paid In Year (₦) *', placeholder: '0.00', type: 'number' },
+                ],
+              },
+              {
+                key: 'reliefVoluntaryPension',
+                label: 'VOLUNTARY PENSION CONTRIBUTION',
+                docs: 'Portal requires: RAS Statement For Year',
+                fields: [
+                  { fieldKey: 'voluntaryPensionRsa', label: 'Retirement Savings Account *', placeholder: 'PENxxxxxxxxxxxx', type: 'text' },
+                  { fieldKey: 'voluntaryPensionPfa', label: 'Pension Fund Administrator *', placeholder: 'PFA name', type: 'text' },
+                  { fieldKey: 'voluntaryPensionTotalContribution', label: 'Total Contribution (₦) *', placeholder: '0.00', type: 'number' },
+                ],
+              },
             ] as const
           ).map((r) => (
             <div
               key={r.key}
               style={{
                 display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                flexDirection: 'column',
                 gap: 10,
-                padding: '9px 12px',
-                borderRadius: 9,
+                padding: '10px 12px',
+                borderRadius: 10,
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--bg-border)',
               }}
             >
-              <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{r.label}</span>
-              <div style={{ display: 'flex', gap: 6 }}>
-                {(['yes', 'no'] as const).map((v) => (
-                  <button
-                    key={v}
-                    type="button"
-                    onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, [r.key]: v } }))}
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: 7,
-                      border: `1.5px solid ${pit[r.key] === v ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
-                      background: pit[r.key] === v ? 'var(--accent-primary)' : 'var(--bg-base)',
-                      color: pit[r.key] === v ? '#ffffff' : 'var(--text-secondary)',
-                      fontSize: 11.5,
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    {v === 'yes' ? 'Yes' : 'No'}
-                  </button>
-                ))}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--text-primary)' }}>{r.label}</span>
+                <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                  {(['yes', 'no'] as const).map((v) => (
+                    <button
+                      key={v}
+                      type="button"
+                      onClick={() => onUpdateState((s) => ({ ...s, pit: { ...s.pit, [r.key]: v } }))}
+                      style={{
+                        padding: '4px 12px',
+                        borderRadius: 7,
+                        border: `1.5px solid ${pit[r.key] === v ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                        background: pit[r.key] === v ? 'var(--accent-primary)' : 'var(--bg-base)',
+                        color: pit[r.key] === v ? '#ffffff' : 'var(--text-secondary)',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {v === 'yes' ? 'Yes' : 'No'}
+                    </button>
+                  ))}
+                </div>
               </div>
+
+              {pit[r.key] === 'yes' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 6, borderTop: '1px solid var(--bg-border)' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 8 }}>
+                    {r.fields.map((f) => (
+                      <div key={f.fieldKey}>
+                        <label style={labelStyle}>{f.label}</label>
+                        <input
+                          type={f.type}
+                          min={f.type === 'number' ? '0' : undefined}
+                          value={pit[f.fieldKey]}
+                          onChange={(e) =>
+                            onUpdateState((s) => ({ ...s, pit: { ...s.pit, [f.fieldKey]: e.target.value } }))
+                          }
+                          placeholder={f.placeholder}
+                          style={inputStyle}
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>{r.docs}</div>
+                </div>
+              )}
             </div>
           ))}
         </div>

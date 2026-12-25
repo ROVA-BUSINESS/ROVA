@@ -889,6 +889,24 @@ export default function TaxPage() {
               ...(workflowState.pit.assetType === 'other' && workflowState.pit.otherAssetDescription
                 ? [{ key: 'otherAsset', label: 'Other Asset', display: `${workflowState.pit.otherAssetDescription} (${formatCurrency(Number(workflowState.pit.otherAssetValue) || 0)})`, raw: workflowState.pit.otherAssetDescription }]
                 : []),
+              ...(workflowState.pit.reliefLifeAssurance === 'yes' && workflowState.pit.lifeAssurancePremium
+                ? [{ key: 'lifeAssurance', label: 'Life Assurance Premium', display: `${workflowState.pit.lifeAssuranceCompany || 'Life Assurance'} - ${formatCurrency(Number(workflowState.pit.lifeAssurancePremium) || 0)}`, raw: workflowState.pit.lifeAssurancePremium }]
+                : []),
+              ...(workflowState.pit.reliefNhis === 'yes' && workflowState.pit.nhisAmount
+                ? [{ key: 'nhisAmount', label: 'NHIS Amount', display: formatCurrency(Number(workflowState.pit.nhisAmount) || 0), raw: workflowState.pit.nhisAmount }]
+                : []),
+              ...(workflowState.pit.reliefNps === 'yes' && workflowState.pit.npsTotalContribution
+                ? [{ key: 'npsTotal', label: 'NPS Total Contribution', display: `${workflowState.pit.npsPfa || 'NPS'} - ${formatCurrency(Number(workflowState.pit.npsTotalContribution) || 0)}`, raw: workflowState.pit.npsTotalContribution }]
+                : []),
+              ...(workflowState.pit.reliefNhf === 'yes' && workflowState.pit.nhfAmount
+                ? [{ key: 'nhfAmount', label: 'NHF Amount', display: formatCurrency(Number(workflowState.pit.nhfAmount) || 0), raw: workflowState.pit.nhfAmount }]
+                : []),
+              ...(workflowState.pit.reliefOwnerOccupiedInterest === 'yes' && workflowState.pit.mortgageTotalInterest
+                ? [{ key: 'mortgageInterest', label: 'Mortgage Interest Paid', display: formatCurrency(Number(workflowState.pit.mortgageTotalInterest) || 0), raw: workflowState.pit.mortgageTotalInterest }]
+                : []),
+              ...(workflowState.pit.reliefVoluntaryPension === 'yes' && workflowState.pit.voluntaryPensionTotalContribution
+                ? [{ key: 'voluntaryPension', label: 'Voluntary Pension', display: `${workflowState.pit.voluntaryPensionPfa || 'Voluntary Pension'} - ${formatCurrency(Number(workflowState.pit.voluntaryPensionTotalContribution) || 0)}`, raw: workflowState.pit.voluntaryPensionTotalContribution }]
+                : []),
               ...(workflowState.cit.rcNumber
                 ? [{ key: 'rcNumber', label: 'CAC RC Number', display: workflowState.cit.rcNumber, raw: workflowState.cit.rcNumber }]
                 : []),
