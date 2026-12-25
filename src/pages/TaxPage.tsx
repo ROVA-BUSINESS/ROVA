@@ -24,7 +24,7 @@ import TccReadinessModal from '../components/tax/TccReadinessModal';
 import StateTaxGuideModal from '../components/tax/StateTaxGuideModal';
 import TaxFilingPortalTab, { type PortalId } from '../components/tax/TaxFilingPortalTab';
 import { openTaxPortalSideBySide } from '../lib/taxPortalLauncher';
-import type { FilingGuideCategory } from '../config/stateTaxDirectory';
+import { resolveStateTaxGuide, type FilingGuideCategory } from '../config/stateTaxDirectory';
 import { downloadRovaPayrollWorkbook } from '../lib/rovaPayrollWorkbook';
 import { exportLirsMonthlyPayeCSV, exportLirsAnnualFormH1CSV } from '../lib/lirsExport';
 import { BUILTIN_STATE_PAYE_TEMPLATES, buildUniversalPayeDataset, exportPayeByTemplate } from '../lib/payeTemplateEngine';
@@ -964,7 +964,9 @@ export default function TaxPage() {
         onOpenPortal={(cat, stateName) => {
           setExpandedWorkflowCategory(null);
           if (cat === 'pit' || cat === 'paye') {
-            launchGuidedPortal('state_irs', 'https://etax.lirs.net', stateName || 'Lagos');
+            const targetState = stateName || workflowState.pit.state || 'Lagos';
+            const statePortalUrl = resolveStateTaxGuide(targetState).portalUrl;
+            launchGuidedPortal('state_irs', statePortalUrl, targetState);
           } else if (cat === 'cac') {
             launchGuidedPortal('cac_returns', 'https://post.cac.gov.ng');
           } else if (cat === 'vat' || cat === 'wht') {
@@ -2149,7 +2151,8 @@ export default function TaxPage() {
             onSaved={() => loadData(true)}
             onOpenPortal={(stateName) => {
               setShowPresumptiveModal(false);
-              launchGuidedPortal('state_irs', 'https://etax.lirs.net', stateName);
+              const targetState = stateName || workflowState.pit.state || 'Lagos';
+              launchGuidedPortal('state_irs', resolveStateTaxGuide(targetState).portalUrl, targetState);
             }}
           />
           <CacAnnualReturnsModal
@@ -2174,7 +2177,8 @@ export default function TaxPage() {
         onOpenPortal={(track) => {
           setShowTccModal(false);
           if (track === 'pit') {
-            launchGuidedPortal('state_irs', 'https://etax.lirs.net', 'Lagos');
+            const targetState = workflowState.pit.state || 'Lagos';
+            launchGuidedPortal('state_irs', resolveStateTaxGuide(targetState).portalUrl, targetState);
           } else {
             launchGuidedPortal('cit_nrs', 'https://tssp.nrs.gov.ng');
           }
