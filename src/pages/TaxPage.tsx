@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen, MapPin, Compass } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
@@ -842,8 +842,8 @@ export default function TaxPage() {
           <TaxFilingPortalTab
             isDark={isDark}
             businessName={profile?.business_name || profile?.full_name || ''}
-            tin={(profile as any)?.tin || (profile as any)?.tax_id || ''}
-            defaultState={selectedPortalState || (profile as any)?.state || ''}
+            tin={workflowState.pit.payerId || workflowState.cit.nrsTaxId || (profile as any)?.tin || (profile as any)?.tax_id || ''}
+            defaultState={selectedPortalState || workflowState.pit.state || (profile as any)?.state || ''}
             initialPortalId={selectedPortalId}
             autoStartStep={portalAutoStart}
             totalIncome={totalIncome}
@@ -851,6 +851,29 @@ export default function TaxPage() {
             netProfit={netProfit}
             estimatedCIT={estimatedCIT}
             outstandingLiability={outstandingLiability}
+            savedCopyFields={[
+              ...(workflowState.pit.payerId
+                ? [{ key: 'payerId', label: 'State Payer ID / TIN', display: workflowState.pit.payerId, raw: workflowState.pit.payerId }]
+                : []),
+              ...(workflowState.pit.bnNumber
+                ? [{ key: 'bnNumber', label: 'CAC BN Number', display: workflowState.pit.bnNumber, raw: workflowState.pit.bnNumber }]
+                : []),
+              ...(workflowState.cit.rcNumber
+                ? [{ key: 'rcNumber', label: 'CAC RC Number', display: workflowState.cit.rcNumber, raw: workflowState.cit.rcNumber }]
+                : []),
+              ...(workflowState.cit.nrsTaxId
+                ? [{ key: 'nrsTaxId', label: 'NRS Tax ID (TIN)', display: workflowState.cit.nrsTaxId, raw: workflowState.cit.nrsTaxId }]
+                : []),
+              ...(Number(workflowState.pit.annualRentPaid) > 0
+                ? [{ key: 'rent', label: 'Annual Rent Paid', display: formatCurrency(Number(workflowState.pit.annualRentPaid)), raw: String(Math.round(Number(workflowState.pit.annualRentPaid))) }]
+                : []),
+              ...(workflowState.cit.director1Name
+                ? [{ key: 'dir1', label: 'Signatory Director 1', display: workflowState.cit.director1Name, raw: workflowState.cit.director1Name }]
+                : []),
+              ...(workflowState.cit.director2Name
+                ? [{ key: 'dir2', label: 'Signatory Director 2', display: workflowState.cit.director2Name, raw: workflowState.cit.director2Name }]
+                : []),
+            ]}
             onOpenStateGuides={() => setShowStateGuideModal(true)}
             onGoToBilling={() => navigate('/app/billing')}
           />
@@ -898,6 +921,7 @@ export default function TaxPage() {
         onOpenTransactions={() => navigate('/app/transactions')}
         onExportPaye={(kind) => handleExportStatePaye(kind)}
         onOpenPortal={(cat, stateName) => {
+          setExpandedWorkflowCategory(null);
           if (cat === 'pit' || cat === 'paye') {
             launchGuidedPortal('state_irs', 'https://etax.lirs.net', stateName || 'Lagos');
           } else if (cat === 'cac') {

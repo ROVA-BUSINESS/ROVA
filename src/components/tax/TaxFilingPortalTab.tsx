@@ -417,6 +417,7 @@ interface TaxFilingPortalTabProps {
   netProfit: number;
   estimatedCIT: number;
   outstandingLiability: number;
+  savedCopyFields?: Array<{ key: string; label: string; display: string; raw: string }>;
   onOpenStateGuides: () => void;
   onGoToBilling: () => void;
 }
@@ -433,6 +434,7 @@ export default function TaxFilingPortalTab({
   netProfit,
   estimatedCIT,
   outstandingLiability,
+  savedCopyFields = [],
   onOpenStateGuides,
   onGoToBilling,
 }: TaxFilingPortalTabProps) {
@@ -650,6 +652,75 @@ export default function TaxFilingPortalTab({
               </option>
             ))}
           </select>
+        </div>
+      )}
+
+      {/* Saved Guided Setup Quick Copy-Paste Bar */}
+      {savedCopyFields.length > 0 && (
+        <div
+          style={{
+            padding: '12px 14px',
+            borderRadius: 12,
+            background: cardBg,
+            border: cardBorder,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 8,
+          }}
+        >
+          <div style={{ fontSize: 12, fontWeight: 700, color: textPrimary }}>
+            Saved From Your Tax Setup (1-Click Copy &amp; Paste into the Portal)
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))', gap: 8 }}>
+            {savedCopyFields.map((item) => {
+              const isCopied = copiedKey === `saved_${item.key}`;
+              return (
+                <div
+                  key={item.key}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8,
+                    padding: '8px 10px',
+                    borderRadius: 9,
+                    background: subtleBg,
+                    border: cardBorder,
+                  }}
+                >
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: 10, fontWeight: 600, color: textSecondary, textTransform: 'uppercase' }}>
+                      {item.label}
+                    </div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: textPrimary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {item.display}
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyValue(`saved_${item.key}`, item.raw)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '5px 9px',
+                      borderRadius: 7,
+                      border: 'none',
+                      background: isCopied ? '#10b981' : 'var(--accent-primary)',
+                      color: '#ffffff',
+                      fontSize: 11,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {isCopied ? <Check size={12} /> : <Copy size={12} />}
+                    {isCopied ? 'Copied' : 'Copy'}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
         </div>
       )}
 
