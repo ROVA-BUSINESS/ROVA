@@ -259,7 +259,7 @@ export interface PitWorkflowAnswers {
   staffIncomePaid: string;
   // Tab 4: Assets
   hasAssets: 'no' | 'yes';
-  assetType: 'none' | 'property' | 'vehicle';
+  assetType: 'none' | 'property' | 'vehicle' | 'other';
   propertyAddress: string;
   propertyDateAcquired: string;
   propertyValue: string;
@@ -268,6 +268,9 @@ export interface PitWorkflowAnswers {
   vehicleBrand: string;
   vehicleModel: string;
   vehicleYear: string;
+  otherAssetDescription: string;
+  otherAssetDateAcquired: string;
+  otherAssetValue: string;
   // Tab 5: Other Disclosure for Reliefs
   reliefLifeAssurance: 'no' | 'yes';
   reliefNhis: 'no' | 'yes';
@@ -399,6 +402,9 @@ export function createDefaultTaxWorkflowState(
       vehicleBrand: '',
       vehicleModel: '',
       vehicleYear: '',
+      otherAssetDescription: '',
+      otherAssetDateAcquired: '',
+      otherAssetValue: '',
       reliefLifeAssurance: 'no',
       reliefNhis: 'no',
       reliefNps: 'no',

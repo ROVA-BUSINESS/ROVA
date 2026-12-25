@@ -886,6 +886,9 @@ export default function TaxPage() {
               ...(workflowState.pit.assetType === 'vehicle' && workflowState.pit.vehicleBrand
                 ? [{ key: 'vehicle', label: 'Vehicle Asset', display: `${workflowState.pit.vehicleBrand} ${workflowState.pit.vehicleModel} (${workflowState.pit.vehicleYear})`, raw: `${workflowState.pit.vehicleBrand} ${workflowState.pit.vehicleModel}` }]
                 : []),
+              ...(workflowState.pit.assetType === 'other' && workflowState.pit.otherAssetDescription
+                ? [{ key: 'otherAsset', label: 'Other Asset', display: `${workflowState.pit.otherAssetDescription} (${formatCurrency(Number(workflowState.pit.otherAssetValue) || 0)})`, raw: workflowState.pit.otherAssetDescription }]
+                : []),
               ...(workflowState.cit.rcNumber
                 ? [{ key: 'rcNumber', label: 'CAC RC Number', display: workflowState.cit.rcNumber, raw: workflowState.cit.rcNumber }]
                 : []),

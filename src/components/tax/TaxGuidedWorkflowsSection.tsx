@@ -511,6 +511,7 @@ export default function TaxGuidedWorkflowsSection({
                   { id: 'none', label: 'No Assets' },
                   { id: 'property', label: 'House / Real Estate / Property' },
                   { id: 'vehicle', label: 'Vehicle' },
+                  { id: 'other', label: 'Other Assets' },
                 ] as const
               ).map((opt) => (
                 <button
@@ -610,6 +611,40 @@ export default function TaxGuidedWorkflowsSection({
                   value={pit.vehicleYear}
                   onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, vehicleYear: e.target.value } }))}
                   placeholder="e.g. 2020"
+                  style={inputStyle}
+                />
+              </div>
+            </div>
+          )}
+
+          {pit.assetType === 'other' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
+              <div>
+                <label style={labelStyle}>Asset Description / Type *</label>
+                <input
+                  value={pit.otherAssetDescription}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, otherAssetDescription: e.target.value } }))}
+                  placeholder="e.g. Land, Shares, Equipment, Crypto"
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Date Of Acquisition *</label>
+                <input
+                  type="date"
+                  value={pit.otherAssetDateAcquired}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, otherAssetDateAcquired: e.target.value } }))}
+                  style={inputStyle}
+                />
+              </div>
+              <div>
+                <label style={labelStyle}>Estimated Value (₦) *</label>
+                <input
+                  type="number"
+                  min="0"
+                  value={pit.otherAssetValue}
+                  onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, otherAssetValue: e.target.value } }))}
+                  placeholder="Value of Asset"
                   style={inputStyle}
                 />
               </div>
