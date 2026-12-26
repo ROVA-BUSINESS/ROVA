@@ -13,7 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { formatCurrency } from '../../lib/format';
-import { ALL_STATE_TAX_DIRECTORY } from '../../config/stateTaxDirectory';
+import { ALL_STATE_TAX_DIRECTORY, type StateTaxDirectoryEntry } from '../../config/stateTaxDirectory';
 import { openTaxPortalSideBySide } from '../../lib/taxPortalLauncher';
 
 export type PortalId =
@@ -417,6 +417,188 @@ interface TaxFilingPortalTabProps {
   onBack?: () => void;
 }
 
+function buildStatePitSteps(entry: StateTaxDirectoryEntry): GuidedStep[] {
+  const s = entry.stateName.toLowerCase();
+
+  // Lagos (LIRS) - Exact 5-tab etax.lirs.net flow
+  if (s === 'lagos') {
+    return [
+      {
+        title: `Open ${entry.portalName} (${entry.portalUrl})`,
+        instruction: `Open ${entry.portalUrl} and log in with your ${entry.taxIdName} (Individual N-xxxxxxx) and password.`,
+        fields: ['tin', 'businessName'],
+      },
+      {
+        title: 'Open "File Returns By Self" & Pick Returns Year',
+        instruction: 'From the left menu on LIRS e-Tax, click "File Returns" -> "File Returns By Self" and select the Returns Year.',
+        fields: [],
+      },
+      {
+        title: 'Tab 1: Statement of Income (Gross Annual Income)',
+        instruction: 'Copy and paste your saved income figures (Salary, Commission, Trade Income, Allowance, Pension, Annuity, Gratuities, Foreign Income, Dividend, Interest, Rent, Other Income) and attach supporting income documents.',
+        fields: [],
+      },
+      {
+        title: 'Tab 2: Mandatory Disclosure of Accommodation',
+        instruction: 'Enter your residential Address, Accommodation Type, Ownership Type (Tenant/Landlord/Others), Owner details, and Date Started / Date Ended.',
+        fields: [],
+      },
+      {
+        title: 'Tab 3: Support Staff',
+        instruction: 'Select Yes or No for support staff. If Yes, enter Staff Type, Role, Full Name, Home Address, and Income Paid.',
+        fields: [],
+      },
+      {
+        title: 'Tab 4: Assets',
+        instruction: 'Declare any Property, Vehicle, or Other Assets (or select No Assets).',
+        fields: [],
+      },
+      {
+        title: 'Tab 5: Other Disclosure for Reliefs (Claim Allowances)',
+        instruction: 'Toggle Yes/No for Life Assurance, NHIS, NPS, NHF, Interest on Owner Occupied Accommodation, and Voluntary Pension. For each "Yes", paste your saved details and upload the required supporting documents.',
+        fields: [],
+      },
+      {
+        title: 'Submit Return, Pay LIRS Bill Reference & Save Receipt',
+        instruction: 'Submit your return on etax.lirs.net, download the filing acknowledgement, generate your LIRS Bill Reference / RRR if tax is due, pay via bank/card, and save your receipt in RovaFlow for your 3-Year TCC.',
+        fields: [],
+      },
+    ];
+  }
+
+  // FCT Abuja (FCT-IRS)
+  if (s.includes('abuja') || s.includes('fct')) {
+    return [
+      {
+        title: `Open ${entry.portalName} (${entry.portalUrl})`,
+        instruction: `Go to ${entry.portalUrl} and log in to the FCT-IRS Self-Service Portal using your ${entry.taxIdName}.`,
+        fields: ['tin', 'businessName'],
+      },
+      {
+        title: 'Select Individual Annual Tax Return (Form A)',
+        instruction: 'Navigate to "Returns" -> "File Annual Return (Individual / Direct Assessment)" and choose the assessment year.',
+        fields: [],
+      },
+      {
+        title: 'Declare All Annual Income Sources',
+        instruction: 'Enter your Gross Annual Income (Salary, Trade/Business Income, Allowances, Dividends, Rent, and Other Income) from your saved fields above.',
+        fields: [],
+      },
+      {
+        title: 'Enter Statutory Reliefs & Upload Supporting Documents',
+        instruction: 'Claim eligible reliefs (Pension/NPS, NHF, NHIS, Life Assurance) and upload your payslips, financial statements/accounts, and relief certificates.',
+        fields: [],
+      },
+      {
+        title: 'Submit Assessment & Generate Remita RRR',
+        instruction: 'Review your FCT-IRS self-assessment computation, submit the return, and generate your official FCT-IRS Remita RRR if tax is payable.',
+        fields: [],
+      },
+      {
+        title: 'Pay via Remita & Download FCT-IRS Receipt',
+        instruction: 'Complete payment through Remita/bank, download your FCT-IRS Payment Receipt & Filing Acknowledgement, and save it in RovaFlow for your TCC.',
+        fields: [],
+      },
+    ];
+  }
+
+  // Ogun State (OGIRS - OGeTax)
+  if (s === 'ogun') {
+    return [
+      {
+        title: `Open ${entry.portalName} (${entry.portalUrl})`,
+        instruction: `Open ${entry.portalUrl} (OGeTax) and sign in with your ${entry.taxIdName}.`,
+        fields: ['tin', 'businessName'],
+      },
+      {
+        title: 'Select Personal Income Tax / Direct Assessment',
+        instruction: 'On OGeTax, open "Tax Filing" -> "Personal Income Tax (PIT) / Direct Assessment" and select the tax year.',
+        fields: [],
+      },
+      {
+        title: 'Enter Income & Allowable Reliefs',
+        instruction: 'Paste your saved annual income figures (Salary, Trade Income, Rent, Other Income) and enter eligible reliefs (Pension, NHF, NHIS, Life Assurance).',
+        fields: [],
+      },
+      {
+        title: 'Upload Accounts / Relief Evidence & Submit',
+        instruction: 'Attach your supporting documents (financial statements or payslips and relief proof) and submit your OGeTax return.',
+        fields: [],
+      },
+      {
+        title: 'Generate OGeTax Assessment Notice & Pay',
+        instruction: 'Generate your OGIRS Assessment / Payment Reference, pay via OGeTax / PayDirect / Remita, and save your receipt in RovaFlow.',
+        fields: [],
+      },
+    ];
+  }
+
+  // Rivers State (RIRS - RIVTAMIS)
+  if (s === 'rivers') {
+    return [
+      {
+        title: `Open ${entry.portalName} (${entry.portalUrl})`,
+        instruction: `Open ${entry.portalUrl} (RIVTAMIS) and log in using your ${entry.taxIdName}.`,
+        fields: ['tin', 'businessName'],
+      },
+      {
+        title: 'Select Annual PIT / Direct Assessment on RIVTAMIS',
+        instruction: 'Go to "Returns" -> "Individual Annual Return / Direct Assessment" and select the assessment year.',
+        fields: [],
+      },
+      {
+        title: 'Complete Income & Relief Schedules',
+        instruction: 'Copy and paste your saved income figures and statutory reliefs (Pension, NHF, NHIS, Life Assurance) into RIVTAMIS.',
+        fields: [],
+      },
+      {
+        title: 'Attach Supporting Documents & Submit',
+        instruction: 'Upload your income statement / accounts and relief documents, review your computation, and submit.',
+        fields: [],
+      },
+      {
+        title: 'Generate RIVTAMIS Bill & Complete Payment',
+        instruction: 'Generate your Rivers IRS Assessment Bill / payment reference, pay via approved bank/online channel, and save the receipt in RovaFlow.',
+        fields: [],
+      },
+    ];
+  }
+
+  // Tailored steps for every other Nigerian State IRS portal using its exact directory metadata
+  return [
+    {
+      title: `Open ${entry.portalName} (${entry.portalUrl})`,
+      instruction: `Open ${entry.portalUrl} for ${entry.authorityName} and log in with your ${entry.taxIdName}.`,
+      fields: ['tin', 'businessName'],
+    },
+    {
+      title: `Select Individual Annual PIT / Direct Assessment on ${entry.authorityCode}`,
+      instruction: `From your ${entry.authorityCode} dashboard, select "Personal Income Tax (PIT)" or "Individual Self-Assessment / Direct Assessment" and pick the tax year.`,
+      fields: [],
+    },
+    {
+      title: 'Enter Personal & Annual Income Details',
+      instruction: `Copy and paste your saved income figures (Salary, Trade/Business Income, Commission, Rent, Dividends, Other Income) from your saved fields above into ${entry.portalName}.`,
+      fields: [],
+    },
+    {
+      title: 'Enter Allowable Reliefs & Upload Supporting Documents',
+      instruction: `Declare your eligible reliefs (Pension/NPS, NHF, NHIS, Life Assurance) and upload your supporting documents (accounts/financial statements, payslips, and relief evidence).`,
+      fields: [],
+    },
+    {
+      title: `Submit Return & Generate ${entry.authorityCode} Payment Reference`,
+      instruction: `Review your ${entry.authorityCode} self-assessment, submit the return, download the filing acknowledgement, and generate your official ${entry.authorityCode} payment reference / RRR if tax is due.`,
+      fields: [],
+    },
+    {
+      title: `Pay via Approved Channel & Save ${entry.authorityCode} Receipt`,
+      instruction: `Pay through the approved ${entry.authorityCode} payment channel, confirm payment is credited, and upload your receipt in RovaFlow (or visit the ${entry.authorityCode} office in ${entry.capitalCity} if in-person verification is needed for TCC).`,
+      fields: [],
+    },
+  ];
+}
+
 export default function TaxFilingPortalTab({
   isDark,
   businessName,
@@ -484,6 +666,7 @@ export default function TaxFilingPortalTab({
       secondaryLinks: stateEntry.secondaryUrl
         ? [{ label: 'Alternate State Portal', url: stateEntry.secondaryUrl }]
         : undefined,
+      steps: buildStatePitSteps(stateEntry),
     };
   }, [basePortal, stateEntry]);
 
