@@ -976,6 +976,10 @@ export default function TaxPage() {
           setForm((prev) => ({ ...prev, tax_type: taxType === 'CAC' || taxType === 'PAYE' ? 'PIT' : taxType }));
           setShowModal(true);
         }}
+        onOpenBankReconciliation={() => {
+          setExpandedWorkflowCategory(null);
+          navigate('/app/banking');
+        }}
       />
 
       {/* ── Section 1: Tax Summary Overview ─────────── */}
