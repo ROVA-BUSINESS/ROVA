@@ -457,8 +457,11 @@ export default function TaxGuidedWorkflowsSection({
       {/* STAGE 2: Tailored Document Checklist (Step-by-Step) */}
       {pitStage === 2 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-            Based on what you selected, here is what to have ready before entering your figures:
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+            <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 48, height: 48, objectFit: 'contain', flexShrink: 0 }} />
+            <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+              <strong style={{ color: 'var(--text-primary)' }}>Let&apos;s gather your documents!</strong> Based on what you selected, here is everything to have ready before entering your figures.
+            </div>
           </div>
 
           {needsBusinessFs && (
@@ -551,6 +554,12 @@ export default function TaxGuidedWorkflowsSection({
       {/* STAGE 3: Exact 5 Portal Tabs */}
       {pitStage === 3 && (
       <>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+        <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 44, height: 44, objectFit: 'contain', flexShrink: 0 }} />
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+          <strong style={{ color: 'var(--text-primary)' }}>Fill each tab once</strong> - everything saves automatically so you can 1-click Copy &amp; Paste straight into the {pitStateInfo.authorityCode} portal! Hover any <strong>?</strong> if you&apos;re unsure.
+        </div>
+      </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: '1px solid var(--bg-border)', paddingBottom: 10 }}>
         {PIT_TABS.map((tab) => {
           const active = pitTab === tab.id;
