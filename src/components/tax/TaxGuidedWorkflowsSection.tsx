@@ -178,6 +178,8 @@ export default function TaxGuidedWorkflowsSection({
 }: TaxGuidedWorkflowsSectionProps) {
   const cfg = getActiveTaxYearConfig(workflowState.taxYear);
   const [editing, setEditing] = useState<Partial<Record<TaxWorkflowCategory, boolean>>>({});
+  const [pitStage, setPitStage] = useState<1 | 2 | 3>(1);
+  const [showTinGuide, setShowTinGuide] = useState(false);
   const [pitTab, setPitTab] = useState<'income' | 'accommodation' | 'staff' | 'assets' | 'reliefs'>('income');
   const [uploadedFsName, setUploadedFsName] = useState<string>('');
 
@@ -220,36 +222,286 @@ export default function TaxGuidedWorkflowsSection({
 
   const pitTabIdx = PIT_TABS.findIndex((t) => t.id === pitTab);
 
+  const pitCategories = pit.earnerCategories || [];
+  const needsBusinessFs =
+    pitCategories.length === 0 ||
+    pitCategories.includes('business_owner') ||
+    pitCategories.includes('hustler_freelancer') ||
+    pitCategories.includes('partnership');
+  const needsPayslips = pitCategories.includes('salaried') || pitCategories.includes('ltd_founder');
+  const needsPassiveDocs = pitCategories.includes('passive_investor');
+
   const pitBody = isEditingOrIncomplete('pit') ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
-      {/* State & Payer ID Header */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
-        <div>
-          <label style={labelStyle}>State IRS</label>
-          <select
-            value={pit.state}
-            onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, state: e.target.value } }))}
-            style={inputStyle}
-          >
-            {ALL_STATE_TAX_DIRECTORY.map((st) => (
-              <option key={st.stateName} value={st.stateName}>
-                {st.stateName} ({st.authorityCode})
-              </option>
-            ))}
-          </select>
-        </div>
-        <div>
-          <label style={labelStyle}>Payer ID / TIN (Saved for Portal Login)</label>
-          <input
-            value={pit.payerId}
-            onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, payerId: e.target.value } }))}
-            placeholder="e.g. N-1234567"
-            style={inputStyle}
-          />
-        </div>
+      {/* 3-Stage Stepper */}
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: '1px solid var(--bg-border)', paddingBottom: 10 }}>
+        {(
+          [
+            { id: 1 as const, label: 'Stage 1: Profile, State & TIN' },
+            { id: 2 as const, label: 'Stage 2: Get Documents Ready' },
+            { id: 3 as const, label: 'Stage 3: Fill 5 Portal Tabs' },
+          ] as const
+        ).map((st) => {
+          const active = pitStage === st.id;
+          return (
+            <button
+              key={st.id}
+              type="button"
+              onClick={() => setPitStage(st.id)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: 8,
+                border: `1.5px solid ${active ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                background: active ? 'var(--accent-primary)' : 'var(--bg-elevated)',
+                color: active ? '#ffffff' : 'var(--text-secondary)',
+                fontSize: 11.5,
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              {st.label}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Exact 5 Portal Tabs */}
+      {/* STAGE 1: Profile, State & TIN */}
+      {pitStage === 1 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
+            <div>
+              <label style={labelStyle}>State of Residence (State IRS)</label>
+              <select
+                value={pit.state}
+                onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, state: e.target.value } }))}
+                style={inputStyle}
+              >
+                {ALL_STATE_TAX_DIRECTORY.map((st) => (
+                  <option key={st.stateName} value={st.stateName}>
+                    {st.stateName} ({st.authorityCode})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 4 }}>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>Payer ID / JTB TIN</label>
+                <button
+                  type="button"
+                  onClick={() => setShowTinGuide((v) => !v)}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--accent-light)',
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  {showTinGuide ? 'Hide TIN Guide' : 'No TIN yet? Get it here'}
+                </button>
+              </div>
+              <input
+                value={pit.payerId}
+                onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, payerId: e.target.value } }))}
+                placeholder="e.g. N-1234567 or 10-digit JTB TIN"
+                style={inputStyle}
+              />
+            </div>
+          </div>
+
+          {showTinGuide && (
+            <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+              <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: 6 }}>
+                How to Generate Your Free TIN / {pitStateInfo.authorityCode} Payer ID (2 mins):
+              </strong>
+              <ol style={{ margin: '0 0 10px 18px', padding: 0 }}>
+                <li>For a nationwide <strong>JTB TIN</strong>, open <strong>tin.jtb.gov.ng</strong>, choose <em>Individual Registration</em>, and verify with your <strong>NIN or BVN</strong>.</li>
+                <li>For your <strong>{pitStateInfo.stateName} ({pitStateInfo.authorityCode}) Payer ID</strong>, open <strong>{pitStateInfo.portalUrl}</strong> and click <em>Register / Create Individual Payer ID</em> using your NIN/BVN.</li>
+                <li>Copy your new TIN / Payer ID and paste it into the box above so RovaFlow saves it for portal login.</li>
+              </ol>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <a
+                  href="https://tin.jtb.gov.ng"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ padding: '6px 11px', borderRadius: 8, background: 'var(--accent-primary)', color: '#ffffff', fontSize: 11.5, fontWeight: 700, textDecoration: 'none' }}
+                >
+                  Open JTB TIN Portal ↗
+                </a>
+                <a
+                  href={pitStateInfo.portalUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ padding: '6px 11px', borderRadius: 8, background: 'var(--bg-base)', border: '1px solid var(--bg-border)', color: 'var(--text-primary)', fontSize: 11.5, fontWeight: 700, textDecoration: 'none' }}
+                >
+                  Open {pitStateInfo.authorityCode} Portal ↗
+                </a>
+              </div>
+            </div>
+          )}
+
+          <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+            <label style={{ ...labelStyle, marginBottom: 6 }}>
+              Who are you filing as? (Select all that apply)
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {(
+                [
+                  { id: 'salaried', label: '9-to-5 Salaried' },
+                  { id: 'business_owner', label: 'Business Owner (BN / Unregistered)' },
+                  { id: 'hustler_freelancer', label: 'Side Hustler / Freelancer / Creator' },
+                  { id: 'partnership', label: 'Partnership (Non-LTD)' },
+                  { id: 'ltd_founder', label: 'LTD Founder (Salary / Dividends)' },
+                  { id: 'passive_investor', label: 'Passive / Rent / Investments' },
+                ] as const
+              ).map((cat) => {
+                const selected = pitCategories.includes(cat.id);
+                return (
+                  <label
+                    key={cat.id}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                      background: selected ? 'rgba(102, 45, 145, 0.14)' : 'var(--bg-base)',
+                      color: 'var(--text-primary)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() =>
+                        onUpdateState((s) => {
+                          const prev = s.pit.earnerCategories || [];
+                          const next = prev.includes(cat.id)
+                            ? prev.filter((x) => x !== cat.id)
+                            : [...prev, cat.id];
+                          return { ...s, pit: { ...s.pit, earnerCategories: next } };
+                        })
+                      }
+                      style={{ accentColor: 'var(--accent-primary)', width: 14, height: 14, cursor: 'pointer' }}
+                    />
+                    <span>{cat.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', paddingTop: 8, borderTop: '1px solid var(--bg-border)' }}>
+            <Button variant="primary" size="sm" onClick={() => setPitStage(2)}>
+              Next: Get Your Documents Ready
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* STAGE 2: Tailored Document Checklist (Step-by-Step) */}
+      {pitStage === 2 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+            Based on what you selected, here is what to have ready before entering your figures:
+          </div>
+
+          {needsBusinessFs && (
+            <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                1. Financial Statement / Statement of Accounts &amp; Bank Statements
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                Export a 12-month PDF statement (Jan 1 - Dec 31) from your bank app (GTBank, Zenith, Access, Kuda, Moniepoint, OPay), then generate your Financial Statement via Bank Reconciliation or upload your own.
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {onOpenBankReconciliation && (
+                  <Button variant="secondary" size="sm" icon={<FileSpreadsheet size={13} />} onClick={onOpenBankReconciliation}>
+                    Create via Bank Reconciliation
+                  </Button>
+                )}
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--bg-border)',
+                    background: 'var(--bg-base)',
+                    color: 'var(--text-primary)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Upload size={13} />
+                  <span>{uploadedFsName ? `Attached: ${uploadedFsName}` : 'Upload Own Financial Statement'}</span>
+                  <input
+                    type="file"
+                    accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) setUploadedFsName(file.name);
+                    }}
+                  />
+                </label>
+              </div>
+            </div>
+          )}
+
+          {needsPayslips && (
+            <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                Annual Payslips &amp; Employer PAYE Deduction Card
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+                Request your Annual Payslip Summary and Employer PAYE Tax Deduction Card from HR/Payroll (or download from your payroll portal) to prove PAYE already deducted.
+              </div>
+            </div>
+          )}
+
+          {needsPassiveDocs && (
+            <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                Rent, Dividend &amp; Asset Disposal Records
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+                Gather your tenancy agreement / rent receipts, dividend vouchers (Final WHT), or asset purchase &amp; sale agreements if you sold property, shares, or crypto.
+              </div>
+            </div>
+          )}
+
+          <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+            <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+              Optional Relief Evidence (If Claiming Allowances)
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
+              Download your Annual RSA Statement from your PFA app (Stanbic IBTC, ARM, Leadway, etc.), NHIS/NHF policy document, or Life Assurance policy &amp; premium receipt.
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, paddingTop: 8, borderTop: '1px solid var(--bg-border)' }}>
+            <Button variant="secondary" size="sm" icon={<ArrowLeft size={13} />} onClick={() => setPitStage(1)}>
+              Back
+            </Button>
+            <Button variant="primary" size="sm" onClick={() => setPitStage(3)}>
+              Next: Fill 5 Portal Tabs
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* STAGE 3: Exact 5 Portal Tabs */}
+      {pitStage === 3 && (
+      <>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: '1px solid var(--bg-border)', paddingBottom: 10 }}>
         {PIT_TABS.map((tab) => {
           const active = pitTab === tab.id;
@@ -845,10 +1097,9 @@ export default function TaxGuidedWorkflowsSection({
           variant="secondary"
           size="sm"
           icon={<ArrowLeft size={13} />}
-          disabled={pitTabIdx === 0}
-          onClick={() => pitTabIdx > 0 && setPitTab(PIT_TABS[pitTabIdx - 1].id)}
+          onClick={() => (pitTabIdx > 0 ? setPitTab(PIT_TABS[pitTabIdx - 1].id) : setPitStage(2))}
         >
-          Previous Tab
+          {pitTabIdx > 0 ? 'Previous Tab' : 'Back to Documents'}
         </Button>
         <div style={{ display: 'flex', gap: 8 }}>
           {pitTabIdx < PIT_TABS.length - 1 ? (
@@ -877,6 +1128,8 @@ export default function TaxGuidedWorkflowsSection({
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   ) : (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 14 }}>
