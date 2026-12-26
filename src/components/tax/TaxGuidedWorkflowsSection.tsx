@@ -182,6 +182,7 @@ export default function TaxGuidedWorkflowsSection({
   const [showTinGuide, setShowTinGuide] = useState(false);
   const [pitTab, setPitTab] = useState<'income' | 'accommodation' | 'staff' | 'assets' | 'reliefs'>('income');
   const [uploadedFsName, setUploadedFsName] = useState<string>('');
+  const [hoveredTip, setHoveredTip] = useState<string | null>(null);
 
   const isEditingOrIncomplete = (cat: TaxWorkflowCategory) =>
     Boolean(editing[cat]) || !workflowState[cat].completed;
@@ -529,80 +530,74 @@ export default function TaxGuidedWorkflowsSection({
 
       {/* Tab 1: Statement of Income (Gross Annual Income) */}
       {pitTab === 'income' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
-            <label style={{ ...labelStyle, marginBottom: 6 }}>
-              What best describes you? (Select all that apply)
-            </label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {(
-                [
-                  { id: 'salaried', label: '9-to-5 Salaried' },
-                  { id: 'business_owner', label: 'Business Owner (BN / Unregistered)' },
-                  { id: 'hustler_freelancer', label: 'Side Hustler / Freelancer / Creator' },
-                  { id: 'ltd_founder', label: 'LTD Founder (Salary / Dividends)' },
-                  { id: 'passive_investor', label: 'Passive / Rent / Investments' },
-                ] as const
-              ).map((cat) => {
-                const selected = (pit.earnerCategories || []).includes(cat.id);
-                return (
-                  <label
-                    key={cat.id}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 7,
-                      padding: '6px 10px',
-                      borderRadius: 8,
-                      border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
-                      background: selected ? 'rgba(102, 45, 145, 0.14)' : 'var(--bg-base)',
-                      color: 'var(--text-primary)',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      userSelect: 'none',
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={selected}
-                      onChange={() =>
-                        onUpdateState((s) => {
-                          const prev = s.pit.earnerCategories || [];
-                          const next = prev.includes(cat.id)
-                            ? prev.filter((x) => x !== cat.id)
-                            : [...prev, cat.id];
-                          return { ...s, pit: { ...s.pit, earnerCategories: next } };
-                        })
-                      }
-                      style={{ accentColor: 'var(--accent-primary)', width: 14, height: 14, cursor: 'pointer' }}
-                    />
-                    <span>{cat.label}</span>
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
           {(
             [
-              { key: 'salary', label: 'Salary (₦)' },
-              { key: 'commission', label: 'Commission (₦)' },
-              { key: 'tradeIncome', label: 'Trade Income (₦)', placeholder: String(Math.round(metrics.turnover)) },
-              { key: 'allowance', label: 'Allowance (₦)' },
-              { key: 'pension', label: 'Pension (₦)' },
-              { key: 'annuity', label: 'Annuity (₦)' },
-              { key: 'gratuities', label: 'Gratuities (₦)' },
-              { key: 'foreignIncome', label: 'Foreign Income (₦)' },
-              { key: 'dividend', label: 'Dividend (₦)' },
-              { key: 'interest', label: 'Interest (₦)' },
-              { key: 'rentIncome', label: 'Rent Income (₦)' },
-              { key: 'otherIncome', label: 'Other Income(s) (₦)' },
+              { key: 'salary', label: 'Salary (₦)', tip: 'Total gross annual basic salary from 9-to-5 employment or director salary.' },
+              { key: 'commission', label: 'Commission (₦)', tip: 'Sales commissions, referral fees, or agency commissions earned in the year.' },
+              { key: 'tradeIncome', label: 'Trade Income (₦)', placeholder: String(Math.round(metrics.turnover)), tip: 'Total gross income / sales from your own business, trading, freelancing, or side hustle.' },
+              { key: 'allowance', label: 'Allowance (₦)', tip: 'Housing, transport, meal, leave, or other cash allowances paid by your employer.' },
+              { key: 'pension', label: 'Pension (₦)', tip: 'Pension income received during the year (if retired and drawing pension).' },
+              { key: 'annuity', label: 'Annuity (₦)', tip: 'Annual income received from a retirement annuity or insurance annuity plan.' },
+              { key: 'gratuities', label: 'Gratuities (₦)', tip: 'Lump-sum gratuity or end-of-service payout received from an employer.' },
+              { key: 'foreignIncome', label: 'Foreign Income (₦)', tip: 'Income earned from outside Nigeria (USD/GBP/EUR remote work or consulting) converted to Naira.' },
+              { key: 'dividend', label: 'Dividend (₦)', tip: 'Dividends received from shares or company ownership (usually subject to 10% Final WHT).' },
+              { key: 'interest', label: 'Interest (₦)', tip: 'Interest earned from bank savings, fixed deposits, treasury bills, or bonds.' },
+              { key: 'rentIncome', label: 'Rent Income (₦)', tip: 'Rental income received from tenants if you own and rent out property.' },
+              { key: 'otherIncome', label: 'Other Income(s) (₦)', tip: 'Any other taxable income not listed above (e.g., royalties, honoraria, consulting).' },
             ] as const
           ).map((f) => (
-            <div key={f.key}>
-              <label style={labelStyle}>{f.label}</label>
+            <div key={f.key} style={{ position: 'relative' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 5, marginBottom: 4 }}>
+                <label style={{ ...labelStyle, marginBottom: 0 }}>{f.label}</label>
+                <span
+                  role="button"
+                  tabIndex={0}
+                  title={f.tip}
+                  onMouseEnter={() => setHoveredTip(f.key)}
+                  onMouseLeave={() => setHoveredTip((cur) => (cur === f.key ? null : cur))}
+                  onClick={() => setHoveredTip((cur) => (cur === f.key ? null : f.key))}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    width: 15,
+                    height: 15,
+                    borderRadius: '50%',
+                    border: '1px solid var(--bg-border)',
+                    background: hoveredTip === f.key ? 'var(--accent-primary)' : 'var(--bg-elevated)',
+                    color: hoveredTip === f.key ? '#ffffff' : 'var(--text-muted)',
+                    fontSize: 10,
+                    fontWeight: 800,
+                    cursor: 'help',
+                    flexShrink: 0,
+                  }}
+                >
+                  ?
+                </span>
+              </div>
+              {hoveredTip === f.key && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    bottom: 'calc(100% + 4px)',
+                    zIndex: 40,
+                    width: 220,
+                    padding: '7px 10px',
+                    borderRadius: 8,
+                    background: '#18181b',
+                    border: '1px solid var(--accent-border)',
+                    color: '#fafafa',
+                    fontSize: 11,
+                    lineHeight: 1.45,
+                    boxShadow: '0 8px 20px rgba(0,0,0,0.45)',
+                    pointerEvents: 'none',
+                  }}
+                >
+                  {f.tip}
+                </div>
+              )}
               <input
                 type="number"
                 min="0"
@@ -619,7 +614,6 @@ export default function TaxGuidedWorkflowsSection({
               />
             </div>
           ))}
-          </div>
         </div>
       )}
 
