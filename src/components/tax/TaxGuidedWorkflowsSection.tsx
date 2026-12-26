@@ -274,7 +274,62 @@ export default function TaxGuidedWorkflowsSection({
 
       {/* Tab 1: Statement of Income (Gross Annual Income) */}
       {pitTab === 'income' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ padding: '10px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+            <label style={{ ...labelStyle, marginBottom: 6 }}>
+              What best describes you? (Select all that apply)
+            </label>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {(
+                [
+                  { id: 'salaried', label: '9-to-5 Salaried' },
+                  { id: 'business_owner', label: 'Business Owner (BN / Unregistered)' },
+                  { id: 'hustler_freelancer', label: 'Side Hustler / Freelancer / Creator' },
+                  { id: 'ltd_founder', label: 'LTD Founder (Salary / Dividends)' },
+                  { id: 'passive_investor', label: 'Passive / Rent / Investments' },
+                ] as const
+              ).map((cat) => {
+                const selected = (pit.earnerCategories || []).includes(cat.id);
+                return (
+                  <label
+                    key={cat.id}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 7,
+                      padding: '6px 10px',
+                      borderRadius: 8,
+                      border: `1.5px solid ${selected ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                      background: selected ? 'rgba(102, 45, 145, 0.14)' : 'var(--bg-base)',
+                      color: 'var(--text-primary)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      userSelect: 'none',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected}
+                      onChange={() =>
+                        onUpdateState((s) => {
+                          const prev = s.pit.earnerCategories || [];
+                          const next = prev.includes(cat.id)
+                            ? prev.filter((x) => x !== cat.id)
+                            : [...prev, cat.id];
+                          return { ...s, pit: { ...s.pit, earnerCategories: next } };
+                        })
+                      }
+                      style={{ accentColor: 'var(--accent-primary)', width: 14, height: 14, cursor: 'pointer' }}
+                    />
+                    <span>{cat.label}</span>
+                  </label>
+                );
+              })}
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 10 }}>
           {(
             [
               { key: 'salary', label: 'Salary (₦)' },
@@ -309,6 +364,7 @@ export default function TaxGuidedWorkflowsSection({
               />
             </div>
           ))}
+          </div>
         </div>
       )}
 

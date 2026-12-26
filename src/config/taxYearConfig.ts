@@ -228,6 +228,7 @@ export interface PitWorkflowAnswers {
   completed: boolean;
   state: string;
   payerId: string;
+  earnerCategories?: string[];
   // Tab 1: Statement of Income (Gross Annual Income)
   salary: string;
   commission: string;
