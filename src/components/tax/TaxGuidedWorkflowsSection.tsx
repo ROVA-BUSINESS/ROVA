@@ -274,7 +274,7 @@ export default function TaxGuidedWorkflowsSection({
             <img
               src="/rova-mascot.png"
               alt="Rova Guide"
-              style={{ width: 82, height: 82, objectFit: 'contain', flexShrink: 0 }}
+              style={{ width: 115, height: 140, objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 6px 14px rgba(102, 45, 145, 0.35))' }}
             />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
@@ -458,7 +458,7 @@ export default function TaxGuidedWorkflowsSection({
       {pitStage === 2 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
-            <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 74, height: 74, objectFit: 'contain', flexShrink: 0 }} />
+            <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 105, height: 130, objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 6px 14px rgba(102, 45, 145, 0.35))' }} />
             <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               <strong style={{ color: 'var(--text-primary)' }}>Let&apos;s gather your documents!</strong> Based on what you selected, here is everything to have ready before entering your figures.
             </div>
@@ -604,7 +604,7 @@ export default function TaxGuidedWorkflowsSection({
       {pitStage === 3 && (
       <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
-        <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 74, height: 74, objectFit: 'contain', flexShrink: 0 }} />
+        <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 105, height: 130, objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 6px 14px rgba(102, 45, 145, 0.35))' }} />
         <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
           <strong style={{ color: 'var(--text-primary)' }}>Fill each tab once</strong> - everything saves automatically so you can 1-click Copy &amp; Paste straight into the {pitStateInfo.authorityCode} portal! Hover any <strong>?</strong> if you&apos;re unsure.
         </div>

@@ -1199,11 +1199,11 @@ export default function TaxFilingPortalTab({
                     src="/rova-mascot.png"
                     alt="Rova Guide"
                     style={{
-                      width: 88,
-                      height: 88,
+                      width: 125,
+                      height: 155,
                       objectFit: 'contain',
                       flexShrink: 0,
-                      filter: isSpeaking ? 'drop-shadow(0 0 10px rgba(124, 58, 237, 0.7))' : 'none',
+                      filter: isSpeaking ? 'drop-shadow(0 0 14px rgba(124, 58, 237, 0.85))' : 'drop-shadow(0 6px 14px rgba(102, 45, 145, 0.35))',
                       transition: 'filter 0.2s ease',
                     }}
                   />
