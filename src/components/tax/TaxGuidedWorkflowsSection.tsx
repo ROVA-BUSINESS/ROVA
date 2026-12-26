@@ -531,10 +531,59 @@ export default function TaxGuidedWorkflowsSection({
             </div>
           )}
 
-          <div style={{ padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
-            <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
-              Optional Relief Evidence (If Claiming Allowances)
+          <div style={{ position: 'relative', padding: 12, borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                Optional Relief Evidence (If Claiming Allowances)
+              </div>
+              <span
+                role="button"
+                tabIndex={0}
+                title="Optional: Only needed if you paid into Pension (RSA), NHF, NHIS, or Life Assurance and want to reduce your tax bill. If not, simply skip this and leave them on No in Tab 5."
+                onMouseEnter={() => setHoveredTip('optional_relief_stage2')}
+                onMouseLeave={() => setHoveredTip((cur) => (cur === 'optional_relief_stage2' ? null : cur))}
+                onClick={() => setHoveredTip((cur) => (cur === 'optional_relief_stage2' ? null : 'optional_relief_stage2'))}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  width: 16,
+                  height: 16,
+                  borderRadius: '50%',
+                  border: '1px solid var(--bg-border)',
+                  background: hoveredTip === 'optional_relief_stage2' ? 'var(--accent-primary)' : 'var(--bg-base)',
+                  color: hoveredTip === 'optional_relief_stage2' ? '#ffffff' : 'var(--text-muted)',
+                  fontSize: 10.5,
+                  fontWeight: 800,
+                  cursor: 'help',
+                  flexShrink: 0,
+                }}
+              >
+                ?
+              </span>
             </div>
+            {hoveredTip === 'optional_relief_stage2' && (
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 12,
+                  bottom: 'calc(100% + 4px)',
+                  zIndex: 40,
+                  maxWidth: 320,
+                  padding: '8px 11px',
+                  borderRadius: 8,
+                  background: '#18181b',
+                  border: '1px solid var(--accent-border)',
+                  color: '#fafafa',
+                  fontSize: 11.5,
+                  lineHeight: 1.45,
+                  boxShadow: '0 8px 20px rgba(0,0,0,0.45)',
+                  pointerEvents: 'none',
+                }}
+              >
+                Optional: Only needed if you paid into Pension (RSA), NHF, NHIS, or Life Assurance and want to reduce your tax bill. If you didn&apos;t pay into any of these, simply skip this and leave them on No in Tab 5.
+              </div>
+            )}
             <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 3, lineHeight: 1.5 }}>
               Download your Annual RSA Statement from your PFA app (Stanbic IBTC, ARM, Leadway, etc.), NHIS/NHF policy document, or Life Assurance policy &amp; premium receipt.
             </div>
