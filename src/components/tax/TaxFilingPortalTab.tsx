@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -11,6 +11,8 @@ import {
   PanelRightOpen,
   RotateCcw,
   ShieldCheck,
+  Square,
+  Volume2,
 } from 'lucide-react';
 import { formatCurrency } from '../../lib/format';
 import { ALL_STATE_TAX_DIRECTORY, type StateTaxDirectoryEntry } from '../../config/stateTaxDirectory';
@@ -628,6 +630,68 @@ export default function TaxFilingPortalTab({
   const [guideActive, setGuideActive] = useState<boolean>(true);
   const [currentStepIdx, setCurrentStepIdx] = useState<number>(0);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  const stopVoice = () => {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setIsSpeaking(false);
+  };
+
+  useEffect(() => {
+    stopVoice();
+    return () => stopVoice();
+  }, [currentStepIdx, selectedId, selectedState]);
+
+  const playStepVoice = (stepNumber: number, title: string, instruction: string) => {
+    if (isSpeaking) {
+      stopVoice();
+      return;
+    }
+    stopVoice();
+
+    const speakFallback = () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        const utter = new SpeechSynthesisUtterance(`${title}. ${instruction}`);
+        utter.rate = 0.98;
+        utter.onend = () => setIsSpeaking(false);
+        utter.onerror = () => setIsSpeaking(false);
+        setIsSpeaking(true);
+        window.speechSynthesis.speak(utter);
+      }
+    };
+
+    const audioSrc =
+      basePortal.usesStateSelector && stateEntry
+        ? stateEntry.stateName.toLowerCase() === 'lagos'
+          ? `/audio/tax/pit-lagos-step-${stepNumber}.mp3`
+          : `/audio/tax/pit-state-step-${stepNumber}.mp3`
+        : `/audio/tax/${selectedId}-step-${stepNumber}.mp3`;
+
+    try {
+      const audio = new Audio(audioSrc);
+      audioRef.current = audio;
+      audio.onended = () => setIsSpeaking(false);
+      audio.onerror = () => {
+        audioRef.current = null;
+        speakFallback();
+      };
+      setIsSpeaking(true);
+      audio.play().catch(() => {
+        audioRef.current = null;
+        speakFallback();
+      });
+    } catch {
+      speakFallback();
+    }
+  };
 
   useEffect(() => {
     if (initialPortalId) {
@@ -1130,36 +1194,74 @@ export default function TaxFilingPortalTab({
                   border: '1px solid var(--accent-border)',
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                  <span
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                  <img
+                    src="/rova-mascot.png"
+                    alt="Rova Guide"
                     style={{
-                      width: 28,
-                      height: 28,
-                      borderRadius: 999,
-                      background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
-                      color: '#ffffff',
-                      fontSize: 13,
-                      fontWeight: 800,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      width: 58,
+                      height: 58,
+                      objectFit: 'contain',
                       flexShrink: 0,
+                      filter: isSpeaking ? 'drop-shadow(0 0 10px rgba(124, 58, 237, 0.7))' : 'none',
+                      transition: 'filter 0.2s ease',
                     }}
-                  >
-                    {currentStepIdx + 1}
-                  </span>
-                  <h4 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: textPrimary }}>
-                    {activeStep.title}
-                  </h4>
+                  />
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', marginBottom: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <span
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: 999,
+                            background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                            color: '#ffffff',
+                            fontSize: 13,
+                            fontWeight: 800,
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            flexShrink: 0,
+                          }}
+                        >
+                          {currentStepIdx + 1}
+                        </span>
+                        <h4 style={{ margin: 0, fontSize: 16.5, fontWeight: 800, color: textPrimary }}>
+                          {activeStep.title}
+                        </h4>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => playStepVoice(currentStepIdx + 1, activeStep.title, activeStep.instruction)}
+                        style={{
+                          padding: '6px 12px',
+                          borderRadius: 999,
+                          background: isSpeaking ? '#dc2626' : 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
+                          color: '#ffffff',
+                          border: 'none',
+                          fontSize: 12,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          flexShrink: 0,
+                        }}
+                      >
+                        {isSpeaking ? <><Square size={12} /> Stop Voice</> : <><Volume2 size={13} /> Listen</>}
+                      </button>
+                    </div>
+                    <p style={{ margin: 0, fontSize: 14, color: textPrimary, lineHeight: 1.65 }}>
+                      {activeStep.instruction}
+                    </p>
+                    {activeStep.tip && (
+                      <p style={{ margin: '8px 0 0', fontSize: 12, color: textSecondary }}>
+                        Tip: {activeStep.tip}
+                      </p>
+                    )}
+                  </div>
                 </div>
-                <p style={{ margin: 0, fontSize: 14, color: textPrimary, lineHeight: 1.65 }}>
-                  {activeStep.instruction}
-                </p>
-                {activeStep.tip && (
-                  <p style={{ margin: '8px 0 0', fontSize: 12, color: textSecondary }}>
-                    Tip: {activeStep.tip}
-                  </p>
-                )}
               </div>
 
               {/* Copy Section for THIS Step Only */}

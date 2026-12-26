@@ -269,6 +269,54 @@ export default function TaxGuidedWorkflowsSection({
       {/* STAGE 1: Profile, State & TIN */}
       {pitStage === 1 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* Rova Mascot Speech Bubble: Do you have a TIN / State IRS login? */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
+            <img
+              src="/rova-mascot.png"
+              alt="Rova Guide"
+              style={{ width: 54, height: 54, objectFit: 'contain', flexShrink: 0 }}
+            />
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 6 }}>
+                Do you already have a TIN &amp; {pitStateInfo.authorityCode} portal login?
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowTinGuide(false)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 8,
+                    border: `1.5px solid ${!showTinGuide ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                    background: !showTinGuide ? 'var(--accent-primary)' : 'var(--bg-base)',
+                    color: !showTinGuide ? '#ffffff' : 'var(--text-secondary)',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Yes, I have one
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowTinGuide(true)}
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 8,
+                    border: `1.5px solid ${showTinGuide ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                    background: showTinGuide ? 'var(--accent-primary)' : 'var(--bg-base)',
+                    color: showTinGuide ? '#ffffff' : 'var(--text-secondary)',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  No, help me create one
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 10 }}>
             <div>
               <label style={labelStyle}>State of Residence (State IRS)</label>
