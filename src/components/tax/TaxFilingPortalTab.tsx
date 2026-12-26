@@ -1199,8 +1199,8 @@ export default function TaxFilingPortalTab({
                     src="/rova-mascot.png"
                     alt="Rova Guide"
                     style={{
-                      width: 58,
-                      height: 58,
+                      width: 88,
+                      height: 88,
                       objectFit: 'contain',
                       flexShrink: 0,
                       filter: isSpeaking ? 'drop-shadow(0 0 10px rgba(124, 58, 237, 0.7))' : 'none',
