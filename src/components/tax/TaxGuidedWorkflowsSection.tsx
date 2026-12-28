@@ -181,7 +181,6 @@ export default function TaxGuidedWorkflowsSection({
   const [pitStage, setPitStage] = useState<1 | 2 | 3>(1);
   const [showTinGuide, setShowTinGuide] = useState(false);
   const [pitTab, setPitTab] = useState<'income' | 'accommodation' | 'staff' | 'assets' | 'reliefs'>('income');
-  const [uploadedFsName, setUploadedFsName] = useState<string>('');
   const [hoveredTip, setHoveredTip] = useState<string | null>(null);
 
   const isEditingOrIncomplete = (cat: TaxWorkflowCategory) =>
@@ -470,42 +469,15 @@ export default function TaxGuidedWorkflowsSection({
                 1. Financial Statement / Statement of Accounts &amp; Bank Statements
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Export a 12-month PDF statement (Jan 1 - Dec 31) from your bank app (GTBank, Zenith, Access, Kuda, Moniepoint, OPay), then generate your Financial Statement via Bank Reconciliation or upload your own.
+                Export a 12-month PDF statement (Jan 1 - Dec 31) from your bank app (GTBank, Zenith, Access, Kuda, Moniepoint, OPay), then generate your Financial Statement via Bank Reconciliation (or upload your own straight on the state tax portal).
               </div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                {onOpenBankReconciliation && (
+              {onOpenBankReconciliation && (
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                   <Button variant="secondary" size="sm" icon={<FileSpreadsheet size={13} />} onClick={onOpenBankReconciliation}>
                     Create via Bank Reconciliation
                   </Button>
-                )}
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    border: '1px solid var(--bg-border)',
-                    background: 'var(--bg-base)',
-                    color: 'var(--text-primary)',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Upload size={13} />
-                  <span>{uploadedFsName ? `Attached: ${uploadedFsName}` : 'Upload Own Financial Statement'}</span>
-                  <input
-                    type="file"
-                    accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) setUploadedFsName(file.name);
-                    }}
-                  />
-                </label>
-              </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -1267,43 +1239,16 @@ export default function TaxGuidedWorkflowsSection({
             Financial Statement (Business Owners, Freelancers &amp; Partnerships)
           </div>
           <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 2 }}>
-            Need a financial statement / statement of accounts for your filing? Generate one via Bank Reconciliation or attach your own.
+            Need a financial statement / statement of accounts for your filing? Generate one via Bank Reconciliation (or upload your own straight on the state tax portal).
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          {onOpenBankReconciliation && (
+        {onOpenBankReconciliation && (
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
             <Button variant="secondary" size="sm" icon={<FileSpreadsheet size={13} />} onClick={onOpenBankReconciliation}>
               Create via Bank Reconciliation
             </Button>
-          )}
-          <label
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              padding: '6px 12px',
-              borderRadius: 8,
-              border: '1px solid var(--bg-border)',
-              background: 'var(--bg-base)',
-              color: 'var(--text-primary)',
-              fontSize: 12,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
-          >
-            <Upload size={13} />
-            <span>{uploadedFsName ? `Attached: ${uploadedFsName}` : 'Upload Own Financial Statement'}</span>
-            <input
-              type="file"
-              accept=".pdf,.xlsx,.xls,.csv,.doc,.docx,.png,.jpg,.jpeg"
-              style={{ display: 'none' }}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) setUploadedFsName(file.name);
-              }}
-            />
-          </label>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Primary Action Bar */}
