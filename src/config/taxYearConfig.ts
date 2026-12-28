@@ -229,6 +229,11 @@ export interface PitWorkflowAnswers {
   state: string;
   payerId: string;
   earnerCategories?: string[];
+  // Optional Uploaded Financial Statement Extracted Figures
+  fsFileName?: string;
+  fsRevenue?: string;
+  fsExpenses?: string;
+  fsNetProfit?: string;
   // Tab 1: Statement of Income (Gross Annual Income)
   salary: string;
   commission: string;

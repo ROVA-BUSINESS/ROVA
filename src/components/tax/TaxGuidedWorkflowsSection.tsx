@@ -182,6 +182,57 @@ export default function TaxGuidedWorkflowsSection({
   const [showTinGuide, setShowTinGuide] = useState(false);
   const [pitTab, setPitTab] = useState<'income' | 'accommodation' | 'staff' | 'assets' | 'reliefs'>('income');
   const [hoveredTip, setHoveredTip] = useState<string | null>(null);
+  const [extractingFs, setExtractingFs] = useState(false);
+
+  const handleUploadFinancialStatement = async (file: File) => {
+    setExtractingFs(true);
+    try {
+      const text = await file.text();
+      const findAmount = (patterns: RegExp[]): string => {
+        for (const re of patterns) {
+          const m = text.match(re);
+          if (m && m[1]) {
+            const cleaned = m[1].replace(/[₦,\s]/g, '');
+            const num = Number(cleaned);
+            if (!Number.isNaN(num) && num > 0) return String(Math.round(num));
+          }
+        }
+        return '';
+      };
+
+      const rev = findAmount([
+        /(?:total\s+revenue|gross\s+revenue|annual\s+turnover|turnover|total\s+sales|gross\s+income)[^\d\n]{0,25}([₦]?[\d,]+(?:\.\d{1,2})?)/i,
+      ]);
+      const exp = findAmount([
+        /(?:total\s+expenses|operating\s+expenses|total\s+operating\s+expenses|allowable\s+expenses)[^\d\n]{0,25}([₦]?[\d,]+(?:\.\d{1,2})?)/i,
+      ]);
+      const prof = findAmount([
+        /(?:net\s+profit|profit\s+before\s+tax|profit\s+for\s+the\s+year|net\s+income|assessable\s+profit)[^\d\n]{0,25}([₦]?[\d,]+(?:\.\d{1,2})?)/i,
+      ]);
+
+      const computedProfit =
+        prof || (rev && exp ? String(Math.max(0, Number(rev) - Number(exp))) : '');
+
+      onUpdateState((s) => ({
+        ...s,
+        pit: {
+          ...s.pit,
+          fsFileName: file.name,
+          fsRevenue: rev || s.pit.fsRevenue || '',
+          fsExpenses: exp || s.pit.fsExpenses || '',
+          fsNetProfit: computedProfit || s.pit.fsNetProfit || '',
+          tradeIncome: rev || s.pit.tradeIncome,
+        },
+      }));
+    } catch {
+      onUpdateState((s) => ({
+        ...s,
+        pit: { ...s.pit, fsFileName: file.name },
+      }));
+    } finally {
+      setExtractingFs(false);
+    }
+  };
 
   const isEditingOrIncomplete = (cat: TaxWorkflowCategory) =>
     Boolean(editing[cat]) || !workflowState[cat].completed;
@@ -469,13 +520,88 @@ export default function TaxGuidedWorkflowsSection({
                 1. Financial Statement / Statement of Accounts &amp; Bank Statements
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                Export a 12-month PDF statement (Jan 1 - Dec 31) from your bank app (GTBank, Zenith, Access, Kuda, Moniepoint, OPay), then generate your Financial Statement via Bank Reconciliation (or upload your own straight on the state tax portal).
+                Export a 12-month PDF statement (Jan 1 - Dec 31) from your bank app (GTBank, Zenith, Access, Kuda, Moniepoint, OPay), then generate your Financial Statement via Bank Reconciliation or upload your statement to auto-extract Revenue &amp; Profit for Copy &amp; Paste.
               </div>
-              {onOpenBankReconciliation && (
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                {onOpenBankReconciliation && (
                   <Button variant="secondary" size="sm" icon={<FileSpreadsheet size={13} />} onClick={onOpenBankReconciliation}>
                     Create via Bank Reconciliation
                   </Button>
+                )}
+                <label
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                    padding: '6px 12px',
+                    borderRadius: 8,
+                    border: '1px solid var(--accent-border)',
+                    background: 'var(--bg-base)',
+                    color: 'var(--text-primary)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Upload size={13} />
+                  <span>
+                    {extractingFs
+                      ? 'Extracting figures...'
+                      : pit.fsFileName
+                      ? `Uploaded: ${pit.fsFileName} (Replace)`
+                      : 'Upload Financial Statement (Extract Figures)'}
+                  </span>
+                  <input
+                    type="file"
+                    accept=".pdf,.csv,.txt,.xlsx,.xls,.png,.jpg,.jpeg"
+                    style={{ display: 'none' }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleUploadFinancialStatement(file);
+                    }}
+                  />
+                </label>
+              </div>
+              {pit.fsFileName && (
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, paddingTop: 6, borderTop: '1px solid var(--bg-border)' }}>
+                  <div>
+                    <label style={labelStyle}>Extracted Revenue (₦)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pit.fsRevenue || ''}
+                      onChange={(e) =>
+                        onUpdateState((s) => ({
+                          ...s,
+                          pit: { ...s.pit, fsRevenue: e.target.value, tradeIncome: e.target.value || s.pit.tradeIncome },
+                        }))
+                      }
+                      placeholder="Confirm revenue"
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Extracted Expenses (₦)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pit.fsExpenses || ''}
+                      onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, fsExpenses: e.target.value } }))}
+                      placeholder="Confirm expenses"
+                      style={inputStyle}
+                    />
+                  </div>
+                  <div>
+                    <label style={labelStyle}>Extracted Net Profit (₦)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={pit.fsNetProfit || ''}
+                      onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, fsNetProfit: e.target.value } }))}
+                      placeholder="Confirm net profit"
+                      style={inputStyle}
+                    />
+                  </div>
                 </div>
               )}
             </div>

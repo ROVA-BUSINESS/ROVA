@@ -854,6 +854,15 @@ export default function TaxPage() {
               ...(Number(workflowState.pit.tradeIncome) > 0
                 ? [{ key: 'tradeIncome', label: 'Trade Income', display: formatCurrency(Number(workflowState.pit.tradeIncome)), raw: workflowState.pit.tradeIncome }]
                 : []),
+              ...(Number(workflowState.pit.fsRevenue) > 0
+                ? [{ key: 'fsRevenue', label: 'Financial Statement Revenue', display: formatCurrency(Number(workflowState.pit.fsRevenue)), raw: workflowState.pit.fsRevenue || '' }]
+                : []),
+              ...(Number(workflowState.pit.fsExpenses) > 0
+                ? [{ key: 'fsExpenses', label: 'Financial Statement Expenses', display: formatCurrency(Number(workflowState.pit.fsExpenses)), raw: workflowState.pit.fsExpenses || '' }]
+                : []),
+              ...(Number(workflowState.pit.fsNetProfit) > 0
+                ? [{ key: 'fsNetProfit', label: 'Financial Statement Net Profit', display: formatCurrency(Number(workflowState.pit.fsNetProfit)), raw: workflowState.pit.fsNetProfit || '' }]
+                : []),
               ...(Number(workflowState.pit.allowance) > 0
                 ? [{ key: 'allowance', label: 'Allowance', display: formatCurrency(Number(workflowState.pit.allowance)), raw: workflowState.pit.allowance }]
                 : []),
