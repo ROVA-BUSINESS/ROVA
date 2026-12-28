@@ -461,8 +461,23 @@ function buildStatePitSteps(entry: StateTaxDirectoryEntry): GuidedStep[] {
         fields: [],
       },
       {
-        title: 'Submit Return, Pay LIRS Bill Reference & Save Receipt',
-        instruction: 'Submit your return on etax.lirs.net, download the filing acknowledgement, generate your LIRS Bill Reference / RRR if tax is due, pay via bank/card, and save your receipt in RovaFlow for your 3-Year TCC.',
+        title: 'Submit Your Return & Download Filing Acknowledgement',
+        instruction: 'Review all 5 tabs carefully, tick the declaration box, click Submit on etax.lirs.net, and download your official Filing Acknowledgement immediately.',
+        fields: [],
+      },
+      {
+        title: 'Generate Your LIRS Bill Reference / RRR (If Tax Is Due)',
+        instruction: 'If any tax is payable after your reliefs, click Generate Bill Reference / RRR on the LIRS portal and note the exact amount and reference number.',
+        fields: [],
+      },
+      {
+        title: 'Pay via Bank Transfer, Card, or Bank Branch',
+        instruction: 'Complete payment using your LIRS Bill Reference / RRR through your bank app, debit card (WebPAY / Remita), or any commercial bank branch, then download your payment receipt.',
+        fields: [],
+      },
+      {
+        title: 'Save Your Receipt in RovaFlow for Your 3-Year TCC',
+        instruction: 'Return to RovaFlow, click Upload Receipt & Mark Filed, and save your LIRS Payment Receipt & Filing Acknowledgement so your 3-Year Tax Clearance Certificate (TCC) is always ready.',
         fields: [],
       },
     ];
