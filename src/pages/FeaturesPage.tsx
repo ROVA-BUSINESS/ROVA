@@ -412,11 +412,8 @@ export default function FeaturesPage() {
           }}
         >
           <span>
-            Need someone to run your tax filings for you? See{' '}
-            <Link to="/pricing" style={{ color: '#6d28d9', fontWeight: 700, textDecoration: 'underline' }}>
-              Managed Tax Filing
-            </Link>{' '}
-            — expert Nigerian tax filing on top of RovaFlow.
+            Need someone to run your tax filings for you?{' '}
+            <strong style={{ color: '#6d28d9' }}>Managed Tax Filing (Coming Soon)</strong> - expert Nigerian tax filing on top of RovaFlow.
           </span>
           <Link to="/reliability" style={{ fontSize: 13.5, fontWeight: 600, color: '#111827', textDecoration: 'none' }}>
             Read RovaFlow Reliability →
@@ -427,13 +424,13 @@ export default function FeaturesPage() {
         <div className="fp-addon-banner">
           <div style={{ maxWidth: 640 }}>
             <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6d28d9', marginBottom: 6 }}>
-              Optional Add-On · Available on Any Plan
+              Optional Add-On · Coming Soon
             </div>
             <h2 className="fp-serif" style={{ fontSize: 24, margin: '0 0 8px', color: '#111827' }}>
-              Managed Nigerian Tax Filing &amp; PIT Statement Hub
+              Managed Nigerian Tax Filing &amp; PIT Statement Hub (Coming Soon)
             </h2>
             <p style={{ fontSize: 14, color: '#6b7280', margin: 0, lineHeight: 1.6 }}>
-              Prepare and submit FIRS / NRS &amp; State IRS returns directly from your live RovaFlow ledger—including Personal Income Tax Mode with an isolated PIT Statement Ledger.
+              Guided &amp; managed FIRS / NRS &amp; State IRS tax filing directly from your RovaFlow ledger is launching soon.
             </p>
           </div>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

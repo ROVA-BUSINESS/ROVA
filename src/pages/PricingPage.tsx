@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Minus, ArrowRight } from 'lucide-react';
+import { Check, Minus } from 'lucide-react';
 import { ROVA_PLAN_FEATURE_SECTIONS as COMPARISON_SECTIONS } from '../data/planFeatureMatrix';
 
 type BillingMode = 'monthly' | 'daily';
@@ -483,21 +483,22 @@ export default function PricingPage() {
           </div>
         </div>
 
-        {/* Optional Managed Tax Filing Add-On */}
+        {/* Optional Managed Tax Filing Add-On (Coming Soon) */}
         <div className="tp-addon-banner">
           <div style={{ maxWidth: 640 }}>
             <div style={{ fontSize: 12, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: '#6d28d9', marginBottom: 6 }}>
-              Optional Add-On · Available on Any Plan
+              Optional Add-On · Coming Soon
             </div>
             <h2 className="tp-serif" style={{ fontSize: 24, margin: '0 0 8px', color: '#111827' }}>
-              Managed Tax Filing — ₦5,000 one-time per filing
+              Managed Tax Filing (Coming Soon)
             </h2>
             <p style={{ fontSize: 14, color: '#6b7280', margin: 0, lineHeight: 1.6 }}>
-              Need help submitting your FIRS / NRS returns? Request our managed tax filing service anytime directly from your Billing page without changing your plan.
+              Guided &amp; managed Nigerian tax filing for PIT, VAT, WHT, PAYE, and CIT with State IRS &amp; NRS is launching soon.
             </p>
           </div>
-          <Link
-            to="/signup"
+          <button
+            type="button"
+            disabled
             style={{
               display: 'inline-flex',
               alignItems: 'center',
@@ -508,12 +509,14 @@ export default function PricingPage() {
               color: '#ffffff',
               fontSize: 14,
               fontWeight: 600,
-              textDecoration: 'none',
+              border: 'none',
+              opacity: 0.65,
+              cursor: 'not-allowed',
               flexShrink: 0,
             }}
           >
-            Start with RovaFlow <ArrowRight size={15} />
-          </Link>
+            Coming Soon
+          </button>
         </div>
 
         {/* FAQ Section */}
