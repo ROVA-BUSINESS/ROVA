@@ -12,6 +12,22 @@ export interface PlanFeatureSection {
 
 export const ROVA_PLAN_FEATURE_SECTIONS: PlanFeatureSection[] = [
   {
+    title: 'Tax and compliance (Coming Soon)',
+    rows: [
+      { label: 'CIT wizard (NTA 2025 small company rules)', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Personal Income Tax (PIT) self-assessment', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'State-by-state tax guides (all 37 states)', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Lagos LIRS monthly PAYE and Form H1 CSV', basic: false, business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Configurable state PAYE template mapper', basic: false, business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Monthly VAT and WHT schedules', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Capital gains and stamp duty calculators', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Presumptive tax and TCC 3-year readiness', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'CAC annual returns prep (BN, RC, IT)', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Compliance filing and payment tracker', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+      { label: 'Managed tax filing service', basic: 'Coming Soon', business: 'Coming Soon', enterprise: 'Coming Soon' },
+    ],
+  },
+  {
     title: 'Seats and usage',
     rows: [
       { label: 'Transactions', basic: 'Unlimited', business: 'Unlimited', enterprise: 'Unlimited' },
@@ -89,22 +105,6 @@ export const ROVA_PLAN_FEATURE_SECTIONS: PlanFeatureSection[] = [
       { label: 'Staff loans and salary advances', basic: false, business: true, enterprise: true },
       { label: 'Bank salary transfer schedules', basic: false, business: true, enterprise: true },
       { label: 'Contractor and external worker tracking', basic: false, business: true, enterprise: true },
-    ],
-  },
-  {
-    title: 'Tax and compliance',
-    rows: [
-      { label: 'CIT wizard (NTA 2025 small company rules)', basic: true, business: true, enterprise: true },
-      { label: 'Personal Income Tax (PIT) self-assessment', basic: true, business: true, enterprise: true },
-      { label: 'State-by-state tax guides (all 37 states)', basic: true, business: true, enterprise: true },
-      { label: 'Lagos LIRS monthly PAYE and Form H1 CSV', basic: false, business: true, enterprise: true },
-      { label: 'Configurable state PAYE template mapper', basic: false, business: true, enterprise: true },
-      { label: 'Monthly VAT and WHT schedules', basic: true, business: true, enterprise: true },
-      { label: 'Capital gains and stamp duty calculators', basic: true, business: true, enterprise: true },
-      { label: 'Presumptive tax and TCC 3-year readiness', basic: true, business: true, enterprise: true },
-      { label: 'CAC annual returns prep (BN, RC, IT)', basic: true, business: true, enterprise: true },
-      { label: 'Compliance filing and payment tracker', basic: true, business: true, enterprise: true },
-      { label: 'Managed tax filing service', basic: 'Optional add-on', business: 'Optional add-on', enterprise: 'Dedicated advisor' },
     ],
   },
   {
