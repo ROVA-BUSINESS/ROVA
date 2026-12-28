@@ -1,4 +1,4 @@
-import { Building2, Sparkles, Info } from 'lucide-react';
+import { Building2, Info } from 'lucide-react';
 import {
   ASSET_CLASS_COA,
   evaluateCapitalisationSuggestion,
@@ -126,7 +126,7 @@ export default function TransactionClassificationPanel({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'flex-start', gap: 7, color: 'var(--text-primary)', lineHeight: 1.45 }}>
-            <Sparkles size={14} color="var(--accent-light)" style={{ flexShrink: 0, marginTop: 2 }} />
+            
             <span>{suggestion.reason}</span>
           </div>
           <div style={{ display: 'flex', gap: 8 }}>

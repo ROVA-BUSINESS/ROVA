@@ -5,7 +5,7 @@ import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { prefetchRoute, scheduleCoreRoutePrefetch } from '../../lib/routePrefetch';
 import {
   Bell, Search, ArrowLeft, Sun, Moon, Home, ArrowLeftRight, Receipt, Package, LayoutGrid, Clock, X,
-  Landmark, FileText, Users, FileMinus, Wallet, Repeat, BookOpen, BarChart3, Sparkles, Calculator,
+  Landmark, FileText, Users, FileMinus, Wallet, Repeat, BookOpen, BarChart3, Calculator,
   Briefcase, UserPlus, StickyNote, Gift, CreditCard, LifeBuoy, Settings as SettingsIcon, LogOut,
 } from 'lucide-react';
 import Sidebar from './Sidebar';
@@ -68,7 +68,7 @@ export default function AppLayout() {
     { label: 'Recurring', path: '/app/recurring', icon: Repeat, color: '#8b5cf6', staffOk: false },
     { label: 'Accounting Hub', path: '/app/accounting', icon: BookOpen, color: '#7c3aed', staffOk: false },
     { label: 'Reports', path: '/app/reports', icon: BarChart3, color: '#14b8a6', staffOk: false },
-    { label: 'ROVA AI', path: '/app/assistant', icon: Sparkles, color: '#a855f7', staffOk: true },
+    { label: 'ROVA AI', path: '/app/assistant', icon: BookOpen, color: '#a855f7', staffOk: true },
     { label: 'Tax', path: '/app/tax', icon: Calculator, color: '#ef4444', staffOk: false },
     { label: 'Payroll', path: '/app/payroll', icon: Briefcase, color: '#3b82f6', staffOk: false },
     { label: 'Team', path: '/app/team', icon: UserPlus, color: '#06b6d4', staffOk: false },

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ShieldAlert, Sparkles, CheckCircle2, HelpCircle, AlertTriangle, FileCheck2 } from 'lucide-react';
+import { ShieldAlert, CheckCircle2, HelpCircle, AlertTriangle, FileCheck2 } from 'lucide-react';
 import type { TaxSavingsReport, OpportunityStatus } from '../../lib/taxSavingsFinder';
 
 const STATUS_BADGE: Record<OpportunityStatus, { label: string; color: string; bg: string }> = {
@@ -39,7 +39,7 @@ export function TaxSavingsFinderPanel({ report, onApplyConfirmed }: TaxSavingsFi
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 12 }}>
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 15, fontWeight: 700, color: 'var(--text-primary)' }}>
-            <Sparkles size={17} color="var(--accent-light)" />
+            
             Rova Tax Savings Finder — Exemptions &amp; Deductions (NTA 2025)
           </div>
           <p style={{ margin: '4px 0 0', fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>

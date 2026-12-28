@@ -2,8 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Users, Plus, Search, FileText, Printer, Share2, Edit2, Trash2, Mail, Phone,
-  Bell, CheckCircle2, Clock, TrendingUp, Repeat, AlertTriangle, Sparkles,
-  MapPin, Calendar, CreditCard, Receipt as ReceiptIcon, ArrowUpRight,
+  Bell, CheckCircle2, Clock, TrendingUp, Repeat, AlertTriangle, MapPin, Calendar, CreditCard, Receipt as ReceiptIcon, ArrowUpRight,
 } from 'lucide-react';
 import { supabase, type Invoice, type Receipt, type Transaction } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -864,7 +863,7 @@ export default function CustomersPage() {
           {/* Highest-Value Customers */}
           <Card>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-              <Sparkles size={16} color="var(--accent-light)" />
+              
               <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0 }}>Highest-Value Customers</h2>
             </div>
             {insights.highestValue.length === 0 ? (

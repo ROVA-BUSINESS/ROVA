@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Scale, Save, CheckCircle2, AlertTriangle, Plus, Trash2, Users, Truck,
-  Building2, Package, Sparkles, Lock, Edit3, BookOpen, FileSpreadsheet,
+  Building2, Package, Lock, Edit3, BookOpen, FileSpreadsheet,
   BookMarked, ChevronDown, ChevronRight, X, Info
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -613,7 +613,7 @@ export default function OpeningBalancesPage() {
                   </div>
                   {!isReadOnly && !validation.isBalanced && (validation.totalDebits > 0 || validation.totalCredits > 0) && (
                     <Button variant="primary" size="sm" onClick={handleAutoBalance}>
-                      <Sparkles size={13} /> Auto-Balance
+                       Auto-Balance
                     </Button>
                   )}
                 </div>

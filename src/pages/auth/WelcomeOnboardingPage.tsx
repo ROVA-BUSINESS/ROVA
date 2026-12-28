@@ -12,7 +12,6 @@ import {
   Landmark,
   Package,
   Receipt,
-  Sparkles,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -571,7 +570,7 @@ export default function WelcomeOnboardingPage() {
                 <h1 className="ob-heading">Explore everything RovaFlow unlocks for you</h1>
               </div>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#6d28d9', fontWeight: 600 }}>
-                <Sparkles size={15} /> Built for Nigerian businesses &amp; earners
+                 Built for Nigerian businesses &amp; earners
               </span>
             </div>
 

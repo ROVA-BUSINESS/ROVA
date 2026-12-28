@@ -11,7 +11,6 @@ import {
   Landmark,
   Loader2,
   ShieldCheck,
-  Sparkles,
   Upload,
   AlertCircle,
 } from 'lucide-react';
@@ -440,7 +439,7 @@ export default function TaxStatementLedgerPage() {
               marginBottom: 14,
             }}
           >
-            <Sparkles size={26} />
+            
           </div>
           <h2 style={{ fontSize: 18, fontWeight: 700, margin: '0 0 8px' }}>No PIT Bank Statements Yet</h2>
           <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', maxWidth: 460, margin: '0 auto 20px', lineHeight: 1.55 }}>

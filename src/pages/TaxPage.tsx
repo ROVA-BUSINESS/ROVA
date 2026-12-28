@@ -1,6 +1,6 @@
 ﻿import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Sparkles, Upload, BookOpen, MapPin, Compass } from 'lucide-react';
+import { Plus, FileText, CircleAlert as AlertCircle, CircleCheck as CheckCircle, Clock, Info, X, Download, Landmark, Code, ArrowUpRight, Upload, BookOpen, MapPin, Compass } from 'lucide-react';
 import { supabase, type Employee, type FixedAssetRecord, type Invoice, type TaxRecord, type Transaction, type WhtCreditNoteRecord } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { useAuth } from '../contexts/AuthContext';
@@ -1566,7 +1566,7 @@ export default function TaxPage() {
                 padding: '4px 10px', borderRadius: 12, fontSize: 11, fontWeight: 700,
                 background: colors.purpleBadge, color: colors.purpleText,
               }}>
-                <Sparkles size={12} /> AI Bank Statement Engine
+                 AI Bank Statement Engine
               </span>
               <span style={{ fontSize: 11.5, fontWeight: 600, color: colors.textMuted }}>
                 PalmPay · OPay · GTBank · Access · Zenith PDF &amp; CSV

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Upload, Lock, Sparkles, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight,
+  Upload, Lock, CheckCircle2, AlertTriangle, ChevronDown, ChevronRight,
   FileText, ShieldCheck, ArrowUpRight, ArrowDownLeft, Check, X, Plus,
   FolderOpen, ArrowRight, RotateCcw, Landmark, ExternalLink, ClipboardList,
 } from 'lucide-react';
@@ -1268,7 +1268,7 @@ export default function AiBankStatementProcessor({
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 14 }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-              <Sparkles size={18} color="var(--accent-light)" />
+              
               <h2 style={{ fontSize: 17, fontWeight: 800, margin: 0 }}>
                 {surface === 'tax'
                   ? 'Tax Bank Statement & Financial Statement Classification (PIT / CIT)'
@@ -2978,7 +2978,6 @@ export default function AiBankStatementProcessor({
                             variant="secondary"
                             size="sm"
                             loading={loadingAiKey === group.groupKey}
-                            icon={<Sparkles size={13} />}
                             onClick={() => void handleAskAiForGroup(group)}
                           >
                             Ask ROVA AI
@@ -3406,7 +3405,6 @@ export default function AiBankStatementProcessor({
                                     variant="secondary"
                                     size="sm"
                                     loading={loadingAiKey === item.id}
-                                    icon={<Sparkles size={12} />}
                                     onClick={() => void handleAskAiForSingleTx(item)}
                                   >
                                     Suggest Category

@@ -7,7 +7,6 @@ import {
   AlertCircle,
   ArrowLeft,
   Loader2,
-  Sparkles,
   Calendar,
   Clock,
   Printer
@@ -545,7 +544,7 @@ export default function PublicInvoicePaymentPage() {
                 >
                   <div className="flex items-center justify-between mb-1">
                     <span className="font-bold text-sm">Option B: Pay in Instalments</span>
-                    <Sparkles className="w-4 h-4 text-emerald-600" />
+                    
                   </div>
                   <div className="text-lg font-black text-slate-900">Custom Amount</div>
                   <p className="text-xs text-slate-500 mt-1">

@@ -1,5 +1,5 @@
 ﻿import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, Compass, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Compass } from 'lucide-react';
 import Modal from '../ui/Modal';
 import Button from '../ui/Button';
 import {
@@ -322,7 +322,7 @@ export default function TaxFinderModal({
               <Button variant="secondary" type="button" onClick={onClose}>
                 Cancel
               </Button>
-              <Button variant="primary" type="button" icon={<Sparkles size={14} />} onClick={handleShowRecommendations}>
+              <Button variant="primary" type="button" onClick={handleShowRecommendations}>
                 See My Recommended Filings
               </Button>
             </div>

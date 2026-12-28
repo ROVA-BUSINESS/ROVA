@@ -5,7 +5,6 @@ import {
   AlertTriangle,
   Upload,
   FileSpreadsheet,
-  Sparkles,
   Plus,
   Trash2,
   Building2,
@@ -810,7 +809,7 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 15, color: 'var(--text-primary)', marginBottom: 6 }}>
-                  <Sparkles size={18} color="var(--accent-light)" />
+                  
                   No, prepare them from my records
                 </div>
                 <p style={{ margin: 0, fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>
@@ -1209,7 +1208,7 @@ export function TaxIntakeFlow({ onCompleteToWizard, onSkipToManualWizard }: TaxI
                 gap: 8,
               }}
             >
-              <Sparkles size={16} />
+              
               {convertingAi ? 'Auditing & Converting with DeepSeek AI...' : 'Analyze, Classify & Show Pre-Generation Summary →'}
             </button>
           </div>

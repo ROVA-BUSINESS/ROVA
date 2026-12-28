@@ -1,6 +1,6 @@
 import { subscribeToPush, getExistingPushSubscription, isPushSupported } from '../lib/webPush.ts';
 import { useEffect, useState } from 'react';
-import { Clock, Bell, Volume2, Check, X, Sparkles, ShieldCheck } from 'lucide-react';
+import { Clock, Bell, Volume2, Check, X, ShieldCheck } from 'lucide-react';
 import Button from './ui/Button';
 import Badge from './ui/Badge';
 import {
@@ -518,7 +518,7 @@ export default function TransactionReminderModal({
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 11.5, color: 'var(--text-muted)' }}>
-            <Sparkles size={13} color="var(--accent-light)" />
+            
             Synced automatically across your devices
           </span>
           <div style={{ display: 'flex', gap: 8 }}>

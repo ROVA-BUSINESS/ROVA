@@ -11,7 +11,6 @@ import {
   Landmark,
   Printer,
   ShieldCheck,
-  Sparkles,
   User,
 } from 'lucide-react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -866,7 +865,6 @@ export default function PitWizardPage() {
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
             <Button
               variant="primary"
-              icon={<Sparkles size={16} />}
               onClick={() => setShowAutomationBrowser((prev) => !prev)}
               style={{ background: 'linear-gradient(135deg, #10b981, #059669)' }}
             >
@@ -1473,7 +1471,7 @@ export default function PitWizardPage() {
                       No prepared financial statements? Enter your sales and expense totals or import them from your ROVA ledger.
                     </p>
                   </div>
-                  <Button variant="secondary" size="sm" icon={<Sparkles size={14} />} onClick={handleImportFromBooks}>
+                  <Button variant="secondary" size="sm" onClick={handleImportFromBooks}>
                     Reconstruct from ROVA Books
                   </Button>
                 </div>

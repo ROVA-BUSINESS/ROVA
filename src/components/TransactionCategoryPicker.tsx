@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, Search, Sparkles, Tag, X } from 'lucide-react';
+import { Check, ChevronDown, Search, Tag, X } from 'lucide-react';
 import type { Category } from '../lib/supabase';
 import type { TransactionClassificationType } from '../lib/smeAccountingService';
 import { getPremiumCategoryColor, partitionAndSortCategories } from '../lib/categoryOrdering';
@@ -420,7 +420,7 @@ export default function TransactionCategoryPicker({
                     paddingLeft: 2,
                   }}
                 >
-                  <Sparkles size={11} />
+                  
                   <span>Special Accounting Classifications</span>
                 </div>
 

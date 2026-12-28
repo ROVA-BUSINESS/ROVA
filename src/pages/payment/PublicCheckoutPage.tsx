@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { CheckCircle2, ShieldCheck, CreditCard, AlertCircle, ArrowLeft, Loader2, Sparkles } from 'lucide-react';
+import { CheckCircle2, ShieldCheck, CreditCard, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { formatCurrency } from '../../lib/format';
 import { openPaystackPopup } from '../../lib/paystack';
 import { supabase } from '../../lib/supabase';
@@ -335,7 +335,7 @@ export default function PublicCheckoutPage() {
             {/* Merchant Banner */}
             <div style={{ padding: '24px 24px 20px', borderBottom: '1px solid #27272a' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, color: '#a855f7', fontWeight: 600, marginBottom: 8 }}>
-                <Sparkles size={13} />
+                
                 <span>{linkData.merchant_name}</span>
               </div>
               <h1 style={{ fontSize: 20, fontWeight: 800, margin: '0 0 6px', color: '#f4f4f5' }}>

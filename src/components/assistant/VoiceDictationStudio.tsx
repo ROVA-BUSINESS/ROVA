@@ -11,7 +11,6 @@ import {
   Plus,
   RotateCcw,
   Save,
-  Sparkles,
   Square,
   Trash2,
   Volume2,
@@ -779,7 +778,6 @@ export default function VoiceDictationStudio({ onSendToChat }: VoiceDictationStu
               <Button
                 variant="primary"
                 size="sm"
-                icon={<Sparkles size={14} />}
                 loading={refiningAi}
                 disabled={!transcript.trim()}
                 onClick={() => extractDraftsFromText(transcript, true)}

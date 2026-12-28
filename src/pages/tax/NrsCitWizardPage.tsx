@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowLeft, ArrowRight, AlertTriangle, HelpCircle, FileSpreadsheet, Edit2, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, AlertTriangle, HelpCircle, FileSpreadsheet, Edit2, CheckCircle2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { supabase } from '../../lib/supabase';
@@ -1281,7 +1281,7 @@ export default function NrsCitWizardPage() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           {state.nta2025?.syncedFromFinancialStatements && (
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 600, padding: '5px 10px', borderRadius: 6, background: 'var(--success-dim)', color: 'var(--success)' }}>
-              <Sparkles size={13} /> Auto-filled from Financial Statements
+               Auto-filled from Financial Statements
             </span>
           )}
           <button

@@ -5,7 +5,6 @@ import {
   FileCheck2,
   FileSpreadsheet,
   Info,
-  Sparkles,
   Upload,
 } from 'lucide-react';
 import Button from '../ui/Button';
@@ -1559,7 +1558,6 @@ export default function TaxGuidedWorkflowsSection({
             <Button
               variant="primary"
               size="sm"
-              icon={<Sparkles size={13} />}
               onClick={() => {
                 onUpdateState((s) => ({
                   ...s,
@@ -1925,7 +1923,6 @@ export default function TaxGuidedWorkflowsSection({
         <Button
           variant="primary"
           size="sm"
-          icon={<Sparkles size={13} />}
           onClick={() => {
             onUpdateState((s) => {
               const nextRecs = [...s.recommendedCategories];

@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { LifeBuoy, Mail, Send, CheckCircle2, Clock, ShieldCheck, AlertCircle, Sparkles } from 'lucide-react';
+import { LifeBuoy, Mail, Send, CheckCircle2, Clock, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useSubscription } from '../contexts/SubscriptionContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -470,7 +470,7 @@ export default function SupportPage() {
                 color: isDark ? '#c084fc' : '#7c3aed',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
-                <Sparkles size={17} />
+                
               </div>
               <div>
                 <div style={{ fontSize: 14, fontWeight: 800, color: colors.textPrimary }}>Contextual Feature Tours</div>

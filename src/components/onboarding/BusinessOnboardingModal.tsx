@@ -8,7 +8,6 @@ import {
   AlertCircle,
   FileText,
   User,
-  Sparkles,
   Check,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -248,7 +247,7 @@ export default function BusinessOnboardingModal() {
               marginBottom: 10,
             }}
           >
-            <Sparkles size={13} /> Step {step} of 2
+             Step {step} of 2
           </div>
           <h1 style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-primary)', marginBottom: 4 }}>
             {step === 1 ? 'Welcome to RovaFlow' : 'Personalize your workspace'}

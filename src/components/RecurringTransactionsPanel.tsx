@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import {
-  Repeat, Plus, Play, Pause, Trash2, Bell, Check, Edit2, ArrowDownLeft, ArrowUpRight, Sparkles, Clock
+  Repeat, Plus, Play, Pause, Trash2, Bell, Check, Edit2, ArrowDownLeft, ArrowUpRight, Clock
 } from 'lucide-react';
 import { supabase, type Account, type Category } from '../lib/supabase';
 import { useAuth } from '../contexts/AuthContext';
@@ -341,7 +341,7 @@ export default function RecurringTransactionsPanel({ onTransactionPosted }: Prop
       {/* Quick-Start Templates */}
       <Card>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 10 }}>
-          <Sparkles size={13} color="var(--accent-light)" /> Quick-Add Common Recurring Transactions
+           Quick-Add Common Recurring Transactions
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
           {RECURRING_TEMPLATES.map((tpl) => (
