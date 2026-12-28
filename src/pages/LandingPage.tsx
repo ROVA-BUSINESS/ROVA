@@ -176,7 +176,7 @@ const FAQS = [
   },
   {
     q: 'How does pricing work for ROVA and optional Tax Filing?',
-    a: 'ROVA starts at ₦3,000 per month (or ₦100/day on Basic) for automated bookkeeping, bank tracking, and invoicing, with Business plans for WhatsApp AI, payroll, team seats, and inventory. Optional tax filing handled on your behalf costs ₦5,000 one-time per filing.',
+    a: 'ROVA starts at ₦3,000 per month (or ₦100/day on Basic) for automated bookkeeping, bank tracking, and invoicing, with Business plans for WhatsApp AI, payroll, team seats, and inventory. Optional Tax Filing is Coming Soon.',
   },
   {
     q: 'Do I need accounting knowledge to get started?',
@@ -219,7 +219,7 @@ const HERO_ROTATING_PHRASES = [
   'Run payroll & PAYE in one click',
   'Send bulk PDF payslips easily',
   'Calculate VAT, WHT & CIT fast',
-  'File Nigerian taxes without stress',
+  'File Nigerian taxes without stress (Coming Soon)',
   'Prep CAC annual returns in minutes',
   'Auto-chase overdue customer debts',
   'Set budgets with live spend alerts',
@@ -920,7 +920,7 @@ export default function LandingPage() {
                         {
                           title: 'Nigerian tax readiness',
                           icon: FileSpreadsheet,
-                          desc: 'Keep VAT, WHT, and 2026 Company Income Tax schedules reconciled year-round, with one-click Excel export or optional filing.',
+                          desc: 'Keep VAT, WHT, and 2026 Company Income Tax schedules reconciled year-round, with one-click Excel export and guided tax filing (Coming Soon).',
                         },
                       ].map((card) => {
                         const Icon = card.icon;
@@ -1043,7 +1043,7 @@ export default function LandingPage() {
               <h2 className="rva-h2">Simple, transparent pricing.</h2>
               <p style={{ color: 'var(--muted-light-bg)', marginTop: 12, maxWidth: '58ch' }}>
                 One clear monthly subscription for your business finances, plus optional tax filing
-                only when a return is due.
+                (Coming Soon).
               </p>
 
               <div className="rva-pricing-grid">
@@ -1099,24 +1099,26 @@ export default function LandingPage() {
 
                 <div className="rva-price-card">
                   <div>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#9b38cf' }}>
-                      Optional Tax Filing
-                    </div>
-                    <div className="rva-price-num tabular" style={{ color: '#111113' }}>
-                      ₦5,000{' '}
-                      <span style={{ fontSize: 15, fontWeight: 400, color: 'var(--muted-light-bg)' }}>
-                        / tax filing
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: '#9b38cf' }}>
+                        Optional Tax Filing
+                      </div>
+                      <span style={{ padding: '3px 9px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: 'rgba(155, 56, 207, 0.12)', color: '#7c3aed' }}>
+                        Coming Soon
                       </span>
                     </div>
+                    <div className="rva-price-num tabular" style={{ color: '#111113' }}>
+                      Coming Soon
+                    </div>
                     <p style={{ color: 'var(--muted-light-bg)', fontSize: 14.5, margin: '0 0 18px' }}>
-                      Optional add-on when you want ROVA to prepare and submit a tax return with
-                      FIRS / NRS on your behalf.
+                      Guided &amp; optional tax filing for PIT, VAT, WHT, PAYE, and CIT with LIRS / NRS
+                      is launching soon.
                     </p>
                     <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'grid', gap: 10, fontSize: 14 }}>
                       {[
-                        'VAT returns, PAYE, or 2026 Company Income Tax',
+                        'PIT, VAT, PAYE, and 2026 Company Income Tax',
                         'Generated directly from your live ROVA ledger',
-                        'One-time payment—never auto-renews',
+                        'One-time payment - never auto-renews',
                       ].map((item) => (
                         <li key={item} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                           <Check size={15} color="#a444d5" />
@@ -1125,9 +1127,9 @@ export default function LandingPage() {
                       ))}
                     </ul>
                   </div>
-                  <Link to="/pricing" className="rva-btn rva-btn-black" style={{ width: '100%' }}>
-                    See full plan details
-                  </Link>
+                  <button type="button" disabled className="rva-btn rva-btn-black" style={{ width: '100%', opacity: 0.65, cursor: 'not-allowed' }}>
+                    Coming Soon
+                  </button>
                 </div>
               </div>
             </div>
