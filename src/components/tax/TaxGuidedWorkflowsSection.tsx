@@ -997,8 +997,8 @@ export default function TaxGuidedWorkflowsSection({
       <>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '9px 14px', borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--accent-border)' }}>
         <img src="/rova-mascot.png" alt="Rova Guide" style={{ width: 105, height: 130, objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 6px 14px rgba(102, 45, 145, 0.35))' }} />
-        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-          <strong style={{ color: 'var(--text-primary)' }}>Fill each tab once</strong> - everything saves automatically so you can 1-click Copy &amp; Paste straight into the {pitStateInfo.authorityCode} portal! Hover any <strong>?</strong> if you&apos;re unsure.
+        <div style={{ fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+          <strong style={{ color: 'var(--text-primary)' }}>Optional &amp; Private on Your Device:</strong> You don&apos;t have to put your numbers here - you can type them directly on the {pitStateInfo.authorityCode} tax website if you prefer. Anything you enter here is saved <strong>only on your device</strong> (never in Rova&apos;s database) for easy 1-click Copy &amp; Paste. Hover any <strong>?</strong> if you&apos;re unsure.
         </div>
       </div>
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: '1px solid var(--bg-border)', paddingBottom: 10 }}>
