@@ -116,11 +116,28 @@ export default function FloatingAssistant() {
   const [pendingAttachment, setPendingAttachment] = useState<PendingMediaAttachment | null>(null);
   const [showTooltip, setShowTooltip] = useState(false);
 
-  // Movable Bubble Position State
+  const clampBubblePos = (pos: { x: number; y: number }, mobile: boolean) => {
+    const size = mobile ? 48 : 52;
+    const vw = typeof window !== 'undefined' ? Math.min(window.innerWidth, document.documentElement.clientWidth || window.innerWidth) : 1024;
+    const vh = typeof window !== 'undefined' ? Math.min(window.innerHeight, document.documentElement.clientHeight || window.innerHeight) : 768;
+    const maxX = Math.max(12, vw - size - 12);
+    const maxY = Math.max(12, vh - size - 12);
+    return {
+      x: Math.max(12, Math.min(maxX, Number.isFinite(pos.x) ? pos.x : maxX)),
+      y: Math.max(12, Math.min(maxY, Number.isFinite(pos.y) ? pos.y : maxY)),
+    };
+  };
+
+  // Movable Bubble Position State (always clamped inside viewport frame)
   const [position, setPosition] = useState<{ x: number; y: number } | null>(() => {
     try {
       const saved = localStorage.getItem('rova_assistant_bubble_pos');
-      return saved ? JSON.parse(saved) : null;
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (parsed && typeof parsed.x === 'number' && typeof parsed.y === 'number') {
+        return clampBubblePos(parsed, window.innerWidth < 768);
+      }
+      return null;
     } catch {
       return null;
     }
@@ -137,17 +154,19 @@ export default function FloatingAssistant() {
   const hasMovedRef = useRef(false);
   const bubbleContainerRef = useRef<HTMLDivElement>(null);
 
-  // Keep bubble in bounds on resize
+  // Keep bubble strictly inside frame on mount and resize
   useEffect(() => {
     const handleResize = () => {
       setPosition(prev => {
         if (!prev) return null;
-        const size = isMobile ? 48 : 52;
-        const clampedX = Math.max(12, Math.min(window.innerWidth - size - 12, prev.x));
-        const clampedY = Math.max(12, Math.min(window.innerHeight - size - 12, prev.y));
-        return { x: clampedX, y: clampedY };
+        const clamped = clampBubblePos(prev, isMobile);
+        try {
+          localStorage.setItem('rova_assistant_bubble_pos', JSON.stringify(clamped));
+        } catch {}
+        return clamped;
       });
     };
+    handleResize();
     window.addEventListener('resize', handleResize);
     return () => window.removeEventListener('resize', handleResize);
   }, [isMobile]);
@@ -187,10 +206,7 @@ export default function FloatingAssistant() {
     }
 
     if (hasMovedRef.current) {
-      const size = isMobile ? 48 : 52;
-      const newX = Math.max(12, Math.min(window.innerWidth - size - 12, dragStartRef.current.initX + dx));
-      const newY = Math.max(12, Math.min(window.innerHeight - size - 12, dragStartRef.current.initY + dy));
-      setPosition({ x: newX, y: newY });
+      setPosition(clampBubblePos({ x: dragStartRef.current.initX + dx, y: dragStartRef.current.initY + dy }, isMobile));
     }
   };
 
@@ -205,7 +221,9 @@ export default function FloatingAssistant() {
     if (hasMovedRef.current) {
       setPosition(cur => {
         if (cur) {
-          localStorage.setItem('rova_assistant_bubble_pos', JSON.stringify(cur));
+          const clamped = clampBubblePos(cur, isMobile);
+          localStorage.setItem('rova_assistant_bubble_pos', JSON.stringify(clamped));
+          return clamped;
         }
         return cur;
       });
