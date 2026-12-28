@@ -994,6 +994,230 @@ export default function TaxPage() {
         }}
       />
 
+      {/* ── Recent Tax Filing Sessions (Multi-Category / Multi-Person) ── */}
+      {(() => {
+        const pitList = (workflowState.pitSessions && workflowState.pitSessions.length > 0
+          ? workflowState.pitSessions
+          : [
+              {
+                id: workflowState.activePitSessionId || 'default',
+                label: workflowState.pit.taxpayerName?.trim() || 'Person 1 (Self)',
+                updatedAt: new Date().toISOString(),
+                data: workflowState.pit,
+              },
+            ]
+        ).map((s) => ({
+          id: s.id,
+          category: 'pit' as const,
+          title: `${s.label} · PIT`,
+          subtitle: `${s.data.state || 'Lagos'} (${resolveStateTaxGuide(s.data.state || 'Lagos').authorityCode}) · FY ${workflowState.taxYear}`,
+          status: s.data.completed ? 'ready' : 'in progress',
+          onResume: () => {
+            updateWorkflowState((prev) => ({
+              ...prev,
+              pit: s.data,
+              activePitSessionId: s.id,
+            }));
+            setExpandedWorkflowCategory('pit');
+          },
+        }));
+
+        const otherSessions: Array<{
+          id: string;
+          category: 'cit' | 'vat' | 'wht' | 'paye' | 'cac';
+          title: string;
+          subtitle: string;
+          status: string;
+          onResume: () => void;
+        }> = [];
+        if (workflowState.cit.completed || workflowState.cit.rcNumber || workflowState.cit.nrsTaxId) {
+          otherSessions.push({
+            id: 'cit_active',
+            category: 'cit',
+            title: `${profile?.business_name || 'Company'} · CIT`,
+            subtitle: `NRS / TaxPro Max · FY ${workflowState.taxYear}`,
+            status: workflowState.cit.completed ? 'ready' : 'in progress',
+            onResume: () => setExpandedWorkflowCategory('cit'),
+          });
+        }
+        if (workflowState.vat.completed) {
+          otherSessions.push({
+            id: 'vat_active',
+            category: 'vat',
+            title: `${profile?.business_name || 'Business'} · Monthly VAT`,
+            subtitle: `NRS · Due 21st Monthly`,
+            status: workflowState.vat.monthFiled ? 'filed' : 'ready',
+            onResume: () => setExpandedWorkflowCategory('vat'),
+          });
+        }
+        if (workflowState.wht.completed) {
+          otherSessions.push({
+            id: 'wht_active',
+            category: 'wht',
+            title: `${profile?.business_name || 'Business'} · WHT Remittance`,
+            subtitle: `NRS / SIRS · Due 21st Monthly`,
+            status: workflowState.wht.monthFiled ? 'filed' : 'ready',
+            onResume: () => setExpandedWorkflowCategory('wht'),
+          });
+        }
+        if (workflowState.paye.completed) {
+          otherSessions.push({
+            id: 'paye_active',
+            category: 'paye',
+            title: `${profile?.business_name || 'Employer'} · PAYE & Form H1`,
+            subtitle: `State IRS · 10th Monthly / Jan 31`,
+            status: workflowState.paye.monthFiled ? 'filed' : 'ready',
+            onResume: () => setExpandedWorkflowCategory('paye'),
+          });
+        }
+        if (workflowState.cac.completed) {
+          otherSessions.push({
+            id: 'cac_active',
+            category: 'cac',
+            title: `${profile?.business_name || 'Entity'} · CAC Annual Returns`,
+            subtitle: `post.cac.gov.ng · FY ${workflowState.taxYear}`,
+            status: workflowState.cac.proofUploaded ? 'filed' : 'ready',
+            onResume: () => setExpandedWorkflowCategory('cac'),
+          });
+        }
+
+        const allSessions = [...pitList, ...otherSessions];
+
+        return (
+          <section style={{ marginBottom: 28 }}>
+            <div style={{
+              background: colors.cardBg,
+              borderRadius: 18,
+              border: colors.cardBorder,
+              boxShadow: colors.cardShadow,
+              padding: '18px 20px',
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+                <div>
+                  <h2 style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary, margin: 0 }}>
+                    Recent Tax Filing Sessions
+                  </h2>
+                  <div style={{ fontSize: 12, color: colors.textMuted, marginTop: 2 }}>
+                    Resume any saved filing session or start a new one for another person or tax category.
+                  </div>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  icon={<Plus size={13} />}
+                  onClick={() => {
+                    const nextNum = Math.max(workflowState.pitSessions?.length || 0, 1) + 1;
+                    const newId = `pit_${Date.now()}`;
+                    const newLabel = `Person ${nextNum}`;
+                    updateWorkflowState((s) => {
+                      const existing = s.pitSessions || [];
+                      const currentId = s.activePitSessionId || 'default';
+                      const currentLabel = s.pit.taxpayerName?.trim() || 'Person 1 (Self)';
+                      const savedCurrent = existing.some((x) => x.id === currentId)
+                        ? existing.map((x) => (x.id === currentId ? { ...x, label: currentLabel, updatedAt: new Date().toISOString(), data: s.pit } : x))
+                        : [{ id: currentId, label: currentLabel, updatedAt: new Date().toISOString(), data: s.pit }, ...existing];
+                      const blankPit = {
+                        ...s.pit,
+                        completed: false,
+                        taxpayerName: newLabel,
+                        payerId: '',
+                        earnerCategories: [],
+                        fsFileName: '',
+                        fsRevenue: '',
+                        fsExpenses: '',
+                        fsNetProfit: '',
+                        salary: '',
+                        commission: '',
+                        tradeIncome: '',
+                        allowance: '',
+                        pension: '',
+                        annuity: '',
+                        gratuities: '',
+                        foreignIncome: '',
+                        dividend: '',
+                        interest: '',
+                        rentIncome: '',
+                        otherIncome: '',
+                      };
+                      return {
+                        ...s,
+                        pit: blankPit,
+                        pitSessions: [...savedCurrent, { id: newId, label: newLabel, updatedAt: new Date().toISOString(), data: blankPit }],
+                        activePitSessionId: newId,
+                      };
+                    });
+                    setExpandedWorkflowCategory('pit');
+                  }}
+                >
+                  New PIT Session
+                </Button>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: 12 }}>
+                {allSessions.map((sess) => {
+                  const isDone = sess.status === 'ready' || sess.status === 'filed';
+                  return (
+                    <div
+                      key={sess.id}
+                      style={{
+                        padding: '14px 16px',
+                        borderRadius: 12,
+                        background: isDark ? 'rgba(255,255,255,0.03)' : '#f8fafc',
+                        border: colors.cardBorder,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                        gap: 10,
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 13.5, fontWeight: 700, color: colors.textPrimary }}>
+                          {sess.title}
+                        </div>
+                        <div style={{ fontSize: 11.5, color: colors.textMuted, marginTop: 3 }}>
+                          {sess.subtitle}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <span
+                          style={{
+                            padding: '3px 9px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            background: isDone ? 'rgba(16, 185, 129, 0.14)' : 'rgba(124, 58, 237, 0.14)',
+                            color: isDone ? '#10b981' : '#a78bfa',
+                            textTransform: 'lowercase',
+                          }}
+                        >
+                          {sess.status}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={sess.onResume}
+                          style={{
+                            padding: '4px 11px',
+                            borderRadius: 6,
+                            border: colors.cardBorder,
+                            background: isDark ? 'rgba(255,255,255,0.06)' : '#ffffff',
+                            color: colors.textPrimary,
+                            fontSize: 11.5,
+                            fontWeight: 600,
+                            cursor: 'pointer',
+                          }}
+                        >
+                          Resume
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
+
       {/* ── Section 1: Tax Summary Overview ─────────── */}
       <section style={{ marginBottom: 32 }}>
         <h2 style={{
