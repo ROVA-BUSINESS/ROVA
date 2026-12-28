@@ -226,6 +226,7 @@ export interface TaxRecommendation {
 
 export interface PitWorkflowAnswers {
   completed: boolean;
+  taxpayerName?: string;
   state: string;
   payerId: string;
   earnerCategories?: string[];
@@ -351,12 +352,21 @@ export interface CacWorkflowAnswers {
   proofUploaded: boolean;
 }
 
+export interface PitSessionEntry {
+  id: string;
+  label: string;
+  updatedAt: string;
+  data: PitWorkflowAnswers;
+}
+
 export interface PersistedTaxWorkflowState {
   taxYear: number;
   finder?: TaxFinderAnswers;
   recommendedCategories: TaxWorkflowCategory[];
   recommendationReasons: Partial<Record<TaxWorkflowCategory, string>>;
   pit: PitWorkflowAnswers;
+  pitSessions?: PitSessionEntry[];
+  activePitSessionId?: string;
   cit: CitWorkflowAnswers;
   vat: VatWorkflowAnswers;
   wht: WhtWorkflowAnswers;

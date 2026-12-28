@@ -183,16 +183,47 @@ export default function TaxGuidedWorkflowsSection({
   const [pitTab, setPitTab] = useState<'income' | 'accommodation' | 'staff' | 'assets' | 'reliefs'>('income');
   const [hoveredTip, setHoveredTip] = useState<string | null>(null);
   const [extractingFs, setExtractingFs] = useState(false);
+  const [editingFsFigures, setEditingFsFigures] = useState(false);
 
   const handleUploadFinancialStatement = async (file: File) => {
     setExtractingFs(true);
+    setEditingFsFigures(false);
     try {
-      const text = await file.text();
+      let text = '';
+      const lowerName = file.name.toLowerCase();
+
+      if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+        const XLSX = await import('xlsx');
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        text = wb.SheetNames.map((sheetName) => {
+          const sheet = wb.Sheets[sheetName];
+          return XLSX.utils.sheet_to_csv(sheet);
+        }).join('\n');
+      } else if (lowerName.endsWith('.pdf')) {
+        try {
+          const pdfjs = await import('pdfjs-dist');
+          const buf = await file.arrayBuffer();
+          const pdf = await pdfjs.getDocument({ data: new Uint8Array(buf) }).promise;
+          const pages: string[] = [];
+          for (let p = 1; p <= Math.min(pdf.numPages, 15); p++) {
+            const page = await pdf.getPage(p);
+            const content = await page.getTextContent();
+            pages.push(content.items.map((it: any) => it.str || '').join(' '));
+          }
+          text = pages.join('\n');
+        } catch {
+          text = await file.text();
+        }
+      } else {
+        text = await file.text();
+      }
+
       const findAmount = (patterns: RegExp[]): string => {
         for (const re of patterns) {
           const m = text.match(re);
           if (m && m[1]) {
-            const cleaned = m[1].replace(/[₦,\s]/g, '');
+            const cleaned = m[1].replace(/[₦$,\s]/g, '');
             const num = Number(cleaned);
             if (!Number.isNaN(num) && num > 0) return String(Math.round(num));
           }
@@ -201,13 +232,13 @@ export default function TaxGuidedWorkflowsSection({
       };
 
       const rev = findAmount([
-        /(?:total\s+revenue|gross\s+revenue|annual\s+turnover|turnover|total\s+sales|gross\s+income)[^\d\n]{0,25}([₦]?[\d,]+(?:\.\d{1,2})?)/i,
+        /(?:total\s+revenue|gross\s+revenue|annual\s+turnover|turnover|total\s+sales|gross\s+income|revenue)[^\d\n]{0,30}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
       ]);
       const exp = findAmount([
-        /(?:total\s+expenses|operating\s+expenses|total\s+operating\s+expenses|allowable\s+expenses)[^\d\n]{0,25}([₦]?[\d,]+(?:\.\d{1,2})?)/i,
+        /(?:total\s+expenses|operating\s+expenses|total\s+operating\s+expenses|allowable\s+expenses|expenses)[^\d\n]{0,30}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
       ]);
       const prof = findAmount([
-        /(?:net\s+profit|profit\s+before\s+tax|profit\s+for\s+the\s+year|net\s+income|assessable\s+profit)[^\d\n]{0,25}([₦]?[\d,]+(?:\.\d{1,2})?)/i,
+        /(?:net\s+profit|profit\s+before\s+tax|profit\s+for\s+the\s+year|net\s+income|assessable\s+profit|gross\s+profit)[^\d\n]{0,30}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
       ]);
 
       const computedProfit =
@@ -218,9 +249,9 @@ export default function TaxGuidedWorkflowsSection({
         pit: {
           ...s.pit,
           fsFileName: file.name,
-          fsRevenue: rev || s.pit.fsRevenue || '',
-          fsExpenses: exp || s.pit.fsExpenses || '',
-          fsNetProfit: computedProfit || s.pit.fsNetProfit || '',
+          fsRevenue: rev || '',
+          fsExpenses: exp || '',
+          fsNetProfit: computedProfit || '',
           tradeIncome: rev || s.pit.tradeIncome,
         },
       }));
@@ -282,8 +313,140 @@ export default function TaxGuidedWorkflowsSection({
   const needsPayslips = pitCategories.includes('salaried') || pitCategories.includes('ltd_founder');
   const needsPassiveDocs = pitCategories.includes('passive_investor');
 
+  const pitSessions = workflowState.pitSessions || [];
+  const activeSessionId = workflowState.activePitSessionId || (pitSessions[0]?.id ?? 'default');
+
+  const handleSwitchPitSession = (targetId: string) => {
+    onUpdateState((s) => {
+      const existing = s.pitSessions || [];
+      const currentId = s.activePitSessionId || 'default';
+      const currentLabel = s.pit.taxpayerName?.trim() || 'Person 1 (Self)';
+      const savedCurrent = existing.some((x) => x.id === currentId)
+        ? existing.map((x) => (x.id === currentId ? { ...x, label: currentLabel, updatedAt: new Date().toISOString(), data: s.pit } : x))
+        : [{ id: currentId, label: currentLabel, updatedAt: new Date().toISOString(), data: s.pit }, ...existing];
+      const target = savedCurrent.find((x) => x.id === targetId);
+      if (!target) return s;
+      return {
+        ...s,
+        pit: target.data,
+        pitSessions: savedCurrent,
+        activePitSessionId: targetId,
+      };
+    });
+    setPitStage(1);
+    setEditing((e) => ({ ...e, pit: true }));
+  };
+
+  const handleNewPitSession = () => {
+    const nextNum = Math.max(pitSessions.length, 1) + 1;
+    const newId = `pit_${Date.now()}`;
+    const newLabel = `Person ${nextNum}`;
+    onUpdateState((s) => {
+      const existing = s.pitSessions || [];
+      const currentId = s.activePitSessionId || 'default';
+      const currentLabel = s.pit.taxpayerName?.trim() || 'Person 1 (Self)';
+      const savedCurrent = existing.some((x) => x.id === currentId)
+        ? existing.map((x) => (x.id === currentId ? { ...x, label: currentLabel, updatedAt: new Date().toISOString(), data: s.pit } : x))
+        : [{ id: currentId, label: currentLabel, updatedAt: new Date().toISOString(), data: s.pit }, ...existing];
+      const blankPit: typeof s.pit = {
+        ...s.pit,
+        completed: false,
+        taxpayerName: newLabel,
+        payerId: '',
+        earnerCategories: [],
+        fsFileName: '',
+        fsRevenue: '',
+        fsExpenses: '',
+        fsNetProfit: '',
+        salary: '',
+        commission: '',
+        tradeIncome: '',
+        allowance: '',
+        pension: '',
+        annuity: '',
+        gratuities: '',
+        foreignIncome: '',
+        dividend: '',
+        interest: '',
+        rentIncome: '',
+        otherIncome: '',
+        accommAddress: '',
+        ownerName: '',
+        ownerPayerId: '',
+        ownerAddress: '',
+      };
+      return {
+        ...s,
+        pit: blankPit,
+        pitSessions: [...savedCurrent, { id: newId, label: newLabel, updatedAt: new Date().toISOString(), data: blankPit }],
+        activePitSessionId: newId,
+      };
+    });
+    setPitStage(1);
+    setPitTab('income');
+    setEditing((e) => ({ ...e, pit: true }));
+  };
+
   const pitBody = isEditingOrIncomplete('pit') ? (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 10 }}>
+      {/* Multi-Person PIT Sessions Switcher */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, padding: '8px 12px', borderRadius: 10, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase' }}>Filing For:</span>
+          <input
+            value={pit.taxpayerName ?? 'Person 1 (Self)'}
+            onChange={(e) => {
+              const val = e.target.value;
+              onUpdateState((s) => ({
+                ...s,
+                pit: { ...s.pit, taxpayerName: val },
+                pitSessions: (s.pitSessions || []).map((x) =>
+                  x.id === (s.activePitSessionId || 'default') ? { ...x, label: val || 'Unnamed' } : x
+                ),
+              }));
+            }}
+            placeholder="Taxpayer name"
+            style={{ ...inputStyle, width: 165, padding: '4px 8px', fontSize: 12, fontWeight: 700 }}
+          />
+          {pitSessions.length > 1 &&
+            pitSessions.map((sess) => (
+              <button
+                key={sess.id}
+                type="button"
+                onClick={() => handleSwitchPitSession(sess.id)}
+                style={{
+                  padding: '4px 9px',
+                  borderRadius: 7,
+                  border: `1.5px solid ${sess.id === activeSessionId ? 'var(--accent-primary)' : 'var(--bg-border)'}`,
+                  background: sess.id === activeSessionId ? 'var(--accent-primary)' : 'var(--bg-base)',
+                  color: sess.id === activeSessionId ? '#ffffff' : 'var(--text-secondary)',
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                {sess.label}
+              </button>
+            ))}
+        </div>
+        <button
+          type="button"
+          onClick={handleNewPitSession}
+          style={{
+            padding: '5px 10px',
+            borderRadius: 8,
+            border: '1px solid var(--accent-border)',
+            background: 'var(--bg-base)',
+            color: 'var(--accent-light)',
+            fontSize: 11.5,
+            fontWeight: 700,
+            cursor: 'pointer',
+          }}
+        >
+          + New Person / Session
+        </button>
+      </div>
+
       {/* 3-Stage Stepper */}
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', borderBottom: '1px solid var(--bg-border)', paddingBottom: 10 }}>
         {(
@@ -528,80 +691,164 @@ export default function TaxGuidedWorkflowsSection({
                     Create via Bank Reconciliation
                   </Button>
                 )}
-                <label
-                  style={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 6,
-                    padding: '6px 12px',
-                    borderRadius: 8,
-                    border: '1px solid var(--accent-border)',
-                    background: 'var(--bg-base)',
-                    color: 'var(--text-primary)',
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Upload size={13} />
-                  <span>
-                    {extractingFs
-                      ? 'Extracting figures...'
-                      : pit.fsFileName
-                      ? `Uploaded: ${pit.fsFileName} (Replace)`
-                      : 'Upload Financial Statement (Extract Figures)'}
-                  </span>
-                  <input
-                    type="file"
-                    accept=".pdf,.csv,.txt,.xlsx,.xls,.png,.jpg,.jpeg"
-                    style={{ display: 'none' }}
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      if (file) handleUploadFinancialStatement(file);
+                {!pit.fsFileName ? (
+                  <label
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: 6,
+                      padding: '6px 12px',
+                      borderRadius: 8,
+                      border: '1px solid var(--accent-border)',
+                      background: 'var(--bg-base)',
+                      color: 'var(--text-primary)',
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
                     }}
-                  />
-                </label>
+                  >
+                    <Upload size={13} />
+                    <span>{extractingFs ? 'Extracting figures...' : 'Upload Financial Statement (Auto-Extract)'}</span>
+                    <input
+                      type="file"
+                      accept=".pdf,.csv,.txt,.xlsx,.xls"
+                      style={{ display: 'none' }}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) handleUploadFinancialStatement(file);
+                      }}
+                    />
+                  </label>
+                ) : (
+                  <>
+                    <span
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 6,
+                        padding: '6px 10px',
+                        borderRadius: 8,
+                        background: 'rgba(16, 185, 129, 0.12)',
+                        border: '1px solid rgba(16, 185, 129, 0.35)',
+                        color: '#10b981',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                      }}
+                    >
+                      {extractingFs ? 'Extracting...' : `File: ${pit.fsFileName}`}
+                    </span>
+                    <label
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        padding: '6px 11px',
+                        borderRadius: 8,
+                        border: '1px solid var(--bg-border)',
+                        background: 'var(--bg-base)',
+                        color: 'var(--text-primary)',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Upload size={12} />
+                      <span>Replace File</span>
+                      <input
+                        type="file"
+                        accept=".pdf,.csv,.txt,.xlsx,.xls"
+                        style={{ display: 'none' }}
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleUploadFinancialStatement(file);
+                        }}
+                      />
+                    </label>
+                  </>
+                )}
               </div>
               {pit.fsFileName && (
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8, paddingTop: 6, borderTop: '1px solid var(--bg-border)' }}>
-                  <div>
-                    <label style={labelStyle}>Extracted Revenue (₦)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={pit.fsRevenue || ''}
-                      onChange={(e) =>
-                        onUpdateState((s) => ({
-                          ...s,
-                          pit: { ...s.pit, fsRevenue: e.target.value, tradeIncome: e.target.value || s.pit.tradeIncome },
-                        }))
-                      }
-                      placeholder="Confirm revenue"
-                      style={inputStyle}
-                    />
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 8, borderTop: '1px solid var(--bg-border)' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                    <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                      Extracted Figures (Confirm before Copy &amp; Paste)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setEditingFsFigures((v) => !v)}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: 'var(--accent-light)',
+                        fontSize: 11.5,
+                        fontWeight: 700,
+                        cursor: 'pointer',
+                        padding: 0,
+                      }}
+                    >
+                      {editingFsFigures ? 'Done Editing' : 'Edit Figures'}
+                    </button>
                   </div>
-                  <div>
-                    <label style={labelStyle}>Extracted Expenses (₦)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={pit.fsExpenses || ''}
-                      onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, fsExpenses: e.target.value } }))}
-                      placeholder="Confirm expenses"
-                      style={inputStyle}
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>Extracted Net Profit (₦)</label>
-                    <input
-                      type="number"
-                      min="0"
-                      value={pit.fsNetProfit || ''}
-                      onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, fsNetProfit: e.target.value } }))}
-                      placeholder="Confirm net profit"
-                      style={inputStyle}
-                    />
-                  </div>
+                  {!editingFsFigures ? (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+                      <div style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--bg-base)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Revenue / Turnover</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
+                          {Number(pit.fsRevenue) > 0 ? formatCurrency(Number(pit.fsRevenue)) : 'Not detected (click Edit)'}
+                        </div>
+                      </div>
+                      <div style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--bg-base)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Total Expenses</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--text-primary)', marginTop: 2 }}>
+                          {Number(pit.fsExpenses) > 0 ? formatCurrency(Number(pit.fsExpenses)) : 'Not detected (click Edit)'}
+                        </div>
+                      </div>
+                      <div style={{ padding: '8px 10px', borderRadius: 8, background: 'var(--bg-base)', border: '1px solid var(--bg-border)' }}>
+                        <div style={{ fontSize: 10.5, color: 'var(--text-muted)' }}>Net Profit</div>
+                        <div style={{ fontSize: 13.5, fontWeight: 800, color: '#10b981', marginTop: 2 }}>
+                          {Number(pit.fsNetProfit) > 0 ? formatCurrency(Number(pit.fsNetProfit)) : 'Not detected (click Edit)'}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 8 }}>
+                      <div>
+                        <label style={labelStyle}>Revenue (₦)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={pit.fsRevenue || ''}
+                          onChange={(e) =>
+                            onUpdateState((s) => ({
+                              ...s,
+                              pit: { ...s.pit, fsRevenue: e.target.value, tradeIncome: e.target.value || s.pit.tradeIncome },
+                            }))
+                          }
+                          style={inputStyle}
+                        />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Expenses (₦)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={pit.fsExpenses || ''}
+                          onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, fsExpenses: e.target.value } }))}
+                          style={inputStyle}
+                        />
+                      </div>
+                      <div>
+                        <label style={labelStyle}>Net Profit (₦)</label>
+                        <input
+                          type="number"
+                          min="0"
+                          value={pit.fsNetProfit || ''}
+                          onChange={(e) => onUpdateState((s) => ({ ...s, pit: { ...s.pit, fsNetProfit: e.target.value } }))}
+                          style={inputStyle}
+                        />
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>

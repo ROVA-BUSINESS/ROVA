@@ -842,6 +842,9 @@ export default function TaxPage() {
             estimatedCIT={estimatedCIT}
             outstandingLiability={outstandingLiability}
             savedCopyFields={[
+              ...(workflowState.pit.taxpayerName
+                ? [{ key: 'taxpayerName', label: 'Filing For', display: workflowState.pit.taxpayerName, raw: workflowState.pit.taxpayerName }]
+                : []),
               ...(workflowState.pit.payerId
                 ? [{ key: 'payerId', label: 'Payer ID / TIN', display: workflowState.pit.payerId, raw: workflowState.pit.payerId }]
                 : []),
