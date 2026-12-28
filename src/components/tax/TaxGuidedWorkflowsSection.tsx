@@ -188,17 +188,58 @@ export default function TaxGuidedWorkflowsSection({
     setExtractingFs(true);
     setEditingFsFigures(false);
     try {
+      let rev = '';
+      let exp = '';
+      let prof = '';
       let text = '';
       const lowerName = file.name.toLowerCase();
+
+      const parseCellNumber = (val: unknown): number | null => {
+        if (typeof val === 'number' && !Number.isNaN(val) && Math.abs(val) > 0) return Math.abs(val);
+        if (typeof val === 'string') {
+          const cleaned = val.replace(/[₦$,()\s]/g, '');
+          if (!cleaned) return null;
+          const n = Number(cleaned);
+          if (!Number.isNaN(n) && Math.abs(n) > 0) return Math.abs(n);
+        }
+        return null;
+      };
 
       if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
         const XLSX = await import('xlsx');
         const buf = await file.arrayBuffer();
         const wb = XLSX.read(buf, { type: 'array' });
-        text = wb.SheetNames.map((sheetName) => {
+        for (const sheetName of wb.SheetNames) {
           const sheet = wb.Sheets[sheetName];
-          return XLSX.utils.sheet_to_csv(sheet);
-        }).join('\n');
+          const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true });
+          for (const row of rows) {
+            if (!Array.isArray(row) || row.length === 0) continue;
+            const rowText = row
+              .filter((c) => typeof c === 'string')
+              .map((c) => String(c).toLowerCase())
+              .join(' ');
+            if (!rowText) continue;
+
+            // Find the rightmost numeric value in this row (standard financial statement layout)
+            let rowNum: number | null = null;
+            for (let i = row.length - 1; i >= 0; i--) {
+              const n = parseCellNumber(row[i]);
+              if (n !== null) {
+                rowNum = n;
+                break;
+              }
+            }
+            if (rowNum === null) continue;
+
+            if (!rev && /(total\s+revenue|gross\s+revenue|annual\s+turnover|turnover|total\s+income|total\s+sales|revenue)/.test(rowText)) {
+              rev = String(Math.round(rowNum));
+            } else if (!exp && /(total\s+expenses|total\s+operating\s+expenses|operating\s+expenses|allowable\s+expenses|total\s+cost|expenses)/.test(rowText)) {
+              exp = String(Math.round(rowNum));
+            } else if (!prof && /(net\s+profit|profit\s+before\s+tax|profit\s+for\s+the\s+year|net\s+income|assessable\s+profit|net\s+surplus|gross\s+profit)/.test(rowText)) {
+              prof = String(Math.round(rowNum));
+            }
+          }
+        }
       } else if (lowerName.endsWith('.pdf')) {
         try {
           const pdfjs = await import('pdfjs-dist');
@@ -218,27 +259,34 @@ export default function TaxGuidedWorkflowsSection({
         text = await file.text();
       }
 
-      const findAmount = (patterns: RegExp[]): string => {
-        for (const re of patterns) {
-          const m = text.match(re);
-          if (m && m[1]) {
-            const cleaned = m[1].replace(/[₦$,\s]/g, '');
-            const num = Number(cleaned);
-            if (!Number.isNaN(num) && num > 0) return String(Math.round(num));
+      if (text) {
+        const findAmount = (patterns: RegExp[]): string => {
+          for (const re of patterns) {
+            const m = text.match(re);
+            if (m && m[1]) {
+              const cleaned = m[1].replace(/[₦$,\s]/g, '');
+              const num = Number(cleaned);
+              if (!Number.isNaN(num) && num > 0) return String(Math.round(num));
+            }
           }
+          return '';
+        };
+        if (!rev) {
+          rev = findAmount([
+            /(?:total\s+revenue|gross\s+revenue|annual\s+turnover|turnover|total\s+income|total\s+sales|revenue)[^\d\n]{0,40}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
+          ]);
         }
-        return '';
-      };
-
-      const rev = findAmount([
-        /(?:total\s+revenue|gross\s+revenue|annual\s+turnover|turnover|total\s+sales|gross\s+income|revenue)[^\d\n]{0,30}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
-      ]);
-      const exp = findAmount([
-        /(?:total\s+expenses|operating\s+expenses|total\s+operating\s+expenses|allowable\s+expenses|expenses)[^\d\n]{0,30}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
-      ]);
-      const prof = findAmount([
-        /(?:net\s+profit|profit\s+before\s+tax|profit\s+for\s+the\s+year|net\s+income|assessable\s+profit|gross\s+profit)[^\d\n]{0,30}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
-      ]);
+        if (!exp) {
+          exp = findAmount([
+            /(?:total\s+expenses|operating\s+expenses|total\s+operating\s+expenses|allowable\s+expenses|expenses)[^\d\n]{0,40}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
+          ]);
+        }
+        if (!prof) {
+          prof = findAmount([
+            /(?:net\s+profit|profit\s+before\s+tax|profit\s+for\s+the\s+year|net\s+income|assessable\s+profit|gross\s+profit)[^\d\n]{0,40}([₦$]?[\d,]+(?:\.\d{1,2})?)/i,
+          ]);
+        }
+      }
 
       const computedProfit =
         prof || (rev && exp ? String(Math.max(0, Number(rev) - Number(exp))) : '');
