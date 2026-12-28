@@ -431,8 +431,8 @@ function buildStatePitSteps(entry: StateTaxDirectoryEntry): GuidedStep[] {
         fields: ['tin', 'businessName'],
       },
       {
-        title: 'Open "File Returns By Self" & Pick Returns Year',
-        instruction: 'From the left menu on LIRS e-Tax, click "File Returns" -> "File Returns By Self" and select the Returns Year.',
+        title: 'Click "Returns" -> "My Tax Returns" & Pick Returns Year',
+        instruction: 'From the left menu on LIRS e-Tax, click "Returns", then click "My Tax Returns", select "File Returns By Self", and choose the Returns Year.',
         fields: [],
       },
       {
