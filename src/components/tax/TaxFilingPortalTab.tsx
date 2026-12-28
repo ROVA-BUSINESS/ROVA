@@ -994,39 +994,60 @@ export default function TaxFilingPortalTab({
         {/* Portal Top Bar */}
         <div
           style={{
-            padding: '20px 24px',
+            padding: '22px 26px',
             borderBottom: cardBorder,
             background: isDark
-              ? 'linear-gradient(135deg, rgba(124, 58, 237, 0.14), rgba(17, 17, 20, 0.5))'
-              : 'linear-gradient(135deg, #f5f3ff, #ffffff)',
+              ? 'linear-gradient(135deg, rgba(102, 45, 145, 0.22) 0%, rgba(24, 24, 27, 0.96) 58%, rgba(17, 17, 20, 1) 100%)'
+              : 'linear-gradient(135deg, #f5f3ff 0%, #ffffff 70%)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             flexWrap: 'wrap',
-            gap: 14,
+            gap: 16,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
             <div
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
+                width: 46,
+                height: 46,
+                borderRadius: 14,
                 background: 'linear-gradient(135deg, var(--accent-primary), #7c3aed)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
+                boxShadow: '0 6px 18px rgba(124, 58, 237, 0.35)',
+                border: '1px solid rgba(255,255,255,0.16)',
               }}
             >
-              <Landmark size={20} />
+              <Landmark size={21} />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: textPrimary }}>
-                {portal.label}
-              </h3>
-              <div style={{ fontSize: 12, color: textSecondary, marginTop: 2 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: textPrimary, letterSpacing: '-0.02em' }}>
+                  {portal.label}
+                </h3>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    padding: '2px 8px',
+                    borderRadius: 999,
+                    background: 'rgba(16, 185, 129, 0.12)',
+                    border: '1px solid rgba(16, 185, 129, 0.28)',
+                    color: '#10b981',
+                    fontSize: 10.5,
+                    fontWeight: 700,
+                  }}
+                >
+                  <span style={{ width: 6, height: 6, borderRadius: '50%', background: '#10b981' }} />
+                  Official Portal
+                </span>
+              </div>
+              <div style={{ fontSize: 12.5, color: textSecondary, marginTop: 4 }}>
                 {portal.authority} · <span style={{ color: textPrimary, fontWeight: 600 }}>{portal.url}</span>
               </div>
             </div>
