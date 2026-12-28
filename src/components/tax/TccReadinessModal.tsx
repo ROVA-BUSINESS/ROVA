@@ -18,6 +18,7 @@ type TccTrack = 'pit' | 'cit';
 
 export default function TccReadinessModal({ open, onClose, businessName, records, onOpenPortal }: TccReadinessModalProps) {
   const [track, setTrack] = useState<TccTrack>('pit');
+  const [checkedTccItems, setCheckedTccItems] = useState<Record<string, boolean>>({});
   const currentYear = new Date().getFullYear();
   const requiredYears = [currentYear - 3, currentYear - 2, currentYear - 1];
 
@@ -158,22 +159,96 @@ export default function TccReadinessModal({ open, onClose, businessName, records
 
         {/* Required Documents Checklist */}
         <div style={{ padding: 14, borderRadius: 12, background: 'var(--bg-elevated)', border: '1px solid var(--bg-border)', fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
-          <strong style={{ color: 'var(--text-primary)' }}>
-            {track === 'pit' ? 'Lagos LIRS / State IRS e-TCC Checklist:' : 'FIRS TaxPro-Max Company TCC Checklist:'}
-          </strong>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+            <strong style={{ color: 'var(--text-primary)' }}>
+              {track === 'pit' ? `TCC Checklist - ${currentYear} (Official LIRS / State IRS Requirements)` : 'NRS / TaxPro-Max Company TCC Checklist:'}
+            </strong>
+            {track === 'pit' && (
+              <a
+                href="https://etax.lirs.net/user/profile"
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--accent-light)', textDecoration: 'none' }}
+              >
+                Open LIRS Profile / Download TCC ↗
+              </a>
+            )}
+          </div>
           {track === 'pit' ? (
-            <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
-              <li>Active State Payer ID (e.g. LIRS <code>N-xxxxxxx</code>) &amp; NIN.</li>
-              <li>3 years of filed Form A (Direct Assessment) or Employer PAYE remittance receipts ({requiredYears.join(', ')}).</li>
-              <li>Lagos State Development Levy receipt (₦100/year) + Utility Bill (proof of address).</li>
-              <li>Apply online at <strong>etax.lirs.net → e-TCC → Request TCC</strong>.</li>
-            </ul>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {[
+                {
+                  id: 'photo',
+                  item: 'Profile Photo',
+                  action: 'Update your profile photo on your LIRS User Profile page (etax.lirs.net/user/profile).',
+                },
+                {
+                  id: 'address',
+                  item: 'Address',
+                  action: 'Confirm your residential address is saved on your State IRS profile.',
+                },
+                {
+                  id: 'returns_3yr',
+                  item: 'Individual Returns For 3 years',
+                  action: `File your individual PIT returns for the last 3 years (${requiredYears.join(', ')}).`,
+                },
+                {
+                  id: 'bills_3yr',
+                  item: 'Outstanding Assessment Bills For 3 years',
+                  action: 'Ensure all assessment bills for the last 3 years are fully paid (₦0 outstanding).',
+                },
+                {
+                  id: 'annual_3yr',
+                  item: 'Annual Returns / Direct Assessment For 3 years',
+                  action: 'Ensure Employer Annual Returns (Form H1) or Direct Assessment for 3 years is cleared (if pending on LIRS, contact info@etax.lirs.net).',
+                },
+              ].map((row) => {
+                const done = Boolean(checkedTccItems[row.id]);
+                return (
+                  <label
+                    key={row.id}
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'auto 1.1fr auto 1.6fr',
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      background: 'var(--bg-base)',
+                      border: '1px solid var(--bg-border)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={done}
+                      onChange={() => setCheckedTccItems((p) => ({ ...p, [row.id]: !p[row.id] }))}
+                      style={{ accentColor: '#10b981', width: 15, height: 15, cursor: 'pointer' }}
+                    />
+                    <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 12 }}>{row.item}</span>
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: 999,
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        background: done ? 'rgba(16, 185, 129, 0.14)' : 'rgba(245, 158, 11, 0.16)',
+                        color: done ? '#10b981' : '#f59e0b',
+                      }}
+                    >
+                      {done ? 'Completed' : 'Pending'}
+                    </span>
+                    <span style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>{row.action}</span>
+                  </label>
+                );
+              })}
+            </div>
           ) : (
             <ul style={{ margin: '6px 0 0', paddingLeft: 18 }}>
               <li>Company TIN &amp; active CAC RC Number.</li>
               <li>3 years of filed CIT Returns (even 0% small company nil returns for {requiredYears.join(', ')}).</li>
-              <li>Zero outstanding VAT/WHT/CIT liabilities on TaxPro-Max ledger.</li>
-              <li>Apply online at <strong>TaxPro-Max → TCC → Generate e-TCC</strong> (instant if ledger is clear).</li>
+              <li>Zero outstanding VAT/WHT/CIT liabilities on NRS / TaxPro-Max ledger.</li>
+              <li>Apply online at <strong>tssp.nrs.gov.ng → TCC → Generate e-TCC</strong> (instant if ledger is clear).</li>
             </ul>
           )}
         </div>
