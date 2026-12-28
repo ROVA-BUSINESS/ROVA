@@ -1128,7 +1128,7 @@ export default function LandingPage() {
                     </ul>
                   </div>
                   <button type="button" disabled className="rva-btn rva-btn-black" style={{ width: '100%', opacity: 0.65, cursor: 'not-allowed' }}>
-                    Coming Soon
+                    Tax Filing Starts 2027
                   </button>
                 </div>
               </div>

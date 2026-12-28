@@ -515,7 +515,7 @@ export default function PricingPage() {
               flexShrink: 0,
             }}
           >
-            Coming Soon
+            Tax Filing Starts 2027
           </button>
         </div>
 
